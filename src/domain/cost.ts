@@ -32,11 +32,28 @@ export interface CostResult {
 
 // Adaptador: entrada da Calculadora (um lote) vira um produto de uma parte. O tempo de trabalho do lote é dividido pelas peças.
 export const calcParaProduto = (i: CostInput): ProductInput => ({
-  parts: [{ name: 'Lote', hours: i.hours, piecesPerPrint: i.quantity, perProduct: 1,
+  parts: [{ name: NOME_LOTE, hours: i.hours, piecesPerPrint: i.quantity, perProduct: 1,
     lines: [{ color: '', pricePerKg: i.pricePerKg, modelG: i.grams, flushedG: 0, towerG: 0 }] }],
   bought: i.bought ?? [], watts: i.watts, tariff: i.tariff, printerPrice: i.printerPrice, lifetimeHours: i.lifetimeHours,
   laborMinutes: i.laborMinutes / i.quantity, laborRate: i.laborRate, failurePct: i.failurePct, marginPct: i.marginPct, soldPrice: i.soldPrice,
 })
+
+// Caminho de volta: produto salvo pela Calculadora (uma parte "Lote", uma cor, sem purga nem torre) volta a ser uma entrada de lote.
+// Devolve null se o produto tem outra forma (várias partes, cores, purga...), que só a tela Produto sabe editar.
+export const NOME_LOTE = 'Lote'
+export function produtoParaCalc(p: ProductInput): CostInput | null {
+  if (p.parts.length !== 1) return null
+  const [part] = p.parts
+  if (part.name !== NOME_LOTE || part.perProduct !== 1 || part.lines.length !== 1) return null
+  const [l] = part.lines
+  if (l.flushedG !== 0 || l.towerG !== 0) return null
+  const q = part.piecesPerPrint
+  return {
+    grams: l.modelG, pricePerKg: l.pricePerKg, hours: part.hours, watts: p.watts, tariff: p.tariff, printerPrice: p.printerPrice, lifetimeHours: p.lifetimeHours,
+    laborMinutes: Math.round(p.laborMinutes * q * 1e6) / 1e6, laborRate: p.laborRate, failurePct: p.failurePct, quantity: q, marginPct: p.marginPct,
+    soldPrice: p.soldPrice, bought: p.bought,
+  }
+}
 
 export const toCents = (reais: number) => Math.round(reais * 100);
 

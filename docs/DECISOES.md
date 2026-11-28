@@ -171,3 +171,6 @@
 
 ## Menu de ícone no iPad
 - Tema e "Sair" não funcionavam no Safari do iPad: o menu fechava no `onBlur` antes do clique chegar na opção (o toque em botão não move o foco no Safari). `MenuIcone` agora fecha com toque fora (`pointerdown`) ou Esc.
+
+## Abrir na Calculadora o que a Calculadora salvou
+- `produtoParaCalc` (em `cost.ts`) desfaz o adaptador: produto de uma parte chamada "Lote", uma cor, sem purga nem torre, volta para a Calculadora com os mesmos números. Produto com várias partes, cores ou purga abre na tela Produto. Teste de ida e volta garante a mesma entrada.

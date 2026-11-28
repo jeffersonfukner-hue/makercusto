@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Composition } from './Composition'
 import { Dashboard } from './Dashboard'
 import { todasAsLinhas, type Linha } from './domain/trabalhos'
-import { calcParaProduto, calculateCost, validate, type CostInput, type CostResult } from './domain/cost'
+import { calcParaProduto, produtoParaCalc, calculateCost, validate, type CostInput, type CostResult } from './domain/cost'
 import { irParaCampo, Pendencias, useAtalhoBusca } from './Pendencias'
 import { TemaSeletor } from './Temas'
 import { BotaoIcone, ICONES, MenuIcone } from './Icones'
@@ -131,7 +131,11 @@ export default function App() {
       return
     }
     const p = prod.items.find((x) => x.id === l.id)
-    if (p) { setAberto(p); location.hash = '#/produto' }
+    if (!p) return
+    // Salvo pela Calculadora (um lote simples) volta para a Calculadora; o resto abre no Produto.
+    const lote = produtoParaCalc(p.input)
+    if (lote) { setForm(toForm(lote)); setWork({ name: p.name, kind: p.kind === 'parte' ? 'parte' : 'produto' }); location.hash = '#/calculadora'; return }
+    setAberto(p); location.hash = '#/produto'
   }
   const apagarLinhas = (ls: Linha[]) => {
     const calc = ls.filter((l) => l.origem === 'calculo').map((l) => l.id)
