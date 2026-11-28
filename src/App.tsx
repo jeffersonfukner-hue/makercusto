@@ -6,7 +6,7 @@ import { Composition } from './Composition'
 import { Dashboard } from './Dashboard'
 import { todasAsLinhas, type Linha } from './domain/trabalhos'
 import { calcParaProduto, produtoParaCalc, calculateCost, validate, type CostInput, type CostResult } from './domain/cost'
-import { irParaCampo, Pendencias, useAtalhoBusca } from './Pendencias'
+import { BuscaCampo, Cabecalho } from './BuscaCampo'
 import { TemaSeletor } from './Temas'
 import { BotaoIcone, ICONES, MenuIcone } from './Icones'
 import { addSaved, KINDS, summarize, type Kind, type SavedCalc } from './domain/saved'
@@ -150,9 +150,9 @@ export default function App() {
   }
   if (route === 'filamentos') {
     return (
-      <main className="wrap">
+      <main className="wrap" data-tab="pagina">
         <Nav route="filamentos" account={account} />
-        <h1>Meus filamentos</h1>
+        <Cabecalho titulo="Meus filamentos" />
         <p className="lead">Cadastre cada rolo com o preço que você pagou. Na calculadora (modo Avançado) você escolhe o rolo e o custo já vem certo.</p>
         <ImportBar count={fil.localCount} what="filamentos" onImport={fil.importLocal} />
         <Filamentos list={fil.items} suppliers={sup.items} brands={brd.items} colors={col.items} onAdd={fil.add} onRemove={fil.remove}
@@ -162,9 +162,9 @@ export default function App() {
   }
   if (route === 'fornecedores') {
     return (
-      <main className="wrap">
+      <main className="wrap" data-tab="pagina">
         <Nav route="fornecedores" account={account} />
-        <h1>Fornecedores</h1>
+        <Cabecalho titulo="Fornecedores" />
         <p className="lead">De onde vêm seus filamentos e insumos. Marcas e lojas diferentes têm preços e condições diferentes.</p>
         <ImportBar count={sup.localCount} what="fornecedores" onImport={sup.importLocal} />
         <Fornecedores list={sup.items} onAdd={sup.add} onRemove={sup.remove} msg={sup.msg} />
@@ -173,9 +173,9 @@ export default function App() {
   }
   if (route === 'marcas') {
     return (
-      <main className="wrap">
+      <main className="wrap" data-tab="pagina">
         <Nav route="marcas" account={account} />
-        <h1>Marcas</h1>
+        <Cabecalho titulo="Marcas" />
         <p className="lead">Marcas de filamento além das sugestões, com site e as temperaturas que o fabricante recomenda.</p>
         <ImportBar count={brd.localCount} what="marcas" onImport={brd.importLocal} />
         <Marcas list={brd.items} onAdd={brd.add} onRemove={brd.remove} msg={brd.msg} />
@@ -184,9 +184,9 @@ export default function App() {
   }
   if (route === 'cores') {
     return (
-      <main className="wrap">
+      <main className="wrap" data-tab="pagina">
         <Nav route="cores" account={account} />
-        <h1>Cores</h1>
+        <Cabecalho titulo="Cores" />
         <p className="lead">Cores além da lista de sugestões. Elas aparecem na busca ao cadastrar um filamento.</p>
         <ImportBar count={col.localCount} what="cores" onImport={col.importLocal} />
         <Cores list={col.items} onAdd={col.add} onRemove={col.remove} msg={col.msg} />
@@ -195,9 +195,9 @@ export default function App() {
   }
   if (route === 'estoque') {
     return (
-      <main className="wrap">
+      <main className="wrap" data-tab="pagina">
         <Nav route="estoque" account={account} />
-        <h1>Estoque de insumos</h1>
+        <Cabecalho titulo="Estoque de insumos" />
         <p className="lead">Chaveiros, copos de alumínio, LEDs, ímãs e tudo que você compra pronto. Esses itens também aparecem no produto com partes.</p>
         <ImportBar count={stock.localCount} what="itens de estoque" onImport={stock.importLocal} />
         <Estoque list={stock.items} suppliers={sup.items} onAdd={stock.add} onUpdate={stock.update} onRemove={stock.remove} onAddSupplier={sup.add} msg={stock.msg} />
@@ -206,9 +206,9 @@ export default function App() {
   }
   if (route === 'impressoras') {
     return (
-      <main className="wrap">
+      <main className="wrap" data-tab="pagina">
         <Nav route="impressoras" account={account} />
-        <h1>Impressoras</h1>
+        <Cabecalho titulo="Impressoras" />
         <p className="lead">Cadastre a sua impressora com o consumo, o preço e a vida útil. Na calculadora e no produto você escolhe e os campos já vêm preenchidos.</p>
         <ImportBar count={prn.localCount} what="impressoras" onImport={prn.importLocal} />
         <Impressoras list={prn.items} onAdd={prn.add} onRemove={prn.remove} msg={prn.msg} />
@@ -232,7 +232,7 @@ export default function App() {
     return (
       <main className="wrap">
         <Nav route="painel" account={account} />
-        <h1>Painel</h1>
+        <Cabecalho titulo="Painel" />
         <p className="lead">
           {user ? `Seus cálculos na nuvem, na conta ${user}. Os que você salvou antes de entrar continuam só neste navegador.`
             : account ? 'Seus cálculos salvos neste navegador. Entre com Google para guardar na nuvem.' : 'Seus cálculos salvos neste navegador.'}
@@ -405,8 +405,6 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
   const [fil, setFil] = useState('')
   const [prn, setPrn] = useState('')
   const [quick, setQuick] = useState<'fil' | 'prn' | null>(null)
-  const [busca, setBusca] = useState(false)
-  useAtalhoBusca(() => setBusca(true))
   const pendingFil = useRef<string | null>(null)
   const pendingPrn = useRef<string | null>(null)
   const formRef = useRef(form)
@@ -458,7 +456,7 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
       {!user && <LandingHero />}
       <header className="top">
         {user ? <h1>Calculadora</h1> : <h2>Calculadora</h2>}
-        <span className="topact"><BotaoIcone icone={ICONES.lupa} label="Buscar campo (Ctrl+K)" onClick={() => setBusca(true)} /></span>
+        <BuscaCampo />
         <div className="modes" role="group" aria-label="Modo da calculadora">
           <button type="button" aria-pressed={basic} onClick={() => setMode('basico')}>Básico</button>
           <button type="button" aria-pressed={!basic} onClick={() => setMode('avancado')}>Avançado</button>
@@ -530,7 +528,6 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
           )}
         </form>
       </div>
-      {busca && <Pendencias startSearch onClose={() => setBusca(false)} onGo={(it) => { setBusca(false); irParaCampo(it.el) }} fill={{ count: 0, filaments: [], apply: () => {} }} />}
       {quick === 'fil' && onAddFilament && <QuickFilament onAdd={onAddFilament} onClose={() => setQuick(null)} onSaved={(n) => { pendingFil.current = n }} />}
       {quick === 'prn' && onAddPrinter && <QuickPrinter onAdd={onAddPrinter} onClose={() => setQuick(null)} onSaved={(n) => { pendingPrn.current = n }} defaults={{ watts: form.watts, price: form.printerPrice, life: form.lifetimeHours }} />}
       {!user && <LandingSections />}

@@ -4,7 +4,7 @@ import { Modal } from './Janela'
 // Lista de campos do formulário, lida da tela: serve para "o que falta" e para a busca de campo (como no fatiador).
 export interface FieldItem { tab: string; label: string; ctx: string; missing: boolean; el: HTMLElement }
 
-export const TAB_LABEL: Record<string, string> = { calculadora: 'Calculadora', partes: 'Partes', filamentos: 'Filamentos', impressora: 'Impressora', itens: 'Itens', venda: 'Venda', produtos: 'Meus produtos' }
+export const TAB_LABEL: Record<string, string> = { pagina: 'Nesta tela', producao: 'Respostas de produção', calculadora: 'Calculadora', partes: 'Partes', filamentos: 'Filamentos', impressora: 'Impressora', itens: 'Itens', venda: 'Venda', produtos: 'Meus produtos' }
 
 export function collectFields(): FieldItem[] {
   const out: FieldItem[] = []

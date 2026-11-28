@@ -188,3 +188,6 @@
 ## Mais duas respostas: energia e quando a impressora se paga
 - Energia: kWh = W ÷ 1000 × horas de máquina × peças, com o custo de energia do trabalho.
 - Impressora se paga: investimento (preço × nº de impressoras) ÷ retorno por peça, onde retorno = lucro + desgaste da máquina já descontado no custo. Dá peças e dias. Sem lucro, avisa "Sem retorno". `Linha` ganhou `watts` e `printerPrice`.
+
+## Busca de campo em todas as telas
+- `BuscaCampo.tsx`: a lupa (Ctrl+K) agora está nos cadastros, no Painel e na Calculadora, e é o mesmo componente (a Calculadora deixou de ter cópia própria). `Cabecalho` é o título de tela com a lupa. Os cadastros marcam a página com `data-tab="pagina"` e a busca acha qualquer campo, pisca e seleciona.
