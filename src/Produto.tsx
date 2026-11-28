@@ -1,3 +1,5 @@
+import { Aviso } from './Aviso'
+import { EscolherFilamento, EscolherImpressora } from './Escolher'
 import { Tabela } from './Tabela'
 import { BotaoExcluir, BotaoConfirmar } from './Janela'
 import { useEffect, useRef, useState } from 'react'
@@ -208,7 +210,7 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
         <section className="card2">
           <div className="listhead"><h2>Meus produtos</h2>
             <BotaoConfirmar label="Novo produto" titulo="Começar um produto novo?" texto="Limpa as partes, os itens e os valores desta tela. Os produtos já salvos continuam na lista." acao="Começar" perigoso={false} onConfirm={() => { setS(initial()); setName(''); setTab('partes') }} /></div>
-          {msg && <p className="errors" role="alert">{msg}</p>}
+          <Aviso erro={msg} />
           {!linhas.length ? <p className="note">Nenhum produto salvo ainda.</p> : <ListaTrabalhos linhas={linhas} onOpen={(l) => { onAbrir(l); setTab('partes') }} onDelete={onApagar} />}
         </section>
         </div>
@@ -265,13 +267,7 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
                 <div className="line" key={g.key}>
                   <h3>{g.label}</h3>
                   <div className="pair">
-                    <Fld label="Filamento cadastrado" info={AJUDA.filamentoCadastrado}
-                      plus={onAddFilament ? { label: 'Cadastrar novo filamento', onClick: () => setQuick({ kind: 'fil', n: g.at[0][0], k: g.at[0][1] }) } : undefined}>
-                      <select value={first.fil} onChange={(e) => pickGroup(g, e.target.value)}>
-                        <option value="">Digitar o preço</option>
-                        {filaments.map((f) => <option key={f.id} value={f.id}>{filamentLabel(f)}</option>)}
-                      </select>
-                    </Fld>
+                    <EscolherFilamento value={first.fil} onChange={(id) => pickGroup(g, id)} filaments={filaments} onNovo={onAddFilament ? () => setQuick({ kind: 'fil', n: g.at[0][0], k: g.at[0][1] }) : undefined} />
                     {field('Preço do filamento', first.price, (v) => setGroup(g, { price: v, fil: '' }), 'R$/kg', 'pricePerKg')}
                   </div>
                   {!first.fil && (() => { const r = latestRollFor(filaments, g.label); return r ? (
@@ -290,12 +286,7 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
 
         <div role="tabpanel" id="painel-impressora" aria-labelledby="tab-impressora" data-tab="impressora" hidden={tab !== 'impressora'}>
           <section className="card2"><h2>Impressora e energia</h2>
-            <Fld label="Minha impressora" info={AJUDA.impressoraCadastrada} plus={onAddPrinter ? { label: 'Cadastrar nova impressora', onClick: () => setQuick({ kind: 'prn' }) } : undefined}>
-              <select value={s.printer} onChange={(e) => pickPrinter(e.target.value)}>
-                <option value="">Digitar abaixo</option>
-                {printers.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
-            </Fld>
+            <EscolherImpressora value={s.printer} onChange={pickPrinter} printers={printers} onNovo={onAddPrinter ? () => setQuick({ kind: 'prn' }) : undefined} />
             <div className="pair">
               {field('Consumo médio', s.shop.watts, (v) => setShop({ watts: v }), 'W', 'watts')}
               {field('Tarifa de energia', s.shop.tariff, (v) => setShop({ tariff: v }), 'R$/kWh', 'tariff')}
@@ -370,7 +361,7 @@ function Result({ r, input, name, setName, save, msg, kind, setKind }: { kind: K
         <Fld id="nome-produto-salvar" label="Nome do produto" info={AJUDA.nomeProduto} mode="text" value={name} onChange={setName} placeholder="Ex.: Caneca Flamengo" maxLength={60} />
         <KindPick value={kind} onChange={setKind} />
         <p><button type="button" className="primary" onClick={save}>{kind === 'parte' ? 'Salvar como parte' : 'Salvar produto'}</button></p>
-        {msg && <p className="note" role="status">{msg}</p>}
+        <Aviso info={msg} />
         </div>
       </div>
     </>

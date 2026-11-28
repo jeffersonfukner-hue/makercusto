@@ -1,3 +1,4 @@
+import { Aviso } from './Aviso'
 import { ListaItens } from './ListaItens'
 import { AJUDA } from './ajuda'
 import { Fld } from './Campos'
@@ -26,7 +27,7 @@ export function Fornecedores({ list, onAdd, onRemove, msg }: {
             <Fld label="Observações (opcional)" info={AJUDA.obs} mode="text" value={f.notes} onChange={(v) => setF({ ...f, notes: v })} placeholder="Prazo, frete, condições" />
           </div>
           <p><button type="submit" className="primary">Salvar fornecedor</button></p>
-          {note && <p className="note" role="status">{note}</p>}
+          <Aviso info={note} />
         </form>
       </section>
       <ListaItens titulo="Meus fornecedores" msg={msg} onRemove={onRemove} vazio="Nenhum fornecedor cadastrado. Eles aparecem como sugestão ao cadastrar filamentos e itens de estoque."

@@ -1,3 +1,4 @@
+import { Aviso } from './Aviso'
 import { Tabela } from './Tabela'
 import { ListaItens } from './ListaItens'
 import { AJUDA } from './ajuda'
@@ -39,7 +40,7 @@ export function Impressoras({ list, onAdd, onRemove, msg }: {
             <Fld label="Vida útil" info={AJUDA.vidaImpressora} mode="numeric" unit="h" value={f.life} onChange={(v) => setF({ ...f, life: v })} />
           </div>
           <p><button type="submit" className="primary">Salvar impressora</button></p>
-          {note && <p className="note" role="status">{note}</p>}
+          <Aviso info={note} />
         </form>
       </section>
       <ListaItens titulo="Minhas impressoras" msg={msg} onRemove={onRemove} vazio="Nenhuma cadastrada. Ela aparece na calculadora e no produto para preencher consumo, preço e vida útil."

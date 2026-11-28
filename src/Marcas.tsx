@@ -1,3 +1,4 @@
+import { Aviso } from './Aviso'
 import { ListaItens } from './ListaItens'
 import { AJUDA } from './ajuda'
 import { Fld } from './Campos'
@@ -30,7 +31,7 @@ export function Marcas({ list, onAdd, onRemove, msg }: { list: Brand[]; onAdd: (
             <Fld label="Temp. da mesa (opcional)" info={AJUDA.tempMesa} mode="numeric" unit="°C" value={f.bed} onChange={(v) => setF({ ...f, bed: v })} />
           </div>
           <p><button type="submit" className="primary">Salvar marca</button></p>
-          {note && <p className="note" role="status">{note}</p>}
+          <Aviso info={note} />
         </form>
       </section>
       <ListaItens titulo="Minhas marcas" msg={msg} onRemove={onRemove}

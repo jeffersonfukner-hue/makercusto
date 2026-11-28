@@ -1,3 +1,4 @@
+import { Aviso } from './Aviso'
 import { AJUDA } from './ajuda'
 import { KINDS, type Kind } from './domain/saved'
 import { Modal } from './Janela'
@@ -109,7 +110,7 @@ export function QuickForm({ title, fields, note, onSave, onClose }: {
             </div>
           ))}
           <small>{note ?? 'Só o essencial. Os detalhes você completa depois, na tela de cadastro.'}</small>
-          {err && <p className="errors" role="alert">{err}</p>}
+          <Aviso erro={err} />
           <div className="rowacts modalacts">
             <button type="button" onClick={onClose}>Cancelar</button>
             <button type="submit" className="primary" disabled={busy}>Salvar</button>
@@ -185,7 +186,7 @@ export function QuickAdd({ title, label, initial = '', placeholder, onSave, onCl
           <label htmlFor={iid}>{label}</label>
           <span className="input"><input id={iid} ref={input} value={name} placeholder={placeholder} maxLength={60} onChange={(e) => setName(e.target.value)} /></span>
           <small>Só o nome. Os detalhes você completa depois, na tela de cadastro.</small>
-          {err && <p className="errors" role="alert">{err}</p>}
+          <Aviso erro={err} />
           <div className="rowacts modalacts">
             <button type="button" onClick={onClose}>Cancelar</button>
             <button type="submit" className="primary" disabled={busy}>Salvar</button>

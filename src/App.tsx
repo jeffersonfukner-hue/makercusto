@@ -1,3 +1,5 @@
+import { Aviso } from './Aviso'
+import { EscolherFilamento, EscolherImpressora } from './Escolher'
 import { useEffect, useRef, useState } from 'react'
 import { Composition } from './Composition'
 import { Dashboard } from './Dashboard'
@@ -231,7 +233,7 @@ export default function App() {
             : account ? 'Seus cálculos salvos neste navegador. Entre com Google para guardar na nuvem.' : 'Seus cálculos salvos neste navegador.'}
         </p>
         <ImportBar count={localCalcs} what="cálculos" onImport={importCalcs} />
-        {cloudMsg && <p className="errors" role="alert">{cloudMsg}</p>}
+        <Aviso erro={cloudMsg} />
         <Dashboard jobs={linhas} onOpen={abrirLinha} onDelete={apagarLinhas} />
       </main>
     )
@@ -435,24 +437,8 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
     <Fld key={f.key} label={f.label} info={f.help} unit={f.unit} value={form[f.key as Exclude<keyof Form, 'bought'>]}
       onChange={(v) => { if (f.key === 'pricePerKg') setFil(''); setForm({ ...form, [f.key as keyof Form]: v }) }} />
   )
-  const filSelect = (
-    <Fld label="Filamento cadastrado" info={AJUDA.filamentoCadastrado}
-      plus={onAddFilament ? { label: 'Cadastrar novo filamento', onClick: () => setQuick('fil') } : undefined}>
-      <select value={fil} onChange={(e) => pickFilament(e.target.value)}>
-        <option value="">Digitar o preço</option>
-        {filaments.map((x) => <option key={x.id} value={x.id}>{filamentLabel(x)}</option>)}
-      </select>
-    </Fld>
-  )
-  const prnSelect = (
-    <Fld label="Minha impressora" info={AJUDA.impressoraCadastrada}
-      plus={onAddPrinter ? { label: 'Cadastrar nova impressora', onClick: () => setQuick('prn') } : undefined}>
-      <select value={prn} onChange={(e) => pickPrinter(e.target.value)}>
-        <option value="">Digitar abaixo</option>
-        {printers.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-      </select>
-    </Fld>
-  )
+  const filSelect = <EscolherFilamento value={fil} onChange={pickFilament} filaments={filaments} onNovo={onAddFilament ? () => setQuick('fil') : undefined} />
+  const prnSelect = <EscolherImpressora value={prn} onChange={pickPrinter} printers={printers} onNovo={onAddPrinter ? () => setQuick('prn') : undefined} />
   const adjust = groups
     .map((g) => ({ ...g, fields: g.fields.filter((f) => !isEssential(f.key) && f.key !== 'soldPrice') }))
     .filter((g) => g.fields.length)

@@ -1,3 +1,4 @@
+import { Aviso } from './Aviso'
 import { Tabela } from './Tabela'
 import { BotaoExcluir } from './Janela'
 import { useMemo, useState } from 'react'
@@ -142,12 +143,12 @@ export function Filamentos({ list, suppliers = [], brands = [], colors = [], onA
           </div>
           <DateParts legend="Data da compra" info={AJUDA.dataCompra} value={f.boughtAt} onChange={(v) => setF({ ...f, boughtAt: v })} />
           <p><button type="submit" className="primary">Salvar rolo</button></p>
-          {msg && <p className="note" role="status">{msg}</p>}
+          <Aviso info={msg} />
         </form>
       </section>
       <section className="card wide">
         <h2>Meus filamentos</h2>
-        {cloudMsg && <p className="errors" role="alert">{cloudMsg}</p>}
+        <Aviso erro={cloudMsg} />
         {!list.length ? (
           <p>Nenhum rolo cadastrado. Cadastre um e ele aparece na calculadora (modo Avançado).</p>
         ) : (

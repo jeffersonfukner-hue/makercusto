@@ -1,3 +1,4 @@
+import { Aviso } from './Aviso'
 import { Tabela } from './Tabela'
 import { BotaoExcluir } from './Janela'
 import { AJUDA } from './ajuda'
@@ -48,7 +49,7 @@ export function Estoque({ list, suppliers, onAdd, onUpdate, onRemove, onAddSuppl
             <Fld label="Avisar em" info={AJUDA.minimo} mode="numeric" unit="un" value={f.min} onChange={(v) => setF({ ...f, min: v })} />
           </div>
           <p><button type="submit" className="primary">Salvar item</button></p>
-          {note && <p className="note" role="status">{note}</p>}
+          <Aviso info={note} />
         </form>
       </section>
       <section className="card">
@@ -61,7 +62,7 @@ export function Estoque({ list, suppliers, onAdd, onUpdate, onRemove, onAddSuppl
       </section>
       <section className="card wide">
         <h2>Meus insumos</h2>
-        {msg && <p className="errors" role="alert">{msg}</p>}
+        <Aviso erro={msg} />
         {!list.length ? <p className="note">Nenhum item cadastrado.</p> : (
           <Tabela chave={(s) => s.id} linhas={list} colunas={[
             { titulo: 'Item', cel: (s) => s.name }, { titulo: 'Categoria', cel: (s) => s.category || '-' }, { titulo: 'Fornecedor', cel: (s) => s.supplier || '-' },

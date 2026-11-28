@@ -1,3 +1,4 @@
+import { Aviso } from './Aviso'
 import { ListaItens } from './ListaItens'
 import { AJUDA } from './ajuda'
 import { Fld } from './Campos'
@@ -16,7 +17,7 @@ export function Cores({ list, onAdd, onRemove, msg }: { list: Color[]; onAdd: (d
         <form onSubmit={(e) => { e.preventDefault(); void save() }} noValidate>
           <Fld label="Nome" info={AJUDA.nomeCor} mode="text" value={name} onChange={setName} placeholder="Ex.: Azul Bebê" maxLength={30} />
           <p><button type="submit" className="primary">Salvar cor</button></p>
-          {note && <p className="note" role="status">{note}</p>}
+          <Aviso info={note} />
         </form>
       </section>
       <ListaItens titulo="Minhas cores" msg={msg} onRemove={onRemove} itens={list.map((c) => ({ id: c.id, nome: c.name }))}

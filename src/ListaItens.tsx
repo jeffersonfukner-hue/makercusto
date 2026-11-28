@@ -1,3 +1,4 @@
+import { Aviso } from './Aviso'
 import type { ReactNode } from 'react'
 import { BotaoExcluir } from './Janela'
 
@@ -10,7 +11,7 @@ export function ListaItens({ titulo, itens, vazio, msg, onRemove }: {
   return (
     <section className="card">
       <h2>{titulo}</h2>
-      {msg && <p className="errors" role="alert">{msg}</p>}
+      <Aviso erro={msg} />
       {!itens.length ? <p className="note">{vazio}</p> : (
         <ul className="jobs">{itens.map((x) => (
           <li key={x.id}>

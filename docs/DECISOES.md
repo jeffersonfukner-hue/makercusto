@@ -154,3 +154,8 @@
 
 ## Tabela única
 - `src/Tabela.tsx` substitui as 5 tabelas do app (Painel x3, Estoque, Filamentos, catálogo de impressoras, custo do produto). Define colunas uma vez; no celular vira cartões sozinha. Coluna de ações opcional.
+
+## Seletores e avisos únicos
+- `src/Escolher.tsx`: `EscolherFilamento` e `EscolherImpressora` (com o "+" de cadastro rápido) usados na Calculadora e no Produto. Mudou o texto ou o desenho ali, mudou nos dois.
+- `src/Aviso.tsx`: erro (vermelho) ou informação (discreta) em todas as telas.
+- Restam como repetição: formatos de dinheiro e data espalhados, componente de Abas e barra de resumo.
