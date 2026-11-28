@@ -30,3 +30,20 @@ describe('planoProducao', () => {
     expect(() => planoProducao(l, 0, 20, 1)).toThrow()
   })
 })
+
+import { filamentoParaProduzir, impressorasNecessarias, pecasNoPrazo, validarPrazo } from './producao'
+describe('respostas rápidas', () => {
+  const lg = { ...l, grams: 50 } as Linha // 2 h e 50 g por peça
+  it('peças em 30 dias', () => {
+    expect(pecasNoPrazo(lg, 30, 20, 1)).toBe(300)
+    expect(pecasNoPrazo(lg, 30, 20, 3)).toBe(900)
+  })
+  it('impressoras para 1000 peças em 30 dias', () => expect(impressorasNecessarias(lg, 1000, 30, 20)).toBe(4))
+  it('no mínimo 1 impressora', () => expect(impressorasNecessarias(lg, 1, 30, 20)).toBe(1))
+  it('filamento em kg e rolos', () => {
+    const f = filamentoParaProduzir(lg, 1000)
+    expect(f.gramas).toBe(50000); expect(f.kg).toBe(50); expect(f.rolos).toBe(50)
+    expect(filamentoParaProduzir(lg, 21).rolos).toBe(2)
+  })
+  it('valida o prazo', () => { expect(validarPrazo(0)).toHaveLength(1); expect(validarPrazo(30)).toEqual([]) })
+})

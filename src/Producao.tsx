@@ -1,63 +1,117 @@
 import { useState } from 'react'
 import { Fld } from './Campos'
 import { Aviso } from './Aviso'
+import { Resposta } from './Resposta'
 import { Tabela } from './Tabela'
 import type { Linha } from './domain/trabalhos'
-import { planoProducao, validarPlano, horasPorPeca } from './domain/producao'
-import { diasBR, money, numero, pct } from './format'
+import { filamentoParaProduzir, horasPorPeca, impressorasNecessarias, pecasNoPrazo, planoProducao, validarPlano, validarPrazo } from './domain/producao'
+import { dataBR, diasBR, money, numero, pct } from './format'
 
 const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(',', '.')))
 const CENARIOS = [20, 30, 40, 100, 1000]
+const plural = (n: number, um: string, varios: string) => `${numero(n, 0)} ${n === 1 ? um : varios}`
 
-/** Planejamento de produção: escolha um trabalho e uma quantidade e veja prazo, custo, receita e lucro. */
+/** Respostas de produção: perguntas que o maker costuma fazer, com a resposta grande e os detalhes sob demanda. */
 export function Producao({ jobs }: { jobs: Linha[] }) {
   const [id, setId] = useState(jobs[0]?.id ?? '')
   const [qty, setQty] = useState('1000')
+  const [prazo, setPrazo] = useState('30')
   const [horas, setHoras] = useState('20')
   const [imp, setImp] = useState('1')
   const job = jobs.find((j) => j.id === id) ?? jobs[0]
   if (!job) return null
-  const q = num(qty), h = num(horas), n = num(imp)
-  const erros = validarPlano(q, h, n)
-  const plano = erros.length ? null : planoProducao(job, q, h, n)
-  const cenarios = [...new Set([...CENARIOS, ...(erros.length ? [] : [q])])].sort((a, b) => a - b)
-  // Cenários usam as horas e impressoras digitadas; se estiverem inválidas, os padrões (20 h, 1 impressora).
-  const hOk = h > 0 && h <= 24 ? h : 20, nOk = Number.isInteger(n) && n >= 1 ? n : 1
-  const pl = (c: number) => planoProducao(job, c, hOk, nOk)
+  const q = num(qty), d = num(prazo), h = num(horas), n = num(imp)
+  const erros = [...validarPlano(q, h, n), ...validarPrazo(d)]
+  const ok = erros.length === 0
+  const hp = horasPorPeca(job)
   const loss = (v: number) => (v < 0 ? 'loss' : undefined)
+  // Custos de uma peça, para escalar pela quantidade. Lote da Calculadora guarda a composição do lote inteiro.
+  const porPeca = (v: number) => v / Math.max(1, job.pieces)
+
+  const nPrazo = ok ? pecasNoPrazo(job, d, h, n) : 0
+  const plano = ok ? planoProducao(job, q, h, n) : null
+  const precisa = ok ? impressorasNecessarias(job, q, d, h) : 0
+  const filamento = ok ? filamentoParaProduzir(job, q) : null
+  const termina = plano ? dataBR(new Date(Date.now() + plano.dias * 86_400_000).toISOString()) : ''
+  const noPrazo = ok ? planoProducao(job, Math.max(1, nPrazo), h, n) : null
+  const cenarios = [...new Set([...CENARIOS, ...(ok ? [q] : [])])].sort((a, b) => a - b)
+  const pl = (c: number) => planoProducao(job, c, ok ? h : 20, ok && Number.isInteger(n) ? n : 1)
+
   return (
     <section className="card wide" data-tab="producao">
-      <h2>Planejamento de produção</h2>
-      <p className="note">Escolha um trabalho e quantas peças quer fazer. Veja quanto tempo leva e quanto sobra de lucro.</p>
-      <div className="trio4">
+      <h2>Respostas de produção</h2>
+      <p className="note">Escolha um trabalho e diga o que quer produzir. As respostas se atualizam sozinhas; abra "Ver detalhes" para ver a conta.</p>
+      <div className="trio4 cinco">
         <Fld label="Trabalho">
           <select value={job.id} onChange={(e) => setId(e.target.value)}>
             {jobs.map((j) => <option key={j.id} value={j.id}>{j.name} ({money(j.unit)})</option>)}
           </select>
         </Fld>
-        <Fld label="Quantidade de peças" unit="un" mode="numeric" value={qty} onChange={setQty} />
+        <Fld label="Quero produzir" unit="peças" mode="numeric" value={qty} onChange={setQty} />
+        <Fld label="Prazo" unit="dias" mode="numeric" value={prazo} onChange={setPrazo} />
         <Fld label="Horas de impressão por dia" unit="h" value={horas} onChange={setHoras} />
-        <Fld label="Impressoras" unit="un" mode="numeric" value={imp} onChange={setImp} />
+        <Fld label="Impressoras que tenho" unit="un" mode="numeric" value={imp} onChange={setImp} />
       </div>
-      {erros.length > 0 && <Aviso erro={erros[0]} />}
-      {plano && (
-        <>
-          <div className="trio plano">
-            <div className="k"><small>Tempo para produzir</small><strong>{diasBR(plano.dias)}</strong><small>{numero(plano.horasMaquina, 1)} h de máquina</small></div>
-            <div className="k"><small>Por dia</small><strong>{numero(plano.pecasPorDia, 0)} peças</strong><small>{numero(horasPorPeca(job), 2)} h por peça</small></div>
-            <div className="k"><small>Lucro total</small><strong className={loss(plano.lucro)}>{money(plano.lucro)}</strong><small>{money(plano.lucroPorDia)} por dia · margem {pct(plano.margem)}</small></div>
-          </div>
-          <p className="note">Custo {money(plano.custo)} · receita {money(plano.receita)} {job.priceIsSuggested ? '(com o preço sugerido, porque não há preço praticado)' : '(com o preço praticado)'}.</p>
-        </>
+      {!ok && <Aviso erro={erros[0]} />}
+      {ok && plano && filamento && noPrazo && (
+        <div className="respostas">
+          <Resposta pergunta={`Quanto eu produzo em ${plural(d, 'dia', 'dias')}?`} resposta={plural(nPrazo, 'peça', 'peças')}
+            sub={`com ${plural(n, 'impressora', 'impressoras')}, ${numero(h, 1)} h por dia`}>
+            <ul className="sum">
+              <li><span>Tempo de uma peça</span><strong>{numero(hp, 2)} h</strong></li>
+              <li><span>Peças por dia</span><strong>{numero(plano.pecasPorDia, 0)}</strong></li>
+              <li><span>Receita nesse período</span><strong>{money(noPrazo.receita)}</strong></li>
+              <li><span>Lucro nesse período</span><strong className={loss(noPrazo.lucro)}>{money(noPrazo.lucro)}</strong></li>
+            </ul>
+          </Resposta>
+          <Resposta pergunta={`Quanto tempo leva para fazer ${numero(q, 0)} peças?`} resposta={diasBR(plano.dias)}
+            sub={`${numero(plano.horasMaquina, 1)} h de máquina · pronto por volta de ${termina}`}>
+            <p className="note">Comparando quantidades, com {plural(n, 'impressora', 'impressoras')} e {numero(h, 1)} h por dia:</p>
+            <Tabela chave={(c) => String(c)} linhas={cenarios} colunas={[
+              { titulo: 'Peças', cel: (c) => numero(c, 0) }, { titulo: 'Tempo', cel: (c) => diasBR(pl(c).dias) },
+              { titulo: 'Custo', cel: (c) => money(pl(c).custo) }, { titulo: 'Lucro', cel: (c) => money(pl(c).lucro), cls: (c) => loss(pl(c).lucro) }]} />
+          </Resposta>
+          <Resposta pergunta={`Quantas impressoras para ${numero(q, 0)} peças em ${plural(d, 'dia', 'dias')}?`} resposta={plural(precisa, 'impressora', 'impressoras')}
+            sub={precisa <= n ? 'Você já dá conta com as que tem.' : `Você tem ${numero(n, 0)}: faltam ${numero(precisa - n, 0)}.`} alerta={precisa > n}>
+            <ul className="sum">
+              <li><span>Horas de máquina no total</span><strong>{numero(plano.horasMaquina, 1)} h</strong></li>
+              <li><span>Horas por impressora por dia</span><strong>{numero(h, 1)} h</strong></li>
+              <li><span>Horas de uma impressora no prazo</span><strong>{numero(h * d, 1)} h</strong></li>
+              <li><span>Horas totais ÷ horas de uma impressora</span><strong>{numero(plano.horasMaquina / (h * d), 2)}</strong></li>
+            </ul>
+            <p className="note">O resultado arredonda para cima. Não conta paradas para troca de filamento, manutenção ou falhas além da taxa já no custo.</p>
+          </Resposta>
+          <Resposta pergunta={`Quanto eu lucro com ${numero(q, 0)} peças?`} resposta={money(plano.lucro)} alerta={plano.lucro < 0}
+            sub={`${money(plano.lucroPorDia)} por dia · margem ${pct(plano.margem)}`}>
+            <ul className="sum">
+              <li><span>Receita</span><strong>{money(plano.receita)}</strong></li>
+              <li><span>Custo</span><strong>{money(plano.custo)}</strong></li>
+              <li><span>Lucro por peça</span><strong className={loss(job.profitPerUnit)}>{money(job.profitPerUnit)}</strong></li>
+              <li><span>Lucro por hora de máquina</span><strong className={loss(job.profitPerHour)}>{money(job.profitPerHour)}</strong></li>
+            </ul>
+            <p className="note">{job.priceIsSuggested ? 'Conta com o preço sugerido, porque o trabalho não tem preço praticado.' : 'Conta com o preço praticado.'}</p>
+          </Resposta>
+          <Resposta pergunta={`Quanto filamento vou gastar com ${numero(q, 0)} peças?`} resposta={`${numero(filamento.kg, 1)} kg`}
+            sub={`cerca de ${plural(filamento.rolos, 'rolo', 'rolos')} de 1 kg`}>
+            <ul className="sum">
+              <li><span>Por peça (com purga e torre)</span><strong>{numero(job.grams, 1)} g</strong></li>
+              <li><span>Custo de filamento</span><strong>{money(porPeca(job.comp.material + (job.comp.waste ?? 0)) * q)}</strong></li>
+            </ul>
+          </Resposta>
+          <Resposta pergunta={`Quanto eu preciso investir para ${numero(q, 0)} peças?`} resposta={money(plano.custo)}
+            sub={`para vender ${money(plano.receita)}`}>
+            <ul className="sum">
+              <li><span>Filamento</span><strong>{money(porPeca(job.comp.material + (job.comp.waste ?? 0)) * q)}</strong></li>
+              <li><span>Energia</span><strong>{money(porPeca(job.comp.energy) * q)}</strong></li>
+              <li><span>Desgaste da máquina</span><strong>{money(porPeca(job.comp.machine) * q)}</strong></li>
+              <li><span>Seu tempo</span><strong>{money(porPeca(job.comp.labor) * q)}</strong></li>
+              <li><span>Falhas</span><strong>{money(porPeca(job.comp.failure) * q)}</strong></li>
+              {!!job.comp.bought && <li><span>Itens comprados</span><strong>{money(porPeca(job.comp.bought) * q)}</strong></li>}
+            </ul>
+            <p className="note">Valores por peça multiplicados pela quantidade. Pode diferir centavos do custo total por arredondamento.</p>
+          </Resposta>
+        </div>
       )}
-      <h3>Comparar quantidades</h3>
-      <Tabela chave={(c) => String(c)} linhas={cenarios} colunas={[
-        { titulo: 'Peças', cel: (c) => numero(c, 0) },
-        { titulo: 'Tempo', cel: (c) => diasBR(pl(c).dias) },
-        { titulo: 'Custo', cel: (c) => money(pl(c).custo) },
-        { titulo: 'Receita', cel: (c) => money(pl(c).receita) },
-        { titulo: 'Lucro', cel: (c) => money(pl(c).lucro), cls: (c) => loss(pl(c).lucro) },
-      ]} />
     </section>
   )
 }

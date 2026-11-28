@@ -406,3 +406,12 @@ html { min-height: 100vh; background-repeat: no-repeat }
 .avisoconta { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 6px 10px 6px 12px; border-radius: 8px; background: var(--amber-soft); color: var(--amber-ink); font-size: .8rem; line-height: 1.35 }
 .avisoconta > span { flex: 1; min-width: 0 } .avisoconta .linkish { color: inherit; font-weight: 600; text-decoration: underline; padding: 0; min-height: 0; background: none; border: 0 }
 .avisoconta .x { flex: none; width: 24px; height: 24px; min-height: 0; padding: 0; font-size: 1.1rem; line-height: 1; color: inherit; opacity: .7 } .avisoconta .x:hover { opacity: 1 }
+
+/* Respostas de produção (Painel): pergunta pequena, resposta grande, detalhes sob demanda */
+.cinco { grid-template-columns: repeat(2, minmax(0, 1fr)) } @media (min-width: 900px) { .cinco { grid-template-columns: 1.6fr 1fr 1fr 1fr 1fr } }
+.respostas { align-items: start; display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 14px } @media (min-width: 760px) { .respostas { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+.resposta { display: grid; gap: 4px; align-content: start; background: var(--soft); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px }
+.resposta > small { color: var(--mute); font-size: .82rem } .resposta > strong { font-family: var(--display); font-size: 1.9rem; line-height: 1.15; font-variant-numeric: tabular-nums } .resposta > strong.loss { color: var(--warn) }
+.resposta .sub { color: var(--label); font-size: .85rem } .resposta > .linkish { justify-self: start; margin-top: 6px; font-size: .85rem }
+.resposta .detalhe { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line) }
+.resposta .sum { margin: 0 0 8px }

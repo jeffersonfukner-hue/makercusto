@@ -37,3 +37,28 @@ export function planoProducao(l: Linha, qty: number, horasDia: number, impressor
     lucroPorDia: dias > 0 ? Math.round(lucro / dias) : 0, margem: receita > 0 ? lucro / receita : 0,
   }
 }
+
+// ---- Respostas rápidas do Painel ----
+export const GRAMAS_POR_ROLO = 1000
+
+export function validarPrazo(dias: number): string[] {
+  return Number.isInteger(dias) && dias >= 1 ? [] : ['Prazo deve ser um número inteiro de dias, 1 ou mais.']
+}
+
+/** Quantas peças saem em `dias` dias com as horas por dia e as impressoras informadas. */
+export function pecasNoPrazo(l: Linha, dias: number, horasDia: number, impressoras: number): number {
+  const hp = horasPorPeca(l)
+  return hp > 0 ? Math.floor((dias * horasDia * impressoras) / hp + 1e-9) : 0
+}
+
+/** Quantas impressoras são necessárias para fazer `qty` peças em `dias` dias. */
+export function impressorasNecessarias(l: Linha, qty: number, dias: number, horasDia: number): number {
+  const hp = horasPorPeca(l)
+  return hp > 0 ? Math.max(1, Math.ceil((hp * qty) / (dias * horasDia) - 1e-9)) : 1
+}
+
+/** Filamento para `qty` peças: gramas, kg e rolos de 1 kg (arredondado para cima). */
+export function filamentoParaProduzir(l: Linha, qty: number) {
+  const gramas = l.grams * qty
+  return { gramas, kg: gramas / 1000, rolos: Math.ceil(gramas / GRAMAS_POR_ROLO - 1e-9) }
+}

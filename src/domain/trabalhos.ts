@@ -15,6 +15,7 @@ export interface Linha {
   profitPerUnit: number; profitPerHour: number
   revenue: number; gross: number; grossPct: number
   hours: number // horas de máquina do lote ou do produto
+  grams: number // filamento gasto por peça (ou por produto), com purga e torre
   pieces: number // peças no lote (1 para produto)
   comp: Composicao
 }
@@ -26,7 +27,7 @@ export function linhaDeCalc(c: SavedCalc): Linha {
     id: c.id, name: c.name, savedAt: c.savedAt, kind: kindOf(c), origem: 'calculo',
     unit: r.unit, total: r.total, price: r.price, suggested: r.suggestedPrice, priceIsSuggested: r.priceIsSuggested,
     profitPerUnit: r.profitPerUnit, profitPerHour: r.profitPerHour, revenue: s.revenue, gross: s.gross, grossPct: s.grossPct,
-    hours: c.input.hours, pieces: c.input.quantity, comp: r.parts,
+    hours: c.input.hours, grams: c.input.grams / c.input.quantity, pieces: c.input.quantity, comp: r.parts,
   }
 }
 
@@ -37,7 +38,7 @@ export function linhaDeProduto(p: SavedProduct): Linha {
     id: p.id, name: p.name, savedAt: p.savedAt, kind: p.kind === 'parte' ? 'parte' : 'produto', origem: 'produto',
     unit: r.total, total: r.total, price: r.price, suggested: r.suggestedPrice, priceIsSuggested: r.priceIsSuggested,
     profitPerUnit: r.profit, profitPerHour: r.profitPerHour, revenue: r.price, gross: r.profit, grossPct: r.price > 0 ? r.profit / r.price : 0,
-    hours: r.machineHours, pieces: 1,
+    hours: r.machineHours, grams: r.grams.model + r.grams.waste, pieces: 1,
     comp: { material: sum('material'), waste: sum('waste'), energy: sum('energy'), machine: sum('machine'), labor: r.labor, failure: r.failure, bought: r.bought },
   }
 }

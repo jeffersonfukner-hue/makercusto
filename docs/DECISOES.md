@@ -178,3 +178,9 @@
 ## Aviso de uso sem conta
 - `AvisoConta`: uma linha discreta abaixo do cabeçalho, em todas as telas, para quem não entrou: "sem conta, os dados ficam só neste navegador e se perdem se limpar os dados dele", com link para entrar com Google. Fecha no X e volta na próxima visita (sessionStorage). Só aparece se o login existir no deploy.
 - Depois: lembrete extra ao salvar o primeiro item sem conta.
+
+## Respostas de produção no Painel (substitui o planejamento)
+- O bloco virou um painel de respostas. Entradas: trabalho, quero produzir (peças), prazo (dias), horas por dia, impressoras que tenho. Cada resposta é um cartão (`Resposta.tsx`) com a pergunta pequena, a resposta grande e "Ver detalhes" para a conta:
+  - Quanto eu produzo em N dias? / Quanto tempo leva para X peças (com data estimada e tabela comparando 20, 30, 40, 100, 1000)? / Quantas impressoras para X peças em N dias (e quantas faltam)? / Quanto eu lucro? / Quanto filamento (kg e rolos de 1 kg)? / Quanto preciso investir (custo por componente)?
+- Contas em `domain/producao.ts` (`pecasNoPrazo`, `impressorasNecessarias`, `filamentoParaProduzir`, `planoProducao`), com testes. `Linha` ganhou `grams` (filamento por peça, com purga e torre).
+- Limites assumidos: só tempo de máquina, sem paradas; rolo de 1 kg. Ideias para depois: ponto de equilíbrio (pagar a impressora), energia em kWh, pedido com data de entrega.
