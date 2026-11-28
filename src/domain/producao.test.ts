@@ -47,3 +47,16 @@ describe('respostas rápidas', () => {
   })
   it('valida o prazo', () => { expect(validarPrazo(0)).toHaveLength(1); expect(validarPrazo(30)).toEqual([]) })
 })
+
+import { energiaKwh, pontoEquilibrio } from './producao'
+describe('energia e ponto de equilíbrio', () => {
+  const lg = { ...l, watts: 150, printerPrice: 350000, comp: { ...l.comp, machine: 100 } } as Linha // 2 h/peça, lucro 1500
+  it('kWh', () => expect(energiaKwh(lg, 1000)).toBeCloseTo(300))
+  it('equilíbrio da impressora', () => {
+    const e = pontoEquilibrio(lg, 1, 20)!
+    expect(e.porPeca).toBe(1600)
+    expect(e.pecas).toBe(219) // 350000 / 1600 = 218,75
+    expect(e.dias).toBe(22) // 219 × 2 h ÷ 20 h
+  })
+  it('sem lucro, sem equilíbrio', () => expect(pontoEquilibrio({ ...lg, profitPerUnit: -500 } as Linha, 1, 20)).toBeNull())
+})

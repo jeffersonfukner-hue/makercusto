@@ -4,7 +4,7 @@ import { Aviso } from './Aviso'
 import { Resposta } from './Resposta'
 import { Tabela } from './Tabela'
 import type { Linha } from './domain/trabalhos'
-import { filamentoParaProduzir, horasPorPeca, impressorasNecessarias, pecasNoPrazo, planoProducao, validarPlano, validarPrazo } from './domain/producao'
+import { energiaKwh, filamentoParaProduzir, pontoEquilibrio, horasPorPeca, impressorasNecessarias, pecasNoPrazo, planoProducao, validarPlano, validarPrazo } from './domain/producao'
 import { dataBR, diasBR, money, numero, pct } from './format'
 
 const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(',', '.')))
@@ -32,6 +32,8 @@ export function Producao({ jobs }: { jobs: Linha[] }) {
   const plano = ok ? planoProducao(job, q, h, n) : null
   const precisa = ok ? impressorasNecessarias(job, q, d, h) : 0
   const filamento = ok ? filamentoParaProduzir(job, q) : null
+  const kwh = ok ? energiaKwh(job, q) : 0
+  const equilibrio = ok ? pontoEquilibrio(job, n, h) : null
   const termina = plano ? dataBR(new Date(Date.now() + plano.dias * 86_400_000).toISOString()) : ''
   const noPrazo = ok ? planoProducao(job, Math.max(1, nPrazo), h, n) : null
   const cenarios = [...new Set([...CENARIOS, ...(ok ? [q] : [])])].sort((a, b) => a - b)
@@ -97,6 +99,28 @@ export function Producao({ jobs }: { jobs: Linha[] }) {
               <li><span>Por peça (com purga e torre)</span><strong>{numero(job.grams, 1)} g</strong></li>
               <li><span>Custo de filamento</span><strong>{money(porPeca(job.comp.material + (job.comp.waste ?? 0)) * q)}</strong></li>
             </ul>
+          </Resposta>
+          <Resposta pergunta={`Quanta energia vou gastar com ${numero(q, 0)} peças?`} resposta={`${numero(kwh, 0)} kWh`}
+            sub={`custo de ${money(porPeca(job.comp.energy) * q)}`}>
+            <ul className="sum">
+              <li><span>Consumo médio da impressora</span><strong>{numero(job.watts, 0)} W</strong></li>
+              <li><span>Horas de máquina</span><strong>{numero(plano.horasMaquina, 1)} h</strong></li>
+              <li><span>kWh = W ÷ 1000 × horas</span><strong>{numero(kwh, 1)}</strong></li>
+            </ul>
+          </Resposta>
+          <Resposta pergunta={`Em quanto tempo ${n === 1 ? 'a impressora se paga' : 'as impressoras se pagam'}?`}
+            resposta={equilibrio ? diasBR(equilibrio.dias) : 'Sem retorno'}
+            sub={equilibrio ? `depois de ${numero(equilibrio.pecas, 0)} peças vendidas` : 'Com esse preço a peça não dá lucro.'} alerta={!equilibrio}>
+            {equilibrio ? (
+              <>
+                <ul className="sum">
+                  <li><span>Investimento ({plural(n, 'impressora', 'impressoras')})</span><strong>{money(equilibrio.investimento)}</strong></li>
+                  <li><span>Retorno de cada peça vendida</span><strong>{money(equilibrio.porPeca)}</strong></li>
+                  <li><span>Peças para pagar</span><strong>{numero(equilibrio.pecas, 0)}</strong></li>
+                </ul>
+                <p className="note">Retorno por peça = lucro + o desgaste da máquina que já está no custo. Supõe que você vende tudo que produz e que as {numero(n, 0)} impressoras custam o mesmo.</p>
+              </>
+            ) : <p className="note">Aumente o preço praticado ou reduza o custo para ver quando a impressora se paga.</p>}
           </Resposta>
           <Resposta pergunta={`Quanto eu preciso investir para ${numero(q, 0)} peças?`} resposta={money(plano.custo)}
             sub={`para vender ${money(plano.receita)}`}>

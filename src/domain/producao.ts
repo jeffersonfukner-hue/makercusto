@@ -62,3 +62,19 @@ export function filamentoParaProduzir(l: Linha, qty: number) {
   const gramas = l.grams * qty
   return { gramas, kg: gramas / 1000, rolos: Math.ceil(gramas / GRAMAS_POR_ROLO - 1e-9) }
 }
+
+/** Energia para `qty` peças: kWh e custo (com a tarifa já contida no custo de energia da peça). */
+export const energiaKwh = (l: Linha, qty: number) => (l.watts / 1000) * horasPorPeca(l) * qty
+
+export interface Equilibrio { pecas: number; dias: number; investimento: number; porPeca: number }
+/** Quando as impressoras se pagam. Cada peça vendida devolve o lucro mais o desgaste da máquina já descontado no custo
+ *  (o desgaste é a parte do preço da impressora que a peça "devolve"). Sem retorno por peça, devolve null. */
+export function pontoEquilibrio(l: Linha, impressoras: number, horasDia: number): Equilibrio | null {
+  const desgaste = l.pieces > 0 ? l.comp.machine / l.pieces : 0
+  const porPeca = l.profitPerUnit + desgaste
+  const investimento = l.printerPrice * impressoras
+  const hp = horasPorPeca(l)
+  if (!(porPeca > 0) || !(hp > 0) || !(investimento > 0)) return null
+  const pecas = Math.ceil(investimento / porPeca - 1e-9)
+  return { pecas, dias: Math.ceil((pecas * hp) / (horasDia * impressoras) - 1e-9), investimento, porPeca }
+}
