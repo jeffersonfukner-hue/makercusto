@@ -1,3 +1,4 @@
+import { AvisoConta } from './AvisoConta'
 import { Aviso } from './Aviso'
 import { EscolherFilamento, EscolherImpressora } from './Escolher'
 import { useEffect, useRef, useState } from 'react'
@@ -264,6 +265,7 @@ function Nav({ route, account }: { route: string; account?: Account }) {
   const close = (e: { currentTarget: Element }) => e.currentTarget.closest('details')?.removeAttribute('open')
   const registers = ['filamentos', 'marcas', 'cores', 'fornecedores', 'estoque', 'impressoras']
   return (
+    <>
     <nav className="nav" ref={ref}>
       <a className="brand" href="#/">MakerCusto</a>
       <a href="#/calculadora" aria-current={cur('calculadora')}>Calculadora</a>
@@ -290,6 +292,8 @@ function Nav({ route, account }: { route: string; account?: Account }) {
           : <BotaoIcone icone={ICONES.usuario} label="Entrar com Google" onClick={account.signIn} />)}
       </span>
     </nav>
+    {account && !account.user && <AvisoConta onEntrar={account.signIn} />}
+    </>
   )
 }
 

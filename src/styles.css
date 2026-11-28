@@ -401,3 +401,8 @@ button.plus, button.ibtn { min-height: 0 }
 .lab { min-height: 22px }
 /* Fundo cobre a janela inteira, mesmo em página curta (evita emenda no gradiente do Neon) */
 html { min-height: 100vh; background-repeat: no-repeat }
+
+/* Aviso de uso sem conta: uma linha discreta abaixo do cabeçalho */
+.avisoconta { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 6px 10px 6px 12px; border-radius: 8px; background: var(--amber-soft); color: var(--amber-ink); font-size: .8rem; line-height: 1.35 }
+.avisoconta > span { flex: 1; min-width: 0 } .avisoconta .linkish { color: inherit; font-weight: 600; text-decoration: underline; padding: 0; min-height: 0; background: none; border: 0 }
+.avisoconta .x { flex: none; width: 24px; height: 24px; min-height: 0; padding: 0; font-size: 1.1rem; line-height: 1; color: inherit; opacity: .7 } .avisoconta .x:hover { opacity: 1 }

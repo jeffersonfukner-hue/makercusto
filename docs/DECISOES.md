@@ -174,3 +174,7 @@
 
 ## Abrir na Calculadora o que a Calculadora salvou
 - `produtoParaCalc` (em `cost.ts`) desfaz o adaptador: produto de uma parte chamada "Lote", uma cor, sem purga nem torre, volta para a Calculadora com os mesmos números. Produto com várias partes, cores ou purga abre na tela Produto. Teste de ida e volta garante a mesma entrada.
+
+## Aviso de uso sem conta
+- `AvisoConta`: uma linha discreta abaixo do cabeçalho, em todas as telas, para quem não entrou: "sem conta, os dados ficam só neste navegador e se perdem se limpar os dados dele", com link para entrar com Google. Fecha no X e volta na próxima visita (sessionStorage). Só aparece se o login existir no deploy.
+- Depois: lembrete extra ao salvar o primeiro item sem conta.
