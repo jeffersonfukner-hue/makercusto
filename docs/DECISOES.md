@@ -193,7 +193,7 @@
 - `BuscaCampo.tsx`: a lupa (Ctrl+K) agora está nos cadastros, no Painel e na Calculadora, e é o mesmo componente (a Calculadora deixou de ter cópia própria). `Cabecalho` é o título de tela com a lupa. Os cadastros marcam a página com `data-tab="pagina"` e a busca acha qualquer campo, pisca e seleciona.
 
 ## Tema na conta e status do rolo (precisa da migração)
-- Migração `supabase/migrations/20261128140000_preferencias_status_rolo.sql`: tabela `preferencias` (tema por pessoa, com RLS) e coluna `status` em `filamentos` (novo, em_uso, reserva, acabou). Testada em Postgres local (`supabase/rls5.test.ts`). **Rodar no editor SQL do Supabase antes de usar.**
+- Migração `supabase/migrations/20261128140000_preferencias_status_rolo.sql`: tabela `preferencias` (tema por pessoa, com RLS) e coluna `status` em `filamentos` (novo, em_uso, reserva, acabou). Testada em Postgres local (`supabase/rls5.test.ts`). **Aplicada em 28/11/2026 no projeto `makercusto-novo` (via conector do Supabase). Em outro banco, rodar o arquivo no editor SQL antes de usar.**
 - Tema: ao entrar, o app usa o tema da conta; ao trocar, guarda na conta. Sem a tabela, continua só no aparelho (erro engolido).
 - Status do rolo: coluna "Status" na lista de filamentos. Rolo "Acabou" some das escolhas na Calculadora e no Produto, mas fica no histórico. Sem a coluna, a lista carrega sem status e o app avisa ao tentar mudar.
 - Falta: desconto de consumo por rolo (precisa de uma ação "produzi" e da sua regra).
