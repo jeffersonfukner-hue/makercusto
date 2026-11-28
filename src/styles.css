@@ -399,3 +399,5 @@ button.plus, button.ibtn { min-height: 0 }
 @media (max-width: 599px) { .plano { grid-template-columns: 1fr } }
 /* Linha do rótulo com altura fixa: com ou sem "+", os campos lado a lado ficam alinhados */
 .lab { min-height: 22px }
+/* Fundo cobre a janela inteira, mesmo em página curta (evita emenda no gradiente do Neon) */
+html { min-height: 100vh; background-repeat: no-repeat }
