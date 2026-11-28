@@ -397,3 +397,5 @@ button.plus, button.ibtn { min-height: 0 }
 .plano { margin-top: 12px } .plano .k { display: grid; gap: 2px; background: var(--soft); border-radius: 10px; padding: 10px 12px }
 .plano .k strong { font-family: var(--display); font-size: 1.25rem; font-variant-numeric: tabular-nums } .plano .k strong.loss { color: var(--warn) }
 @media (max-width: 599px) { .plano { grid-template-columns: 1fr } }
+/* Linha do rótulo com altura fixa: com ou sem "+", os campos lado a lado ficam alinhados */
+.lab { min-height: 22px }
