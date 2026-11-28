@@ -168,3 +168,6 @@
 - Novo bloco no Painel: escolhe um trabalho salvo, a quantidade (1000, 100, 20...), as horas de impressão por dia e o número de impressoras. Mostra dias para entregar, horas de máquina, peças por dia, custo, receita, lucro, lucro por dia e margem, e uma tabela comparando 20, 30, 40, 100, 1000 e a quantidade digitada.
 - Regra: horas por peça = horas do lote ÷ peças do lote (produto com partes: horas de máquina do produto). Só conta tempo de máquina; o seu tempo já está no custo da peça. Receita usa o preço praticado, ou o sugerido se não houver. Conta em `domain/producao.ts` (com testes), tela em `Producao.tsx`.
 - Depois: salvar o plano, lote em partes (fila), e contar o tempo seu (montagem) como limite de produção.
+
+## Menu de ícone no iPad
+- Tema e "Sair" não funcionavam no Safari do iPad: o menu fechava no `onBlur` antes do clique chegar na opção (o toque em botão não move o foco no Safari). `MenuIcone` agora fecha com toque fora (`pointerdown`) ou Esc.

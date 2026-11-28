@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 
 // Ícones e menu de ícone do app. Um lugar só: trocar aqui muda tudo que usa.
 const P = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const
@@ -19,8 +19,16 @@ export function BotaoIcone({ icone, label, onClick }: { icone: ReactNode; label:
 export function MenuIcone({ icone, label, children }: { icone: ReactNode; label: string; children: (fechar: () => void) => ReactNode }) {
   const ref = useRef<HTMLDetailsElement>(null)
   const fechar = () => ref.current?.removeAttribute('open')
+  // Fecha ao tocar fora ou apertar Esc. Não usa onBlur: no Safari do iPad o toque num botão não leva o foco até ele,
+  // então o blur fechava o menu antes do clique chegar e a opção (tema, sair) não funcionava.
+  useEffect(() => {
+    const fora = (e: Event) => { if (ref.current && !ref.current.contains(e.target as Node)) fechar() }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') fechar() }
+    document.addEventListener('pointerdown', fora); document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('pointerdown', fora); document.removeEventListener('keydown', esc) }
+  }, [])
   return (
-    <details className="iconmenu" ref={ref} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) fechar() }}>
+    <details className="iconmenu" ref={ref}>
       <summary className="iconbtn" aria-label={label} title={label}>{icone}</summary>
       <div className="menu" role="menu">{children(fechar)}</div>
     </details>
