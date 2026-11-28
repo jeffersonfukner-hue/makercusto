@@ -148,3 +148,6 @@
 
 ## Produto escolhe Parte ou Produto final
 - `KindPick` foi para `Campos.tsx` e é o mesmo na Calculadora e no Produto. Salvar no Produto grava o tipo; abrir um salvo traz o tipo de volta. Partes salvas aparecem em "Adicionar parte salva" nas duas telas.
+
+## ListaItens: lista única dos cadastros
+- `src/ListaItens.tsx` é a lista de Marcas, Cores, Fornecedores e Impressoras: mesmo cartão, mesma linha e mesmo botão de excluir. Falta levar Estoque e Filamentos (têm tabela com mais colunas) para um componente de tabela único.

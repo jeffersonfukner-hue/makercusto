@@ -1,4 +1,4 @@
-import { BotaoExcluir } from './Janela'
+import { ListaItens } from './ListaItens'
 import { AJUDA } from './ajuda'
 import { Fld } from './Campos'
 import { useState } from 'react'
@@ -29,19 +29,8 @@ export function Fornecedores({ list, onAdd, onRemove, msg }: {
           {note && <p className="note" role="status">{note}</p>}
         </form>
       </section>
-      <section className="card">
-        <h2>Meus fornecedores</h2>
-        {msg && <p className="errors" role="alert">{msg}</p>}
-        {!list.length ? <p className="note">Nenhum fornecedor cadastrado. Eles aparecem como sugestão ao cadastrar filamentos e itens de estoque.</p> : (
-          <ul className="jobs">{list.map((s) => (
-            <li key={s.id}>
-              <span className="pick"><strong>{s.name}</strong>
-                <span>{[s.contact, s.notes].filter(Boolean).join(' · ') || 'sem detalhes'}
-                  {s.site && <> · <a href={link(s.site)} target="_blank" rel="noopener noreferrer">site</a></>}</span></span>
-              <span className="acts"><BotaoExcluir nome={s.name} onConfirm={() => onRemove(s.id)} /></span>
-            </li>))}</ul>
-        )}
-      </section>
+      <ListaItens titulo="Meus fornecedores" msg={msg} onRemove={onRemove} vazio="Nenhum fornecedor cadastrado. Eles aparecem como sugestão ao cadastrar filamentos e itens de estoque."
+        itens={list.map((s) => ({ id: s.id, nome: s.name, detalhe: <>{[s.contact, s.notes].filter(Boolean).join(' · ') || 'sem detalhes'}{s.site && <> · <a href={link(s.site)} target="_blank" rel="noopener noreferrer">site</a></>}</> }))} />
     </div>
   )
 }

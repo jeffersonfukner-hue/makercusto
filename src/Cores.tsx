@@ -1,4 +1,4 @@
-import { BotaoExcluir } from './Janela'
+import { ListaItens } from './ListaItens'
 import { AJUDA } from './ajuda'
 import { Fld } from './Campos'
 import { useState } from 'react'
@@ -19,17 +19,8 @@ export function Cores({ list, onAdd, onRemove, msg }: { list: Color[]; onAdd: (d
           {note && <p className="note" role="status">{note}</p>}
         </form>
       </section>
-      <section className="card">
-        <h2>Minhas cores</h2>
-        {msg && <p className="errors" role="alert">{msg}</p>}
-        {!list.length ? <p className="note">Nenhuma cor sua ainda. A lista de sugestões tem {COLORS.length} cores e acabamentos, incluindo dual color e silk. Cadastre aqui só as que não estão nela.</p> : (
-          <ul className="jobs">{list.map((c) => (
-            <li key={c.id}>
-              <span className="pick"><strong>{c.name}</strong></span>
-              <span className="acts"><BotaoExcluir nome={c.name} onConfirm={() => onRemove(c.id)} /></span>
-            </li>))}</ul>
-        )}
-      </section>
+      <ListaItens titulo="Minhas cores" msg={msg} onRemove={onRemove} itens={list.map((c) => ({ id: c.id, nome: c.name }))}
+        vazio={`Nenhuma cor sua ainda. A lista de sugestões tem ${COLORS.length} cores e acabamentos, incluindo dual color e silk. Cadastre aqui só as que não estão nela.`} />
     </div>
   )
 }

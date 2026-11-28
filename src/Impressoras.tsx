@@ -1,4 +1,4 @@
-import { BotaoExcluir } from './Janela'
+import { ListaItens } from './ListaItens'
 import { AJUDA } from './ajuda'
 import { Fld } from './Campos'
 import { useState } from 'react'
@@ -40,16 +40,9 @@ export function Impressoras({ list, onAdd, onRemove, msg }: {
           <p><button type="submit" className="primary">Salvar impressora</button></p>
           {note && <p className="note" role="status">{note}</p>}
         </form>
-        <h2>Minhas impressoras</h2>
-        {msg && <p className="errors" role="alert">{msg}</p>}
-        {!list.length ? <p className="note">Nenhuma cadastrada. Ela aparece na calculadora e no produto para preencher consumo, preço e vida útil.</p> : (
-          <ul className="jobs">{list.map((p) => (
-            <li key={p.id}>
-              <span className="pick"><strong>{p.name}</strong><span>{p.watts} W · {money(p.priceCents)} · {p.lifetimeHours} h</span></span>
-              <span className="acts"><BotaoExcluir nome={p.name} onConfirm={() => onRemove(p.id)} /></span>
-            </li>))}</ul>
-        )}
       </section>
+      <ListaItens titulo="Minhas impressoras" msg={msg} onRemove={onRemove} vazio="Nenhuma cadastrada. Ela aparece na calculadora e no produto para preencher consumo, preço e vida útil."
+        itens={list.map((p) => ({ id: p.id, nome: p.name, detalhe: `${p.watts} W · ${money(p.priceCents)} · ${p.lifetimeHours} h` }))} />
       <section className="card wide">
         <h2>Catálogo</h2>
         <p className="note">Modelos com dados do fabricante. A potência nominal é o máximo da fonte, não o consumo médio. Preço, consumo e vida útil são seus: clone e preencha.</p>

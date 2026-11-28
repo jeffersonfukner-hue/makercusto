@@ -1,4 +1,4 @@
-import { BotaoExcluir } from './Janela'
+import { ListaItens } from './ListaItens'
 import { AJUDA } from './ajuda'
 import { Fld } from './Campos'
 import { useState } from 'react'
@@ -33,19 +33,9 @@ export function Marcas({ list, onAdd, onRemove, msg }: { list: Brand[]; onAdd: (
           {note && <p className="note" role="status">{note}</p>}
         </form>
       </section>
-      <section className="card">
-        <h2>Minhas marcas</h2>
-        {msg && <p className="errors" role="alert">{msg}</p>}
-        {!list.length ? <p className="note">Nenhuma marca sua ainda. Você pode escolher as {BRANDS.length} marcas da lista de sugestões direto no cadastro de filamentos. Cadastre aqui só as que não estão nela, ou para guardar site e temperaturas.</p> : (
-          <ul className="jobs">{list.map((b) => (
-            <li key={b.id}>
-              <span className="pick"><strong>{b.name}</strong>
-                <span>{b.nozzleC === undefined && b.bedC === undefined ? 'sem temperaturas' : `${b.nozzleC ?? '?'} / ${b.bedC ?? '?'} °C`}
-                  {b.site && <> · <a href={link(b.site)} target="_blank" rel="noopener noreferrer">site</a></>}</span></span>
-              <span className="acts"><BotaoExcluir nome={b.name} onConfirm={() => onRemove(b.id)} /></span>
-            </li>))}</ul>
-        )}
-      </section>
+      <ListaItens titulo="Minhas marcas" msg={msg} onRemove={onRemove}
+        vazio={`Nenhuma marca sua ainda. Você pode escolher as ${BRANDS.length} marcas da lista de sugestões direto no cadastro de filamentos. Cadastre aqui só as que não estão nela, ou para guardar site e temperaturas.`}
+        itens={list.map((b) => ({ id: b.id, nome: b.name, detalhe: <>{b.nozzleC === undefined && b.bedC === undefined ? 'sem temperaturas' : `${b.nozzleC ?? '?'} / ${b.bedC ?? '?'} °C`}{b.site && <> · <a href={link(b.site)} target="_blank" rel="noopener noreferrer">site</a></>}</> }))} />
     </div>
   )
 }
