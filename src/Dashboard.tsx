@@ -2,11 +2,10 @@ import { Tabela } from './Tabela'
 import { useState } from 'react'
 import { Composition } from './Composition'
 import type { Linha } from './domain/trabalhos'
-import { money, pct } from './format'
+import { money, numero, pct } from './format'
 import { groupVersions } from './domain/versions'
 import { ListaTrabalhos } from './ListaTrabalhos'
 
-const date = (iso: string) => new Date(iso).toLocaleDateString('pt-BR')
 
 export function Dashboard({ jobs: all, onOpen, onDelete }: { jobs: Linha[]; onOpen: (j: Linha) => void; onDelete: (js: Linha[]) => void }) {
   const [sel, setSel] = useState<string | null>(null)
@@ -51,7 +50,7 @@ export function Dashboard({ jobs: all, onOpen, onDelete }: { jobs: Linha[]; onOp
         <h2>Lucro por hora de máquina</h2>
         <Tabela chave={(j) => j.id} linhas={byHour} colunas={[
           { titulo: 'Trabalho', cel: (j) => j.name }, { titulo: 'Lucro por hora', cel: (j) => money(j.profitPerHour), cls: (j) => (j.profitPerHour < 0 ? 'loss' : undefined) },
-          { titulo: 'Horas do lote', cel: (j) => `${j.hours.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} h` }]} />
+          { titulo: 'Horas do lote', cel: (j) => `${numero(j.hours)} h` }]} />
         <p className="note">Lucro do lote ÷ horas de impressão. Mostra quais trabalhos rendem mais pelo tempo de máquina.</p>
       </section>
     </div>

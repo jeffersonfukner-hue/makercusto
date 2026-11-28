@@ -9,11 +9,10 @@ import { MATERIALS, generateName, lastPurchase, lastTemps, pricePerKg, type Fila
 import type { Brand, BrandDraft, Color, ColorDraft } from './domain/marca'
 import type { Supplier, SupplierDraft } from './domain/supplier'
 import { foldText, titleCase } from './domain/texto'
-import { money } from './format'
+import { diaBR, money, reais } from './format'
 
 const today = () => new Date().toISOString().slice(0, 10)
 const toCents = (s: string) => Math.round(Number(s.replace(',', '.')) * 100)
-const brl = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const comma = (n: number) => String(n).replace('.', ',')
 const empty = () => ({ supplier: '', brand: '', material: 'PLA', color: '', price: '', weight: '1000', boughtAt: today(), nozzle: '', bed: '' })
 type Form = ReturnType<typeof empty>
@@ -136,7 +135,7 @@ export function Filamentos({ list, suppliers = [], brands = [], colors = [], onA
             <Fld label="Preço pago no rolo" info={AJUDA.precoRolo} unit="R$" value={f.price} onChange={(v) => { setPriceAuto(false); setF({ ...f, price: v }) }} />
             <Fld label="Peso do rolo" info={AJUDA.pesoRolo} mode="numeric" unit="g" value={f.weight} onChange={(v) => { setPriceAuto(false); setF({ ...f, weight: v }) }} />
           </div>
-          {last && <small>Último preço neste fornecedor: {money(last.priceCents)} em {new Date(last.boughtAt + 'T12:00:00').toLocaleDateString('pt-BR')} ({last.name}).</small>}
+          {last && <small>Último preço neste fornecedor: {money(last.priceCents)} em {diaBR(last.boughtAt)} ({last.name}).</small>}
           <div className="pair">
             <Fld label="Temp. do bico (opcional)" info={AJUDA.tempBico} mode="numeric" unit="°C" value={f.nozzle} onChange={(v) => { setTempAuto(false); setF({ ...f, nozzle: v }) }} />
             <Fld label="Temp. da mesa (opcional)" info={AJUDA.tempMesa} mode="numeric" unit="°C" value={f.bed} onChange={(v) => { setTempAuto(false); setF({ ...f, bed: v }) }} />
@@ -156,8 +155,8 @@ export function Filamentos({ list, suppliers = [], brands = [], colors = [], onA
             { titulo: 'Nome', cel: (r) => r.name }, { titulo: 'Marca e material', cel: (r) => [r.brand, r.material, r.color].filter(Boolean).join(' ') },
             { titulo: 'Fornecedor', cel: (r) => r.supplier || '-' },
             { titulo: 'Temp. bico/mesa', cel: (r) => (r.nozzleC === undefined && r.bedC === undefined ? '-' : `${r.nozzleC ?? '?'} / ${r.bedC ?? '?'} °C`) },
-            { titulo: 'Compra', cel: (r) => new Date(r.boughtAt + 'T12:00:00').toLocaleDateString('pt-BR') },
-            { titulo: 'Rolo', cel: (r) => `${money(r.priceCents)} · ${r.weightG} g` }, { titulo: 'Preço por kg', cel: (r) => <strong>{brl(pricePerKg(r))}</strong> }]}
+            { titulo: 'Compra', cel: (r) => diaBR(r.boughtAt) },
+            { titulo: 'Rolo', cel: (r) => `${money(r.priceCents)} · ${r.weightG} g` }, { titulo: 'Preço por kg', cel: (r) => <strong>{reais(pricePerKg(r))}</strong> }]}
             acoes={(r) => <><button type="button" onClick={() => repeat(r)}>Novo rolo igual</button><BotaoExcluir nome={r.name} onConfirm={() => onRemove(r.id)} /></>} />
         )}
         <p className="note">Cada compra é um registro, com o preço que você pagou. Os cálculos já salvos não mudam quando você cadastra um preço novo.</p>

@@ -1,3 +1,4 @@
+import { Abas } from './Abas'
 import { Aviso } from './Aviso'
 import { EscolherFilamento, EscolherImpressora } from './Escolher'
 import { Tabela } from './Tabela'
@@ -8,7 +9,7 @@ import { filamentLabel, latestRollFor, pricePerKg as kgPrice, type Filament } fr
 import { fromHMS, toHMS } from './domain/time'
 import type { UserPrinter } from './domain/printers'
 import type { Supply } from './domain/supply'
-import { money, pct } from './format'
+import { money, numero, pct } from './format'
 import { readDraft, writeDraft } from './storage'
 import { AJUDA, type AjudaKey } from './ajuda'
 import { Fld, Info, KindPick } from './Campos'
@@ -198,14 +199,9 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
       </div>
 
       <form className="form" onSubmit={(e) => e.preventDefault()} noValidate>
-        <div className="tabs" role="tablist" aria-label="Seções do produto">
-          {([['produtos', 'Produtos', linhas.length], ['partes', 'Partes', s.parts.length], ['filamentos', 'Filamentos', colorGroups.length], ['impressora', 'Impressora', 0], ['itens', 'Itens', s.bought.length], ['venda', 'Venda', 0]] as const).map(([k, l, n]) => (
-            <button type="button" role="tab" key={k} id={`tab-${k}`} aria-selected={tab === k} aria-controls={`painel-${k}`} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
-              {l}{n > 0 && <span className="cnt">{n}</span>}{miss[k] > 0 && <span className="dot" title="Falta preencher" aria-label="falta preencher" />}
-            </button>
-          ))}
-          <span className="tabsearch"><BotaoIcone icone={ICONES.lupa} label="Buscar campo (Ctrl+K)" onClick={() => setPend('busca')} /></span>
-        </div>
+        <Abas rotulo="Seções do produto" ativa={tab} onChange={setTab}
+          abas={([['produtos', 'Produtos', linhas.length], ['partes', 'Partes', s.parts.length], ['filamentos', 'Filamentos', colorGroups.length], ['impressora', 'Impressora', 0], ['itens', 'Itens', s.bought.length], ['venda', 'Venda', 0]] as const).map(([k, l, n]) => ({ chave: k, titulo: l, contagem: n, pendente: miss[k] > 0 }))}
+          extra={<span className="tabsearch"><BotaoIcone icone={ICONES.lupa} label="Buscar campo (Ctrl+K)" onClick={() => setPend('busca')} /></span>} />
         <div role="tabpanel" id="painel-produtos" aria-labelledby="tab-produtos" data-tab="produtos" hidden={tab !== 'produtos'}>
         <section className="card2">
           <div className="listhead"><h2>Meus produtos</h2>
@@ -330,7 +326,7 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
 }
 
 function Result({ r, input, name, setName, save, msg, kind, setKind }: { kind: Kind; setKind: (k: Kind) => void; r: ProductResult; input: ProductInput; name: string; setName: (n: string) => void; save: () => Promise<void>; msg: string }) {
-  const g = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 2 })
+  const g = (n: number) => numero(n)
   return (
     <>
       <div className="hero">

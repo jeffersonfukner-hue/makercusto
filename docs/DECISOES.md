@@ -159,3 +159,7 @@
 - `src/Escolher.tsx`: `EscolherFilamento` e `EscolherImpressora` (com o "+" de cadastro rápido) usados na Calculadora e no Produto. Mudou o texto ou o desenho ali, mudou nos dois.
 - `src/Aviso.tsx`: erro (vermelho) ou informação (discreta) em todas as telas.
 - Restam como repetição: formatos de dinheiro e data espalhados, componente de Abas e barra de resumo.
+
+## Formatos e abas centralizados
+- `format.ts` agora tem `money`, `reais`, `numero`, `pct`, `dataBR`, `dataHoraBR`, `diaBR`. Nenhuma tela formata dinheiro ou data por conta própria.
+- `src/Abas.tsx`: barra de abas única (contagem, ponto de pendência, item extra à direita). Qualquer tela nova com abas usa o mesmo desenho.
