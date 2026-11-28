@@ -392,3 +392,8 @@ th, td { padding: 5px 8px; font-size: .88rem } th { font-weight: 500; color: var
 button.plus, button.ibtn { min-height: 0 }
 
 @media (pointer: coarse) { button:not(.plus):not(.ibtn), .input input, .input select { min-height: 44px } }
+
+/* Planejamento de produção (Painel) */
+.plano { margin-top: 12px } .plano .k { display: grid; gap: 2px; background: var(--soft); border-radius: 10px; padding: 10px 12px }
+.plano .k strong { font-family: var(--display); font-size: 1.25rem; font-variant-numeric: tabular-nums } .plano .k strong.loss { color: var(--warn) }
+@media (max-width: 599px) { .plano { grid-template-columns: 1fr } }

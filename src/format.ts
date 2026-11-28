@@ -9,3 +9,4 @@ export const dataBR = (iso: string) => new Date(iso).toLocaleDateString('pt-BR')
 export const dataHoraBR = (iso: string) => new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
 // Data de compra guardada como AAAA-MM-DD (meio-dia evita virar o dia por fuso).
 export const diaBR = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('pt-BR')
+export const diasBR = (n: number) => `${numero(n, 0)} ${n === 1 ? 'dia' : 'dias'}`

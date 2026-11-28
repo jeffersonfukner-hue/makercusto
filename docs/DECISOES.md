@@ -163,3 +163,8 @@
 ## Formatos e abas centralizados
 - `format.ts` agora tem `money`, `reais`, `numero`, `pct`, `dataBR`, `dataHoraBR`, `diaBR`. Nenhuma tela formata dinheiro ou data por conta própria.
 - `src/Abas.tsx`: barra de abas única (contagem, ponto de pendência, item extra à direita). Qualquer tela nova com abas usa o mesmo desenho.
+
+## Planejamento de produção (Painel)
+- Novo bloco no Painel: escolhe um trabalho salvo, a quantidade (1000, 100, 20...), as horas de impressão por dia e o número de impressoras. Mostra dias para entregar, horas de máquina, peças por dia, custo, receita, lucro, lucro por dia e margem, e uma tabela comparando 20, 30, 40, 100, 1000 e a quantidade digitada.
+- Regra: horas por peça = horas do lote ÷ peças do lote (produto com partes: horas de máquina do produto). Só conta tempo de máquina; o seu tempo já está no custo da peça. Receita usa o preço praticado, ou o sugerido se não houver. Conta em `domain/producao.ts` (com testes), tela em `Producao.tsx`.
+- Depois: salvar o plano, lote em partes (fila), e contar o tempo seu (montagem) como limite de produção.

@@ -1,4 +1,5 @@
 import { Tabela } from './Tabela'
+import { Producao } from './Producao'
 import { useState } from 'react'
 import { Composition } from './Composition'
 import type { Linha } from './domain/trabalhos'
@@ -31,6 +32,7 @@ export function Dashboard({ jobs: all, onOpen, onDelete }: { jobs: Linha[]; onOp
         <p className="big">{money(cur.unit)}</p>
         <Composition r={{ parts: cur.comp, total: cur.total }} totalLabel={cur.pieces > 1 ? 'Total do lote' : 'Total'} />
       </section>
+      <Producao jobs={jobs} />
       <section className="card wide">
         <h2>Margem bruta por trabalho</h2>
         <Tabela chave={(j) => j.id} linhas={jobs} colunas={[

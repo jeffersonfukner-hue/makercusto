@@ -1,0 +1,39 @@
+// Planejamento de produção: dado um trabalho salvo e uma quantidade, quanto tempo leva e quanto sobra de lucro.
+// Valores em centavos. Considera só o tempo de máquina (o tempo seu já está no custo da peça).
+import type { Linha } from './trabalhos'
+
+export interface PlanoProducao {
+  qty: number
+  horasMaquina: number // total de horas de impressão
+  pecasPorDia: number // com as horas por dia e as impressoras informadas
+  dias: number // dias corridos para entregar tudo (arredondado para cima)
+  custo: number; receita: number; lucro: number
+  lucroPorDia: number // lucro ÷ dias
+  margem: number // lucro ÷ receita
+}
+
+export const horasPorPeca = (l: Linha) => (l.pieces > 0 ? l.hours / l.pieces : 0)
+
+export function validarPlano(qty: number, horasDia: number, impressoras: number): string[] {
+  const e: string[] = []
+  if (!Number.isInteger(qty) || qty < 1) e.push('Quantidade deve ser um número inteiro, 1 ou mais.')
+  if (!(horasDia > 0 && horasDia <= 24)) e.push('Horas de impressão por dia devem ficar entre 1 e 24.')
+  if (!Number.isInteger(impressoras) || impressoras < 1) e.push('Número de impressoras deve ser 1 ou mais.')
+  return e
+}
+
+export function planoProducao(l: Linha, qty: number, horasDia: number, impressoras: number): PlanoProducao {
+  const e = validarPlano(qty, horasDia, impressoras)
+  if (e.length) throw new Error(e.join(' '))
+  const hp = horasPorPeca(l)
+  const horasMaquina = hp * qty
+  const capacidadeDia = horasDia * impressoras
+  const dias = hp > 0 ? Math.ceil(horasMaquina / capacidadeDia - 1e-9) : 0
+  const custo = l.unit * qty
+  const receita = l.price * qty
+  const lucro = receita - custo
+  return {
+    qty, horasMaquina, pecasPorDia: hp > 0 ? Math.floor(capacidadeDia / hp + 1e-9) : 0, dias, custo, receita, lucro,
+    lucroPorDia: dias > 0 ? Math.round(lucro / dias) : 0, margem: receita > 0 ? lucro / receita : 0,
+  }
+}
