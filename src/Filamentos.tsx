@@ -1,3 +1,4 @@
+import { Tabela } from './Tabela'
 import { BotaoExcluir } from './Janela'
 import { useMemo, useState } from 'react'
 import { DateParts, Combo, Fld, Info, Label, QuickAdd } from './Campos'
@@ -150,25 +151,13 @@ export function Filamentos({ list, suppliers = [], brands = [], colors = [], onA
         {!list.length ? (
           <p>Nenhum rolo cadastrado. Cadastre um e ele aparece na calculadora (modo Avançado).</p>
         ) : (
-          <div className="scroll stack"><table>
-            <thead><tr>{['Nome', 'Marca e material', 'Fornecedor', 'Temp. bico/mesa', 'Compra', 'Rolo', 'Preço por kg', ''].map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
-            <tbody>{list.map((r) => (
-              <tr key={r.id}>
-                <td data-label="Nome">{r.name}</td>
-                <td data-label="Marca e material">{[r.brand, r.material, r.color].filter(Boolean).join(' ')}</td>
-                <td data-label="Fornecedor">{r.supplier || '-'}</td>
-                <td data-label="Temp. bico/mesa">{r.nozzleC === undefined && r.bedC === undefined ? '-' : `${r.nozzleC ?? '?'} / ${r.bedC ?? '?'} °C`}</td>
-                <td data-label="Compra">{new Date(r.boughtAt + 'T12:00:00').toLocaleDateString('pt-BR')}</td>
-                <td data-label="Rolo">{money(r.priceCents)} · {r.weightG} g</td>
-                <td data-label="Preço por kg"><strong>{brl(pricePerKg(r))}</strong></td>
-                <td>
-                  <div className="rowacts">
-                    <button type="button" onClick={() => repeat(r)}>Novo rolo igual</button>
-                    <BotaoExcluir nome={r.name} onConfirm={() => onRemove(r.id)} />
-                  </div>
-                </td>
-              </tr>))}</tbody>
-          </table></div>
+          <Tabela chave={(r) => r.id} linhas={list} colunas={[
+            { titulo: 'Nome', cel: (r) => r.name }, { titulo: 'Marca e material', cel: (r) => [r.brand, r.material, r.color].filter(Boolean).join(' ') },
+            { titulo: 'Fornecedor', cel: (r) => r.supplier || '-' },
+            { titulo: 'Temp. bico/mesa', cel: (r) => (r.nozzleC === undefined && r.bedC === undefined ? '-' : `${r.nozzleC ?? '?'} / ${r.bedC ?? '?'} °C`) },
+            { titulo: 'Compra', cel: (r) => new Date(r.boughtAt + 'T12:00:00').toLocaleDateString('pt-BR') },
+            { titulo: 'Rolo', cel: (r) => `${money(r.priceCents)} · ${r.weightG} g` }, { titulo: 'Preço por kg', cel: (r) => <strong>{brl(pricePerKg(r))}</strong> }]}
+            acoes={(r) => <><button type="button" onClick={() => repeat(r)}>Novo rolo igual</button><BotaoExcluir nome={r.name} onConfirm={() => onRemove(r.id)} /></>} />
         )}
         <p className="note">Cada compra é um registro, com o preço que você pagou. Os cálculos já salvos não mudam quando você cadastra um preço novo.</p>
       </section>

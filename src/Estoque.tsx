@@ -1,3 +1,4 @@
+import { Tabela } from './Tabela'
 import { BotaoExcluir } from './Janela'
 import { AJUDA } from './ajuda'
 import { useMemo, useState } from 'react'
@@ -62,25 +63,16 @@ export function Estoque({ list, suppliers, onAdd, onUpdate, onRemove, onAddSuppl
         <h2>Meus insumos</h2>
         {msg && <p className="errors" role="alert">{msg}</p>}
         {!list.length ? <p className="note">Nenhum item cadastrado.</p> : (
-          <div className="scroll stack"><table>
-            <thead><tr>{['Item', 'Categoria', 'Fornecedor', 'Custo', 'Estoque', ''].map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
-            <tbody>{list.map((s) => (
-              <tr key={s.id}>
-                <td data-label="Item">{s.name}</td>
-                <td data-label="Categoria">{s.category || '-'}</td>
-                <td data-label="Fornecedor">{s.supplier || '-'}</td>
-                <td data-label="Custo">{money(s.costCents)}</td>
-                <td data-label="Estoque" className={isLow(s) ? 'loss' : ''}><strong>{s.qty}</strong>{isLow(s) ? ' (baixo)' : ''}</td>
-                <td>
-                  <div className="rowacts">
-                    <button type="button" aria-label={`Tirar 1 de ${s.name}`} onClick={() => void onUpdate(withQty(s, s.qty - 1))}>-1</button>
-                    <button type="button" aria-label={`Colocar 1 em ${s.name}`} onClick={() => void onUpdate(withQty(s, s.qty + 1))}>+1</button>
-                    <button type="button" aria-label={`Colocar 10 em ${s.name}`} onClick={() => void onUpdate(withQty(s, s.qty + 10))}>+10</button>
-                    <BotaoExcluir nome={s.name} onConfirm={() => onRemove(s.id)} />
-                  </div>
-                </td>
-              </tr>))}</tbody>
-          </table></div>
+          <Tabela chave={(s) => s.id} linhas={list} colunas={[
+            { titulo: 'Item', cel: (s) => s.name }, { titulo: 'Categoria', cel: (s) => s.category || '-' }, { titulo: 'Fornecedor', cel: (s) => s.supplier || '-' },
+            { titulo: 'Custo', cel: (s) => money(s.costCents) },
+            { titulo: 'Estoque', cel: (s) => <><strong>{s.qty}</strong>{isLow(s) ? ' (baixo)' : ''}</>, cls: (s) => (isLow(s) ? 'loss' : undefined) }]}
+            acoes={(s) => <>
+              <button type="button" aria-label={`Tirar 1 de ${s.name}`} onClick={() => void onUpdate(withQty(s, s.qty - 1))}>-1</button>
+              <button type="button" aria-label={`Colocar 1 em ${s.name}`} onClick={() => void onUpdate(withQty(s, s.qty + 1))}>+1</button>
+              <button type="button" aria-label={`Colocar 10 em ${s.name}`} onClick={() => void onUpdate(withQty(s, s.qty + 10))}>+10</button>
+              <BotaoExcluir nome={s.name} onConfirm={() => onRemove(s.id)} />
+            </>} />
         )}
         <p className="note">Entrada e saída são feitas aqui, na mão. A baixa automática por pedido vem junto com os pedidos.</p>
       </section>

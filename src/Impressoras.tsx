@@ -1,3 +1,4 @@
+import { Tabela } from './Tabela'
 import { ListaItens } from './ListaItens'
 import { AJUDA } from './ajuda'
 import { Fld } from './Campos'
@@ -46,17 +47,11 @@ export function Impressoras({ list, onAdd, onRemove, msg }: {
       <section className="card wide">
         <h2>Catálogo</h2>
         <p className="note">Modelos com dados do fabricante. A potência nominal é o máximo da fonte, não o consumo médio. Preço, consumo e vida útil são seus: clone e preencha.</p>
-        <div className="scroll stack"><table>
-          <thead><tr>{['Modelo', 'Área de impressão (mm)', 'Potência nominal', 'Fonte', ''].map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
-          <tbody>{CATALOG.map((c) => (
-            <tr key={c.id}>
-              <td data-label="Modelo"><strong>{c.brand} {c.model}</strong></td>
-              <td data-label="Área de impressão (mm)">{c.volume ?? 'não consta na fonte'}</td>
-              <td data-label="Potência nominal">{c.ratedW ?? 'não consta na fonte'}</td>
-              <td data-label="Fonte"><a href={c.source} target="_blank" rel="noopener noreferrer">ver</a></td>
-              <td><div className="rowacts"><button type="button" onClick={() => clone(c)}>Clonar para as minhas</button></div></td>
-            </tr>))}</tbody>
-        </table></div>
+        <Tabela chave={(c) => c.id} linhas={CATALOG} colunas={[
+          { titulo: 'Modelo', cel: (c) => <strong>{c.brand} {c.model}</strong> }, { titulo: 'Área de impressão (mm)', cel: (c) => c.volume ?? 'não consta na fonte' },
+          { titulo: 'Potência nominal', cel: (c) => c.ratedW ?? 'não consta na fonte' },
+          { titulo: 'Fonte', cel: (c) => <a href={c.source} target="_blank" rel="noopener noreferrer">ver</a> }]}
+          acoes={(c) => <button type="button" onClick={() => clone(c)}>Clonar para as minhas</button>} />
         <p className="note">Não achou o seu modelo? Cadastre acima mesmo assim. Novos modelos entram no catálogo com o tempo.</p>
       </section>
     </div>

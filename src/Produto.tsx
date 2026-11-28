@@ -1,3 +1,4 @@
+import { Tabela } from './Tabela'
 import { BotaoExcluir, BotaoConfirmar } from './Janela'
 import { useEffect, useRef, useState } from 'react'
 import { calculateProduct, lineGrams, validateProduct, type ProductInput, type ProductResult, type SavedProduct } from './domain/product'
@@ -347,14 +348,9 @@ function Result({ r, input, name, setName, save, msg, kind, setKind }: { kind: K
       </div>
       <div className="details">
         <h2>Para onde vai o custo</h2>
-        <div className="scroll stack"><table>
-          <thead><tr>{['Parte', 'Filamento', 'Purga e torre', 'Energia e máquina', 'Subtotal'].map((h) => <th key={h}>{h}</th>)}</tr></thead>
-          <tbody>{r.parts.map((p, i) => (
-            <tr key={i}>
-              <td data-label="Parte">{p.name}</td><td data-label="Filamento">{money(p.material)}</td><td data-label="Purga e torre">{money(p.waste)}</td>
-              <td data-label="Energia e máquina">{money(p.energy + p.machine)}</td><td data-label="Subtotal"><strong>{money(p.subtotal)}</strong></td>
-            </tr>))}</tbody>
-        </table></div>
+        <Tabela chave={(_, i) => String(i)} linhas={r.parts} colunas={[
+          { titulo: 'Parte', cel: (p) => p.name }, { titulo: 'Filamento', cel: (p) => money(p.material) }, { titulo: 'Purga e torre', cel: (p) => money(p.waste) },
+          { titulo: 'Energia e máquina', cel: (p) => money(p.energy + p.machine) }, { titulo: 'Subtotal', cel: (p) => <strong>{money(p.subtotal)}</strong> }]} />
         <ul className="sum">
           <li><span>Itens comprados</span><strong>{money(r.bought)}</strong></li>
           <li><span>Seu tempo</span><strong>{money(r.labor)}</strong></li>

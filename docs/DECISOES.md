@@ -151,3 +151,6 @@
 
 ## ListaItens: lista única dos cadastros
 - `src/ListaItens.tsx` é a lista de Marcas, Cores, Fornecedores e Impressoras: mesmo cartão, mesma linha e mesmo botão de excluir. Falta levar Estoque e Filamentos (têm tabela com mais colunas) para um componente de tabela único.
+
+## Tabela única
+- `src/Tabela.tsx` substitui as 5 tabelas do app (Painel x3, Estoque, Filamentos, catálogo de impressoras, custo do produto). Define colunas uma vez; no celular vira cartões sozinha. Coluna de ações opcional.

@@ -1,4 +1,5 @@
-import { Children, cloneElement, useState, type ReactElement, type ReactNode } from 'react'
+import { Tabela } from './Tabela'
+import { useState } from 'react'
 import { Composition } from './Composition'
 import type { Linha } from './domain/trabalhos'
 import { money, pct } from './format'
@@ -6,15 +7,6 @@ import { groupVersions } from './domain/versions'
 import { ListaTrabalhos } from './ListaTrabalhos'
 
 const date = (iso: string) => new Date(iso).toLocaleDateString('pt-BR')
-// No celular cada linha vira um cartão: o data-label de cada célula vem do cabeçalho.
-const Table = ({ head, children }: { head: string[]; children: ReactNode }) => (
-  <div className="scroll stack"><table><thead><tr>{head.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>
-    {Children.map(children, (tr) => {
-      const row = tr as ReactElement<{ children: ReactNode }>
-      return cloneElement(row, {}, Children.map(row.props.children, (td, i) => cloneElement(td as ReactElement<object>, { 'data-label': head[i] } as object)))
-    })}
-  </tbody></table></div>
-)
 
 export function Dashboard({ jobs: all, onOpen, onDelete }: { jobs: Linha[]; onOpen: (j: Linha) => void; onDelete: (js: Linha[]) => void }) {
   const [sel, setSel] = useState<string | null>(null)
@@ -42,33 +34,24 @@ export function Dashboard({ jobs: all, onOpen, onDelete }: { jobs: Linha[]; onOp
       </section>
       <section className="card wide">
         <h2>Margem bruta por trabalho</h2>
-        <Table head={['Trabalho', 'Receita', 'Custo do lote', 'Margem bruta', '%']}>
-          {jobs.map((j) => (
-            <tr key={j.id}><td>{j.name}</td><td>{money(j.revenue)}</td><td>{money(j.total)}</td>
-              <td className={j.gross < 0 ? 'loss' : ''}>{money(j.gross)}</td><td>{pct(j.grossPct)}</td></tr>
-          ))}
-        </Table>
+        <Tabela chave={(j) => j.id} linhas={jobs} colunas={[
+          { titulo: 'Trabalho', cel: (j) => j.name }, { titulo: 'Receita', cel: (j) => money(j.revenue) }, { titulo: 'Custo do lote', cel: (j) => money(j.total) },
+          { titulo: 'Margem bruta', cel: (j) => money(j.gross), cls: (j) => (j.gross < 0 ? 'loss' : undefined) }, { titulo: '%', cel: (j) => pct(j.grossPct) }]} />
         <p className="note">Receita menos todos os custos do lote. Sem preço praticado, usa o preço sugerido.</p>
       </section>
       <section className="card wide">
         <h2>Preço praticado e preço sugerido</h2>
-        <Table head={['Trabalho', 'Sugerido', 'Praticado', 'Diferença', 'Lucro por peça']}>
-          {jobs.map((j) => (
-            <tr key={j.id}><td>{j.name}</td><td>{money(j.suggested)}</td>
-              <td>{j.priceIsSuggested ? 'não informado' : money(j.price)}</td>
-              <td>{j.priceIsSuggested ? '-' : money(j.price - j.suggested)}</td>
-              <td className={j.profitPerUnit < 0 ? 'loss' : ''}>{money(j.profitPerUnit)}</td></tr>
-          ))}
-        </Table>
+        <Tabela chave={(j) => j.id} linhas={jobs} colunas={[
+          { titulo: 'Trabalho', cel: (j) => j.name }, { titulo: 'Sugerido', cel: (j) => money(j.suggested) },
+          { titulo: 'Praticado', cel: (j) => (j.priceIsSuggested ? 'não informado' : money(j.price)) },
+          { titulo: 'Diferença', cel: (j) => (j.priceIsSuggested ? '-' : money(j.price - j.suggested)) },
+          { titulo: 'Lucro por peça', cel: (j) => money(j.profitPerUnit), cls: (j) => (j.profitPerUnit < 0 ? 'loss' : undefined) }]} />
       </section>
       <section className="card wide">
         <h2>Lucro por hora de máquina</h2>
-        <Table head={['Trabalho', 'Lucro por hora', 'Horas do lote']}>
-          {byHour.map((j) => (
-            <tr key={j.id}><td>{j.name}</td><td className={j.profitPerHour < 0 ? 'loss' : ''}>{money(j.profitPerHour)}</td>
-              <td>{j.hours.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} h</td></tr>
-          ))}
-        </Table>
+        <Tabela chave={(j) => j.id} linhas={byHour} colunas={[
+          { titulo: 'Trabalho', cel: (j) => j.name }, { titulo: 'Lucro por hora', cel: (j) => money(j.profitPerHour), cls: (j) => (j.profitPerHour < 0 ? 'loss' : undefined) },
+          { titulo: 'Horas do lote', cel: (j) => `${j.hours.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} h` }]} />
         <p className="note">Lucro do lote ÷ horas de impressão. Mostra quais trabalhos rendem mais pelo tempo de máquina.</p>
       </section>
     </div>
