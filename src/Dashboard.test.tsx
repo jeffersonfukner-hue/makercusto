@@ -12,12 +12,12 @@ const noop = () => {}
 
 describe('Dashboard', () => {
   it('mostra o estado vazio com orientação', () => {
-    const html = renderToString(<Dashboard jobs={[]} onOpen={noop} onDelete={noop} />)
+    const html = renderToString(<Dashboard jobs={[]} onOpen={noop} onDelete={noop} aba="resumo" onAba={noop} />)
     expect(html).toContain('Nenhum cálculo salvo ainda')
   })
   it('mostra os 5 blocos com um trabalho salvo', () => {
     const jobs = addSaved([], 'Chaveiro', input, '1', '2026-11-27T12:00:00Z').map(linhaDeCalc)
-    const html = renderToString(<Dashboard jobs={jobs} onOpen={noop} onDelete={noop} />)
+    const html = renderToString(<Dashboard jobs={jobs} onOpen={noop} onDelete={noop} aba="resumo" onAba={noop} />)
     for (const t of ['Últimos cálculos', 'Custo por peça', 'Margem bruta por trabalho', 'Preço praticado e preço sugerido', 'Lucro por hora de máquina', 'Chaveiro'])
       expect(html).toContain(t)
     expect(html).toContain('R$')

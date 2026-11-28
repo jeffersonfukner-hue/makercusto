@@ -1,5 +1,6 @@
 import { Tabela } from './Tabela'
 import { Producao } from './Producao'
+import { Abas } from './Abas'
 import { useState } from 'react'
 import { Composition } from './Composition'
 import type { Linha } from './domain/trabalhos'
@@ -8,7 +9,9 @@ import { groupVersions } from './domain/versions'
 import { ListaTrabalhos } from './ListaTrabalhos'
 
 
-export function Dashboard({ jobs: all, onOpen, onDelete }: { jobs: Linha[]; onOpen: (j: Linha) => void; onDelete: (js: Linha[]) => void }) {
+export type AbaPainel = 'resumo' | 'producao' | 'margens'
+
+export function Dashboard({ jobs: all, onOpen, onDelete, aba, onAba }: { jobs: Linha[]; onOpen: (j: Linha) => void; onDelete: (js: Linha[]) => void; aba: AbaPainel; onAba: (a: AbaPainel) => void }) {
   const [sel, setSel] = useState<string | null>(null)
   const groups = groupVersions(all)
   const jobs = groups.map((g) => g.latest)
@@ -21,40 +24,62 @@ export function Dashboard({ jobs: all, onOpen, onDelete }: { jobs: Linha[]; onOp
   )
   const cur = jobs.find((j) => j.id === sel) ?? jobs[0]
   const byHour = [...jobs].sort((a, b) => b.profitPerHour - a.profitPerHour)
+  const byMargin = [...jobs].sort((a, b) => b.grossPct - a.grossPct)
+  const piores = byMargin[byMargin.length - 1]
+  const prejuizo = jobs.filter((j) => j.gross < 0).length
+  const painel = (k: AbaPainel, children: React.ReactNode) => <div role="tabpanel" id={`painel-${k}`} aria-labelledby={`tab-${k}`} hidden={aba !== k}>{children}</div>
   return (
-    <div className="dash">
-      <section className="card">
-        <h2>Últimos cálculos</h2>
-        <ListaTrabalhos linhas={all} onOpen={onOpen} onDelete={onDelete} selId={cur.id} onSelect={(l) => setSel(l.id)} />
-      </section>
-      <section className="card">
-        <h2>Custo por peça: {cur.name}</h2>
-        <p className="big">{money(cur.unit)}</p>
-        <Composition r={{ parts: cur.comp, total: cur.total }} totalLabel={cur.pieces > 1 ? 'Total do lote' : 'Total'} />
-      </section>
-      <Producao jobs={jobs} />
-      <section className="card wide">
-        <h2>Margem bruta por trabalho</h2>
-        <Tabela chave={(j) => j.id} linhas={jobs} colunas={[
-          { titulo: 'Trabalho', cel: (j) => j.name }, { titulo: 'Receita', cel: (j) => money(j.revenue) }, { titulo: 'Custo do lote', cel: (j) => money(j.total) },
-          { titulo: 'Margem bruta', cel: (j) => money(j.gross), cls: (j) => (j.gross < 0 ? 'loss' : undefined) }, { titulo: '%', cel: (j) => pct(j.grossPct) }]} />
-        <p className="note">Receita menos todos os custos do lote. Sem preço praticado, usa o preço sugerido.</p>
-      </section>
-      <section className="card wide">
-        <h2>Preço praticado e preço sugerido</h2>
-        <Tabela chave={(j) => j.id} linhas={jobs} colunas={[
-          { titulo: 'Trabalho', cel: (j) => j.name }, { titulo: 'Sugerido', cel: (j) => money(j.suggested) },
-          { titulo: 'Praticado', cel: (j) => (j.priceIsSuggested ? 'não informado' : money(j.price)) },
-          { titulo: 'Diferença', cel: (j) => (j.priceIsSuggested ? '-' : money(j.price - j.suggested)) },
-          { titulo: 'Lucro por peça', cel: (j) => money(j.profitPerUnit), cls: (j) => (j.profitPerUnit < 0 ? 'loss' : undefined) }]} />
-      </section>
-      <section className="card wide">
-        <h2>Lucro por hora de máquina</h2>
-        <Tabela chave={(j) => j.id} linhas={byHour} colunas={[
-          { titulo: 'Trabalho', cel: (j) => j.name }, { titulo: 'Lucro por hora', cel: (j) => money(j.profitPerHour), cls: (j) => (j.profitPerHour < 0 ? 'loss' : undefined) },
-          { titulo: 'Horas do lote', cel: (j) => `${numero(j.hours)} h` }]} />
-        <p className="note">Lucro do lote ÷ horas de impressão. Mostra quais trabalhos rendem mais pelo tempo de máquina.</p>
-      </section>
-    </div>
+    <>
+      <Abas rotulo="Seções do painel" ativa={aba} onChange={onAba} abas={[
+        { chave: 'resumo', titulo: 'Resumo', contagem: all.length }, { chave: 'producao', titulo: 'Produção' }, { chave: 'margens', titulo: 'Margens' }]} />
+      {painel('resumo', (
+        <div className="dash">
+          <section className="card">
+            <h2>Últimos cálculos</h2>
+            <ListaTrabalhos linhas={all} onOpen={onOpen} onDelete={onDelete} selId={cur.id} onSelect={(l) => setSel(l.id)} />
+          </section>
+          <section className="card">
+            <h2>Custo por peça: {cur.name}</h2>
+            <p className="big">{money(cur.unit)}</p>
+            <Composition r={{ parts: cur.comp, total: cur.total }} totalLabel={cur.pieces > 1 ? 'Total do lote' : 'Total'} />
+          </section>
+        </div>
+      ))}
+      {painel('producao', <div className="dash"><Producao jobs={jobs} /></div>)}
+      {painel('margens', (
+        <div className="dash">
+          <section className="card span2">
+            <h2>Em destaque</h2>
+            <div className="destaques">
+              <div><small>Rende mais por hora de máquina</small><strong>{byHour[0].name}</strong><span>{money(byHour[0].profitPerHour)} por hora</span></div>
+              <div><small>Maior margem</small><strong>{byMargin[0].name}</strong><span>{pct(byMargin[0].grossPct)}</span></div>
+              <div><small>{prejuizo ? 'Dando prejuízo' : 'Menor margem'}</small><strong className={prejuizo ? 'loss' : undefined}>{prejuizo ? `${prejuizo} ${prejuizo === 1 ? 'trabalho' : 'trabalhos'}` : piores.name}</strong><span>{prejuizo ? 'Revise o preço praticado.' : pct(piores.grossPct)}</span></div>
+            </div>
+          </section>
+          <section className="card">
+            <h2>Lucro por hora de máquina</h2>
+            <Tabela chave={(j) => j.id} linhas={byHour} colunas={[
+              { titulo: 'Trabalho', cel: (j) => j.name }, { titulo: 'Lucro por hora', cel: (j) => money(j.profitPerHour), cls: (j) => (j.profitPerHour < 0 ? 'loss' : undefined) },
+              { titulo: 'Horas do lote', cel: (j) => `${numero(j.hours)} h` }]} />
+            <p className="note">Lucro do lote ÷ horas de impressão. Mostra quais trabalhos rendem mais pelo tempo de máquina.</p>
+          </section>
+          <section className="card">
+            <h2>Margem bruta por trabalho</h2>
+            <Tabela chave={(j) => j.id} linhas={jobs} colunas={[
+              { titulo: 'Trabalho', cel: (j) => j.name }, { titulo: 'Receita', cel: (j) => money(j.revenue) }, { titulo: 'Custo do lote', cel: (j) => money(j.total) },
+              { titulo: 'Margem bruta', cel: (j) => money(j.gross), cls: (j) => (j.gross < 0 ? 'loss' : undefined) }, { titulo: '%', cel: (j) => pct(j.grossPct) }]} />
+            <p className="note">Receita menos todos os custos do lote. Sem preço praticado, usa o preço sugerido.</p>
+          </section>
+          <section className="card span2">
+            <h2>Preço praticado e preço sugerido</h2>
+            <Tabela chave={(j) => j.id} linhas={jobs} colunas={[
+              { titulo: 'Trabalho', cel: (j) => j.name }, { titulo: 'Sugerido', cel: (j) => money(j.suggested) },
+              { titulo: 'Praticado', cel: (j) => (j.priceIsSuggested ? 'não informado' : money(j.price)) },
+              { titulo: 'Diferença', cel: (j) => (j.priceIsSuggested ? '-' : money(j.price - j.suggested)) },
+              { titulo: 'Lucro por peça', cel: (j) => money(j.profitPerUnit), cls: (j) => (j.profitPerUnit < 0 ? 'loss' : undefined) }]} />
+          </section>
+        </div>
+      ))}
+    </>
   )
 }

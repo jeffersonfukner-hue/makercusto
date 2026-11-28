@@ -197,3 +197,8 @@
 - Tema: ao entrar, o app usa o tema da conta; ao trocar, guarda na conta. Sem a tabela, continua só no aparelho (erro engolido).
 - Status do rolo: coluna "Status" na lista de filamentos. Rolo "Acabou" some das escolhas na Calculadora e no Produto, mas fica no histórico. Sem a coluna, a lista carrega sem status e o app avisa ao tentar mudar.
 - Falta: desconto de consumo por rolo (precisa de uma ação "produzi" e da sua regra).
+
+## Painel em abas e colunas
+- Painel agora usa o componente `Abas`: Resumo (últimos cálculos e custo por peça lado a lado), Produção (campos e respostas em 3 colunas no desktop, 2 no tablet, 1 no celular) e Margens (destaques, lucro por hora e margem bruta lado a lado, preços em largura total).
+- Aba ativa fica no `App` (`abaPainel`); a busca de campo troca de aba sozinha via `abrirAba`. Painéis ficam montados com `hidden`, então a busca continua achando os campos.
+- Depois: lembrar o usuário de criar conta ao salvar o primeiro item; pedido com data de entrega.

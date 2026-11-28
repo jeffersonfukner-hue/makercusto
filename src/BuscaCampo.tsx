@@ -15,6 +15,6 @@ export function BuscaCampo({ abrirAba }: { abrirAba?: (t: string) => void }) {
 }
 
 /** Título de tela com a lupa de busca à direita. */
-export function Cabecalho({ titulo }: { titulo: string }) {
-  return <header className="top"><h1>{titulo}</h1><BuscaCampo /></header>
+export function Cabecalho({ titulo, abrirAba }: { titulo: string; abrirAba?: (t: string) => void }) {
+  return <header className="top"><h1>{titulo}</h1><BuscaCampo abrirAba={abrirAba} /></header>
 }

@@ -3,7 +3,7 @@ import { Aviso } from './Aviso'
 import { EscolherFilamento, EscolherImpressora } from './Escolher'
 import { useEffect, useRef, useState } from 'react'
 import { Composition } from './Composition'
-import { Dashboard } from './Dashboard'
+import { Dashboard, type AbaPainel } from './Dashboard'
 import { todasAsLinhas, type Linha } from './domain/trabalhos'
 import { calcParaProduto, produtoParaCalc, calculateCost, validate, type CostInput, type CostResult } from './domain/cost'
 import { BuscaCampo, Cabecalho } from './BuscaCampo'
@@ -134,6 +134,7 @@ export default function App() {
   const partes = linhas.filter((l) => l.kind === 'parte')
   const rolos = rolosDisponiveis(fil.items)
   const [aberto, setAberto] = useState<SavedProduct | null>(null)
+  const [abaPainel, setAbaPainel] = useState<AbaPainel>('resumo')
   // Abrir um trabalho salvo: cada origem abre na tela que tem os campos dela (por enquanto).
   const abrirLinha = (l: Linha) => {
     if (l.origem === 'calculo') {
@@ -242,14 +243,14 @@ export default function App() {
     return (
       <main className="wrap">
         <Nav route="painel" account={account} />
-        <Cabecalho titulo="Painel" />
+        <Cabecalho titulo="Painel" abrirAba={(t) => { if (t === 'producao' || t === 'resumo' || t === 'margens') setAbaPainel(t) }} />
         <p className="lead">
           {user ? `Seus cálculos na nuvem, na conta ${user}. Os que você salvou antes de entrar continuam só neste navegador.`
             : account ? 'Seus cálculos salvos neste navegador. Entre com Google para guardar na nuvem.' : 'Seus cálculos salvos neste navegador.'}
         </p>
         <ImportBar count={localCalcs} what="cálculos" onImport={importCalcs} />
         <Aviso erro={cloudMsg} />
-        <Dashboard jobs={linhas} onOpen={abrirLinha} onDelete={apagarLinhas} />
+        <Dashboard jobs={linhas} onOpen={abrirLinha} onDelete={apagarLinhas} aba={abaPainel} onAba={setAbaPainel} />
       </main>
     )
   }
