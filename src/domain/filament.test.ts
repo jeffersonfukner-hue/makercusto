@@ -127,3 +127,12 @@ describe('latestRollFor', () => {
   it('ignora acento e maiúscula', () => { expect(latestRollFor(l, 'BRANCO')?.id).toBe('c') })
   it('não acha cor que não existe', () => { expect(latestRollFor(l, 'Azul')).toBeUndefined(); expect(latestRollFor(l, '  ')).toBeUndefined() })
 })
+
+import { rolosDisponiveis, statusDe } from './filament'
+describe('status do rolo', () => {
+  const f = (status?: 'novo' | 'em_uso' | 'reserva' | 'acabou') => ({ id: status ?? 'x', name: 'PLA', supplier: '', brand: '', material: 'PLA', color: 'Preto', priceCents: 9000, weightG: 1000, boughtAt: '2026-11-28', ...(status ? { status } : {}) })
+  it('sem status é novo', () => expect(statusDe(f())).toBe('novo'))
+  it('rolo que acabou não é oferecido para escolher', () => {
+    expect(rolosDisponiveis([f(), f('em_uso'), f('reserva'), f('acabou')]).map((x) => x.id)).toEqual(['x', 'em_uso', 'reserva'])
+  })
+})

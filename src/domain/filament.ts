@@ -16,7 +16,15 @@ export interface Filament {
   boughtAt: string // AAAA-MM-DD
   nozzleC?: number // temperatura do bico recomendada pela marca
   bedC?: number // temperatura da mesa
+  status?: StatusRolo // sem status = novo
 }
+export type StatusRolo = 'novo' | 'em_uso' | 'reserva' | 'acabou'
+export const STATUS_ROLO: { value: StatusRolo; label: string }[] = [
+  { value: 'novo', label: 'Novo' }, { value: 'em_uso', label: 'Em uso' }, { value: 'reserva', label: 'Reserva' }, { value: 'acabou', label: 'Acabou' },
+]
+export const statusDe = (f: Pick<Filament, 'status'>): StatusRolo => f.status ?? 'novo'
+// Rolo que acabou não aparece para escolher na Calculadora e no Produto (continua no histórico de compras).
+export const rolosDisponiveis = (l: Filament[]) => l.filter((f) => statusDe(f) !== 'acabou')
 export type FilamentDraft = Omit<Filament, 'id'>
 
 const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s))
@@ -53,6 +61,7 @@ export function addFilament(list: Filament[], draft: FilamentDraft, id: string):
     id, name: d.name, supplier: d.supplier, brand: d.brand,
     material: d.material, color: d.color, priceCents: d.priceCents, weightG: d.weightG, boughtAt: d.boughtAt,
     ...(d.nozzleC !== undefined ? { nozzleC: d.nozzleC } : {}), ...(d.bedC !== undefined ? { bedC: d.bedC } : {}),
+    ...(d.status && d.status !== 'novo' ? { status: d.status } : {}),
   }
   return sortFilaments([f, ...list])
 }

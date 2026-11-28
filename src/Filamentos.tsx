@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react'
 import { DateParts, Combo, Fld, Info, Label, QuickAdd } from './Campos'
 import { AJUDA } from './ajuda'
 import { BRANDS, COLORS, canonical, mergeOptions } from './domain/catalogo'
-import { MATERIALS, generateName, lastPurchase, lastTemps, pricePerKg, type Filament, type FilamentDraft } from './domain/filament'
+import { MATERIALS, STATUS_ROLO, generateName, lastPurchase, lastTemps, pricePerKg, statusDe, type Filament, type FilamentDraft, type StatusRolo } from './domain/filament'
 import type { Brand, BrandDraft, Color, ColorDraft } from './domain/marca'
 import type { Supplier, SupplierDraft } from './domain/supplier'
 import { foldText, titleCase } from './domain/texto'
@@ -18,7 +18,8 @@ const empty = () => ({ supplier: '', brand: '', material: 'PLA', color: '', pric
 type Form = ReturnType<typeof empty>
 type Kind = 'supplier' | 'brand' | 'color'
 
-export function Filamentos({ list, suppliers = [], brands = [], colors = [], onAdd, onRemove, onAddSupplier, onAddBrand, onAddColor, msg: cloudMsg }: {
+export function Filamentos({ list, suppliers = [], brands = [], colors = [], onAdd, onRemove, onUpdate, onAddSupplier, onAddBrand, onAddColor, msg: cloudMsg }: {
+  onUpdate?: (f: Filament) => Promise<void>
   list: Filament[]; suppliers?: Supplier[]; brands?: Brand[]; colors?: Color[]
   onAdd: (d: FilamentDraft) => Promise<void>; onRemove: (id: string) => void
   onAddSupplier?: (d: SupplierDraft) => Promise<void>; onAddBrand?: (d: BrandDraft) => Promise<void>; onAddColor?: (d: ColorDraft) => Promise<void>
@@ -156,6 +157,10 @@ export function Filamentos({ list, suppliers = [], brands = [], colors = [], onA
             { titulo: 'Fornecedor', cel: (r) => r.supplier || '-' },
             { titulo: 'Temp. bico/mesa', cel: (r) => (r.nozzleC === undefined && r.bedC === undefined ? '-' : `${r.nozzleC ?? '?'} / ${r.bedC ?? '?'} °C`) },
             { titulo: 'Compra', cel: (r) => diaBR(r.boughtAt) },
+            { titulo: 'Status', cel: (r) => onUpdate ? (
+              <select className="statusrolo" aria-label={`Status de ${r.name}`} value={statusDe(r)} onChange={(e) => void onUpdate({ ...r, status: e.target.value as StatusRolo })}>
+                {STATUS_ROLO.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>) : (STATUS_ROLO.find((o) => o.value === statusDe(r))?.label ?? 'Novo') },
             { titulo: 'Rolo', cel: (r) => `${money(r.priceCents)} · ${r.weightG} g` }, { titulo: 'Preço por kg', cel: (r) => <strong>{reais(pricePerKg(r))}</strong> }]}
             acoes={(r) => <><button type="button" onClick={() => repeat(r)}>Novo rolo igual</button><BotaoExcluir nome={r.name} onConfirm={() => onRemove(r.id)} /></>} />
         )}

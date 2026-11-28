@@ -19,12 +19,14 @@ export function createCloud(db: Db) {
   return {
     filaments: {
       async list(): Promise<Filament[]> {
-        const { data, error } = await db.from('filamentos')
-          .select('id, nome, fornecedor, marca, material, cor, preco_centavos, peso_g, comprado_em, temp_bico, temp_mesa').order('comprado_em', { ascending: false })
+        const cols = 'id, nome, fornecedor, marca, material, cor, preco_centavos, peso_g, comprado_em, temp_bico, temp_mesa'
+        let { data, error } = await db.from('filamentos').select(`${cols}, status`).order('comprado_em', { ascending: false })
+        // Banco ainda sem a coluna status (migração 20261128140000 não aplicada): lista sem ela.
+        if (error && /status/i.test(error.message ?? '')) ({ data, error } = await db.from('filamentos').select(cols).order('comprado_em', { ascending: false }))
         if (error) throw new Error('Não foi possível carregar os filamentos da nuvem.')
         const rows = (data ?? []).map((r: any) => ({ id: r.id, name: r.nome, supplier: r.fornecedor, brand: r.marca ?? '', material: r.material, color: r.cor,
           priceCents: r.preco_centavos, weightG: r.peso_g, boughtAt: r.comprado_em,
-          ...(r.temp_bico != null ? { nozzleC: r.temp_bico } : {}), ...(r.temp_mesa != null ? { bedC: r.temp_mesa } : {}) }))
+          ...(r.temp_bico != null ? { nozzleC: r.temp_bico } : {}), ...(r.temp_mesa != null ? { bedC: r.temp_mesa } : {}), ...(r.status && r.status !== 'novo' ? { status: r.status } : {}) }))
         return parseFilaments(JSON.stringify(rows))
       },
       async save(d: FilamentDraft): Promise<void> {
@@ -35,6 +37,11 @@ export function createCloud(db: Db) {
           cor: n.color, preco_centavos: n.priceCents, peso_g: n.weightG, comprado_em: n.boughtAt,
           temp_bico: n.nozzleC ?? null, temp_mesa: n.bedC ?? null })
         if (error) throw new Error(limitMsg('filamentos', 100, error, 'Não foi possível salvar o filamento na nuvem.'))
+      },
+      // Hoje só o status do rolo muda depois de cadastrado.
+      async update(id: string, f: Filament): Promise<void> {
+        const { error } = await db.from('filamentos').update({ status: f.status ?? 'novo' }).eq('id', id)
+        if (error) throw new Error('Não foi possível atualizar o rolo na nuvem. Se o erro continua, falta aplicar a migração do status.')
       },
       async remove(id: string): Promise<void> {
         const { error } = await db.from('filamentos').delete().eq('id', id)
@@ -137,6 +144,18 @@ export function createCloud(db: Db) {
       async remove(id: string): Promise<void> {
         const { error } = await db.from('cores').delete().eq('id', id)
         if (error) throw new Error('Não foi possível excluir a cor na nuvem.')
+      },
+    },
+    // Preferências da conta (hoje só o tema). Melhor esforço: sem a tabela, o tema fica só no aparelho.
+    preferences: {
+      async getTheme(): Promise<string | null> {
+        const { data, error } = await db.from('preferencias').select('tema').maybeSingle()
+        if (error) return null
+        return (data?.tema as string | undefined) ?? null
+      },
+      async setTheme(tema: string): Promise<void> {
+        const { error } = await db.from('preferencias').upsert({ tema, atualizado_em: new Date().toISOString() })
+        if (error) throw new Error('Não foi possível guardar o tema na conta.')
       },
     },
     waitlist: {

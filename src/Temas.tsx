@@ -19,8 +19,22 @@ function lido(): TemaId {
 // Aplica o tema salvo assim que o app abre, antes de qualquer tela.
 if (typeof document !== 'undefined') document.documentElement.dataset.tema = lido()
 
+// Quem guarda o tema na conta (App registra quando a pessoa entra). Melhor esforço: erro aqui não atrapalha.
+let guardarNaConta: ((t: TemaId) => void) | null = null
+export const registrarGuardarTema = (f: ((t: TemaId) => void) | null) => { guardarNaConta = f }
+const EVENTO = 'makercusto:tema'
+/** Aplica um tema vindo da conta (ao entrar), sem gravar de volta. */
+export function aplicarTemaDaConta(t: string) {
+  if (!TEMAS.some((x) => x.id === t)) return
+  try { localStorage.setItem(KEY, t) } catch { /* ignora */ }
+  document.documentElement.dataset.tema = t
+  window.dispatchEvent(new Event(EVENTO))
+}
+
 export function useTema(): [TemaId, (t: TemaId) => void] {
-  const [tema, setTema] = useState<TemaId>(lido)
+  const [tema, setTemaLocal] = useState<TemaId>(lido)
+  useEffect(() => { const on = () => setTemaLocal(lido()); window.addEventListener(EVENTO, on); return () => window.removeEventListener(EVENTO, on) }, [])
+  const setTema = (t: TemaId) => { setTemaLocal(t); guardarNaConta?.(t) }
   useEffect(() => {
     document.documentElement.dataset.tema = tema
     try { localStorage.setItem(KEY, tema) } catch { /* sem armazenamento: vale só nesta visita */ }

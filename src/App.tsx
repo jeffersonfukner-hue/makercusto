@@ -7,12 +7,12 @@ import { Dashboard } from './Dashboard'
 import { todasAsLinhas, type Linha } from './domain/trabalhos'
 import { calcParaProduto, produtoParaCalc, calculateCost, validate, type CostInput, type CostResult } from './domain/cost'
 import { BuscaCampo, Cabecalho } from './BuscaCampo'
-import { TemaSeletor } from './Temas'
+import { aplicarTemaDaConta, registrarGuardarTema, TemaSeletor } from './Temas'
 import { BotaoIcone, ICONES, MenuIcone } from './Icones'
 import { addSaved, KINDS, summarize, type Kind, type SavedCalc } from './domain/saved'
 import { money, pct } from './format'
 import { fromHMS, toHMS } from './domain/time'
-import { addFilament, filamentLabel, pricePerKg, type Filament, type FilamentDraft } from './domain/filament'
+import { addFilament, filamentLabel, pricePerKg, rolosDisponiveis, type Filament, type FilamentDraft } from './domain/filament'
 import { addPrinter, type UserPrinter, type UserPrinterDraft } from './domain/printers'
 import { addSavedProduct, type ProductInput, type SavedProduct } from './domain/product'
 import { addSupplier, type Supplier, type SupplierDraft } from './domain/supplier'
@@ -94,6 +94,15 @@ export default function App() {
     if (user && !prevUser.current && readStartPage() === 'inicio' && (location.hash === '' || location.hash === '#/' || location.hash === '#/calculadora')) location.hash = '#/inicio'
     prevUser.current = user
   }, [user])
+  // Tema na conta: ao entrar, usa o da conta; ao trocar, guarda na conta (sem a tabela, fica só no aparelho).
+  useEffect(() => {
+    const c = cloud
+    if (!(user && c)) { registrarGuardarTema(null); return }
+    let vivo = true
+    void c.preferences.getTheme().then((t) => { if (vivo && t) aplicarTemaDaConta(t) })
+    registrarGuardarTema((t) => { void c.preferences.setTheme(t).catch(() => {}) })
+    return () => { vivo = false; registrarGuardarTema(null) }
+  }, [user])
   const localCalcs = user && cloud ? readSaved().length : 0
   const importCalcs = async () => {
     if (!(user && cloud)) return
@@ -123,6 +132,7 @@ export default function App() {
 
   const linhas = todasAsLinhas(saved, prod.items)
   const partes = linhas.filter((l) => l.kind === 'parte')
+  const rolos = rolosDisponiveis(fil.items)
   const [aberto, setAberto] = useState<SavedProduct | null>(null)
   // Abrir um trabalho salvo: cada origem abre na tela que tem os campos dela (por enquanto).
   const abrirLinha = (l: Linha) => {
@@ -146,7 +156,7 @@ export default function App() {
   }
 
   if (route === 'calculadora') {
-    return <Calculator supplies={stock.items} onAddSupply={stock.add} savedParts={partes} onAddFilament={fil.add} onAddPrinter={prn.add} form={form} setForm={setForm} onSave={onSave} work={work} setWork={setWork} mode={mode} setMode={setMode} account={account} filaments={fil.items} printers={prn.items} user={user} />
+    return <Calculator supplies={stock.items} onAddSupply={stock.add} savedParts={partes} onAddFilament={fil.add} onAddPrinter={prn.add} form={form} setForm={setForm} onSave={onSave} work={work} setWork={setWork} mode={mode} setMode={setMode} account={account} filaments={rolos} printers={prn.items} user={user} />
   }
   if (route === 'filamentos') {
     return (
@@ -155,7 +165,7 @@ export default function App() {
         <Cabecalho titulo="Meus filamentos" />
         <p className="lead">Cadastre cada rolo com o preço que você pagou. Na calculadora (modo Avançado) você escolhe o rolo e o custo já vem certo.</p>
         <ImportBar count={fil.localCount} what="filamentos" onImport={fil.importLocal} />
-        <Filamentos list={fil.items} suppliers={sup.items} brands={brd.items} colors={col.items} onAdd={fil.add} onRemove={fil.remove}
+        <Filamentos list={fil.items} onUpdate={fil.update} suppliers={sup.items} brands={brd.items} colors={col.items} onAdd={fil.add} onRemove={fil.remove}
           onAddSupplier={sup.add} onAddBrand={brd.add} onAddColor={col.add} msg={fil.msg} />
       </main>
     )
@@ -222,7 +232,7 @@ export default function App() {
         <h1>Produto com partes</h1>
         <p className="lead">Para produtos feitos de várias impressões, com várias cores e itens comprados. Copie do fatiador o tempo e o peso de cada cor.</p>
         <ImportBar count={prod.localCount} what="produtos" onImport={prod.importLocal} />
-        <Produto filaments={fil.items} printers={prn.items} supplies={stock.items} linhas={linhas} msg={prod.msg}
+        <Produto filaments={rolos} printers={prn.items} supplies={stock.items} linhas={linhas} msg={prod.msg}
           onSave={(name, input, kind) => prod.add({ name, input, kind })} onAbrir={abrirLinha} onApagar={apagarLinhas} aberto={aberto} onAberto={() => setAberto(null)}
           onAddFilament={fil.add} onAddPrinter={prn.add} onAddSupply={stock.add} savedParts={partes} />
       </main>

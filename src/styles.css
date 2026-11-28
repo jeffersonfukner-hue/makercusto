@@ -415,3 +415,4 @@ html { min-height: 100vh; background-repeat: no-repeat }
 .resposta .sub { color: var(--label); font-size: .85rem } .resposta > .linkish { justify-self: start; margin-top: 6px; font-size: .85rem }
 .resposta .detalhe { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line) }
 .resposta .sum { margin: 0 0 8px }
+.statusrolo { min-height: 0; padding: 3px 6px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--field); color: var(--ink); font: inherit; font-size: .82rem }
