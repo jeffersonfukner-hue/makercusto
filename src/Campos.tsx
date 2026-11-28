@@ -1,3 +1,5 @@
+import { AJUDA } from './ajuda'
+import { KINDS, type Kind } from './domain/saved'
 import { Modal } from './Janela'
 import { cloneElement, useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { canonical, searchOptions } from './domain/catalogo'
@@ -215,6 +217,22 @@ export function DateParts({ value, onChange, legend, info }: { value: string; on
           {MONTHS.map((n, i) => <option key={n} value={i + 1}>{n}</option>)}</select></span></label>
         <label><span>Dia</span><span className="input"><select aria-label={`${legend}, dia`} value={d} onChange={(e) => set(y, mo, Number(e.target.value))}>
           {Array.from({ length: daysIn(y, mo) }, (_, i) => i + 1).map((v) => <option key={v} value={v}>{v}</option>)}</select></span></label>
+      </div>
+    </fieldset>
+  )
+}
+
+// Escolha do tipo do trabalho (Parte ou Produto final): a mesma na Calculadora e no Produto.
+export function KindPick({ value, onChange }: { value: Kind; onChange: (k: Kind) => void }) {
+  return (
+    <fieldset className="kind">
+      <legend className="lab">Tipo<Info label="Tipo" text={AJUDA.tipoTrabalho} /></legend>
+      <div className="kindopts">
+        {KINDS.map((k) => (
+          <button type="button" key={k.value} aria-pressed={value === k.value} onClick={() => onChange(k.value)}>
+            <strong>{k.label}</strong><span>{k.text}</span>
+          </button>
+        ))}
       </div>
     </fieldset>
   )

@@ -8,7 +8,8 @@ import type { Supply } from './domain/supply'
 import { money, pct } from './format'
 import { readDraft, writeDraft } from './storage'
 import { AJUDA, type AjudaKey } from './ajuda'
-import { Fld, Info } from './Campos'
+import { Fld, Info, KindPick } from './Campos'
+import type { Kind } from './domain/saved'
 import { QuickFilament, QuickPrinter } from './Rapido'
 import { SecaoItens, type ItemF } from './Itens'
 import { titleCase } from './domain/texto'
@@ -84,7 +85,7 @@ const loadDraft = (): State => {
 
 type Props = {
   filaments: Filament[]; printers: UserPrinter[]; supplies?: Supply[]
-  linhas: Linha[]; onSave: (name: string, i: ProductInput) => Promise<void>; onAbrir: (l: Linha) => void; onApagar: (ls: Linha[]) => void
+  linhas: Linha[]; onSave: (name: string, i: ProductInput, kind: Kind) => Promise<void>; onAbrir: (l: Linha) => void; onApagar: (ls: Linha[]) => void
   aberto?: SavedProduct | null; onAberto?: () => void; msg: string
   openId?: string
   savedParts?: Linha[]
@@ -107,15 +108,16 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
     setMiss((o) => (JSON.stringify(o) === JSON.stringify(m) ? o : m))
   })
   useEffect(() => { if (suggest) setName((n) => n || suggest) }, [suggest])
+  const [kind, setKind] = useState<Kind>('produto')
   const doSave = async () => {
     try {
       // Mesmo nome = mesmo produto: o salvamento entra como nova versão no histórico.
       const n = linhas.filter((x) => x.name.trim().toLowerCase() === name.trim().toLowerCase()).length
-      await onSave(name, toInput(s))
+      await onSave(name, toInput(s), kind)
       setSaveMsg(n ? `Salvo como versão ${n + 1} de "${titleCase(name)}". As anteriores ficam no histórico.` : 'Salvo.'); setName('')
     } catch (e) { setSaveMsg((e as Error).message) }
   }
-  useEffect(() => { if (aberto) { setS(fromInput(aberto.input)); setName(aberto.name); onAberto?.(); setTab('partes') } }, [aberto]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (aberto) { setS(fromInput(aberto.input)); setName(aberto.name); setKind(aberto.kind === 'parte' ? 'parte' : 'produto'); onAberto?.(); setTab('partes') } }, [aberto]) // eslint-disable-line react-hooks/exhaustive-deps
   const sRef = useRef(s)
   sRef.current = s
   const pend = useRef<{ kind: 'fil' | 'prn' | 'sup'; name: string; n: number; k: number } | null>(null)
@@ -185,7 +187,7 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
     <>
     <div className="layout compact">
       <div className="result" aria-live="polite">
-        {r ? <Result r={r} input={input} name={name} setName={setName} save={doSave} msg={saveMsg} /> : (
+        {r ? <Result r={r} input={input} name={name} setName={setName} save={doSave} msg={saveMsg} kind={kind} setKind={setKind} /> : (
           <div className="hero errors"><strong>Corrija para ver o resultado:</strong>
             <ul>{[...new Set(errors)].slice(0, 8).map((e) => <li key={e}>{e}</li>)}</ul>
             <p className="note">O botão Salvar produto aparece aqui, no lugar deste aviso, quando não houver mais nada para corrigir.</p></div>
@@ -335,7 +337,7 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
   )
 }
 
-function Result({ r, input, name, setName, save, msg }: { r: ProductResult; input: ProductInput; name: string; setName: (n: string) => void; save: () => Promise<void>; msg: string }) {
+function Result({ r, input, name, setName, save, msg, kind, setKind }: { kind: Kind; setKind: (k: Kind) => void; r: ProductResult; input: ProductInput; name: string; setName: (n: string) => void; save: () => Promise<void>; msg: string }) {
   const g = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 2 })
   return (
     <>
@@ -370,7 +372,8 @@ function Result({ r, input, name, setName, save, msg }: { r: ProductResult; inpu
         )}
         <div id="salvar-produto" className="saveanchor">
         <Fld id="nome-produto-salvar" label="Nome do produto" info={AJUDA.nomeProduto} mode="text" value={name} onChange={setName} placeholder="Ex.: Caneca Flamengo" maxLength={60} />
-        <p><button type="button" className="primary" onClick={save}>Salvar produto</button></p>
+        <KindPick value={kind} onChange={setKind} />
+        <p><button type="button" className="primary" onClick={save}>{kind === 'parte' ? 'Salvar como parte' : 'Salvar produto'}</button></p>
         {msg && <p className="note" role="status">{msg}</p>}
         </div>
       </div>

@@ -145,3 +145,6 @@
 - Cadastro único: o que a Calculadora salva vai para `produtos`, com o tipo (Parte ou Produto final) dentro de `entrada.tipo`, o mesmo do Produto. Salvos antigos da tabela `calculos` continuam aparecendo e abrindo na Calculadora.
 - "Adicionar parte salva" lista partes de qualquer origem (`Linha` com `kind: 'parte'`).
 - Falta: Produto escolher Parte ou Produto final ao salvar (hoje salva como produto final); abrir na Calculadora um produto de uma parte só.
+
+## Produto escolhe Parte ou Produto final
+- `KindPick` foi para `Campos.tsx` e é o mesmo na Calculadora e no Produto. Salvar no Produto grava o tipo; abrir um salvo traz o tipo de volta. Partes salvas aparecem em "Adicionar parte salva" nas duas telas.

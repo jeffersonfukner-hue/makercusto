@@ -16,7 +16,7 @@ import { addSupplier, type Supplier, type SupplierDraft } from './domain/supplie
 import { addBrand, addColor, type Brand, type BrandDraft, type Color, type ColorDraft } from './domain/marca'
 import { addSupply, type Supply, type SupplyDraft } from './domain/supply'
 import { AJUDA } from './ajuda'
-import { Fld, Info } from './Campos'
+import { Fld, Info, KindPick } from './Campos'
 import { ImportGcode } from './ImportGcode'
 import { QuickFilament, QuickPrinter } from './Rapido'
 import { Estoque } from './Estoque'
@@ -216,7 +216,7 @@ export default function App() {
         <p className="lead">Para produtos feitos de várias impressões, com várias cores e itens comprados. Copie do fatiador o tempo e o peso de cada cor.</p>
         <ImportBar count={prod.localCount} what="produtos" onImport={prod.importLocal} />
         <Produto filaments={fil.items} printers={prn.items} supplies={stock.items} linhas={linhas} msg={prod.msg}
-          onSave={(name, input) => prod.add({ name, input })} onAbrir={abrirLinha} onApagar={apagarLinhas} aberto={aberto} onAberto={() => setAberto(null)}
+          onSave={(name, input, kind) => prod.add({ name, input, kind })} onAbrir={abrirLinha} onApagar={apagarLinhas} aberto={aberto} onAberto={() => setAberto(null)}
           onAddFilament={fil.add} onAddPrinter={prn.add} onAddSupply={stock.add} savedParts={partes} />
       </main>
     )
@@ -577,20 +577,6 @@ function Details({ r, basic, onSave, work, setWork }: { r: CostResult; basic: bo
   )
 }
 
-function KindPick({ value, onChange }: { value: Kind; onChange: (k: Kind) => void }) {
-  return (
-    <fieldset className="kind">
-      <legend className="lab">Tipo<Info label="Tipo" text={AJUDA.tipoTrabalho} /></legend>
-      <div className="kindopts">
-        {KINDS.map((k) => (
-          <button type="button" key={k.value} aria-pressed={value === k.value} onClick={() => onChange(k.value)}>
-            <strong>{k.label}</strong><span>{k.text}</span>
-          </button>
-        ))}
-      </div>
-    </fieldset>
-  )
-}
 
 function SaveBox({ onSave, work, setWork }: { onSave: (name: string, kind: Kind) => Promise<void>; work: Work; setWork: (w: Work) => void }) {
   const [msg, setMsg] = useState('')
