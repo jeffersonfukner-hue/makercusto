@@ -37,9 +37,9 @@ export function resumoRegra(c: Canal): string {
   return [...faixas, c.programaPct ? `programa de frete ${numero(c.programaPct, 1)}%${c.programaTetoCents ? ` (até ${money(c.programaTetoCents)})` : ''}` : '', c.pagamentoPct ? `pagamento ${numero(c.pagamentoPct, 2)}%` : ''].filter(Boolean).join(' · ')
 }
 
-export function Canais({ list, sugeridos, produtos, imposto, onImposto, onAdd, onUpdate, onRemove, msg }: {
+export function Canais({ list, sugeridos, produtos, imposto, onImposto, onAdd, onAddSugerido, onUpdate, onRemove, msg }: {
   list: Canal[]; sugeridos: Canal[]; produtos: Linha[]; imposto: Imposto; onImposto: (i: Imposto) => void
-  onAdd: (d: CanalDraft) => Promise<void>; onUpdate: (c: Canal) => Promise<void>; onRemove: (id: string) => void; msg: string
+  onAdd: (d: CanalDraft) => Promise<void>; onAddSugerido: (d: CanalDraft) => Promise<void>; onUpdate: (c: Canal) => Promise<void>; onRemove: (id: string) => void; msg: string
 }) {
   const [aba, setAba] = useState<'onde' | 'canais' | 'imposto'>('onde')
   const [f, setF] = useState<Form | null>(null)
@@ -67,7 +67,7 @@ export function Canais({ list, sugeridos, produtos, imposto, onImposto, onAdd, o
         {!f && (
           <p className="rowacts">
             <button type="button" className="primary" onClick={() => { setF(vazio()); setEditando(null); setNota(''); c.limpar() }}>Novo canal</button>
-            {faltamSugeridos.length > 0 && <button type="button" onClick={async () => { for (const s of faltamSugeridos) await onAdd(s); setNota('Canais sugeridos adicionados.') }}>Adicionar os sugeridos ({faltamSugeridos.map((s) => s.nome).join(', ')})</button>}
+            {faltamSugeridos.length > 0 && <button type="button" onClick={async () => { for (const s of faltamSugeridos) await onAddSugerido(s); setNota('Canais sugeridos adicionados.') }}>Adicionar os sugeridos ({faltamSugeridos.map((s) => s.nome).join(', ')})</button>}
           </p>
         )}
         {f && draft && (

@@ -108,6 +108,16 @@ export const AJUDA = {
   obsCanal: 'O que lembrar: categoria do anúncio, plano, regra especial.',
   impostoPct: 'Alíquota do Simples sobre a venda. Seu contador informa o valor da sua faixa.',
   testarPreco: 'Digite um preço para ver quanto sobra em cada canal com ele.',
+  lojaConsig: 'A loja onde você deixa as peças. Ela é um canal de venda do tipo Loja física, com a comissão dela.',
+  dataConsig: 'Dia em que você deixou as peças na loja.',
+  acertoConsig: 'Dia combinado para a loja dizer o que vendeu e pagar. Depois dele, o acerto aparece como vencido.',
+  prontoConsig: 'As peças saem do estoque de Produtos prontos e continuam suas até o acerto.',
+  qtdConsig: 'Quantas peças deste produto você deixa na loja.',
+  precoConsig: 'Preço de venda na loja. Vem do preço do produto pronto.',
+  obsConsig: 'O que foi combinado: onde fica exposto, como a loja paga, quem responde por peça danificada.',
+  vendidasConsig: 'Quantas a loja vendeu desde o último acerto.',
+  devolvidasConsig: 'Quantas voltam com você para o estoque de produtos prontos.',
+  dataAcerto: 'Dia do acerto. As vendas entram como um pedido entregue nesta data.',
 } as const
 
 export type AjudaKey = keyof typeof AJUDA

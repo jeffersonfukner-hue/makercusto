@@ -8,7 +8,7 @@ const CHROME = process.env.CHROME_PATH || '/usr/bin/google-chrome'
 const OUT = process.env.SHOTS_DIR || 'visual-out'
 const PORT = 4173
 const sizes = [{ n: 'celular-360', w: 360, h: 780 }, { n: 'tablet-768', w: 768, h: 900 }, { n: 'desktop-1280', w: 1280, h: 900 }]
-const routes = ['#/', '#/calculadora', '#/painel', '#/filamentos', '#/calculadora?avancado', '#/produto', '#/impressoras', '#/fornecedores', '#/marcas', '#/cores', '#/estoque', '#/inicio', '#/dicas', '#/qa', '#/clientes', '#/pedidos', '#/prontos', '#/canais']
+const routes = ['#/', '#/calculadora', '#/painel', '#/filamentos', '#/calculadora?avancado', '#/produto', '#/impressoras', '#/fornecedores', '#/marcas', '#/cores', '#/estoque', '#/inicio', '#/dicas', '#/qa', '#/clientes', '#/pedidos', '#/prontos', '#/canais', '#/consignacao']
 const sample = { grams: 50, pricePerKg: 100, hours: 3, watts: 150, tariff: 1.03, printerPrice: 3500, lifetimeHours: 3000,
   laborMinutes: 10, laborRate: 20, failurePct: 10, quantity: 1, marginPct: 50 }
 const seed = JSON.stringify([
@@ -225,6 +225,33 @@ for (const s of sizes) {
   await page.click('summary:has-text("Produções registradas")')
   await page.locator('details.adj button:has-text("Desfazer")').first().click(); await page.locator('[role=dialog] button:has-text("Desfazer")').click(); await page.waitForTimeout(300)
   ok((await qtdPronto()) === (antes ?? 0), 'desfazer não tirou as peças de Produtos prontos')
+  // Consignação: canais sugeridos gravados, remessa sai de Produtos prontos, acerto devolve e vira pedido entregue.
+  const ls = (k) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? '[]'), k)
+  await page.goto(base + '#/canais'); await page.waitForTimeout(200)
+  await page.click('[role=tab]:has-text("Meus canais")')
+  await page.click('button:has-text("Adicionar os sugeridos")'); await page.waitForTimeout(300)
+  ok((await ls('makercusto:canais')).length === 5, `canais sugeridos não ficaram todos gravados (${(await ls('makercusto:canais')).length})`)
+  await page.goto(base + '#/prontos'); await page.waitForTimeout(200)
+  await page.fill('#pronto-nome', 'Vaso Lua'); await page.fill('#pronto-qtd', '10'); await page.fill('#pronto-custo', '12'); await page.fill('#pronto-preco', '50')
+  await page.click('button:has-text("Salvar produto pronto")'); await page.waitForTimeout(200)
+  await page.goto(base + '#/consignacao'); await page.waitForTimeout(200)
+  await page.click('[role=tab]:has-text("Nova remessa")')
+  await page.selectOption('#cons-loja', { index: 1 })
+  await page.selectOption('#cons-item-0-nome', { label: 'Vaso Lua (10 prontos)' })
+  await page.fill('#cons-item-0-qtd', '6')
+  await page.click('button:has-text("Salvar remessa")'); await page.waitForTimeout(300)
+  const qVaso = async () => (await ls('makercusto:prontos')).find((p) => p.nome === 'Vaso Lua')?.qtd
+  ok((await qVaso()) === 4, `remessa não tirou do estoque (${await qVaso()})`)
+  await page.click('button:has-text("Fazer acerto")'); await page.waitForSelector('[role=dialog]')
+  await page.locator('[role=dialog] input').nth(0).fill('3'); await page.locator('[role=dialog] input').nth(1).fill('1')
+  ok(/Você recebe\s*R\$\s?90,00/.test(await page.locator('[role=dialog]').textContent()), 'acerto não calculou R$ 90 (3 × R$ 50 menos 40%)')
+  await page.screenshot({ path: `${OUT}/${s.n}-fluxo-13-acerto.png` })
+  await page.click('[role=dialog] button:has-text("Confirmar acerto")'); await page.waitForTimeout(400)
+  ok((await qVaso()) === 5, `devolução não voltou ao estoque (${await qVaso()})`)
+  const pedAcerto = (await ls('makercusto:pedidos')).find((p) => p.obs.startsWith('Acerto da consignação'))
+  ok(pedAcerto && pedAcerto.status === 'entregue' && pedAcerto.taxaCents === 6000, 'acerto não virou pedido entregue com a comissão da loja')
+  await page.screenshot({ path: `${OUT}/${s.n}-fluxo-14-consignacao.png`, fullPage: true })
+  ok((await overflow()) <= 1, 'consignação com rolagem horizontal')
   await ctx.close()
 }
 await browser.close(); server.kill()

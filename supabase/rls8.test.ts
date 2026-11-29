@@ -22,7 +22,7 @@ beforeAll(async () => {
     grant execute on function auth.uid() to anon, authenticated;
     insert into auth.users values ('${A}'), ('${B}');
   `)
-  for (const f of ['20261127150000_filamentos_produtos_impressoras.sql', '20261128140000_preferencias_status_rolo.sql', '20261129200000_producoes.sql', '20261129210000_clientes_pedidos_prontos.sql', '20261129230000_canais.sql']) await db.exec(mig(f))
+  for (const f of ['20261127150000_filamentos_produtos_impressoras.sql', '20261128140000_preferencias_status_rolo.sql', '20261129200000_producoes.sql', '20261129210000_clientes_pedidos_prontos.sql', '20261129230000_canais.sql', '20261129240000_consignacoes.sql']) await db.exec(mig(f))
 })
 
 describe('clientes, pedidos e produtos prontos', () => {
@@ -70,5 +70,18 @@ describe('canais de venda', () => {
     await db.exec(`update public.preferencias set imposto = '{"regime":"simples","pct":6}'`)
     await como(B)
     expect((await db.query('select * from public.canais')).rows.length).toBe(0)
+  })
+})
+
+describe('consignações', () => {
+  const it2 = `'[{"nome":"Chaveiro","qtd":10,"precoCents":1500,"custoCents":400,"vendidas":0,"devolvidas":0}]'`
+  it('grava remessa, recusa acerto antes da entrega e status inválido, e cada um vê só as suas', async () => {
+    await como(A)
+    await db.exec(`insert into public.consignacoes (numero, canal_nome, data, acerto_em, itens) values (1, 'Loja Da Ana', '2026-11-01', '2026-12-01', ${it2})`)
+    expect(await rejects(db.exec(`insert into public.consignacoes (numero, canal_nome, data, acerto_em, itens) values (2, 'X', '2026-11-01', '2026-10-01', ${it2})`))).toBe(true)
+    expect(await rejects(db.exec(`insert into public.consignacoes (numero, canal_nome, data, acerto_em, itens, status) values (3, 'X', '2026-11-01', '2026-12-01', ${it2}, 'vendida')`))).toBe(true)
+    expect(await rejects(db.exec(`insert into public.consignacoes (numero, canal_nome, data, acerto_em, itens) values (1, 'X', '2026-11-01', '2026-12-01', ${it2})`))).toBe(true)
+    await como(B)
+    expect((await db.query('select * from public.consignacoes')).rows.length).toBe(0)
   })
 })

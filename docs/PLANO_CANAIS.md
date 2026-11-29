@@ -1,5 +1,7 @@
 # Plano: canais de venda (venda direta, marketplaces e loja física)
 
+Situação em 29/11/2026: fases 1, 2 e 3 feitas (ver docs/DECISOES.md). Fase 4 fica para quando fizer falta no uso.
+
 Pedido do dono em 29/11/2026. Plano para aprovar antes de implementar. Cobrança do app continua fora.
 Taxas conferidas em fontes públicas em 29/11/2026. Elas mudam várias vezes por ano: no app, ficam editáveis e com a data em que foram conferidas.
 

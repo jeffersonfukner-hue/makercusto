@@ -79,6 +79,13 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] "Por canal neste mês" mostra vendido, taxas e lucro por canal?
 - [ ] Imposto: trocar para ME (Simples) com 6%. O imposto entra no lucro dos pedidos novos?
 
+## 5e. Consignação
+- [ ] Consignação > Nova remessa: o "+" cria uma loja com a comissão. As peças saem de Produtos prontos?
+- [ ] Fazer acerto: vendidas e devolvidas. O "Você recebe" bate (preço menos a comissão da loja)? As devolvidas voltam ao estoque?
+- [ ] O acerto aparece como pedido entregue em Pedidos, no canal da loja, com a comissão nas taxas?
+- [ ] Remessa com o acerto vencido aparece em vermelho e no número do topo?
+- [ ] Excluir uma remessa devolve ao estoque o que ainda estava na loja?
+
 ## 6. Painel
 - [ ] Aba Resumo: últimos cálculos e custo por peça. Abrir e excluir um trabalho funciona?
 - [ ] Aba Produção: mudar quantidade, prazo, horas por dia e impressoras. As 8 respostas se atualizam?

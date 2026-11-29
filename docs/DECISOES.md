@@ -316,3 +316,12 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Zona morta da Shopee de R$ 200: vai até R$ 206,95 (em R$ 206,96 já empata, conta em centavos).
 - Nuvem: tabela `canais` (regra em JSON), colunas de canal, origem e taxas em `pedidos`, `imposto` em `preferencias`. Migração `20261129230000_canais.sql`, aplicada no `makercusto-novo`; teste em `supabase/rls8.test.ts`.
 - Pedidos antigos, sem canal, continuam válidos (sem canal e sem taxas).
+
+## Canais de venda: fase 3, consignação (29/11/2026)
+- Tela "Consignação" (#/consignacao, Cadastros; link também na tela de Pedidos). Cada loja parceira é um canal do tipo Loja física, com a comissão dela (sem cadastro novo de loja). O "+" da remessa cria a loja com nome e comissão.
+- Remessa: loja, dia em que deixou, acerto combinado (padrão: 30 dias depois) e peças escolhidas de Produtos prontos (não deixa sair mais do que há). As peças saem do estoque de prontos e continuam suas até o acerto.
+- Acerto: para cada peça, vendidas e devolvidas. Mostra vendas, comissão da loja, quanto você recebe, o que volta e o que fica. Devolvidas voltam a Produtos prontos; o que foi vendido vira um pedido entregue no canal da loja, com a comissão como taxa (entra no "Por canal neste mês"). Se sobrou peça, marca o próximo acerto; se não, encerra.
+- Avisos: acerto vencido (cartão em vermelho e número no topo) e peça parada há mais de 60 dias. Excluir uma remessa devolve ao estoque o que ainda estava na loja.
+- Regras puras em `domain/consignacao.ts` (com testes). Nuvem: tabela `consignacoes` (itens e acertos em JSON, número único por pessoa, acerto não antes da entrega). Migração `20261129240000_consignacoes.sql`, aplicada no `makercusto-novo`; teste em `supabase/rls8.test.ts`.
+- Correção geral em `useList` (sem conta): várias gravações seguidas na mesma lista usavam a lista antiga e só a última ficava (ex.: adicionar os 5 canais sugeridos de uma vez). Agora usam sempre a lista mais recente. Vale para todas as telas.
+- Canal novo quando ainda não há canais salvos grava os sugeridos antes, para eles não sumirem dos pedidos.

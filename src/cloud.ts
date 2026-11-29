@@ -10,6 +10,7 @@ import { validarResposta, type RespostaQA } from './domain/qa'
 import { normalizarCliente, ordenarClientes, validarCliente, type Cliente, type ClienteDraft } from './domain/clientes'
 import { normalizarPedido, ordenarPedidos, parsePedidos, validarPedido, type Pedido, type PedidoDraft } from './domain/pedidos'
 import { normalizarCanal, parseCanais, parseImposto, validarCanal, type Canal, type CanalDraft, type Imposto } from './domain/canais'
+import { normalizarConsig, parseConsig, validarConsig, type Consignacao, type ConsignacaoDraft } from './domain/consignacao'
 import { normalizarPronto, ordenarProntos, validarPronto, type Pronto, type ProntoDraft } from './domain/prontos'
 import { MAX_REGISTROS, parseRegistros, type Registro } from './domain/consumo'
 import { SEM_TABELA } from './useRegistros'
@@ -32,6 +33,9 @@ const pedidoParaLinha = (p: PedidoDraft) => ({
 
 const canalParaLinha = (c: CanalDraft) => ({ nome: c.nome, tipo: c.tipo, conferido_em: c.conferidoEm, obs: c.obs,
   regra: { faixas: c.faixas, programaPct: c.programaPct, programaTetoCents: c.programaTetoCents, pagamentoPct: c.pagamentoPct } })
+
+const consigParaLinha = (c: ConsignacaoDraft) => ({ numero: c.numero, canal_id: c.canalId, canal_nome: c.canalNome, data: c.data, acerto_em: c.acertoEm,
+  status: c.status, itens: c.itens, acertos: c.acertos, obs: c.obs })
 
 export function createCloud(db: Db) {
   return {
@@ -258,6 +262,32 @@ export function createCloud(db: Db) {
       async remove(id: string): Promise<void> {
         const { error } = await db.from('canais').delete().eq('id', id)
         if (error) throw new Error('Não foi possível excluir o canal na nuvem.')
+      },
+    },
+    // Consignação: itens e acertos em JSON. A loja é um canal do tipo "loja" (o nome fica gravado).
+    consignacoes: {
+      async list(): Promise<Consignacao[]> {
+        const { data, error } = await db.from('consignacoes').select('id, numero, canal_id, canal_nome, data, acerto_em, status, itens, acertos, obs')
+        if (error) throw new Error('Não foi possível carregar as consignações da nuvem.')
+        return parseConsig(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, numero: r.numero, canalId: r.canal_id, canalNome: r.canal_nome, data: r.data,
+          acertoEm: r.acerto_em, status: r.status, itens: r.itens, acertos: r.acertos ?? [], obs: r.obs }))))
+      },
+      async save(d: ConsignacaoDraft): Promise<void> {
+        const e = validarConsig(d)
+        if (e.length) throw new Error(e[0])
+        const { error } = await db.from('consignacoes').insert(consigParaLinha(normalizarConsig(d)))
+        if (error?.code === '23505') throw new Error('Já existe uma remessa com esse número. Recarregue a página e salve de novo.')
+        if (error) throw new Error(limitMsg('remessas', 500, error, 'Não foi possível salvar a remessa na nuvem.'))
+      },
+      async update(id: string, c: Consignacao): Promise<void> {
+        const e = validarConsig(c)
+        if (e.length) throw new Error(e[0])
+        const { error } = await db.from('consignacoes').update({ ...consigParaLinha(normalizarConsig(c)), atualizado_em: new Date().toISOString() }).eq('id', id)
+        if (error) throw new Error('Não foi possível atualizar a remessa na nuvem.')
+      },
+      async remove(id: string): Promise<void> {
+        const { error } = await db.from('consignacoes').delete().eq('id', id)
+        if (error) throw new Error('Não foi possível excluir a remessa na nuvem.')
       },
     },
     prontos: {

@@ -74,3 +74,7 @@ export const readCanais = (): Canal[] => rd('makercusto:canais', parseCanais)
 export const writeCanais = (l: Canal[]) => wr('makercusto:canais', l)
 export const readImposto = (): Imposto => { try { return parseImposto(localStorage.getItem('makercusto:imposto')) } catch { return parseImposto(null) } }
 export const writeImposto = (i: Imposto) => { try { localStorage.setItem('makercusto:imposto', JSON.stringify(i)) } catch { /* vale só nesta visita */ } }
+
+import { parseConsig, type Consignacao } from './domain/consignacao'
+export const readConsig = (): Consignacao[] => rd('makercusto:consignacoes', parseConsig)
+export const writeConsig = (l: Consignacao[]) => wr('makercusto:consignacoes', l)

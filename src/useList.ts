@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 // Lista que vive na nuvem quando a pessoa está logada e no navegador quando não está.
 // `localCount` mostra quantos itens ficaram só no navegador, e `importLocal` os envia para a nuvem.
@@ -7,7 +7,10 @@ export function useList<T extends { id: string }, D>(o: {
   read: () => T[]; write: (l: T[]) => void; user: string | null
   api: CloudApi<T, D> | null; addLocal: (l: T[], d: D, id: string) => T[]; toDraft: (t: T) => D
 }) {
-  const [items, setItems] = useState<T[]>(o.read)
+  const [items, setItemsState] = useState<T[]>(o.read)
+  // Lista mais recente, para várias gravações seguidas (ex.: adicionar 5 canais de uma vez) não usarem a lista antiga.
+  const atual = useRef(items)
+  const setItems = (l: T[]) => { atual.current = l; setItemsState(l) }
   const [local, setLocal] = useState<T[]>(o.read)
   const [msg, setMsg] = useState('')
   const online = !!(o.user && o.api)
@@ -20,18 +23,18 @@ export function useList<T extends { id: string }, D>(o: {
 
   const add = async (d: D) => {
     if (online) { await o.api!.save(d); await reload(); return }
-    const next = o.addLocal(items, d, `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`)
+    const next = o.addLocal(atual.current, d, `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`)
     setItems(next); o.write(next)
   }
   // Aceita um id ou vários (ex.: todas as versões de um produto) e grava uma vez só.
   const remove = async (ids: string | string[]) => {
     const list = Array.isArray(ids) ? ids : [ids]
-    if (!online) { const next = items.filter((x) => !list.includes(x.id)); setItems(next); o.write(next); return }
+    if (!online) { const next = atual.current.filter((x) => !list.includes(x.id)); setItems(next); o.write(next); return }
     try { for (const id of list) await o.api!.remove(id); await reload() } catch (e) { setMsg((e as Error).message) }
   }
   // Troca um item inteiro (ex.: nova quantidade em estoque).
   const update = async (next: T) => {
-    if (!online) { const l = items.map((x) => (x.id === next.id ? next : x)); setItems(l); o.write(l); return }
+    if (!online) { const l = atual.current.map((x) => (x.id === next.id ? next : x)); setItems(l); o.write(l); return }
     try { await o.api!.update?.(next.id, next); await reload() } catch (e) { setMsg((e as Error).message) }
   }
   const importLocal = async () => {
@@ -48,7 +51,7 @@ export function useList<T extends { id: string }, D>(o: {
   // Troca vários itens de uma vez (um só salvamento local, uma só recarga na nuvem).
   const updateMany = async (next: T[]) => {
     if (!next.length) return
-    if (!online) { const l = items.map((x) => next.find((n) => n.id === x.id) ?? x); setItems(l); o.write(l); return }
+    if (!online) { const l = atual.current.map((x) => next.find((n) => n.id === x.id) ?? x); setItems(l); o.write(l); return }
     try { for (const n of next) await o.api!.update?.(n.id, n); await reload() } catch (e) { setMsg((e as Error).message) }
   }
   return { items, msg, add, remove, update, updateMany, online, localCount: online ? local.length : 0, importLocal, setMsg }
