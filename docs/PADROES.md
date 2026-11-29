@@ -10,6 +10,7 @@ Regra do projeto: **cada coisa existe em um lugar só.** Mudou ali, muda em tudo
 | Textos de ajuda | `ajuda.ts` | todas as telas |
 | Cálculo de custo e de produto | `domain/` (funções puras, com teste) | Calculadora, Produto, Painel |
 | Histórico por nome | `domain/versions.ts` | Produto, Painel |
+| Histórico de produções (nuvem ou aparelho) | `useRegistros.ts` | Painel (Produção) |
 | O que falta + busca de campo | `Pendencias.tsx` (`Pendencias`, `ListaFaltas`, `useConferir`, `irParaCampo`) e `domain/faltas.ts` | Produto, Calculadora, todos os cadastros e janelas de cadastro rápido |
 | Teste guiado (QA) | `TesteGuiado.tsx`, `domain/qa.ts` (perguntas do `docs/QA.md`) | tela #/qa |
 | Tab de campo em campo | `Teclado.ts` (`useTabEntreCampos`) | o app inteiro |
@@ -17,17 +18,13 @@ Regra do projeto: **cada coisa existe em um lugar só.** Mudou ali, muda em tudo
 | Cores, sombras, bordas | `styles.css` (variáveis de cor no `:root`; nenhuma tela usa cor solta) | tudo |
 | Temas (Normal, Neon) | `Temas.tsx` + blocos `:root[data-tema="..."]` em `styles.css` | o app inteiro |
 
-## Repetições encontradas (a unificar na próxima rodada)
-1. **Janela (modal):** `modalback` escrito em 3 lugares. Criar `Modal` único (foco, Esc, clique fora).
-2. **Excluir com confirmação:** `confirm(...)` copiado em 11 lugares. Criar um `confirmar()` único, com o mesmo texto e visual do app.
-3. **Lista de itens com Abrir/Excluir (`ul.jobs`):** 6 telas com markup próprio. Criar `ListaItens`.
-4. **Tabela que vira cartão no celular:** 5 cópias (`scroll stack`). Criar `Tabela` (o `Table` do Painel já faz isso).
-5. **Escolher filamento/impressora cadastrados:** o mesmo select + "+" em Calculadora, Produto e na janela de preço único. Criar `EscolherFilamento` e `EscolherImpressora`.
-6. **Abas:** só no Produto. Criar `Abas` para a Calculadora e os cadastros usarem.
-7. **Barra inferior de resumo:** só no Produto. Generalizar `BarraResumo`.
-8. **Formatar dinheiro e data:** vários `toLocaleString`. Centralizar em `format.ts`.
-9. **Aviso de salvo/erro:** mensagens soltas por tela. Criar `Aviso`.
-10. **Busca de campo e "o que falta":** ligar na Calculadora e nos cadastros pelo mesmo `Pendencias`.
+## Unificações feitas (lista antiga de repetições, conferida em 29/11/2026)
+- Janela e confirmação: `Janela.tsx` (`Modal`, `BotaoExcluir`, `BotaoConfirmar`). Nenhuma tela usa `confirm()` nem fundo de janela próprio.
+- Listas e tabelas: `ListaItens.tsx` e `Tabela.tsx` (vira cartão no celular).
+- Escolher filamento e impressora: `Escolher.tsx`. Abas: `Abas.tsx`. Avisos: `Aviso.tsx`.
+- Dinheiro e data: `format.ts`. Nenhuma tela usa `toLocaleString` direto.
+- O que falta e busca de campo: `Pendencias.tsx` em todas as telas.
+- Ainda só no Produto: a barra de resumo do rodapé (`SummaryBar`). Vira componente quando outra tela precisar.
 
 ## Como mudar um padrão
 Alterar o componente ou a variável de CSS. As telas não repetem estilo próprio. Se uma tela precisa de uma exceção, a exceção vira uma opção do componente, não uma cópia.

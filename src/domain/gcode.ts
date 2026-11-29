@@ -16,7 +16,7 @@ export interface GcodeResult {
   splitIsEstimate?: boolean // tempo, torre e purga divididos pelo peso de cada objeto
 }
 // Um objeto da placa e o filamento de peça (sem torre e purga) que ele puxou de cada cor, em mm de filamento.
-export interface GcodeObject { name: string; mm: Record<number, number> }
+export interface GcodeObject { name: string; mm: Record<number, number>; s?: number } // s: segundos de movimento dentro do objeto (estimado)
 
 const BASES: [string, [number, number, number]][] = [
   ['Preto', [0, 0, 0]], ['Branco', [255, 255, 255]], ['Cinza', [128, 128, 128]], ['Vermelho', [255, 0, 0]], ['Laranja', [255, 128, 0]],
@@ -70,6 +70,7 @@ export function parseGcode(text: string, fileName = ''): GcodeResult | null {
   const macro = new Map<number, number>() // extrusão positiva dos macros de troca, por cor que entra
   const changes = new Map<number, number>()
   let sawE = false
+  let x = 0, y = 0, z = 0, feed = 1800, absXYZ = true // posição e velocidade (mm/min) para estimar o tempo de cada objeto
   // Objetos da placa: o fatiador marca o começo e o fim de cada um (vários formatos conhecidos).
   const objs = new Map<string, GcodeObject>()
   const m486 = new Map<string, string>() // M486: id -> nome
@@ -132,11 +133,23 @@ export function parseGcode(text: string, fileName = ''): GcodeResult | null {
     if (l.startsWith('M83')) { relative = true; continue }
     if (l.startsWith('M82')) { relative = false; continue }
     if (l.startsWith('G92')) { const m = /\sE(-?[\d.]+)/.exec(l); if (m) lastE = Number(m[1]); continue }
-    if (l.startsWith('G1') || l.startsWith('G0')) {
-      const m = /\sE(-?[\d.]+)/.exec(l)
-      if (!m) continue
-      let v = Number(m[1])
+    if (l.startsWith('G90')) { absXYZ = true; continue }
+    if (l.startsWith('G91')) { absXYZ = false; continue }
+    if (/^G[0-3](\s|$)/.test(l)) {
+      // Tempo do movimento (distância ÷ velocidade): serve para dividir o tempo da placa entre os objetos.
+      const cmd = l.split(';')[0]
+      let nx = x, ny = y, nz = z, e: number | null = null
+      for (const a of cmd.matchAll(/\s([XYZEF])(-?[\d.]+)/g)) {
+        const n = Number(a[2])
+        if (a[1] === 'F') { if (n > 0) feed = n } else if (a[1] === 'E') e = n
+        else if (a[1] === 'X') nx = absXYZ ? n : x + n; else if (a[1] === 'Y') ny = absXYZ ? n : y + n; else nz = absXYZ ? n : z + n
+      }
+      const dist = Math.hypot(nx - x, ny - y, nz - z)
+      x = nx; y = ny; z = nz
+      if (e === null) { if (obj) (obj as GcodeObject).s = ((obj as GcodeObject).s ?? 0) + dist / (feed / 60); continue }
+      let v = e
       if (!relative) { const d = v - lastE; lastE = v; v = d }
+      if (obj) (obj as GcodeObject).s = ((obj as GcodeObject).s ?? 0) + (dist > 0 ? dist : Math.abs(v)) / (feed / 60)
       sawE = true
       const b = bucket(tool)
       if (TORRE.test(typ)) b.tower += v; else {
@@ -184,7 +197,8 @@ export interface GrupoObjeto { nome: string; qtd: number; resultado: GcodeResult
 
 // Divide a placa em partes, uma por tipo de objeto. Objetos iguais (mesmo nome, ou sem nome e mesmo peso por cor, até 2%)
 // viram uma parte com "peças por impressão" = quantos são. A peça de cada cor vai para o grupo pelo que ele puxou daquela cor;
-// torre, purga e tempo são divididos pelo peso de peça de cada grupo (estimativa: o fatiador não separa isso por objeto).
+// torre e purga são divididas pelo peso de peça de cada grupo, e o tempo pelo tempo de movimento de cada objeto
+// (estimativa: o fatiador não separa isso por objeto; trocas de cor e aquecimento entram na mesma proporção).
 export function dividirPlaca(r: GcodeResult): GrupoObjeto[] {
   if (r.objects.length < 2) return []
   const grupos: { nome: string; objs: GcodeObject[] }[] = []
@@ -204,11 +218,14 @@ export function dividirPlaca(r: GcodeResult): GrupoObjeto[] {
   // Peso de peça de cada grupo, em gramas, cor por cor (proporção do que os objetos puxaram daquela cor).
   const pecaG = grupos.map((g) => r.tools.map((t) => { const tot = soma(todos, t.index); return tot > 0 ? (t.modelG * soma(g.objs, t.index)) / tot : 0 }))
   const totalPeca = pecaG.flat().reduce((a, b) => a + b, 0)
+  // Tempo: pelo tempo de movimento de cada objeto (velocidades diferentes de parede e preenchimento contam); sem isso, pelo peso.
+  const tempoTotal = todos.reduce((t, o) => t + (o.s ?? 0), 0)
   let semNome = 0
   return grupos.map((g, i) => {
     const part = totalPeca > 0 ? pecaG[i].reduce((a, b) => a + b, 0) / totalPeca : 1 / grupos.length
     const tools = r.tools.map((t, k) => ({ ...t, modelG: r2(pecaG[i][k]), towerG: r2(t.towerG * part), purgeG: r2(t.purgeG * part) })).filter((t) => t.modelG + t.towerG + t.purgeG > 0)
     const nome = g.nome.startsWith('#') ? `Objeto ${++semNome}` : g.nome
-    return { nome, qtd: g.objs.length, resultado: { ...r, name: nome, hours: r.hours * part, totalG: r2(tools.reduce((s, t) => s + t.modelG + t.towerG + t.purgeG, 0)), tools, objects: g.objs, pieces: g.objs.length, splitIsEstimate: true } }
+    const tempo = tempoTotal > 0 ? g.objs.reduce((t, o) => t + (o.s ?? 0), 0) / tempoTotal : part
+    return { nome, qtd: g.objs.length, resultado: { ...r, name: nome, hours: r.hours * tempo, totalG: r2(tools.reduce((s, t) => s + t.modelG + t.towerG + t.purgeG, 0)), tools, objects: g.objs, pieces: g.objs.length, splitIsEstimate: true } }
   })
 }

@@ -7,6 +7,8 @@ import { validatePrinter, type UserPrinter, type UserPrinterDraft } from './doma
 import { validateSupplier, type Supplier, type SupplierDraft } from './domain/supplier'
 import { normalizeSupply, validateSupply, type Supply, type SupplyDraft } from './domain/supply'
 import { validarResposta, type RespostaQA } from './domain/qa'
+import { MAX_REGISTROS, parseRegistros, type Registro } from './domain/consumo'
+import { SEM_TABELA } from './useRegistros'
 import { addSavedProduct, productsFromRows, type ProductInput, type SavedProduct } from './domain/product'
 
 // Só o que usamos do cliente do Supabase, para poder testar sem rede.
@@ -174,6 +176,24 @@ export function createCloud(db: Db) {
           : db.from('qa_respostas').delete().eq('item_id', r.id)
         const { error } = await q
         if (error) throw new Error('Não foi possível salvar a resposta na nuvem.')
+      },
+    },
+    // Histórico de produções registradas: o mesmo registro do aparelho, para desfazer de qualquer lugar.
+    producoes: {
+      async list(): Promise<Registro[]> {
+        const { data, error } = await db.from('producoes').select('id, quando, nome, qtd, descontos').order('quando', { ascending: false }).limit(MAX_REGISTROS)
+        if (error && (error.code === '42P01' || error.code === 'PGRST205' || /does not exist|could not find the table/i.test(error.message ?? ''))) throw new Error(SEM_TABELA)
+        if (error) throw new Error('Não foi possível carregar o histórico de produções da nuvem.')
+        return parseRegistros(JSON.stringify(data ?? []))
+      },
+      async add(r: Omit<Registro, 'id'>): Promise<Registro> {
+        const { data, error } = await db.from('producoes').insert({ quando: r.quando, nome: r.nome.slice(0, 120), qtd: r.qtd, descontos: r.descontos }).select('id').single()
+        if (error) throw new Error(limitMsg('produções registradas', 500, error, 'Não foi possível guardar a produção na nuvem.'))
+        return { ...r, id: data.id }
+      },
+      async remove(id: string): Promise<void> {
+        const { error } = await db.from('producoes').delete().eq('id', id)
+        if (error) throw new Error('Não foi possível apagar o registro na nuvem.')
       },
     },
     waitlist: {

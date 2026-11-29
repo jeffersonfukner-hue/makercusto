@@ -105,3 +105,17 @@ describe('nuvem: fornecedores, estoque e lista de espera', () => {
     await expect(createCloud(bad).waitlist.join('a@b.co')).rejects.toThrow('Não foi possível')
   })
 })
+
+import { createCloud as criar } from './cloud'
+import { SEM_TABELA } from './useRegistros'
+describe('histórico de produções na nuvem', () => {
+  it('sem a tabela no banco, avisa com SEM_TABELA (o app segue no aparelho)', async () => {
+    const db = { from: () => ({ select: () => ({ order: () => ({ limit: async () => ({ data: null, error: { code: 'PGRST205', message: "Could not find the table 'public.producoes'" } }) }) }) }) }
+    await expect(criar(db).producoes.list()).rejects.toThrow(SEM_TABELA)
+  })
+  it('lista os registros válidos', async () => {
+    const rows = [{ id: 'u1', quando: '2026-11-29T10:00:00Z', nome: 'Chaveiro', qtd: 10, descontos: [{ id: 'r', nome: 'PLA', g: 30, restante: 970, acabou: false, antes: 'novo' }] }]
+    const db = { from: () => ({ select: () => ({ order: () => ({ limit: async () => ({ data: rows, error: null }) }) }) }) }
+    expect((await criar(db).producoes.list()).map((r) => r.nome)).toEqual(['Chaveiro'])
+  })
+})

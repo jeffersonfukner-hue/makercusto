@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { consumir, desfazer, parseRegistros, trocasDePreco, MAX_REGISTROS, type Registro, type TrocaPreco } from './domain/consumo'
+import { consumir, desfazer, trocasDePreco, type TrocaPreco } from './domain/consumo'
+import { useRegistros, type ApiRegistros } from './useRegistros'
 import { pricePerKg } from './domain/filament'
 import { BotaoConfirmar, Modal } from './Janela'
 import { dataHoraBR } from './format'
@@ -17,12 +18,10 @@ const CENARIOS = [20, 30, 40, 100, 1000]
 const plural = (n: number, um: string, varios: string) => `${numero(n, 0)} ${n === 1 ? um : varios}`
 
 /** Respostas de produção: perguntas que o maker costuma fazer, com a resposta grande e os detalhes sob demanda. */
-export function Producao({ jobs, rolos = [], onProduzir }: { jobs: Linha[]; rolos?: Filament[]; onProduzir?: (alterados: Filament[]) => Promise<void> }) {
+export function Producao({ jobs, rolos = [], onProduzir, historico = null }: { jobs: Linha[]; rolos?: Filament[]; onProduzir?: (alterados: Filament[]) => Promise<void>; historico?: ApiRegistros }) {
   const [reg, setReg] = useState(false)
   const [msgReg, setMsgReg] = useState('')
-  const CHAVE = 'makercusto:producoes'
-  const [regs, setRegs] = useState<Registro[]>(() => { try { return parseRegistros(localStorage.getItem(CHAVE)) } catch { return [] } })
-  const guardar = (l: Registro[]) => { setRegs(l); try { localStorage.setItem(CHAVE, JSON.stringify(l)) } catch { /* sem espaço: segue sem histórico */ } }
+  const { regs, erro: erroHist, adicionar, remover, naNuvem } = useRegistros(historico)
   const [id, setId] = useState(jobs[0]?.id ?? '')
   const [qty, setQty] = useState('1000')
   const [prazo, setPrazo] = useState('30')
@@ -71,6 +70,7 @@ export function Producao({ jobs, rolos = [], onProduzir }: { jobs: Linha[]; rolo
       {!ok && <Aviso erro={erros[0]} />}
       {ok && onProduzir && <p><button type="button" onClick={() => { setMsgReg(''); setReg(true) }}>Registrei esta produção</button> <small>Desconta o filamento gasto dos seus rolos.</small></p>}
       <Aviso info={msgReg} />
+      {onProduzir && <Aviso erro={erroHist} />}
       {onProduzir && regs.length > 0 && (
         <details className="adj">
           <summary>Produções registradas ({regs.length})</summary>
@@ -78,11 +78,11 @@ export function Producao({ jobs, rolos = [], onProduzir }: { jobs: Linha[]; rolo
             {regs.map((r) => (
               <li key={r.id}><span>{dataHoraBR(r.quando)} · {plural(r.qtd, 'peça', 'peças')} de {r.nome} · {numero(r.descontos.reduce((t, d) => t + d.g, 0), 0)} g</span>
                 <BotaoConfirmar label="Desfazer" titulo="Desfazer esta produção?" texto="Os gramas voltam para os rolos e o status deles volta ao que era antes." acao="Desfazer" perigoso={false}
-                  onConfirm={async () => { await onProduzir(desfazer(rolos, r).filter((f, i) => f !== rolos[i])); guardar(regs.filter((x) => x.id !== r.id)); setMsgReg('Produção desfeita.') }} />
+                  onConfirm={async () => { await onProduzir(desfazer(rolos, r).filter((f, i) => f !== rolos[i])); try { await remover(r.id); setMsgReg('Produção desfeita.') } catch (e) { setMsgReg(`Gramas devolvidos, mas o registro não saiu do histórico: ${(e as Error).message}`) } }} />
               </li>
             ))}
           </ul>
-          <p className="note">O histórico fica só neste aparelho. Os gramas dos rolos ficam na sua conta.</p>
+          <p className="note">{naNuvem ? 'O histórico fica na sua conta: dá para desfazer de qualquer aparelho.' : 'O histórico fica só neste aparelho. Os gramas dos rolos ficam na sua conta.'}</p>
         </details>
       )}
       {reg && ok && onProduzir && (() => {
@@ -100,7 +100,7 @@ export function Producao({ jobs, rolos = [], onProduzir }: { jobs: Linha[]; rolo
             <p>
               <button type="button" className="primary" disabled={!alterados.length} onClick={async () => {
                 await onProduzir(alterados)
-                guardar([{ id: String(Date.now()), quando: new Date().toISOString(), nome: job.name, qtd: q, descontos: x.descontos }, ...regs].slice(0, MAX_REGISTROS))
+                try { await adicionar({ quando: new Date().toISOString(), nome: job.name, qtd: q, descontos: x.descontos }) } catch (e) { setMsgReg(`Filamento descontado, mas o registro não entrou no histórico: ${(e as Error).message}`); setReg(false); return }
                 setReg(false); setMsgReg(`Produção registrada: ${numero(x.descontos.reduce((t, d) => t + d.g, 0), 0)} g descontados.${trocas.length ? ` ${trocas.map(textoTroca).join(' ')}` : ''}`)
               }}>Confirmar desconto</button>{' '}
               <button type="button" onClick={() => setReg(false)}>Cancelar</button>

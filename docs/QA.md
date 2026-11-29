@@ -68,6 +68,7 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] Quando um rolo acaba, a janela avisa qual rolo assume e o novo preço por kg (ou que não há outro rolo da cor)?
 - [ ] Cor sem rolo: aparece o aviso e nada é descontado dela?
 - [ ] "Produções registradas" mostra o histórico. Desfazer devolve os gramas e o status?
+- [ ] Com conta: registrar uma produção no iPad e ver o mesmo registro no computador (e desfazer de lá)?
 - [ ] Aba Margens: destaques, lucro por hora, margem bruta e preço praticado fazem sentido?
 
 ## 7. Dicas

@@ -65,9 +65,10 @@ describe('placa com vários objetos', () => {
     expect(esc.tools.map((t) => t.name)).toEqual(['Preto'])
     expect(esc.tools[0].modelG).toBeCloseTo(60 * k, 2)
     expect(base.tools.find((t) => t.name === 'Branco')!.modelG).toBeCloseTo(50 * k, 2)
-    // Peça: escudos 60, base 90 de 150. Tempo e torre seguem essa proporção.
-    expect(esc.hours).toBeCloseTo(2 * 60 / 150, 5)
-    expect(base.hours).toBeCloseTo(2 * 90 / 150, 5)
+    // Tempo pelo movimento: cada objeto anda 1 mm por trecho na mesma velocidade; escudos 2 trechos, base 2 trechos.
+    // Pelo peso seria 60 contra 90; pelo movimento fica meio a meio (1 h cada).
+    expect(esc.hours).toBeCloseTo(1, 5)
+    expect(base.hours).toBeCloseTo(1, 5)
     expect(esc.tools[0].towerG + base.tools.find((t) => t.name === 'Preto')!.towerG).toBeCloseTo(20 * k, 2)
   })
   it('lê o formato do Klipper (EXCLUDE_OBJECT) e do Marlin (M486)', async () => {

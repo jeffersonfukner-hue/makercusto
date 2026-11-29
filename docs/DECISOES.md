@@ -271,3 +271,9 @@
 - Como o agente consulta: `select secao, pergunta, status, nota, atualizado_em from qa_respostas where status = 'falhou' or nota <> '' order by atualizado_em desc` no conector do Supabase.
 - Item é identificado por seção + texto da pergunta: se o texto de uma pergunta mudar no QA.md, ela aparece como nova e a resposta antiga fica guardada no banco com o texto antigo.
 - Avisos do Supabase sobre `lista_espera_teto` e `rls_auto_enable` (funções antigas, SECURITY DEFINER) já existiam antes desta mudança; não foram mexidos.
+
+## Tempo por objeto e histórico de produções na nuvem (29/11/2026)
+- Placa dividida: o tempo de cada objeto agora sai do tempo de movimento dentro dele no gcode (distância ÷ velocidade), não do peso. Parede e preenchimento em velocidades diferentes contam. Torre e purga continuam pelo peso. No arquivo dos emblemas os dois jeitos quase coincidem (Remo 153 min, Adidas 77 min), o que confirma a conta. A leitura do arquivo de 20 MB leva cerca de 1 s.
+- Histórico de produções na nuvem: tabela `producoes` (migração `20261129200000_producoes.sql`, aplicada em 29/11/2026 no `makercusto-novo` com autorização do dono; RLS, 4 políticas, limite de 500 por pessoa; teste em `supabase/rls7.test.ts`). `useRegistros.ts` cuida de tudo: com conta, lê e grava na nuvem; o que estava no aparelho sobe sozinho ao entrar (e sai do aparelho; se falhar no meio, só o que não subiu volta); sem conta ou sem a tabela, fica no aparelho como antes.
+- O Painel mostra os 20 registros mais recentes.
+- Autorização do dono (29/11/2026): durante a fase de teste, o agente pode criar, alterar e apagar tabelas e dados no `makercusto-novo`. Decisões de produto que dependem do dono continuam com ele.
