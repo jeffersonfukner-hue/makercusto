@@ -213,6 +213,11 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
         </div>
 
         <div role="tabpanel" id="painel-partes" aria-labelledby="tab-partes" data-tab="partes" hidden={tab !== 'partes'}>
+        <section className="card2 start">
+          <h2>Comece pelo arquivo do fatiador</h2>
+          <p className="note">Importe o G-code e as partes se preenchem sozinhas: tempo, peças e gramas por cor. Sem arquivo, preencha à mão abaixo.</p>
+          <ImportGcode multiple label="Importar G-code" onResults={importParts} />
+        </section>
         {s.parts.map((p, n) => (
           <section className="card2 partcard" key={n} aria-label={`Parte ${n + 1}`}>
             <h2>Parte {n + 1}{p.name.trim() ? `: ${titleCase(p.name.trim())}` : ''}</h2>
@@ -248,10 +253,8 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
         ))}
         <div className="addrow">
           <button type="button" className="primary" onClick={() => setS({ ...s, parts: [...s.parts, newPart()] })}>Adicionar parte</button>
-          <ImportGcode multiple label="Importar do fatiador (.gcode)" onResults={importParts} />
-          <Info label="Importar do fatiador" text={AJUDA.importar} />
         </div>
-        <p className="note">Importou? Confira o preço do filamento em cada cor. A purga por cor é estimada: o total vem do fatiador.</p>
+        <p className="note">Importou? Confira o preço do filamento de cada cor na aba Filamentos.</p>
         </div>
 
         <div role="tabpanel" id="painel-filamentos" aria-labelledby="tab-filamentos" data-tab="filamentos" hidden={tab !== 'filamentos'}>

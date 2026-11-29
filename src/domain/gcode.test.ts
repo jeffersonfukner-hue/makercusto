@@ -103,3 +103,42 @@ describe('gramas por cor do cabeçalho', () => {
     expect(nameFromFile('85bf55a8-emblema-remo_adidas.gcode')).toBe('Emblema-Remo Adidas')
   })
 })
+
+describe('cabeçalho do Bambu Studio', () => {
+  it('lê o tempo total e os gramas por cor', () => {
+    const k = (Math.PI * 0.875 ** 2) / 1000 * 1.24
+    const r = parseGcode(sample.replace('; print_time = 1h 2m 3s', '; model printing time: 41m 39s; total estimated time: 47m 34s') +
+      `\n; total filament weight [g] : ${(140 * k).toFixed(4)},${(150 * k).toFixed(4)}`)!
+    expect(r.hours).toBeCloseTo(47 / 60 + 34 / 3600, 4)
+    expect(r.purgeIsEstimate).toBe(false)
+    expect(r.tools[1].purgeG).toBeCloseTo(100 * k, 1)
+  })
+})
+
+describe('outros fatiadores', () => {
+  const k = (Math.PI * 0.875 ** 2) / 1000 * 1.24
+  it('PrusaSlicer: torre "Wipe tower", tempo e gramas por cor', () => {
+    const g = ['; filament_colour = #000000;#FFFFFF', 'M83', 'T0', ';TYPE:External perimeter', 'G1 X1 E100', ';TYPE:Wipe tower', 'G1 X2 E10',
+      'T1', ';TYPE:Perimeter', 'G1 X3 E50', `; filament used [g] = ${(110 * k).toFixed(4)}, ${(50 * k).toFixed(4)}`, '; estimated printing time (normal mode) = 1h 30m 0s'].join('\n')
+    const r = parseGcode(g)!
+    expect(r.hours).toBeCloseTo(1.5, 5)
+    expect(r.tools[0].towerG).toBeCloseTo(10 * k, 2)
+    expect(r.tools.map((t) => t.name)).toEqual(['Preto', 'Branco'])
+  })
+  it('Cura (e Creality Print 4): ;TIME em segundos, metros usados, extrusão absoluta e objetos por ;MESH', async () => {
+    const { dividirPlaca } = await import('./gcode')
+    const g = [';FLAVOR:Marlin', ';TIME:5400', ';Filament used: 0.16m', 'M82', 'G92 E0',
+      ';MESH:Chaveiro.stl', ';TYPE:WALL-OUTER', 'G1 X1 E40', ';MESH:Chaveiro.stl(1)', 'G1 X2 E80', ';MESH:Base.stl', 'G1 X3 E160', ';MESH:NONMESH', 'G0 X0'].join('\n')
+    const r = parseGcode(g)!
+    expect(r.hours).toBeCloseTo(1.5, 5)
+    expect(r.tools[0].modelG).toBeCloseTo(160 * k, 2)
+    expect(dividirPlaca(r).map((x) => [x.nome, x.qtd])).toEqual([['Chaveiro', 2], ['Base', 1]])
+  })
+  it('Bambu Studio: "; FEATURE:" e ferramenta especial T1000 ignorada', () => {
+    const g = ['; filament_colour = #000000;#FF0000', 'M83', 'T1000', 'G1 E5', 'T0', '; FEATURE: Outer wall', 'G1 X1 E100', '; FEATURE: Prime tower', 'G1 X2 E10', '; model printing time: 50m 0s; total estimated time: 1h 0m 0s'].join('\n')
+    const r = parseGcode(g)!
+    expect(r.hours).toBeCloseTo(1, 5)
+    expect(r.tools.map((t) => t.index)).toEqual([0])
+    expect(r.tools[0].towerG).toBeCloseTo(10 * k, 2)
+  })
+})

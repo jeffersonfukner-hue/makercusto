@@ -23,6 +23,12 @@ export function vizinho<T>(lista: T[], atual: T, voltar: boolean): T | undefined
 export function useTabEntreCampos() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Option+I (Mac) ou Alt+I: abre ou fecha a ajuda "i" do campo onde o cursor está.
+      if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyI' && ehCampo(document.activeElement)) {
+        const i = document.activeElement.closest('.field, fieldset')?.querySelector<HTMLButtonElement>('.ibtn')
+        if (i) { e.preventDefault(); i.click() }
+        return
+      }
       if (e.key !== 'Tab' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return
       const atual = document.activeElement
       if (!ehCampo(atual)) return

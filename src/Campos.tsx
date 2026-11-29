@@ -34,7 +34,7 @@ export function Info({ label, text }: { label: string; text: string }) {
   }, [pinned])
   return (
     <span className="info" ref={root} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
-      <button type="button" className="ibtn" aria-label={`Ajuda: ${label}`} aria-describedby={open ? id : undefined} aria-expanded={open}
+      <button type="button" className="ibtn" aria-label={`Ajuda: ${label}`} aria-keyshortcuts="Alt+I" aria-describedby={open ? id : undefined} aria-expanded={open}
         onFocus={() => setHover(true)} onBlur={() => setHover(false)}
         onClick={() => setPinned((p) => !p)}
         onKeyDown={(e) => { if (e.key === 'Escape') { setPinned(false); setHover(false) } }}>i</button>

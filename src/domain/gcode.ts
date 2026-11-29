@@ -1,4 +1,5 @@
-// Leitura de gcode fatiado (Anycubic Slicer Next, Orca, Bambu): tempo e gramas por cor.
+// Leitura de gcode fatiado: tempo e gramas por cor. Fatiadores: Orca e os baseados nele (Anycubic Slicer Next, Creality Print 5+,
+// Elegoo Slicer), Bambu Studio, PrusaSlicer e Cura (e o Creality Print 4, baseado no Cura).
 // Roda no navegador, sem enviar o arquivo a servidor. Função pura, com testes.
 import { titleCase } from './texto'
 
@@ -51,8 +52,11 @@ export const namesFromFile = (file: string): { product: string; part: string } =
 }
 // Nome do projeto: o do arquivo .3mf, sem extensão, em Título.
 export const projectFromFile = (file: string): string =>
-  titleCase(file.replace(/\.3mf$/i, '').replace(/^[0-9a-f]{8}-\d{4}-\d{4}-/i, '').replace(/[_]+/g, ' ').trim())
+  titleCase(file.replace(/(\.gcode)?\.3mf$/i, '').replace(/^[0-9a-f]{8}-\d{4}-\d{4}-/i, '').replace(/[_]+/g, ' ').trim())
 export const nameFromFile = (file: string): string => namesFromFile(file).part
+
+// Torre de limpeza: "Prime tower" (Orca, Bambu), "Wipe tower" (PrusaSlicer), "PRIME-TOWER" (Cura).
+const TORRE = /^(prime|wipe)[ -]?tower$/i
 
 export function parseGcode(text: string, fileName = ''): GcodeResult | null {
   const lines = text.split('\n')
@@ -78,10 +82,15 @@ export function parseGcode(text: string, fileName = ''): GcodeResult | null {
     if (!l) continue
     if (l.charCodeAt(0) === 59) { // ';'
       let o: RegExpExecArray | null
+      let m0: RegExpExecArray | null
       if ((o = /^; printing object (.+?)\s*$/.exec(l))) { startObj(o[1], o[1]); continue } // Orca/Prusa
       if (/^; stop printing object\b/.test(l)) { obj = null; continue }
       if ((o = /^; start printing object, unique label id:\s*(\d+)/.exec(l))) { startObj(`id${o[1]}`, ''); continue } // Bambu
       if (l.startsWith(';TYPE:')) { typ = l.slice(6).trim(); continue }
+      if (l.startsWith('; FEATURE:')) { typ = l.slice(10).trim(); continue } // Bambu Studio
+      if (l.startsWith(';MESH:')) { const n = l.slice(6).trim(); if (n === 'NONMESH') obj = null; else startObj(`mesh:${n}`, n); continue } // Cura
+      if ((m0 = /^;TIME:(\d+)/.exec(l)) && !hours) { hours = Number(m0[1]) / 3600; continue } // Cura: segundos
+      if ((m0 = /^;Filament used:\s*(.+)$/i.exec(l))) { usedM = m0[1].split(',').reduce((s, x) => s + (parseFloat(x) || 0), 0); continue } // Cura: metros
       if (l.startsWith('; FLUSH_START')) { flush = true; continue }
       if (l.startsWith('; FLUSH_END')) { flush = false; continue }
       if (flush && l.startsWith(';;; G1 E')) {
@@ -91,7 +100,9 @@ export function parseGcode(text: string, fileName = ''): GcodeResult | null {
       }
       let m: RegExpExecArray | null
       if ((m = /^; used_filament\s*=\s*([\d.]+)/.exec(l))) usedM = Number(m[1])
-      else if (!usedGPorCor.length && (m = /^; filament used \[g\]\s*=\s*(.+)$/.exec(l))) usedGPorCor = m[1].split(',').map((x) => Number(x.trim()) || 0)
+      // Gramas por cor: "; filament used [g] = a, b" (Orca/Anycubic) ou "; total filament weight [g] : a,b" (Bambu). Fica a linha com mais cores.
+      else if ((m = /^; (?:total )?filament (?:used|weight) \[g\]\s*[:=]\s*(.+)$/.exec(l))) { const v = m[1].split(',').map((x) => Number(x.trim()) || 0); if (v.length > usedGPorCor.length) usedGPorCor = v }
+      else if (!hours && (m = /total estimated time:\s*([^;]+)/.exec(l))) hours = parseDuration(m[1]) // Bambu: "; model printing time: ...; total estimated time: 47m 34s"
       else if ((m = /^; print_time\s*=\s*(.+)$/.exec(l))) hours = parseDuration(m[1])
       else if (!hours && (m = /^; estimated printing time \(normal mode\)\s*=\s*(.+?)(?:\s*=|$)/.exec(l))) hours = parseDuration(m[1])
       else if ((m = /^; filament_diameter\s*[:=]\s*(.+)$/.exec(l))) diameter = Number(m[1].split(',')[0]) || diameter
@@ -107,7 +118,7 @@ export function parseGcode(text: string, fileName = ''): GcodeResult | null {
     }
     if (l.charCodeAt(0) === 84) { // 'T'
       const m = /^T(\d+)\b/.exec(l)
-      if (m) { const t = Number(m[1]); if (t !== tool) changes.set(t, (changes.get(t) ?? 0) + 1); tool = t; incoming = t }
+      if (m && Number(m[1]) < 16) { const t = Number(m[1]); if (t !== tool) changes.set(t, (changes.get(t) ?? 0) + 1); tool = t; incoming = t }
       continue
     }
     if (l.startsWith('EXCLUDE_OBJECT_START')) { const n = /NAME=("?)(\S+)\1/.exec(l)?.[2] ?? ''; startObj(n, n); continue } // Klipper
@@ -128,7 +139,7 @@ export function parseGcode(text: string, fileName = ''): GcodeResult | null {
       if (!relative) { const d = v - lastE; lastE = v; v = d }
       sawE = true
       const b = bucket(tool)
-      if (typ === 'Prime tower') b.tower += v; else {
+      if (TORRE.test(typ)) b.tower += v; else {
         b.model += v
         if (obj) (obj as GcodeObject).mm[tool] = ((obj as GcodeObject).mm[tool] ?? 0) + v
       }

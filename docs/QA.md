@@ -38,6 +38,9 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] Importar uma placa com objetos diferentes (ex.: 2 emblemas do Remo e 1 da Adidas): a janela mostra "2 × ... , 1 × ..." e "Separar em 2 partes" cria as partes com as peças por impressão certas?
 - [ ] Na Calculadora, a mesma placa pede para escolher o objeto e preenche peso, tempo e peças?
 - [ ] "Como nomear no fatiador" abre e explica com clareza?
+- [ ] "Importar G-code" é a primeira coisa da aba Partes e da Calculadora, e o "i" explica o que é G-code?
+- [ ] Importar um .gcode.3mf (projeto fatiado) traz uma parte por placa?
+- [ ] Se tiver: importar .gcode do Bambu Studio, PrusaSlicer, Cura ou Creality Print traz tempo e gramas certos?
 - [ ] Campos obrigatórios vazios ficam em laranja. "Ver o que falta" lista e leva ao campo?
 - [ ] Preço único para várias cores: aparece quando faltam 2 ou mais preços?
 - [ ] Salvar com nome repetido cria "versão 2" e mantém a anterior?
@@ -71,6 +74,7 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 
 ## 8. Geral
 - [ ] Foco visível ao navegar pelo teclado.
+- [ ] Option+I (Mac) ou Alt+I num campo abre e fecha a ajuda dele?
 - [ ] Tab num campo vai direto ao próximo campo (sem parar no "i" e no "+"), e depois do último chega ao Salvar? Shift+Tab volta?
 - [ ] Nenhuma tela com rolagem horizontal em 320 px.
 - [ ] Textos em linguagem simples, sem termo técnico solto.

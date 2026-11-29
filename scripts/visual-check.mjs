@@ -137,6 +137,11 @@ for (const s of sizes) {
   ok(await page.evaluate(() => document.activeElement?.tagName) === 'SELECT', 'Tab do preço não foi ao filamento cadastrado')
   await page.keyboard.press('Shift+Tab')
   ok((await foco()) === 'calc-pricePerKg', 'Shift+Tab não voltou ao preço')
+  await page.keyboard.press('Alt+KeyI'); await page.waitForTimeout(150)
+  ok(await page.locator('[role=tooltip]').count() === 1, 'Option/Alt+I não abriu a ajuda do campo')
+  await page.keyboard.press('Alt+KeyI'); await page.waitForTimeout(150)
+  ok(await page.locator('[role=tooltip]').count() === 0, 'Option/Alt+I de novo não fechou a ajuda')
+  ok(await page.locator('.start .importg button.primary').count() === 1, 'botão Importar G-code não está no topo da Calculadora')
   // Cadastro rápido em janela: salvar vazio mostra o que falta e leva ao campo.
   await page.click('button[aria-label="Cadastrar novo filamento"]'); await page.waitForSelector('[role=dialog]')
   await page.click('[role=dialog] button[type=submit]'); await page.waitForTimeout(600)

@@ -227,7 +227,7 @@
 ## O que falta com clique até o campo: Calculadora e cadastros (29/11/2026)
 - Cada validação do domínio devolve `Falta { campo, msg }` (`domain/faltas.ts`); as funções antigas (`validate`, `validateFilament`...) continuam devolvendo só as mensagens. Funções: `faltasCusto`, `faltasItens`, `faltasFilament`, `faltasSupply`, `faltasPrinter`, `faltasSupplier`, `faltasBrand`, `faltasColor`.
 - `ListaFaltas` (em `Pendencias.tsx`) é a lista única: um botão por problema, que leva ao campo com `irParaCampo` (abre bloco recolhido, rola, pisca e seleciona). O id do campo é `prefixo-campo` (`idCampo`).
-- Calculadora: o campo com problema fica em laranja na hora; a lista fica no cartão de resultado (desktop) e abaixo de "Comece pelo nome" (celular, onde o cartão de erro já era escondido).
+- Calculadora: o campo com problema fica em laranja na hora; a lista fica no cartão de resultado (desktop) e abaixo de "Comece aqui" (celular, onde o cartão de erro já era escondido).
 - Cadastros: `useConferir` mostra laranja e lista só depois da primeira tentativa de salvar, leva ao primeiro campo e some conforme a pessoa corrige. Vale em Filamentos, Estoque, Fornecedores, Marcas, Cores e Impressoras.
 - Efeito: em Estoque, quantidade e mínimo vazios agora pedem preenchimento (antes viravam 0); em Impressoras, consumo vazio também.
 - Campo vazio na Calculadora diz "Preencha: Preço do filamento." em vez de "deve ser zero ou mais".
@@ -257,3 +257,9 @@
 - Nome: prefixo de 8 letras/números do envio (ex.: `85bf55a8-`) é removido.
 - Tela: "Como nomear no fatiador para importar certo" logo abaixo do botão de importar (Produto e Calculadora): nome em cada objeto, cópias com o mesmo nome, placa como "Produto - Parte", opção de identificar objetos ligada.
 - Depois: dividir tempo e purga pelo que cada objeto realmente usa por camada, se precisar de mais precisão.
+
+## Importar G-code no topo, fatiadores e atalho de ajuda (29/11/2026, pedidos do dono)
+- Botão "Importar G-code" é a primeira coisa da tela: no Produto, cartão "Comece pelo arquivo do fatiador" no topo da aba Partes; na Calculadora, primeiro item de "Comece aqui". O "i" ao lado explica o que é G-code (`AJUDA.importar`) e fica dentro do próprio `ImportGcode`, igual nas duas telas.
+- Fatiadores lidos: Orca e os baseados nele (Anycubic Slicer Next, Creality Print 5+, Elegoo Slicer), Bambu Studio (`; FEATURE:`, `total estimated time`, `total filament weight [g]`, T1000 ignorado), PrusaSlicer (`Wipe tower`, `filament used [g]`) e Cura/Creality Print 4 (`;TIME:` em segundos, `;Filament used:` em metros, objetos por `;MESH:`). Testes com trechos sintéticos de cada formato; arquivo real testado só do Anycubic. Os outros precisam de um arquivo real para confirmar.
+- .gcode.3mf (projeto já fatiado): lido como zip no navegador (`domain/zip.ts`, sem biblioteca), uma parte por placa (`Metadata/plate_N.gcode`). O .3mf sem fatiar continua dando só o nome.
+- Ajuda pelo teclado: Option+I (Mac) ou Alt+I abre e fecha o "i" do campo onde o cursor está (`Teclado.ts`).

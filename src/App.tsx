@@ -238,7 +238,7 @@ export default function App() {
       <main className="wrap">
         <Nav route="produto" account={account} />
         <h1>Produto com partes</h1>
-        <p className="lead">Para produtos feitos de várias impressões, com várias cores e itens comprados. Copie do fatiador o tempo e o peso de cada cor.</p>
+        <p className="lead">Para produtos feitos de várias impressões, com várias cores e itens comprados. Importe o G-code do fatiador ou copie o tempo e o peso de cada cor.</p>
         <ImportBar count={prod.localCount} what="produtos" onImport={prod.importLocal} />
         <Produto filaments={rolos} printers={prn.items} supplies={stock.items} linhas={linhas} msg={prod.msg}
           onSave={async (name, input, kind) => { const primeiro = linhas.length === 0; await prod.add({ name, input, kind }); if (primeiro && !user) dispatchEvent(new Event(REABRIR)) }} onAbrir={abrirLinha} onApagar={apagarLinhas} aberto={aberto} onAberto={() => setAberto(null)}
@@ -503,18 +503,20 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
           {result && <Details r={result} basic={basic} work={work} setWork={setWork} onSave={(n, k) => onSave(n, input, k)} />}
         </div>
         <form className="form" data-tab="calculadora" onSubmit={(e) => e.preventDefault()} noValidate>
-          <section className="card2 start"><h2>Comece pelo nome e pelo tipo</h2>
-            <div className="startrow">
-              <Fld label="Nome do trabalho" info={AJUDA.nomeTrabalho} mode="text" value={work.name} onChange={(v) => setWork({ ...work, name: v })} placeholder="Ex.: Brasão do Flamengo" maxLength={60} />
-              <KindPick value={work.kind} onChange={(k) => setWork({ ...work, kind: k })} />
-            </div>
-            <ImportGcode uma label="Importar do fatiador (.gcode)" onResults={([r], extra) => {
+          <section className="card2 start"><h2>Comece aqui</h2>
+            <p className="note">Tem o G-code do fatiador? Importe e o peso, o tempo e as peças se preenchem sozinhos. Sem arquivo, preencha à mão.</p>
+            <ImportGcode uma label="Importar G-code" onResults={([r], extra) => {
               if (!r) { if (extra.projectName && !work.name.trim()) setWork({ ...work, name: extra.projectName }); return }
               const { h, m, s: sec } = toHMS(r.hours)
               setForm({ ...form, grams: String(r.totalG).replace('.', ','), timeH: String(h), timeM: String(m), timeS: String(sec), ...(r.pieces ? { quantity: String(r.pieces) } : {}) })
               setFil('')
               if (!work.name.trim()) setWork({ ...work, name: r.name })
             }} />
+
+            <div className="startrow">
+              <Fld label="Nome do trabalho" info={AJUDA.nomeTrabalho} mode="text" value={work.name} onChange={(v) => setWork({ ...work, name: v })} placeholder="Ex.: Brasão do Flamengo" maxLength={60} />
+              <KindPick value={work.kind} onChange={(k) => setWork({ ...work, kind: k })} />
+            </div>
           </section>
           <div className="faltas-celular"><ListaFaltas faltas={faltas} prefixo="calc" titulo="Corrija para ver o resultado" /></div>
           {basic ? (

@@ -1,6 +1,9 @@
 import { useId, useRef, useState } from 'react'
 import { dividirPlaca, parseGcode, projectFromFile, type GcodeResult, type GrupoObjeto } from './domain/gcode'
 import { Modal } from './Janela'
+import { Info } from './Campos'
+import { AJUDA } from './ajuda'
+import { listarZip, placasDoZip, textoDaEntrada } from './domain/zip'
 
 type Pendente = { arquivo: string; r: GcodeResult; grupos: GrupoObjeto[] }
 
@@ -33,18 +36,32 @@ export function ImportGcode({ multiple, onResults, label, uma }: { multiple?: bo
     setBusy(true); setMsg('')
     const ok: GcodeResult[] = []; const bad: string[] = []; const pend: Pendente[] = []; let projectName: string | undefined
     for (const f of [...files].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { numeric: true }))) {
-      if (/\.3mf$/i.test(f.name)) { projectName = projectFromFile(f.name); continue } // projeto sem fatiamento: só o nome
-      try {
-        const r = parseGcode(await f.text(), f.name)
-        if (!r) { bad.push(f.name); continue }
+      const ler = (texto: string, nome: string) => {
+        const r = parseGcode(texto, nome)
+        if (!r) return false
         ok.push(r)
         const grupos = dividirPlaca(r)
-        if (grupos.length > 1 || (grupos.length === 1 && grupos[0].qtd > 1)) pend.push({ arquivo: f.name, r, grupos })
+        if (grupos.length > 1 || (grupos.length === 1 && grupos[0].qtd > 1)) pend.push({ arquivo: nome, r, grupos })
+        return true
+      }
+      try {
+        if (/\.3mf$/i.test(f.name)) {
+          // .gcode.3mf (projeto fatiado) traz as placas dentro; .3mf sem fatiamento só dá o nome do projeto.
+          projectName = projectFromFile(f.name)
+          const placas = placasDoZip(listarZip(await f.arrayBuffer()))
+          const base = f.name.replace(/(\.gcode)?\.3mf$/i, '')
+          for (const [n, e] of placas.entries()) {
+            const nome = placas.length === 1 ? `${base}.gcode` : `${base}${base.includes(' - ') ? ' ' : ' - '}Placa ${n + 1}.gcode`
+            if (!ler(await textoDaEntrada(e), nome)) bad.push(`${f.name} (placa ${n + 1})`)
+          }
+          continue
+        }
+        if (!ler(await f.text(), f.name)) bad.push(f.name)
       } catch { bad.push(f.name) }
     }
     if (input.current) input.current.value = ''
     setBusy(false)
-    const base = [projectName && !ok.length ? 'O .3mf é o projeto sem fatiamento: usei só o nome. Importe os .gcode para trazer tempo e gramas.' : '', ok.length ? `${ok.length} ${ok.length === 1 ? 'arquivo importado' : 'arquivos importados'}.` : '', bad.length ? `Não consegui ler: ${bad.join(', ')}. Use o .gcode fatiado.` : ''].filter(Boolean).join(' ')
+    const base = [projectName && !ok.length ? 'O .3mf é o projeto sem fatiamento: usei só o nome. Exporte já fatiado (.gcode.3mf) ou importe os .gcode para trazer tempo e gramas.' : '', ok.length ? `${ok.length} ${ok.length === 1 ? 'arquivo importado' : 'arquivos importados'}.` : '', bad.length ? `Não consegui ler: ${bad.join(', ')}. Use o .gcode fatiado.` : ''].filter(Boolean).join(' ')
     if (pend.length) setFila({ ok, pend, projectName, base }); else entregar(ok, projectName, base)
   }
 
@@ -53,7 +70,10 @@ export function ImportGcode({ multiple, onResults, label, uma }: { multiple?: bo
   return (
     <div className="importg">
       <input id={id} ref={input} type="file" accept=".gcode,.txt,.3mf" multiple={multiple} hidden onChange={(e) => void run(e.target.files)} />
-      <button type="button" onClick={() => input.current?.click()} disabled={busy}>{busy ? 'Lendo...' : label}</button>
+      <span className="importrow">
+        <button type="button" className="primary" onClick={() => input.current?.click()} disabled={busy}>{busy ? 'Lendo...' : label}</button>
+        <Info label="O que é G-code" text={AJUDA.importar} />
+      </span>
       {msg && <small role="status">{msg}</small>}
       <ComoNomear />
       {p && (
@@ -96,6 +116,8 @@ export function ComoNomear() {
         <li><strong>Objetos:</strong> dê a cada objeto o nome da peça (ex.: <em>Emblema Remo</em>). Cópias do mesmo objeto, com o mesmo nome, viram uma parte com várias peças por impressão.</li>
         <li><strong>Objetos diferentes:</strong> nomes diferentes (ex.: <em>Emblema Remo</em> e <em>Emblema Adidas</em>). Cada um vira uma parte.</li>
         <li><strong>Placa (arquivo .gcode):</strong> salve como <em>Produto - Parte</em> (ex.: <em>Caneca Flamengo - Base</em>). O app usa o nome do produto e o da parte.</li>
+        <li><strong>Fatiadores:</strong> Bambu Studio, OrcaSlicer, Anycubic Slicer Next, Creality Print, Elegoo Slicer, PrusaSlicer e Cura. Todos geram o mesmo tipo de arquivo.</li>
+        <li><strong>Arquivo:</strong> serve o .gcode de cada placa ou o projeto já fatiado (.gcode.3mf), que traz todas as placas de uma vez. O .3mf sem fatiar só dá o nome.</li>
         <li>Deixe ligada a opção de identificar objetos no gcode (no Orca e no Anycubic Slicer Next costuma vir ligada; o nome é <em>Label objects</em> ou <em>Exclude objects</em>).</li>
       </ul>
     </details>
