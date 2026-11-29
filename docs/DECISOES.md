@@ -213,3 +213,5 @@
 - Antes de descontar, uma janela mostra quanto sai de cada rolo e quanto sobra; cor sem rolo é avisada e não desconta nada dela. Cálculo da Calculadora não guarda cor: desconta de qualquer rolo, o em uso primeiro.
 - Regra pura em `src/domain/consumo.ts` (testada). `Filament.usedG` e coluna `consumido_g` (migração `20261129140000`, aplicada no makercusto-novo; teste `supabase/rls6.test.ts`). Filamentos ganhou a coluna "Restante".
 - Depois: desfazer um registro de produção, histórico de produções, ajustar o consumo de um rolo à mão.
+- Desfazer e ajuste manual (29/11/2026): cada produção registrada entra em "Produções registradas" (Painel, aba Produção) com botão Desfazer, que devolve os gramas e o status que o rolo tinha antes. O histórico fica só no aparelho (`makercusto:producoes`, até 20). Em Filamentos, o "Restante" é editável (corrige o rolo à mão; zero vira "acabou").
+- Depois: histórico de produções na nuvem.

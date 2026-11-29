@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Modal } from './Janela'
-import { consumir } from './domain/consumo'
+import { consumir, desfazer, parseRegistros, MAX_REGISTROS, type Registro } from './domain/consumo'
+import { BotaoConfirmar, Modal } from './Janela'
+import { dataHoraBR } from './format'
 import type { Filament } from './domain/filament'
 import { Fld } from './Campos'
 import { Aviso } from './Aviso'
@@ -18,6 +19,9 @@ const plural = (n: number, um: string, varios: string) => `${numero(n, 0)} ${n =
 export function Producao({ jobs, rolos = [], onProduzir }: { jobs: Linha[]; rolos?: Filament[]; onProduzir?: (alterados: Filament[]) => Promise<void> }) {
   const [reg, setReg] = useState(false)
   const [msgReg, setMsgReg] = useState('')
+  const CHAVE = 'makercusto:producoes'
+  const [regs, setRegs] = useState<Registro[]>(() => { try { return parseRegistros(localStorage.getItem(CHAVE)) } catch { return [] } })
+  const guardar = (l: Registro[]) => { setRegs(l); try { localStorage.setItem(CHAVE, JSON.stringify(l)) } catch { /* sem espaço: segue sem histórico */ } }
   const [id, setId] = useState(jobs[0]?.id ?? '')
   const [qty, setQty] = useState('1000')
   const [prazo, setPrazo] = useState('30')
@@ -62,6 +66,20 @@ export function Producao({ jobs, rolos = [], onProduzir }: { jobs: Linha[]; rolo
       {!ok && <Aviso erro={erros[0]} />}
       {ok && onProduzir && <p><button type="button" onClick={() => { setMsgReg(''); setReg(true) }}>Registrei esta produção</button> <small>Desconta o filamento gasto dos seus rolos.</small></p>}
       <Aviso info={msgReg} />
+      {onProduzir && regs.length > 0 && (
+        <details className="adj">
+          <summary>Produções registradas ({regs.length})</summary>
+          <ul className="sum">
+            {regs.map((r) => (
+              <li key={r.id}><span>{dataHoraBR(r.quando)} · {plural(r.qtd, 'peça', 'peças')} de {r.nome} · {numero(r.descontos.reduce((t, d) => t + d.g, 0), 0)} g</span>
+                <BotaoConfirmar label="Desfazer" titulo="Desfazer esta produção?" texto="Os gramas voltam para os rolos e o status deles volta ao que era antes." acao="Desfazer" perigoso={false}
+                  onConfirm={async () => { await onProduzir(desfazer(rolos, r).filter((f, i) => f !== rolos[i])); guardar(regs.filter((x) => x.id !== r.id)); setMsgReg('Produção desfeita.') }} />
+              </li>
+            ))}
+          </ul>
+          <p className="note">O histórico fica só neste aparelho. Os gramas dos rolos ficam na sua conta.</p>
+        </details>
+      )}
       {reg && ok && onProduzir && (() => {
         const x = consumir(rolos, job.cores.map((c) => ({ cor: c.cor, g: c.g * q })))
         const alterados = x.rolos.filter((f, i) => f !== rolos[i])
@@ -75,6 +93,7 @@ export function Producao({ jobs, rolos = [], onProduzir }: { jobs: Linha[]; rolo
             <p>
               <button type="button" className="primary" disabled={!alterados.length} onClick={async () => {
                 await onProduzir(alterados)
+                guardar([{ id: String(Date.now()), quando: new Date().toISOString(), nome: job.name, qtd: q, descontos: x.descontos }, ...regs].slice(0, MAX_REGISTROS))
                 setReg(false); setMsgReg(`Produção registrada: ${numero(x.descontos.reduce((t, d) => t + d.g, 0), 0)} g descontados.`)
               }}>Confirmar desconto</button>{' '}
               <button type="button" onClick={() => setReg(false)}>Cancelar</button>

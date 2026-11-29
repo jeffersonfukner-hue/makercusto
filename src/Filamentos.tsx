@@ -162,7 +162,10 @@ export function Filamentos({ list, suppliers = [], brands = [], colors = [], onA
               <select className="statusrolo" aria-label={`Status de ${r.name}`} value={statusDe(r)} onChange={(e) => void onUpdate({ ...r, status: e.target.value as StatusRolo })}>
                 {STATUS_ROLO.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select>) : (STATUS_ROLO.find((o) => o.value === statusDe(r))?.label ?? 'Novo') },
-            { titulo: 'Rolo', cel: (r) => `${money(r.priceCents)} · ${r.weightG} g` }, { titulo: 'Restante', cel: (r) => `${numero(restanteG(r), 0)} g` }, { titulo: 'Preço por kg', cel: (r) => <strong>{reais(pricePerKg(r))}</strong> }]}
+            { titulo: 'Rolo', cel: (r) => `${money(r.priceCents)} · ${r.weightG} g` }, { titulo: 'Restante', cel: (r) => onUpdate ? (
+              <span className="input restante"><input aria-label={`Restante de ${r.name}`} inputMode="numeric" key={`${r.id}-${r.usedG ?? 0}`} defaultValue={restanteG(r)}
+                onBlur={(e) => { const v = Number(e.target.value.replace(',', '.')); if (Number.isFinite(v) && v >= 0 && v <= r.weightG && Math.round(r.weightG - v) !== (r.usedG ?? 0)) void onUpdate({ ...r, usedG: Math.round(r.weightG - v), status: r.weightG - v <= 0 ? 'acabou' : statusDe(r) === 'acabou' ? 'em_uso' : r.status }); else e.target.value = String(restanteG(r)) }} /><i>g</i></span>
+            ) : `${numero(restanteG(r), 0)} g` }, { titulo: 'Preço por kg', cel: (r) => <strong>{reais(pricePerKg(r))}</strong> }]}
             acoes={(r) => <><button type="button" onClick={() => repeat(r)}>Novo rolo igual</button><BotaoExcluir nome={r.name} onConfirm={() => onRemove(r.id)} /></>} />
         )}
         <p className="note">Cada compra é um registro, com o preço que você pagou. Os cálculos já salvos não mudam quando você cadastra um preço novo.</p>

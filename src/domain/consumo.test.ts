@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { consumir, restanteG } from './consumo'
+import { consumir, desfazer, parseRegistros, restanteG } from './consumo'
 import type { Filament } from './filament'
 
 const r = (id: string, color: string, boughtAt: string, extra: Partial<Filament> = {}): Filament =>
@@ -34,5 +34,15 @@ describe('consumir', () => {
   it('cor vazia (calculadora) usa qualquer rolo, em uso primeiro', () => {
     const x = consumir([r('a', 'Preto', '2026-01-01'), r('b', 'Azul', '2026-02-01', { status: 'em_uso' })], [{ cor: '', g: 5 }])
     expect(x.descontos[0].id).toBe('b')
+  })
+  it('desfazer devolve os gramas e o status de antes', () => {
+    const lista = [r('a', 'Preto', '2026-01-01', { status: 'em_uso', usedG: 950 }), r('res', 'Preto', '2026-03-01', { status: 'reserva' })]
+    const x = consumir(lista, [{ cor: 'Preto', g: 80 }])
+    const volta = desfazer(x.rolos, { id: '1', quando: '', nome: 'x', qtd: 1, descontos: x.descontos })
+    expect(volta.find((f) => f.id === 'a')).toMatchObject({ usedG: 950, status: 'em_uso' })
+    expect(volta.find((f) => f.id === 'res')).toMatchObject({ usedG: 0, status: 'reserva' })
+  })
+  it('registros guardados inválidos viram lista vazia', () => {
+    expect(parseRegistros('nao e json')).toEqual([]); expect(parseRegistros(null)).toEqual([])
   })
 })
