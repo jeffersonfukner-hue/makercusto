@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { Modal } from './Janela'
+import { consumir } from './domain/consumo'
+import type { Filament } from './domain/filament'
 import { Fld } from './Campos'
 import { Aviso } from './Aviso'
 import { Resposta } from './Resposta'
@@ -12,7 +15,9 @@ const CENARIOS = [20, 30, 40, 100, 1000]
 const plural = (n: number, um: string, varios: string) => `${numero(n, 0)} ${n === 1 ? um : varios}`
 
 /** Respostas de produção: perguntas que o maker costuma fazer, com a resposta grande e os detalhes sob demanda. */
-export function Producao({ jobs }: { jobs: Linha[] }) {
+export function Producao({ jobs, rolos = [], onProduzir }: { jobs: Linha[]; rolos?: Filament[]; onProduzir?: (alterados: Filament[]) => Promise<void> }) {
+  const [reg, setReg] = useState(false)
+  const [msgReg, setMsgReg] = useState('')
   const [id, setId] = useState(jobs[0]?.id ?? '')
   const [qty, setQty] = useState('1000')
   const [prazo, setPrazo] = useState('30')
@@ -55,6 +60,28 @@ export function Producao({ jobs }: { jobs: Linha[] }) {
         <Fld label="Impressoras que tenho" unit="un" mode="numeric" value={imp} onChange={setImp} />
       </div>
       {!ok && <Aviso erro={erros[0]} />}
+      {ok && onProduzir && <p><button type="button" onClick={() => { setMsgReg(''); setReg(true) }}>Registrei esta produção</button> <small>Desconta o filamento gasto dos seus rolos.</small></p>}
+      <Aviso info={msgReg} />
+      {reg && ok && onProduzir && (() => {
+        const x = consumir(rolos, job.cores.map((c) => ({ cor: c.cor, g: c.g * q })))
+        const alterados = x.rolos.filter((f, i) => f !== rolos[i])
+        return (
+          <Modal titulo={`Registrar ${plural(q, 'peça', 'peças')} de ${job.name}`} onClose={() => setReg(false)}>
+            {x.descontos.length ? (
+              <ul className="sum">{x.descontos.map((d) => <li key={d.id}><span>{d.nome}</span><strong>-{numero(d.g, 0)} g · {d.acabou ? 'acaba' : `sobram ${numero(d.restante, 0)} g`}</strong></li>)}</ul>
+            ) : <p>Nenhum rolo para descontar.</p>}
+            {x.faltou.length > 0 && <Aviso erro={`Sem rolo disponível para: ${x.faltou.map((f) => `${f.cor || 'cor não informada'} (${numero(f.g, 0)} g)`).join(', ')}. Esses gramas não foram descontados.`} />}
+            <p className="note">O gasto sai do rolo em uso da cor; quando zera, ele vira "acabou" e o próximo da mesma cor assume. O gasto inclui purga e torre.</p>
+            <p>
+              <button type="button" className="primary" disabled={!alterados.length} onClick={async () => {
+                await onProduzir(alterados)
+                setReg(false); setMsgReg(`Produção registrada: ${numero(x.descontos.reduce((t, d) => t + d.g, 0), 0)} g descontados.`)
+              }}>Confirmar desconto</button>{' '}
+              <button type="button" onClick={() => setReg(false)}>Cancelar</button>
+            </p>
+          </Modal>
+        )
+      })()}
       {ok && plano && filamento && noPrazo && (
         <div className="respostas">
           <Resposta pergunta={`Quanto eu produzo em ${plural(d, 'dia', 'dias')}?`} resposta={plural(nPrazo, 'peça', 'peças')}

@@ -251,7 +251,7 @@ export default function App() {
         </p>
         <ImportBar count={localCalcs} what="cálculos" onImport={importCalcs} />
         <Aviso erro={cloudMsg} />
-        <Dashboard jobs={linhas} onOpen={abrirLinha} onDelete={apagarLinhas} aba={abaPainel} onAba={setAbaPainel} />
+        <Dashboard jobs={linhas} onOpen={abrirLinha} onDelete={apagarLinhas} aba={abaPainel} onAba={setAbaPainel} rolos={fil.items} onProduzir={fil.updateMany} />
       </main>
     )
   }

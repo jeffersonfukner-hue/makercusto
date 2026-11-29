@@ -9,7 +9,8 @@ import { MATERIALS, STATUS_ROLO, generateName, lastPurchase, lastTemps, pricePer
 import type { Brand, BrandDraft, Color, ColorDraft } from './domain/marca'
 import type { Supplier, SupplierDraft } from './domain/supplier'
 import { foldText, titleCase } from './domain/texto'
-import { diaBR, money, reais } from './format'
+import { diaBR, money, numero, reais } from './format'
+import { restanteG } from './domain/consumo'
 
 const today = () => new Date().toISOString().slice(0, 10)
 const toCents = (s: string) => Math.round(Number(s.replace(',', '.')) * 100)
@@ -161,7 +162,7 @@ export function Filamentos({ list, suppliers = [], brands = [], colors = [], onA
               <select className="statusrolo" aria-label={`Status de ${r.name}`} value={statusDe(r)} onChange={(e) => void onUpdate({ ...r, status: e.target.value as StatusRolo })}>
                 {STATUS_ROLO.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select>) : (STATUS_ROLO.find((o) => o.value === statusDe(r))?.label ?? 'Novo') },
-            { titulo: 'Rolo', cel: (r) => `${money(r.priceCents)} · ${r.weightG} g` }, { titulo: 'Preço por kg', cel: (r) => <strong>{reais(pricePerKg(r))}</strong> }]}
+            { titulo: 'Rolo', cel: (r) => `${money(r.priceCents)} · ${r.weightG} g` }, { titulo: 'Restante', cel: (r) => `${numero(restanteG(r), 0)} g` }, { titulo: 'Preço por kg', cel: (r) => <strong>{reais(pricePerKg(r))}</strong> }]}
             acoes={(r) => <><button type="button" onClick={() => repeat(r)}>Novo rolo igual</button><BotaoExcluir nome={r.name} onConfirm={() => onRemove(r.id)} /></>} />
         )}
         <p className="note">Cada compra é um registro, com o preço que você pagou. Os cálculos já salvos não mudam quando você cadastra um preço novo.</p>

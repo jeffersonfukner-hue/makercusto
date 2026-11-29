@@ -20,13 +20,13 @@ export function createCloud(db: Db) {
     filaments: {
       async list(): Promise<Filament[]> {
         const cols = 'id, nome, fornecedor, marca, material, cor, preco_centavos, peso_g, comprado_em, temp_bico, temp_mesa'
-        let { data, error } = await db.from('filamentos').select(`${cols}, status`).order('comprado_em', { ascending: false })
-        // Banco ainda sem a coluna status (migração 20261128140000 não aplicada): lista sem ela.
-        if (error && /status/i.test(error.message ?? '')) ({ data, error } = await db.from('filamentos').select(cols).order('comprado_em', { ascending: false }))
+        let { data, error } = await db.from('filamentos').select(`${cols}, status, consumido_g`).order('comprado_em', { ascending: false })
+        // Banco ainda sem as colunas status e consumido_g (migrações 20261128140000 e 20261129140000): lista sem elas.
+        if (error && /status|consumido/i.test(error.message ?? '')) ({ data, error } = await db.from('filamentos').select(cols).order('comprado_em', { ascending: false }))
         if (error) throw new Error('Não foi possível carregar os filamentos da nuvem.')
         const rows = (data ?? []).map((r: any) => ({ id: r.id, name: r.nome, supplier: r.fornecedor, brand: r.marca ?? '', material: r.material, color: r.cor,
           priceCents: r.preco_centavos, weightG: r.peso_g, boughtAt: r.comprado_em,
-          ...(r.temp_bico != null ? { nozzleC: r.temp_bico } : {}), ...(r.temp_mesa != null ? { bedC: r.temp_mesa } : {}), ...(r.status && r.status !== 'novo' ? { status: r.status } : {}) }))
+          ...(r.temp_bico != null ? { nozzleC: r.temp_bico } : {}), ...(r.temp_mesa != null ? { bedC: r.temp_mesa } : {}), ...(r.status && r.status !== 'novo' ? { status: r.status } : {}), ...(r.consumido_g > 0 ? { usedG: r.consumido_g } : {}) }))
         return parseFilaments(JSON.stringify(rows))
       },
       async save(d: FilamentDraft): Promise<void> {
@@ -38,10 +38,10 @@ export function createCloud(db: Db) {
           temp_bico: n.nozzleC ?? null, temp_mesa: n.bedC ?? null })
         if (error) throw new Error(limitMsg('filamentos', 100, error, 'Não foi possível salvar o filamento na nuvem.'))
       },
-      // Hoje só o status do rolo muda depois de cadastrado.
+      // Depois de cadastrado, só o status e o consumo do rolo mudam.
       async update(id: string, f: Filament): Promise<void> {
-        const { error } = await db.from('filamentos').update({ status: f.status ?? 'novo' }).eq('id', id)
-        if (error) throw new Error('Não foi possível atualizar o rolo na nuvem. Se o erro continua, falta aplicar a migração do status.')
+        const { error } = await db.from('filamentos').update({ status: f.status ?? 'novo', consumido_g: Math.max(0, Math.round(f.usedG ?? 0)) }).eq('id', id)
+        if (error) throw new Error('Não foi possível atualizar o rolo na nuvem. Se o erro continua, falta aplicar a migração do consumo.')
       },
       async remove(id: string): Promise<void> {
         const { error } = await db.from('filamentos').delete().eq('id', id)

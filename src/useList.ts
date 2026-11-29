@@ -45,5 +45,11 @@ export function useList<T extends { id: string }, D>(o: {
     }
     await reload()
   }
-  return { items, msg, add, remove, update, online, localCount: online ? local.length : 0, importLocal, setMsg }
+  // Troca vários itens de uma vez (um só salvamento local, uma só recarga na nuvem).
+  const updateMany = async (next: T[]) => {
+    if (!next.length) return
+    if (!online) { const l = items.map((x) => next.find((n) => n.id === x.id) ?? x); setItems(l); o.write(l); return }
+    try { for (const n of next) await o.api!.update?.(n.id, n); await reload() } catch (e) { setMsg((e as Error).message) }
+  }
+  return { items, msg, add, remove, update, updateMany, online, localCount: online ? local.length : 0, importLocal, setMsg }
 }

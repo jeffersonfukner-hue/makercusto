@@ -17,6 +17,7 @@ export interface Filament {
   nozzleC?: number // temperatura do bico recomendada pela marca
   bedC?: number // temperatura da mesa
   status?: StatusRolo // sem status = novo
+  usedG?: number // gramas já consumidas do rolo (sem valor = 0)
 }
 export type StatusRolo = 'novo' | 'em_uso' | 'reserva' | 'acabou'
 export const STATUS_ROLO: { value: StatusRolo; label: string }[] = [

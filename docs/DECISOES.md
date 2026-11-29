@@ -207,3 +207,9 @@
 - Nova tela "Dicas" no menu principal. Cada dica é um item em `src/dicas.ts` (título, categoria, ferramenta, resumo, passos com imagem opcional, aviso) e usa o mesmo card. Imagens em `public/dicas/`.
 - Primeira dica: superfície lisa antes de imprimir relevo em outra cor (Interface Shells e Ironing no Anycubic Slicer Next), com recortes dos prints do fatiador.
 - Depois: se virar muitas dicas, filtro por categoria e busca.
+
+## Desconto de consumo por rolo (29/11/2026)
+- Regra do dono: ao registrar uma produção (Painel, aba Produção, botão "Registrei esta produção"), o filamento gasto sai do rolo "em uso" da cor. Quando zera, o rolo vira "acabou" e o próximo da mesma cor assume (reserva primeiro, depois o mais antigo). Gasto inclui purga e torre.
+- Antes de descontar, uma janela mostra quanto sai de cada rolo e quanto sobra; cor sem rolo é avisada e não desconta nada dela. Cálculo da Calculadora não guarda cor: desconta de qualquer rolo, o em uso primeiro.
+- Regra pura em `src/domain/consumo.ts` (testada). `Filament.usedG` e coluna `consumido_g` (migração `20261129140000`, aplicada no makercusto-novo; teste `supabase/rls6.test.ts`). Filamentos ganhou a coluna "Restante".
+- Depois: desfazer um registro de produção, histórico de produções, ajustar o consumo de um rolo à mão.
