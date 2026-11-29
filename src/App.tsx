@@ -9,6 +9,7 @@ import { todasAsLinhas, type Linha } from './domain/trabalhos'
 import { calcParaProduto, produtoParaCalc, calculateCost, faltasCusto, type CostInput, type CostResult } from './domain/cost'
 import { BuscaCampo, Cabecalho } from './BuscaCampo'
 import { idCampo, ListaFaltas } from './Pendencias'
+import { useTabEntreCampos } from './Teclado'
 import { faltaEm } from './domain/faltas'
 import { aplicarTemaDaConta, registrarGuardarTema, TemaSeletor } from './Temas'
 import { BotaoIcone, ICONES, MenuIcone } from './Icones'
@@ -65,6 +66,7 @@ const toForm = (i: CostInput): Form => {
 }
 
 export default function App() {
+  useTabEntreCampos()
   const route = useRoute()
   const [form, setForm] = useState<Form>(initial)
   const [saved, setSaved] = useState<SavedCalc[]>(readSaved)

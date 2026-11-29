@@ -240,3 +240,9 @@
 - Registrar produção: se um rolo acaba, a janela e a mensagem final dizem qual rolo assume e o novo preço por kg (`trocasDePreco`), ou pedem para cadastrar a próxima compra.
 - Trabalhos salvos não mudam: guardam o preço da época.
 - Limite: rolo antigo que já acabou de fato mas nunca foi marcado continua "valendo agora". Corrigir pelo Status ou pelo Restante em Filamentos.
+
+## Tab de campo em campo (29/11/2026, pedido do dono)
+- Estando num campo, Tab vai ao próximo campo e Shift+Tab ao anterior, sem parar no "i", no "+" nem em outros botões do meio. Vale para o app inteiro (`src/Teclado.ts`, ligado uma vez no `App`).
+- Circula dentro da janela aberta, do formulário ou da aba. Pula campos escondidos (aba fechada, "Ajustes da oficina" recolhido) e campos só de leitura (nome automático do filamento).
+- Depois do último campo, o Tab segue normal e chega ao botão Salvar. Fora de um campo (num botão, no menu), o Tab é o normal, então nada fica inalcançável pelo teclado.
+- Limite: o "i" e o "+" ficam fora do caminho do Tab a partir de um campo. Continuam no clique e no toque.

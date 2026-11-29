@@ -67,6 +67,7 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 
 ## 8. Geral
 - [ ] Foco visível ao navegar pelo teclado.
+- [ ] Tab num campo vai direto ao próximo campo (sem parar no "i" e no "+"), e depois do último chega ao Salvar? Shift+Tab volta?
 - [ ] Nenhuma tela com rolagem horizontal em 320 px.
 - [ ] Textos em linguagem simples, sem termo técnico solto.
 - [ ] Com conta: criar dados no iPad e abrir no computador. Os mesmos dados aparecem?

@@ -130,6 +130,16 @@ for (const s of sizes) {
   ok(await btn.count() === 1, 'Calculadora não listou o tempo que falta')
   if (await btn.count()) { await btn.click(); await page.waitForTimeout(700); ok((await foco()) === 'calc-hours', `clique não levou ao tempo (foco: ${await foco()})`) }
   await page.screenshot({ path: `${OUT}/${s.n}-fluxo-4-o-que-falta.png`, fullPage: true })
+  // Tab pula de campo em campo, sem parar no "i" nem no "+".
+  await page.locator('#calc-grams').focus(); await page.keyboard.press('Tab')
+  ok((await foco()) === 'calc-pricePerKg', `Tab do peso não foi ao preço (foco: ${await foco()})`)
+  await page.keyboard.press('Tab')
+  ok(await page.evaluate(() => document.activeElement?.tagName) === 'SELECT', 'Tab do preço não foi ao filamento cadastrado')
+  await page.keyboard.press('Shift+Tab')
+  ok((await foco()) === 'calc-pricePerKg', 'Shift+Tab não voltou ao preço')
+  await page.goto(base + '#/fornecedores'); await page.waitForTimeout(200)
+  await page.locator('#forn-notes').focus(); await page.keyboard.press('Tab')
+  ok(await page.evaluate(() => document.activeElement?.textContent) === 'Salvar fornecedor', 'Tab do último campo não chegou ao Salvar')
   ok((await overflow()) <= 1, 'lista do que falta causou rolagem horizontal')
   await ctx.close()
 }

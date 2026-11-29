@@ -11,6 +11,7 @@ Regra do projeto: **cada coisa existe em um lugar só.** Mudou ali, muda em tudo
 | Cálculo de custo e de produto | `domain/` (funções puras, com teste) | Calculadora, Produto, Painel |
 | Histórico por nome | `domain/versions.ts` | Produto, Painel |
 | O que falta + busca de campo | `Pendencias.tsx` (`Pendencias`, `ListaFaltas`, `useConferir`, `irParaCampo`) e `domain/faltas.ts` | Produto, Calculadora, todos os cadastros |
+| Tab de campo em campo | `Teclado.ts` (`useTabEntreCampos`) | o app inteiro |
 | Preço que vale por cor | `domain/consumo.ts` (`roloVigente`, `vigencias`) | Filamentos, Escolher, Produto, Painel |
 | Cores, sombras, bordas | `styles.css` (variáveis de cor no `:root`; nenhuma tela usa cor solta) | tudo |
 | Temas (Normal, Neon) | `Temas.tsx` + blocos `:root[data-tema="..."]` em `styles.css` | o app inteiro |
