@@ -1,4 +1,4 @@
-import { AvisoConta } from './AvisoConta'
+import { AvisoConta, REABRIR } from './AvisoConta'
 import { Aviso } from './Aviso'
 import { EscolherFilamento, EscolherImpressora } from './Escolher'
 import { useEffect, useRef, useState } from 'react'
@@ -122,7 +122,9 @@ export default function App() {
 
   const onSave = async (name: string, input: CostInput, kind: Kind) => {
     // Cadastro único: o que sai da Calculadora é salvo como produto de uma parte só, no mesmo lugar do Produto.
+    const primeiro = linhas.length === 0
     await prod.add({ name, input: calcParaProduto(input), kind })
+    if (primeiro && !user) dispatchEvent(new Event(REABRIR))
   }
   const onDelete = async (ids: string | string[]) => {
     const list = Array.isArray(ids) ? ids : [ids]
@@ -235,7 +237,7 @@ export default function App() {
         <p className="lead">Para produtos feitos de várias impressões, com várias cores e itens comprados. Copie do fatiador o tempo e o peso de cada cor.</p>
         <ImportBar count={prod.localCount} what="produtos" onImport={prod.importLocal} />
         <Produto filaments={rolos} printers={prn.items} supplies={stock.items} linhas={linhas} msg={prod.msg}
-          onSave={(name, input, kind) => prod.add({ name, input, kind })} onAbrir={abrirLinha} onApagar={apagarLinhas} aberto={aberto} onAberto={() => setAberto(null)}
+          onSave={async (name, input, kind) => { const primeiro = linhas.length === 0; await prod.add({ name, input, kind }); if (primeiro && !user) dispatchEvent(new Event(REABRIR)) }} onAbrir={abrirLinha} onApagar={apagarLinhas} aberto={aberto} onAberto={() => setAberto(null)}
           onAddFilament={fil.add} onAddPrinter={prn.add} onAddSupply={stock.add} savedParts={partes} />
       </main>
     )

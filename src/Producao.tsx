@@ -8,7 +8,7 @@ import { Aviso } from './Aviso'
 import { Resposta } from './Resposta'
 import { Tabela } from './Tabela'
 import type { Linha } from './domain/trabalhos'
-import { energiaKwh, filamentoParaProduzir, pontoEquilibrio, horasPorPeca, impressorasNecessarias, pecasNoPrazo, planoProducao, validarPlano, validarPrazo } from './domain/producao'
+import { energiaKwh, filamentoParaProduzir, pontoEquilibrio, horasPorPeca, diasAte, dataEmDias, impressorasNecessarias, pecasNoPrazo, planoProducao, validarPlano, validarPrazo } from './domain/producao'
 import { dataBR, diasBR, money, numero, pct } from './format'
 
 const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(',', '.')))
@@ -52,7 +52,7 @@ export function Producao({ jobs, rolos = [], onProduzir }: { jobs: Linha[]; rolo
     <section className="card wide" data-tab="producao">
       <h2>Respostas de produção</h2>
       <p className="note">Escolha um trabalho e diga o que quer produzir. As respostas se atualizam sozinhas; abra "Ver detalhes" para ver a conta.</p>
-      <div className="trio4 cinco">
+      <div className="trio4 seis">
         <Fld label="Trabalho">
           <select value={job.id} onChange={(e) => setId(e.target.value)}>
             {jobs.map((j) => <option key={j.id} value={j.id}>{j.name} ({money(j.unit)})</option>)}
@@ -60,6 +60,10 @@ export function Producao({ jobs, rolos = [], onProduzir }: { jobs: Linha[]; rolo
         </Fld>
         <Fld label="Quero produzir" unit="peças" mode="numeric" value={qty} onChange={setQty} />
         <Fld label="Prazo" unit="dias" mode="numeric" value={prazo} onChange={setPrazo} />
+        <Fld label="Entrega até">
+          <input type="date" min={dataEmDias(1, new Date())} value={Number.isInteger(d) && d >= 1 ? dataEmDias(d, new Date()) : ''}
+            onChange={(e) => { const n = diasAte(e.target.value, new Date()); if (n) setPrazo(String(n)) }} />
+        </Fld>
         <Fld label="Horas de impressão por dia" unit="h" value={horas} onChange={setHoras} />
         <Fld label="Impressoras que tenho" unit="un" mode="numeric" value={imp} onChange={setImp} />
       </div>

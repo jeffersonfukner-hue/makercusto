@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calculateProduct, validateProduct, type ProductInput } from './product'
+import { addSavedProduct, calculateProduct, validateProduct, type ProductInput } from './product'
 import { calculateCost } from './cost'
 
 const shop = { watts: 150, tariff: 1.03, printerPrice: 3500, lifetimeHours: 3000, laborMinutes: 10, laborRate: 20, failurePct: 10, marginPct: 50 }
@@ -65,5 +65,14 @@ describe('produto com partes', () => {
     expect(validateProduct({ ...one, parts: [{ ...one.parts[0], lines: [{ ...line, modelG: 0 }] }] })[0]).toMatch(/peso/)
     expect(validateProduct({ ...one, bought: [{ name: '', price: 1, qty: 1 }] })[0]).toMatch(/nome/)
     expect(() => calculateProduct({ ...one, failurePct: 100 })).toThrow()
+  })
+})
+
+describe('padrão de escrita ao salvar', () => {
+  it('parte, cor e item comprado ficam em Título', () => {
+    const base: ProductInput = { parts: [{ name: 'tampa  da caneca', hours: 1, piecesPerPrint: 1, perProduct: 1, lines: [{ color: 'vermelho escuro', pricePerKg: 80, modelG: 10, flushedG: 0, towerG: 0 }] }],
+      bought: [{ name: 'copo de aluminio', price: 5, qty: 1 }], watts: 200, tariff: 1, printerPrice: 3000, lifetimeHours: 3000, laborMinutes: 0, laborRate: 0, failurePct: 0, marginPct: 50 }
+    const [s] = addSavedProduct([], 'caneca', base, '1', '2026-11-29T10:00:00Z')
+    expect(s.input.parts[0].name).toBe('Tampa da Caneca'); expect(s.input.parts[0].lines[0].color).toBe('Vermelho Escuro'); expect(s.input.bought[0].name).toBe('Copo de Aluminio')
   })
 })

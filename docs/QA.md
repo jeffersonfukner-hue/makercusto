@@ -1,0 +1,66 @@
+# Roteiro de teste guiado (Q&A)
+
+Como usar: abra o preview no iPad (Chrome) e no computador. Siga cada bloco na ordem. Marque OK ou anote o que viu de diferente. Use dados de teste.
+Cada item tem a pergunta e o resultado esperado. Rodar uma vez sem conta e outra com conta Google.
+
+## 1. Sem conta
+- [ ] Abrir o app sem entrar. Aparece o aviso "Sem conta, seus dados ficam só neste navegador"? O X fecha o aviso?
+- [ ] Salvar o primeiro cálculo sem conta. O aviso reabre sozinho depois de salvar?
+- [ ] Calculadora, Produto, Painel, Dicas e todos os Cadastros abrem e funcionam sem conta?
+- [ ] Recarregar a página. Os dados continuam no navegador?
+
+## 2. Conta e tema
+- [ ] Entrar com Google. O nome aparece no menu da conta?
+- [ ] No iPad: trocar o tema (Minimalista, Neon, Corporativo). Muda na hora?
+- [ ] No iPad: Sair da conta. Sai de fato?
+- [ ] Trocar o tema no computador. No iPad, ao recarregar, o tema acompanha a conta?
+- [ ] Os três temas estão legíveis em Painel, Dicas e Cadastros?
+
+## 3. Cadastros
+Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
+- [ ] Cadastrar um item novo. Aparece na lista?
+- [ ] O nome fica em "Título" (primeira letra maiúscula)?
+- [ ] Excluir pede confirmação e remove?
+- [ ] O "i" explica o campo. O "+" no fim do campo faz cadastro rápido e já seleciona?
+- [ ] Filamentos: mudar o status do rolo (Novo, Em uso, Reserva, Acabou). Rolo "Acabou" some da escolha na Calculadora e no Produto?
+- [ ] Filamentos: editar o "Restante" em gramas. Zero vira "Acabou"?
+- [ ] Telas de 320 px (celular) sem rolagem horizontal?
+
+## 4. Calculadora
+- [ ] Preencher gramas, horas, impressora e quantidade. O resultado aparece e bate com a conta feita à mão?
+- [ ] Deixar um campo obrigatório vazio. A mensagem diz o que falta?
+- [ ] Salvar como Parte e como Produto final. Aparecem no Painel e no catálogo?
+- [ ] Abrir um cálculo salvo. Os campos voltam como estavam?
+
+## 5. Produto
+- [ ] Criar produto com 2 partes e 2 cores. Importar um .gcode/.3mf preenche os pesos?
+- [ ] Campos obrigatórios vazios ficam em laranja. "Ver o que falta" lista e leva ao campo?
+- [ ] Preço único para várias cores: aparece quando faltam 2 ou mais preços?
+- [ ] Salvar com nome repetido cria "versão 2" e mantém a anterior?
+- [ ] Escolher Parte ou Produto final ao salvar.
+- [ ] Nomes de partes, cores e itens comprados ficam em "Título" depois de salvar?
+- [ ] A busca de campo (lupa) leva ao campo, mesmo em outra aba?
+
+## 6. Painel
+- [ ] Aba Resumo: últimos cálculos e custo por peça. Abrir e excluir um trabalho funciona?
+- [ ] Aba Produção: mudar quantidade, prazo, horas por dia e impressoras. As 8 respostas se atualizam?
+- [ ] O campo "Entrega até" muda o prazo em dias, e o prazo muda a data?
+- [ ] "Ver detalhes" mostra a conta e ela confere?
+- [ ] Registrar produção: a janela mostra quanto sai de cada rolo. Confirmar desconta no Filamentos (coluna Restante)?
+- [ ] Rolo que zera vira "Acabou" e o próximo da mesma cor assume?
+- [ ] Cor sem rolo: aparece o aviso e nada é descontado dela?
+- [ ] "Produções registradas" mostra o histórico. Desfazer devolve os gramas e o status?
+- [ ] Aba Margens: destaques, lucro por hora, margem bruta e preço praticado fazem sentido?
+
+## 7. Dicas
+- [ ] A dica abre com título e resumo. "Ver passo a passo" mostra os 2 passos com imagem?
+- [ ] As imagens aparecem no iPad e ficam legíveis?
+
+## 8. Geral
+- [ ] Foco visível ao navegar pelo teclado.
+- [ ] Nenhuma tela com rolagem horizontal em 320 px.
+- [ ] Textos em linguagem simples, sem termo técnico solto.
+- [ ] Com conta: criar dados no iPad e abrir no computador. Os mesmos dados aparecem?
+
+## Como reportar
+Para cada falha: tela, o que fez, o que esperava, o que aconteceu e, se possível, um print.

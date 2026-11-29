@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { planoProducao, validarPlano } from './producao'
+import { diasAte, dataEmDias, planoProducao, validarPlano } from './producao'
 import type { Linha } from './trabalhos'
 
 const l = { id: 'a', name: 'Brasão', savedAt: '', kind: 'produto', origem: 'produto', unit: 1000, total: 1000, price: 2500, suggested: 2500, priceIsSuggested: true,
@@ -59,4 +59,15 @@ describe('energia e ponto de equilíbrio', () => {
     expect(e.dias).toBe(22) // 219 × 2 h ÷ 20 h
   })
   it('sem lucro, sem equilíbrio', () => expect(pontoEquilibrio({ ...lg, profitPerUnit: -500 } as Linha, 1, 20)).toBeNull())
+})
+
+describe('data de entrega', () => {
+  const hoje = new Date(2026, 10, 29, 15, 0)
+  it('converte data em dias e dias em data', () => {
+    expect(diasAte('2026-12-29', hoje)).toBe(30)
+    expect(dataEmDias(30, hoje)).toBe('2026-12-29')
+  })
+  it('data de hoje, passada ou inválida dá 0', () => {
+    expect(diasAte('2026-11-29', hoje)).toBe(0); expect(diasAte('2026-11-01', hoje)).toBe(0); expect(diasAte('', hoje)).toBe(0)
+  })
 })

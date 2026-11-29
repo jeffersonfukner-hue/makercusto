@@ -215,3 +215,11 @@
 - Depois: desfazer um registro de produção, histórico de produções, ajustar o consumo de um rolo à mão.
 - Desfazer e ajuste manual (29/11/2026): cada produção registrada entra em "Produções registradas" (Painel, aba Produção) com botão Desfazer, que devolve os gramas e o status que o rolo tinha antes. O histórico fica só no aparelho (`makercusto:producoes`, até 20). Em Filamentos, o "Restante" é editável (corrige o rolo à mão; zero vira "acabou").
 - Depois: histórico de produções na nuvem.
+
+## Lote de 29/11/2026 (autonomia)
+- Entrega até: o Painel (Produção) aceita data de entrega e converte em prazo em dias, e vice-versa (`diasAte` e `dataEmDias`, testadas).
+- Lembrete de conta: ao salvar o primeiro item sem conta, o aviso de conta reabre sozinho, mesmo se foi fechado.
+- Padrão de escrita: partes, cores e itens comprados ficam em "Título" ao salvar (`padronizar` em `product.ts`).
+- Já estava feito e a lista de pendências estava desatualizada: escolher Parte ou Produto final ao salvar no Produto, e Estoque usando `Tabela`.
+- Continua "depois": lista do que falta com clique até o campo na Calculadora (hoje ela mostra os erros em texto), preço por rolo com validade, histórico de produções na nuvem.
+- Roteiro de teste guiado em `docs/QA.md`.

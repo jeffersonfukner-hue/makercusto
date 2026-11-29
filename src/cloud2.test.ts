@@ -55,10 +55,12 @@ describe('nuvem: produtos', () => {
   }
   it('salva nome e entrada, valida antes', async () => {
     const f = fake(); const c = createCloud(f.db).products
+    // A cor é padronizada (Título) ao salvar.
+    const salvo = { ...input, parts: input.parts.map((p) => ({ ...p, lines: p.lines.map((l) => ({ ...l, color: 'Vermelho' })) })) }
     await c.save({ name: ' Caneca ', input })
-    expect(f.insert).toHaveBeenCalledWith({ nome: 'Caneca', entrada: { ...input, tipo: 'produto' } })
+    expect(f.insert).toHaveBeenCalledWith({ nome: 'Caneca', entrada: { ...salvo, tipo: 'produto' } })
     await c.save({ name: 'Base', input, kind: 'parte' })
-    expect(f.insert).toHaveBeenLastCalledWith({ nome: 'Base', entrada: { ...input, tipo: 'parte' } })
+    expect(f.insert).toHaveBeenLastCalledWith({ nome: 'Base', entrada: { ...salvo, tipo: 'parte' } })
     await expect(c.save({ name: '', input })).rejects.toThrow('nome')
     await expect(c.save({ name: 'x', input: { ...input, parts: [] } })).rejects.toThrow()
   })

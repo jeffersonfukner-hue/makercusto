@@ -78,3 +78,17 @@ export function pontoEquilibrio(l: Linha, impressoras: number, horasDia: number)
   const pecas = Math.ceil(investimento / porPeca - 1e-9)
   return { pecas, dias: Math.ceil((pecas * hp) / (horasDia * impressoras) - 1e-9), investimento, porPeca }
 }
+
+const DIA_MS = 86_400_000
+const soData = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
+/** Dias de hoje até a data de entrega (AAAA-MM-DD). Data inválida ou de hoje/passada devolve 0. */
+export function diasAte(entrega: string, hoje: Date): number {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(entrega)) return 0
+  const [a, m, d] = entrega.split('-').map(Number)
+  const dias = Math.round((Date.UTC(a, m - 1, d) - soData(hoje)) / DIA_MS)
+  return dias >= 1 ? dias : 0
+}
+/** Data (AAAA-MM-DD) daqui a `dias` dias. */
+export function dataEmDias(dias: number, hoje: Date): string {
+  return new Date(soData(hoje) + Math.max(0, Math.round(dias)) * DIA_MS).toISOString().slice(0, 10)
+}
