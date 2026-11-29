@@ -7,7 +7,6 @@ Este arquivo vale para qualquer ferramenta ou pessoa que trabalhe neste reposit�
 - Também trabalho com impressão 3D.
 - Quando sobra tempo, compartilho minhas descobertas e aprendizados nas redes sociais.
 - Trabalho sozinho, então preciso de entregas que eu consiga usar sem depender de ninguém.
-- Crio conteúdo educativo para quem quer aprender programação (inclui cursos de Python usando jogos).
 
 ## Como responder
 - Português do Brasil, direto, sem introdução longa.
