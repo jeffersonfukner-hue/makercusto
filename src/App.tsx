@@ -3,6 +3,7 @@ import { Aviso } from './Aviso'
 import { EscolherFilamento, EscolherImpressora } from './Escolher'
 import { useEffect, useRef, useState } from 'react'
 import { Composition } from './Composition'
+import { Dicas } from './Dicas'
 import { Dashboard, type AbaPainel } from './Dashboard'
 import { todasAsLinhas, type Linha } from './domain/trabalhos'
 import { calcParaProduto, produtoParaCalc, calculateCost, validate, type CostInput, type CostResult } from './domain/cost'
@@ -47,7 +48,7 @@ function useRoute() {
     return () => removeEventListener('hashchange', on)
   }, [])
   const r = hash.replace(/^#\/?/, '')
-  return (['painel', 'filamentos', 'produto', 'impressoras', 'fornecedores', 'marcas', 'cores', 'estoque', 'inicio'] as const).find((x) => x === r) ?? 'calculadora'
+  return (['painel', 'filamentos', 'produto', 'impressoras', 'fornecedores', 'marcas', 'cores', 'estoque', 'inicio', 'dicas'] as const).find((x) => x === r) ?? 'calculadora'
 }
 
 type Work = { name: string; kind: Kind }
@@ -254,6 +255,16 @@ export default function App() {
       </main>
     )
   }
+  if (route === 'dicas') {
+    return (
+      <main className="wrap">
+        <Nav route="dicas" account={account} />
+        <Cabecalho titulo="Dicas" />
+        <p className="lead">Configurações e truques que funcionaram nas suas impressões.</p>
+        <Dicas />
+      </main>
+    )
+  }
   return <Home account={account} />
 }
 
@@ -282,6 +293,7 @@ function Nav({ route, account }: { route: string; account?: Account }) {
       <a href="#/calculadora" aria-current={cur('calculadora')}>Calculadora</a>
       <a href="#/produto" aria-current={cur('produto')}>Produto</a>
       <a href="#/painel" aria-current={cur('painel')}>Painel</a>
+      <a href="#/dicas" aria-current={cur('dicas')}>Dicas</a>
       <details className="more">
         <summary aria-current={registers.includes(route) ? 'page' : undefined}>Cadastros</summary>
         <div className="menu">
