@@ -8,7 +8,7 @@ const CHROME = process.env.CHROME_PATH || '/usr/bin/google-chrome'
 const OUT = process.env.SHOTS_DIR || 'visual-out'
 const PORT = 4173
 const sizes = [{ n: 'celular-360', w: 360, h: 780 }, { n: 'tablet-768', w: 768, h: 900 }, { n: 'desktop-1280', w: 1280, h: 900 }]
-const routes = ['#/', '#/calculadora', '#/painel', '#/filamentos', '#/calculadora?avancado', '#/produto', '#/impressoras', '#/fornecedores', '#/marcas', '#/cores', '#/estoque', '#/inicio', '#/dicas', '#/qa', '#/clientes', '#/pedidos', '#/prontos']
+const routes = ['#/', '#/calculadora', '#/painel', '#/filamentos', '#/calculadora?avancado', '#/produto', '#/impressoras', '#/fornecedores', '#/marcas', '#/cores', '#/estoque', '#/inicio', '#/dicas', '#/qa', '#/clientes', '#/pedidos', '#/prontos', '#/canais']
 const sample = { grams: 50, pricePerKg: 100, hours: 3, watts: 150, tariff: 1.03, printerPrice: 3500, lifetimeHours: 3000,
   laborMinutes: 10, laborRate: 20, failurePct: 10, quantity: 1, marginPct: 50 }
 const seed = JSON.stringify([
@@ -196,6 +196,20 @@ for (const s of sizes) {
   await page.goto(base + '#/prontos'); await page.waitForTimeout(200)
   ok(await page.evaluate(() => JSON.parse(localStorage.getItem('makercusto:prontos') ?? '[]').find((p) => p.nome === 'Chaveiro Azul')?.qtd) === 0, 'estoque de prontos não baixou para 0')
   ok((await overflow()) <= 1, 'pedidos/prontos com rolagem horizontal')
+  // Canais: onde vender (preço por canal e zona morta) e taxas no pedido.
+  await page.goto(base + '#/canais'); await page.waitForTimeout(250)
+  ok(await page.locator('#painel-onde tbody tr, #painel-onde .stack > *').count() >= 5 || (await page.locator('#painel-onde').textContent()).includes('Shopee'), 'onde vender não listou os canais')
+  await page.getByRole('textbox', { name: 'Testar um preço (opcional)' }).fill('82')
+  await page.waitForTimeout(150)
+  ok(/zona morta até R\$\s?87,77/.test(await page.locator('#painel-onde').textContent()), 'onde vender não avisou a zona morta da Shopee a R$ 82')
+  await page.screenshot({ path: `${OUT}/${s.n}-fluxo-11-onde-vender.png`, fullPage: true })
+  ok((await overflow()) <= 1, 'onde vender com rolagem horizontal')
+  await page.goto(base + '#/pedidos'); await page.waitForTimeout(200)
+  await page.click('[role=tab]:has-text("Novo pedido")')
+  await page.selectOption('#ped-canal', { label: 'Shopee' })
+  await page.fill('#ped-cliente', 'Bia'); await page.fill('#ped-item-0-nome', 'Chaveiro'); await page.fill('#ped-item-0-qtd', '3'); await page.fill('#ped-item-0-preco', '30')
+  ok(/Taxas do canal \(Shopee\)[\s\S]*31,50/.test(await page.locator('.pedtotais').textContent()), 'pedido na Shopee não mostrou as taxas (3 × R$ 10,50)')
+  await page.screenshot({ path: `${OUT}/${s.n}-fluxo-12-pedido-shopee.png`, fullPage: true })
   // Produção registrada coloca as peças em Produtos prontos; desfazer tira.
   const qtdPronto = () => page.evaluate(() => JSON.parse(localStorage.getItem('makercusto:prontos') ?? '[]').find((p) => p.nome === 'Chaveiro Azul')?.qtd)
   await page.goto(base + '#/painel'); await page.waitForTimeout(200)

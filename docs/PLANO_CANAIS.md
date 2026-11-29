@@ -50,7 +50,7 @@ São 3 tipos de canal, não 4. O que muda de um para outro é **quem fica com qu
 
 - Vendedor CPF com mais de 450 pedidos em 90 dias paga R$ 3 a mais por item. Abaixo de uns R$ 9 a R$ 12 a tarifa fixa vira metade do preço.
 - Subsídio Pix: o comprador paga menos e você recebe o mesmo.
-- **Zonas mortas** (conta minha com a tabela): de **R$ 80 a R$ 87,77** você recebe menos do que vendendo a R$ 79,99. O mesmo de **R$ 100 a R$ 104,63** e de **R$ 200 a R$ 206,96**. Preço nessas faixas é dinheiro perdido.
+- **Zonas mortas** (conta minha com a tabela): de **R$ 80 a R$ 87,77** você recebe menos do que vendendo a R$ 79,99. O mesmo de **R$ 100 a R$ 104,63** e de **R$ 200 a R$ 206,95**. Preço nessas faixas é dinheiro perdido.
 - Sua intuição "quanto maior o preço, menor o desconto" vale em parte: o percentual cai de 20% para 14% a partir de R$ 80, mas a tarifa fixa sobe. O efeito é de degraus, não uma rampa.
 
 **TikTok Shop** (tabela de 15/07/2026)

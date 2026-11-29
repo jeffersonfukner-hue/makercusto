@@ -27,6 +27,8 @@ export interface Pedido {
   descontoCents: number; freteCents: number; recebidoCents: number
   obs: string
   baixas: Baixa[]
+  canalId: string; canalNome: string; origem: string // canal de venda e, na venda direta, de onde veio o cliente
+  taxaCents: number; impostoCents: number // taxas do canal e imposto, gravados com os valores da época
 }
 export type PedidoDraft = Omit<Pedido, 'id'>
 export const MAX_PEDIDOS = 2000
@@ -34,15 +36,16 @@ export const MAX_PEDIDOS = 2000
 const ehData = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s))
 const centavos = (n: number) => Number.isInteger(n) && n >= 0 && n <= 100_000_000
 
-export function totais(p: Pick<Pedido, 'itens' | 'descontoCents' | 'freteCents' | 'recebidoCents'>) {
+export function totais(p: Pick<Pedido, 'itens' | 'descontoCents' | 'freteCents' | 'recebidoCents'> & Partial<Pick<Pedido, 'taxaCents' | 'impostoCents'>>) {
   const subtotal = p.itens.reduce((t, i) => t + i.qtd * i.precoCents, 0)
   const custo = p.itens.reduce((t, i) => t + i.qtd * i.custoCents, 0)
   const total = subtotal - p.descontoCents + p.freteCents
   const vendas = subtotal - p.descontoCents // o que é do produto (sem frete)
-  const lucro = vendas - custo
+  const taxas = (p.taxaCents ?? 0) + (p.impostoCents ?? 0)
+  const lucro = vendas - custo - taxas
   const aReceber = Math.max(0, total - p.recebidoCents)
   const pagamento: 'pendente' | 'parcial' | 'pago' = p.recebidoCents <= 0 ? (total > 0 ? 'pendente' : 'pago') : aReceber > 0 ? 'parcial' : 'pago'
-  return { subtotal, custo, total, lucro, margem: vendas > 0 ? lucro / vendas : 0, aReceber, pagamento, pecas: p.itens.reduce((t, i) => t + i.qtd, 0) }
+  return { subtotal, custo, taxas, total, lucro, margem: vendas > 0 ? lucro / vendas : 0, aReceber, pagamento, pecas: p.itens.reduce((t, i) => t + i.qtd, 0) }
 }
 export const ROTULO_PAGAMENTO = { pendente: 'A receber', parcial: 'Pago em parte', pago: 'Pago' } as const
 
@@ -66,6 +69,8 @@ export function faltasPedido(d: PedidoDraft): Falta[] {
   e('recebido', !centavos(d.recebidoCents), 'Valor recebido: zero ou mais.')
   e('recebido', centavos(d.recebidoCents) && d.recebidoCents > sub - (d.descontoCents || 0) + (d.freteCents || 0), 'Valor recebido maior que o total do pedido.')
   e('obs', d.obs.length > 500, 'Observações com até 500 letras.')
+  e('canal', d.canalNome.length > 40 || d.origem.length > 40, 'Canal e origem com até 40 letras.')
+  e('taxa', !centavos(d.taxaCents) || !centavos(d.impostoCents), 'Taxas do canal inválidas.')
   return l
 }
 export const validarPedido = (d: PedidoDraft) => mensagens(faltasPedido(d))
@@ -146,6 +151,22 @@ export const devolverBaixa = (prontos: Pronto[], baixas: Baixa[]) =>
 const ehItem = (i: any) => i && typeof i.nome === 'string' && typeof i.qtd === 'number' && typeof i.precoCents === 'number' && typeof i.custoCents === 'number'
 const ehPedido = (x: any): x is Pedido => !!x && typeof x.id === 'string' && typeof x.numero === 'number' && typeof x.clienteNome === 'string' &&
   Array.isArray(x.itens) && x.itens.every(ehItem) && Array.isArray(x.baixas) && STATUS_PEDIDO.some((s) => s.value === x.status) && validarPedido(x).length === 0
+// Pedidos de antes dos canais não tinham canal nem taxas: entram como venda sem canal e sem taxas.
+const comPadroes = (x: any) => (x && typeof x === 'object' ? { canalId: '', canalNome: '', origem: '', taxaCents: 0, impostoCents: 0, ...x } : x)
 export function parsePedidos(raw: string | null): Pedido[] {
-  try { const d = JSON.parse(raw ?? '[]'); return Array.isArray(d) ? ordenarPedidos(d.filter(ehPedido)).slice(0, MAX_PEDIDOS) : [] } catch { return [] }
+  try { const d = JSON.parse(raw ?? '[]'); return Array.isArray(d) ? ordenarPedidos(d.map(comPadroes).filter(ehPedido)).slice(0, MAX_PEDIDOS) : [] } catch { return [] }
+}
+
+/** Vendas por canal num mês (pedidos não cancelados, pela data do pedido): pedidos, vendido (sem frete), taxas e lucro. */
+export function resumoPorCanal(l: Pedido[], mes: string) {
+  const m = new Map<string, { canal: string; pedidos: number; vendido: number; taxas: number; lucro: number }>()
+  for (const p of l) {
+    if (p.status === 'cancelado' || p.data.slice(0, 7) !== mes) continue
+    const k = p.canalNome || 'Sem canal'
+    const t = totais(p)
+    const o = m.get(k) ?? { canal: k, pedidos: 0, vendido: 0, taxas: 0, lucro: 0 }
+    o.pedidos++; o.vendido += t.total - p.freteCents; o.taxas += t.taxas; o.lucro += t.lucro
+    m.set(k, o)
+  }
+  return [...m.values()].sort((a, b) => b.vendido - a.vendido)
 }

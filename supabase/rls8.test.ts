@@ -22,7 +22,7 @@ beforeAll(async () => {
     grant execute on function auth.uid() to anon, authenticated;
     insert into auth.users values ('${A}'), ('${B}');
   `)
-  for (const f of ['20261127150000_filamentos_produtos_impressoras.sql', '20261128140000_preferencias_status_rolo.sql', '20261129200000_producoes.sql', '20261129210000_clientes_pedidos_prontos.sql']) await db.exec(mig(f))
+  for (const f of ['20261127150000_filamentos_produtos_impressoras.sql', '20261128140000_preferencias_status_rolo.sql', '20261129200000_producoes.sql', '20261129210000_clientes_pedidos_prontos.sql', '20261129230000_canais.sql']) await db.exec(mig(f))
 })
 
 describe('clientes, pedidos e produtos prontos', () => {
@@ -56,5 +56,19 @@ describe('clientes, pedidos e produtos prontos', () => {
     expect(await rejects(db.exec(`update public.preferencias set tema = 'roxo'`))).toBe(true)
     await db.exec(`insert into public.producoes (nome, qtd, extras) values ('X', 1, '{"pronto":{"nome":"X","qtd":1}}')`)
     expect(await rejects(db.exec(`insert into public.producoes (nome, qtd, extras) values ('X', 1, '[]')`))).toBe(true)
+  })
+})
+
+describe('canais de venda', () => {
+  it('canal com regra em JSON, pedido com canal e taxas, imposto na conta', async () => {
+    await como(A)
+    await db.exec(`insert into public.canais (nome, tipo, regra) values ('Shopee', 'marketplace', '{"faixas":[{"ateCents":null,"pct":14,"fixaCents":2600,"freteCents":0}]}')`)
+    expect(await rejects(db.exec(`insert into public.canais (nome, tipo, regra) values ('X', 'feira', '{"faixas":[]}')`))).toBe(true)
+    expect(await rejects(db.exec(`insert into public.canais (nome, tipo, regra) values ('X', 'loja', '{}')`))).toBe(true)
+    await db.exec(`insert into public.pedidos (numero, cliente_nome, data, itens, canal_nome, origem, taxa_centavos) values (50, 'Ana', '2026-11-29', ${itens}, 'Shopee', '', 1050)`)
+    expect(await rejects(db.exec(`update public.pedidos set taxa_centavos = -1 where numero = 50`))).toBe(true)
+    await db.exec(`update public.preferencias set imposto = '{"regime":"simples","pct":6}'`)
+    await como(B)
+    expect((await db.query('select * from public.canais')).rows.length).toBe(0)
   })
 })

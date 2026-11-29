@@ -14,6 +14,8 @@ import { TesteGuiado } from './TesteGuiado'
 import { Clientes } from './Clientes'
 import { Pedidos } from './Pedidos'
 import { ProdutosProntos } from './ProdutosProntos'
+import { Canais } from './Canais'
+import { CANAIS_SUGERIDOS, addCanal, type Canal, type CanalDraft, type Imposto } from './domain/canais'
 import { addCliente, type Cliente, type ClienteDraft } from './domain/clientes'
 import { addPedido, type Pedido, type PedidoDraft } from './domain/pedidos'
 import { addPronto, type Pronto, type ProntoDraft } from './domain/prontos'
@@ -46,7 +48,7 @@ import { SecaoItens, itensDoInput, itensParaInput, type ItemF } from './Itens'
 import { useList } from './useList'
 import { ESSENTIAL, inputForMode, type Mode } from './modes'
 import { cloud, onUser, signInWithGoogle, signOut, supabase } from './supabase'
-import { readBrands, readColors, writeBrands, writeColors, readFilaments, readMode, readPrinters, readProducts, readSaved, readStartPage, readSuppliers, readSupplies, readClientes, writeClientes, readPedidos, writePedidos, readProntos, writeProntos, writeFilaments, writeMode, writePrinters, writeProducts, writeSaved, writeStartPage, writeSuppliers, writeSupplies } from './storage'
+import { readBrands, readColors, writeBrands, writeColors, readFilaments, readMode, readPrinters, readProducts, readSaved, readStartPage, readSuppliers, readSupplies, readClientes, writeClientes, readPedidos, writePedidos, readProntos, writeProntos, readCanais, writeCanais, readImposto, writeImposto, writeFilaments, writeMode, writePrinters, writeProducts, writeSaved, writeStartPage, writeSuppliers, writeSupplies } from './storage'
 
 const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(',', '.')))
 
@@ -58,7 +60,7 @@ function useRoute() {
     return () => removeEventListener('hashchange', on)
   }, [])
   const r = hash.replace(/^#\/?/, '')
-  return (['painel', 'filamentos', 'produto', 'impressoras', 'fornecedores', 'marcas', 'cores', 'estoque', 'inicio', 'dicas', 'qa', 'clientes', 'pedidos', 'prontos'] as const).find((x) => x === r) ?? 'calculadora'
+  return (['painel', 'filamentos', 'produto', 'impressoras', 'fornecedores', 'marcas', 'cores', 'estoque', 'inicio', 'dicas', 'qa', 'clientes', 'pedidos', 'prontos', 'canais'] as const).find((x) => x === r) ?? 'calculadora'
 }
 
 type Work = { name: string; kind: Kind }
@@ -106,6 +108,13 @@ export default function App() {
     addLocal: addPedido, toDraft: ({ id: _id, ...d }) => d })
   const pro = useList<Pronto, ProntoDraft>({ read: readProntos, write: writeProntos, user, api: cloud?.prontos ?? null,
     addLocal: addPronto, toDraft: ({ id: _id, ...d }) => d })
+  const can = useList<Canal, CanalDraft>({ read: readCanais, write: writeCanais, user, api: cloud?.canais ?? null,
+    addLocal: addCanal, toDraft: ({ id: _id, ...d }) => d })
+  // Sem canal salvo (conta nova), os sugeridos valem para os pedidos até a pessoa salvar os dela.
+  const canais = can.items.length ? can.items : CANAIS_SUGERIDOS.map((c, i) => ({ id: `sug-${i}`, ...c }))
+  const [imposto, setImpostoLocal] = useState<Imposto>(readImposto)
+  const setImposto = (i: Imposto) => { setImpostoLocal(i); writeImposto(i); if (user && cloud) void cloud.preferences.setImposto(i).catch(() => {}) }
+  useEffect(() => { if (user && cloud) void cloud.preferences.getImposto().then((i) => { if (i) { setImpostoLocal(i); writeImposto(i) } }) }, [user])
   // Ao entrar na conta, abre a tela que a pessoa escolheu (padrão: a calculadora).
   const prevUser = useRef<string | null>(null)
   useEffect(() => {
@@ -253,8 +262,19 @@ export default function App() {
         <Cabecalho titulo="Pedidos" />
         <p className="lead">Do orçamento à entrega: itens, prazo, quanto entra, quanto já foi pago e o lucro de cada pedido.</p>
         <ImportBar count={ped.localCount} what="pedidos" onImport={ped.importLocal} />
-        <Pedidos list={ped.items} clientes={cli.items} produtos={linhas} prontos={pro.items} onAdd={ped.add} onUpdate={ped.update} onRemove={ped.remove}
+        <Pedidos list={ped.items} clientes={cli.items} produtos={linhas} prontos={pro.items} canais={canais} imposto={imposto} onAdd={ped.add} onUpdate={ped.update} onRemove={ped.remove}
           onAddCliente={cli.add} onProntos={pro.updateMany} msg={ped.msg || cli.msg || pro.msg} />
+      </main>
+    )
+  }
+  if (route === 'canais') {
+    return (
+      <main className="wrap">
+        <Nav route="canais" account={account} />
+        <Cabecalho titulo="Canais de venda" />
+        <p className="lead">Onde você vende (venda direta, marketplaces e lojas), as taxas de cada um e o preço certo para cada canal.</p>
+        <ImportBar count={can.localCount} what="canais" onImport={can.importLocal} />
+        <Canais list={can.items} sugeridos={canais} produtos={linhas} imposto={imposto} onImposto={setImposto} onAdd={can.add} onUpdate={can.update} onRemove={can.remove} msg={can.msg} />
       </main>
     )
   }
@@ -349,7 +369,7 @@ function Nav({ route, account }: { route: string; account?: Account }) {
   }, [])
   const cur = (r: string) => (route === r ? 'page' : undefined)
   const close = (e: { currentTarget: Element }) => e.currentTarget.closest('details')?.removeAttribute('open')
-  const registers = ['filamentos', 'marcas', 'cores', 'fornecedores', 'estoque', 'impressoras', 'clientes', 'prontos']
+  const registers = ['filamentos', 'marcas', 'cores', 'fornecedores', 'estoque', 'impressoras', 'clientes', 'prontos', 'canais']
   return (
     <>
     <nav className="nav" ref={ref}>
@@ -363,6 +383,7 @@ function Nav({ route, account }: { route: string; account?: Account }) {
         <summary aria-current={registers.includes(route) ? 'page' : undefined}>Cadastros</summary>
         <div className="menu">
           <a href="#/clientes" aria-current={cur('clientes')} onClick={close}>Clientes</a>
+          <a href="#/canais" aria-current={cur('canais')} onClick={close}>Canais de venda</a>
           <a href="#/prontos" aria-current={cur('prontos')} onClick={close}>Produtos prontos</a>
           <a href="#/filamentos" aria-current={cur('filamentos')} onClick={close}>Filamentos</a>
           <a href="#/marcas" aria-current={cur('marcas')} onClick={close}>Marcas</a>

@@ -8,33 +8,42 @@ import { ListaFaltas, useConferir } from './Pendencias'
 import { AJUDA } from './ajuda'
 import { linkWhatsApp, type Cliente, type ClienteDraft } from './domain/clientes'
 import {
-  STATUS_PEDIDO, aberto, aplicarBaixa, atrasado, devolverBaixa, diasParaEntrega, faltasPedido, hojeISO, previaBaixa,
+  STATUS_PEDIDO, aberto, aplicarBaixa, resumoPorCanal, atrasado, devolverBaixa, diasParaEntrega, faltasPedido, hojeISO, previaBaixa,
   proximoNumero, proximoStatus, resumoPedidos, rotuloStatus, totais, type Pedido, type PedidoDraft, type StatusPedido,
 } from './domain/pedidos'
 import type { Pronto } from './domain/prontos'
+import { ORIGENS, precoParaMargem, taxasPedido, type Canal, type Imposto } from './domain/canais'
+import { Tabela } from './Tabela'
 import { foldText, titleCase } from './domain/texto'
 import type { Linha } from './domain/trabalhos'
 import { groupVersions } from './domain/versions'
 import { diaBR, money, pct } from './format'
 
 type ItemF = { ref: string; nome: string; qtd: string; preco: string; custo: string }
-type Form = { clienteId: string; clienteNome: string; data: string; entrega: string; status: StatusPedido; itens: ItemF[]; desconto: string; frete: string; recebido: string; obs: string }
+type Form = { clienteId: string; clienteNome: string; data: string; entrega: string; status: StatusPedido; itens: ItemF[]; desconto: string; frete: string; recebido: string; obs: string; canalId: string; origem: string }
 type Filtro = 'abertos' | 'atrasados' | 'entregues' | 'cancelados' | 'todos'
 
 const t = (c: number) => (c / 100).toFixed(2).replace('.', ',')
 const cents = (s: string, vazio = 0) => (s.trim() === '' ? vazio : Math.round(Number(s.replace(/\./g, '').replace(',', '.')) * 100))
 const itemVazio = (): ItemF => ({ ref: '', nome: '', qtd: '1', preco: '', custo: '' })
-const vazio = (): Form => ({ clienteId: '', clienteNome: '', data: hojeISO(), entrega: '', status: 'confirmado', itens: [itemVazio()], desconto: '', frete: '', recebido: '', obs: '' })
+const vazio = (canalId = ''): Form => ({ clienteId: '', clienteNome: '', data: hojeISO(), entrega: '', status: 'confirmado', itens: [itemVazio()], desconto: '', frete: '', recebido: '', obs: '', canalId, origem: '' })
 const doPedido = (p: Pedido): Form => ({
-  clienteId: p.clienteId, clienteNome: p.clienteNome, data: p.data, entrega: p.entrega, status: p.status, obs: p.obs,
+  clienteId: p.clienteId, clienteNome: p.clienteNome, data: p.data, entrega: p.entrega, status: p.status, obs: p.obs, canalId: p.canalId, origem: p.origem,
   itens: p.itens.map((i) => ({ ref: '', nome: i.nome, qtd: String(i.qtd), preco: t(i.precoCents), custo: t(i.custoCents) })),
   desconto: p.descontoCents ? t(p.descontoCents) : '', frete: p.freteCents ? t(p.freteCents) : '', recebido: p.recebidoCents ? t(p.recebidoCents) : '',
 })
-const paraDraft = (f: Form, numero: number, baixas: Pedido['baixas']): PedidoDraft => ({
-  numero, clienteId: f.clienteId, clienteNome: f.clienteNome, data: f.data, entrega: f.entrega, status: f.status, obs: f.obs, baixas,
-  itens: f.itens.map((i) => ({ nome: i.nome, qtd: i.qtd.trim() === '' ? NaN : Number(i.qtd), precoCents: cents(i.preco, NaN), custoCents: cents(i.custo, 0) })),
-  descontoCents: cents(f.desconto), freteCents: cents(f.frete), recebidoCents: cents(f.recebido),
-})
+// O canal define as taxas: elas são calculadas aqui e gravadas no pedido (valores da época).
+const paraDraft = (f: Form, numero: number, baixas: Pedido['baixas'], canal: Canal | undefined, imp: Imposto): PedidoDraft => {
+  const itens = f.itens.map((i) => ({ nome: i.nome, qtd: i.qtd.trim() === '' ? NaN : Number(i.qtd), precoCents: cents(i.preco, NaN), custoCents: cents(i.custo, 0) }))
+  const descontoCents = cents(f.desconto)
+  const vendas = itens.reduce((t, i) => t + (i.qtd || 0) * (i.precoCents || 0), 0) - (descontoCents || 0)
+  const tx = taxasPedido(canal, itens, vendas, imp)
+  return {
+    numero, clienteId: f.clienteId, clienteNome: f.clienteNome, data: f.data, entrega: f.entrega, status: f.status, obs: f.obs, baixas, itens,
+    descontoCents, freteCents: cents(f.frete), recebidoCents: cents(f.recebido),
+    canalId: canal?.id ?? '', canalNome: canal?.nome ?? '', origem: canal?.tipo === 'direta' ? f.origem : '', taxaCents: tx.taxa, impostoCents: tx.imposto,
+  }
+}
 const textoEntrega = (p: Pedido, hoje: string) => {
   const d = diasParaEntrega(p, hoje)
   if (d === null) return 'Sem data de entrega'
@@ -43,15 +52,16 @@ const textoEntrega = (p: Pedido, hoje: string) => {
   return d === 0 ? 'Entrega hoje' : d === 1 ? 'Entrega amanhã' : `Entrega em ${d} dias (${diaBR(p.entrega)})`
 }
 
-export function Pedidos({ list, clientes, produtos, prontos, onAdd, onUpdate, onRemove, onAddCliente, onProntos, msg }: {
-  list: Pedido[]; clientes: Cliente[]; produtos: Linha[]; prontos: Pronto[]
+export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, onAdd, onUpdate, onRemove, onAddCliente, onProntos, msg }: {
+  list: Pedido[]; clientes: Cliente[]; produtos: Linha[]; prontos: Pronto[]; canais: Canal[]; imposto: Imposto
   onAdd: (d: PedidoDraft) => Promise<void>; onUpdate: (p: Pedido) => Promise<void>; onRemove: (id: string) => void
   onAddCliente?: (d: ClienteDraft) => Promise<void>; onProntos: (alterados: Pronto[]) => Promise<void>; msg: string
 }) {
   const hoje = hojeISO()
   const [aba, setAba] = useState<'lista' | 'novo'>('lista')
   const [filtro, setFiltro] = useState<Filtro>('abertos')
-  const [f, setF] = useState<Form>(vazio)
+  const canalPadrao = (canais.find((c) => c.tipo === 'direta') ?? canais[0])?.id ?? ''
+  const [f, setF] = useState<Form>(() => vazio(canalPadrao))
   const [editando, setEditando] = useState<Pedido | null>(null)
   const [nota, setNota] = useState('')
   const [rapido, setRapido] = useState<string | null>(null) // janela de cliente novo aberta (com o nome digitado)
@@ -59,11 +69,24 @@ export function Pedidos({ list, clientes, produtos, prontos, onAdd, onUpdate, on
   const [baixa, setBaixa] = useState<Pedido | null>(null)
   const [aviso, setAviso] = useState('')
   const r = resumoPedidos(list, hoje)
+  const porCanal = resumoPorCanal(list, hoje.slice(0, 7))
   const ultimos = useMemo(() => groupVersions(produtos).map((g) => g.latest), [produtos])
   const numero = editando?.numero ?? proximoNumero(list)
-  const draft = paraDraft(f, numero, editando?.baixas ?? [])
+  const canal = canais.find((c) => c.id === f.canalId)
+  const draft = paraDraft(f, numero, editando?.baixas ?? [], canal, imposto)
   const c = useConferir(faltasPedido(draft), 'ped')
   const tot = totais({ ...draft, itens: draft.itens.map((i) => ({ ...i, qtd: i.qtd || 0, precoCents: i.precoCents || 0 })) })
+  // Preço de um produto salvo no canal: na venda direta, o preço que você cobra; nos outros, o preço que mantém a margem do produto.
+  const precoNoCanal = (l: Linha, c: Canal | undefined) => {
+    const base = l.priceIsSuggested ? l.suggested : l.price
+    if (!c || c.tipo === 'direta') return base
+    const margem = base > 0 ? Math.max(0, Math.round(((base - l.unit) / base) * 100)) : 30
+    return precoParaMargem(c, l.unit, margem, imposto) ?? base
+  }
+  const trocarCanal = (id: string) => {
+    const c = canais.find((x) => x.id === id)
+    setF({ ...f, canalId: id, itens: f.itens.map((i) => { const l = ultimos.find((x) => x.id === i.ref); return l ? { ...i, preco: t(precoNoCanal(l, c)) } : i }) })
+  }
 
   // Cliente cadastrado pelo + entra escolhido assim que aparece na lista.
   useEffect(() => {
@@ -76,7 +99,7 @@ export function Pedidos({ list, clientes, produtos, prontos, onAdd, onUpdate, on
   const escolherProduto = (n: number, id: string) => {
     const l = ultimos.find((x) => x.id === id)
     if (!l) { setItem(n, { ref: '' }); return }
-    setItem(n, { ref: id, nome: l.name, preco: t(l.priceIsSuggested ? l.suggested : l.price), custo: t(l.unit) })
+    setItem(n, { ref: id, nome: l.name, preco: t(precoNoCanal(l, canal)), custo: t(l.unit) })
   }
   const escolherCliente = (nome: string) => {
     const x = clientes.find((y) => foldText(y.nome) === foldText(nome))
@@ -87,11 +110,11 @@ export function Pedidos({ list, clientes, produtos, prontos, onAdd, onUpdate, on
     try {
       if (editando) await onUpdate({ ...draft, id: editando.id }); else await onAdd(draft)
       setNota(editando ? `Pedido #${numero} atualizado.` : `Pedido #${numero} salvo.`)
-      setF(vazio()); setEditando(null); c.limpar(); setAba('lista'); setFiltro('abertos')
+      setF(vazio(f.canalId)); setEditando(null); c.limpar(); setAba('lista'); setFiltro('abertos')
     } catch (e) { setNota((e as Error).message) }
   }
   const editar = (p: Pedido) => { setF(doPedido(p)); setEditando(p); setNota(''); c.limpar(); setAba('novo') }
-  const novo = () => { setF(vazio()); setEditando(null); setNota(''); c.limpar(); setAba('novo') }
+  const novo = () => { setF(vazio(canalPadrao)); setEditando(null); setNota(''); c.limpar(); setAba('novo') }
 
   // Mudar de etapa. Cancelado devolve ao estoque o que tinha saído; Entregue oferece tirar do estoque de prontos.
   const mudarStatus = async (p: Pedido, s: StatusPedido) => {
@@ -127,6 +150,15 @@ export function Pedidos({ list, clientes, produtos, prontos, onAdd, onUpdate, on
         { valor: r.atrasados, rotulo: 'atrasados', ruim: r.atrasados > 0 }, { valor: r.semana, rotulo: 'para entregar em 7 dias' },
       ]} />
       <p className="note">Entregues neste mês: {money(r.vendidoMes)} vendidos, {money(r.lucroMes)} de lucro (sem frete).</p>
+      {porCanal.length > 0 && (
+        <details className="adj">
+          <summary>Por canal neste mês</summary>
+          <Tabela chave={(x) => x.canal} linhas={porCanal} colunas={[
+            { titulo: 'Canal', cel: (x) => x.canal }, { titulo: 'Pedidos', cel: (x) => x.pedidos }, { titulo: 'Vendido', cel: (x) => money(x.vendido) },
+            { titulo: 'Taxas e imposto', cel: (x) => money(x.taxas) }, { titulo: 'Lucro', cel: (x) => <strong className={x.lucro < 0 ? 'loss' : ''}>{money(x.lucro)}</strong> }]} />
+          <p className="note">Pedidos não cancelados, pela data do pedido. Vendido sem frete.</p>
+        </details>
+      )}
       <Abas rotulo="Pedidos" ativa={aba} onChange={(k) => (k === 'novo' && aba !== 'novo' ? novo() : setAba(k))}
         abas={[{ chave: 'lista', titulo: 'Pedidos', contagem: r.abertos }, { chave: 'novo', titulo: editando ? `Editar #${editando.numero}` : 'Novo pedido', pendente: aba === 'novo' && c.mostrar.length > 0 }]} />
 
@@ -153,6 +185,7 @@ export function Pedidos({ list, clientes, produtos, prontos, onAdd, onUpdate, on
                   <div className="pedtopo">
                     <strong>#{p.numero} · {p.clienteNome}</strong>
                     <span className="chip">{rotuloStatus(p.status)}</span>
+                    {p.canalNome && <span className="chip canalchip">{p.canalNome}{p.origem ? ` · ${p.origem}` : ''}</span>}
                     <small className={atrasado(p, hoje) ? 'loss' : ''}>{textoEntrega(p, hoje)}</small>
                   </div>
                   <p className="peditens">{p.itens.map((i) => `${i.qtd} × ${i.nome}`).join(' · ')}</p>
@@ -197,6 +230,22 @@ export function Pedidos({ list, clientes, produtos, prontos, onAdd, onUpdate, on
                   <input type="date" min={f.data || undefined} value={f.entrega} onChange={(e) => setF({ ...f, entrega: e.target.value })} />
                 </Fld>
               </div>
+              <div className="pair">
+                <Fld id={c.id('canal')} label="Canal de venda" info={AJUDA.canalPedido}>
+                  <select value={f.canalId} onChange={(e) => trocarCanal(e.target.value)}>
+                    <option value="">Sem canal</option>
+                    {canais.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
+                  </select>
+                </Fld>
+                {canal?.tipo === 'direta' ? (
+                  <Fld id={c.id('origem')} label="Origem (opcional)" info={AJUDA.origemPedido}>
+                    <select value={f.origem} onChange={(e) => setF({ ...f, origem: e.target.value })}>
+                      <option value="">Não informar</option>
+                      {ORIGENS.map((o) => <option key={o}>{o}</option>)}
+                    </select>
+                  </Fld>
+                ) : <div />}
+              </div>
               <Fld id={c.id('status')} label="Etapa" info={AJUDA.statusPedido}>
                 <select value={f.status} onChange={(e) => setF({ ...f, status: e.target.value as StatusPedido })}>
                   {STATUS_PEDIDO.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
@@ -213,6 +262,8 @@ export function Pedidos({ list, clientes, produtos, prontos, onAdd, onUpdate, on
                 <div><dt>Itens</dt><dd>{money(tot.subtotal)}</dd></div>
                 {tot.subtotal !== tot.total && <div><dt>Total com desconto e frete</dt><dd>{money(tot.total)}</dd></div>}
                 <div><dt>Custo das peças</dt><dd>{money(tot.custo)}</dd></div>
+                {draft.taxaCents > 0 && <div><dt>Taxas do canal ({draft.canalNome})</dt><dd>{money(draft.taxaCents)}</dd></div>}
+                {draft.impostoCents > 0 && <div><dt>Imposto</dt><dd>{money(draft.impostoCents)}</dd></div>}
                 <div><dt>Lucro</dt><dd className={tot.lucro < 0 ? 'loss' : ''}>{money(tot.lucro)} ({pct(tot.margem)})</dd></div>
                 <div className="forte"><dt>A receber</dt><dd>{money(tot.aReceber)}</dd></div>
               </dl>

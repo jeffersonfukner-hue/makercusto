@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { addCliente, faltasCliente, linkWhatsApp, parseClientes, clienteVazio } from './clientes'
 import { addPronto, baixo, comQtd, valorCusto, valorVenda, faltasPronto, type Pronto } from './prontos'
-import { addPedido, aplicarBaixa, atrasado, devolverBaixa, diasParaEntrega, faltasPedido, historicoCliente, ordenarPedidos, parsePedidos, previaBaixa, proximoNumero, proximoStatus, resumoPedidos, totais, type Pedido, type PedidoDraft } from './pedidos'
+import { resumoPorCanal, addPedido, aplicarBaixa, atrasado, devolverBaixa, diasParaEntrega, faltasPedido, historicoCliente, ordenarPedidos, parsePedidos, previaBaixa, proximoNumero, proximoStatus, resumoPedidos, totais, type Pedido, type PedidoDraft } from './pedidos'
 import { previaInsumos, type Supply } from './supply'
 
 const rascunho = (o: Partial<PedidoDraft> = {}): PedidoDraft => ({
   numero: 1, clienteId: 'c1', clienteNome: 'Ana', data: '2026-11-20', entrega: '2026-11-30', status: 'confirmado',
   itens: [{ nome: 'Chaveiro', qtd: 10, precoCents: 1500, custoCents: 400 }, { nome: 'Caneca', qtd: 1, precoCents: 6000, custoCents: 2500 }],
-  descontoCents: 1000, freteCents: 2000, recebidoCents: 5000, obs: '', baixas: [], ...o,
+  descontoCents: 1000, freteCents: 2000, recebidoCents: 5000, obs: '', baixas: [], canalId: '', canalNome: '', origem: '', taxaCents: 0, impostoCents: 0, ...o,
 })
 
 describe('clientes', () => {
@@ -104,5 +104,22 @@ describe('produtos prontos e insumos', () => {
     const r = previaInsumos(est, [{ nome: 'argola', qtd: 1 }, { nome: 'Corrente', qtd: 1 }], 20)
     expect(r.sai).toEqual([{ id: 's1', nome: 'Argola', qtd: 15, sobra: 0 }])
     expect(r.falta).toEqual([{ nome: 'Argola', qtd: 5 }, { nome: 'Corrente', qtd: 20 }])
+  })
+})
+
+describe('pedidos com canal', () => {
+  it('taxas e imposto saem do lucro; resumo por canal no mês', () => {
+    const p = { ...rascunho({ canalNome: 'Shopee', taxaCents: 3000, impostoCents: 500 }), id: 'a' }
+    expect(totais(p).lucro).toBe(20000 - 6500 - 3500)
+    const q = { ...rascunho({ numero: 2, canalNome: 'Venda Direta', data: '2026-11-02' }), id: 'b' }
+    const velho = { ...rascunho({ numero: 3, data: '2026-10-30' }), id: 'c' }
+    expect(resumoPorCanal([p, q, velho], '2026-11')).toEqual([
+      { canal: 'Shopee', pedidos: 1, vendido: 20000, taxas: 3500, lucro: 10000 },
+      { canal: 'Venda Direta', pedidos: 1, vendido: 20000, taxas: 0, lucro: 13500 },
+    ])
+  })
+  it('pedido antigo, sem canal, continua válido', () => {
+    const { canalId: _a, canalNome: _b, origem: _c, taxaCents: _d, impostoCents: _e, ...antigo } = { ...rascunho(), id: 'x' }
+    expect(parsePedidos(JSON.stringify([antigo]))[0]).toMatchObject({ canalNome: '', taxaCents: 0 })
   })
 })

@@ -67,3 +67,10 @@ export const readPedidos = (): Pedido[] => rd('makercusto:pedidos', parsePedidos
 export const writePedidos = (l: Pedido[]) => wr('makercusto:pedidos', l)
 export const readProntos = (): Pronto[] => rd('makercusto:prontos', parseProntos)
 export const writeProntos = (l: Pronto[]) => wr('makercusto:prontos', l)
+
+import { parseCanais, parseImposto, type Canal, type Imposto } from './domain/canais'
+// Os canais sugeridos não são gravados: valem como padrão enquanto a pessoa não tiver os dela (ver App e Canais).
+export const readCanais = (): Canal[] => rd('makercusto:canais', parseCanais)
+export const writeCanais = (l: Canal[]) => wr('makercusto:canais', l)
+export const readImposto = (): Imposto => { try { return parseImposto(localStorage.getItem('makercusto:imposto')) } catch { return parseImposto(null) } }
+export const writeImposto = (i: Imposto) => { try { localStorage.setItem('makercusto:imposto', JSON.stringify(i)) } catch { /* vale só nesta visita */ } }

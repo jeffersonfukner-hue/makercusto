@@ -1,0 +1,203 @@
+import { useMemo, useState } from 'react'
+import { Abas } from './Abas'
+import { Aviso } from './Aviso'
+import { Fld, Label } from './Campos'
+import { BotaoExcluir } from './Janela'
+import { ListaFaltas, useConferir } from './Pendencias'
+import { Tabela } from './Tabela'
+import { AJUDA } from './ajuda'
+import {
+  CANAIS_SUGERIDOS, TIPOS_CANAL, faltasCanal, naZonaMorta, precoMinimo, precoParaMargem, recebeItem, taxaItem, taxaVelha, zonasMortas,
+  type Canal, type CanalDraft, type Faixa, type Imposto, type TipoCanal,
+} from './domain/canais'
+import { foldText } from './domain/texto'
+import type { Linha } from './domain/trabalhos'
+import { groupVersions } from './domain/versions'
+import { diaBR, money, numero } from './format'
+
+const t = (c: number) => (c / 100).toFixed(2).replace('.', ',')
+const n = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(',', '.')))
+const cents = (s: string) => (s.trim() === '' ? 0 : Math.round(n(s) * 100))
+type FaixaF = { ate: string; pct: string; fixa: string; frete: string }
+type Form = { nome: string; tipo: TipoCanal; faixas: FaixaF[]; programaPct: string; programaTeto: string; pagamentoPct: string; conferidoEm: string; obs: string }
+const hoje = () => new Date().toISOString().slice(0, 10)
+const vazio = (): Form => ({ nome: '', tipo: 'marketplace', faixas: [{ ate: '', pct: '', fixa: '', frete: '' }], programaPct: '0', programaTeto: '0', pagamentoPct: '0', conferidoEm: hoje(), obs: '' })
+const doCanal = (c: Canal): Form => ({
+  nome: c.nome, tipo: c.tipo, conferidoEm: c.conferidoEm, obs: c.obs, programaPct: String(c.programaPct).replace('.', ','), programaTeto: t(c.programaTetoCents), pagamentoPct: String(c.pagamentoPct).replace('.', ','),
+  faixas: c.faixas.map((x) => ({ ate: x.ateCents === null ? '' : t(x.ateCents), pct: String(x.pct).replace('.', ','), fixa: t(x.fixaCents), frete: t(x.freteCents) })),
+})
+const paraDraft = (f: Form): CanalDraft => ({
+  nome: f.nome, tipo: f.tipo, conferidoEm: f.conferidoEm, obs: f.obs, programaPct: n(f.programaPct || '0'), programaTetoCents: cents(f.programaTeto), pagamentoPct: n(f.pagamentoPct || '0'),
+  faixas: f.faixas.map((x, i): Faixa => ({ ateCents: i === f.faixas.length - 1 ? null : x.ate.trim() === '' ? NaN : cents(x.ate), pct: n(x.pct || '0'), fixaCents: cents(x.fixa), freteCents: cents(x.frete) })),
+})
+/** Texto curto da regra: "até R$ 79,99: 20% + R$ 4,50 · acima: 14% + R$ 16". */
+export function resumoRegra(c: Canal): string {
+  const parte = (x: Faixa) => [`${numero(x.pct, 1)}%`, x.fixaCents ? money(x.fixaCents) : '', x.freteCents ? `frete ${money(x.freteCents)}` : ''].filter(Boolean).join(' + ')
+  const faixas = c.faixas.map((x, i) => (c.faixas.length === 1 ? parte(x) : `${x.ateCents === null ? `acima de ${money(c.faixas[i - 1].ateCents!)}` : `até ${money(x.ateCents)}`}: ${parte(x)}`))
+  return [...faixas, c.programaPct ? `programa de frete ${numero(c.programaPct, 1)}%${c.programaTetoCents ? ` (até ${money(c.programaTetoCents)})` : ''}` : '', c.pagamentoPct ? `pagamento ${numero(c.pagamentoPct, 2)}%` : ''].filter(Boolean).join(' · ')
+}
+
+export function Canais({ list, sugeridos, produtos, imposto, onImposto, onAdd, onUpdate, onRemove, msg }: {
+  list: Canal[]; sugeridos: Canal[]; produtos: Linha[]; imposto: Imposto; onImposto: (i: Imposto) => void
+  onAdd: (d: CanalDraft) => Promise<void>; onUpdate: (c: Canal) => Promise<void>; onRemove: (id: string) => void; msg: string
+}) {
+  const [aba, setAba] = useState<'onde' | 'canais' | 'imposto'>('onde')
+  const [f, setF] = useState<Form | null>(null)
+  const [editando, setEditando] = useState<string | null>(null)
+  const [nota, setNota] = useState('')
+  const draft = f ? paraDraft(f) : null
+  const c = useConferir(draft ? faltasCanal(draft) : [], 'canal')
+  const faltamSugeridos = CANAIS_SUGERIDOS.filter((s) => !list.some((x) => foldText(x.nome) === foldText(s.nome)))
+  const salvar = async () => {
+    if (!draft || !c.conferir()) { setNota(''); return }
+    try { if (editando) await onUpdate({ id: editando, ...draft }); else await onAdd(draft); setF(null); setEditando(null); setNota('Salvo.') } catch (e) { setNota((e as Error).message) }
+  }
+  const setFx = (i: number, p: Partial<FaixaF>) => f && setF({ ...f, faixas: f.faixas.map((x, k) => (k === i ? { ...x, ...p } : x)) })
+
+  return (
+    <>
+      <Abas rotulo="Canais de venda" ativa={aba} onChange={setAba} abas={[{ chave: 'onde', titulo: 'Onde vender' }, { chave: 'canais', titulo: 'Meus canais', contagem: list.length }, { chave: 'imposto', titulo: 'Imposto' }]} />
+      <div role="tabpanel" id="painel-onde" aria-labelledby="tab-onde" hidden={aba !== 'onde'}>
+        <OndeVender canais={list.length ? list : sugeridos} produtos={produtos} imposto={imposto} />
+      </div>
+
+      <div role="tabpanel" id="painel-canais" aria-labelledby="tab-canais" hidden={aba !== 'canais'} data-tab="pagina">
+        <Aviso erro={msg} />
+        <Aviso info={nota} />
+        {!f && (
+          <p className="rowacts">
+            <button type="button" className="primary" onClick={() => { setF(vazio()); setEditando(null); setNota(''); c.limpar() }}>Novo canal</button>
+            {faltamSugeridos.length > 0 && <button type="button" onClick={async () => { for (const s of faltamSugeridos) await onAdd(s); setNota('Canais sugeridos adicionados.') }}>Adicionar os sugeridos ({faltamSugeridos.map((s) => s.nome).join(', ')})</button>}
+          </p>
+        )}
+        {f && draft && (
+          <form className="card2 canalform" onSubmit={(e) => { e.preventDefault(); void salvar() }} noValidate>
+            <h2>{editando ? `Editar ${f.nome}` : 'Novo canal'}</h2>
+            <div className="pair">
+              <Fld id={c.id('nome')} missing={c.falta('nome')} label="Nome" info={AJUDA.nomeCanal} mode="text" value={f.nome} onChange={(v) => setF({ ...f, nome: v })} placeholder="Ex.: Shopee" maxLength={40} />
+              <Fld label="Tipo" info={AJUDA.tipoCanal}>
+                <select value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value as TipoCanal })}>{TIPOS_CANAL.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}</select>
+              </Fld>
+            </div>
+            <h3>Taxa por faixa de preço do item <span className="note">(a última faixa vale para qualquer preço acima)</span></h3>
+            {f.faixas.map((x, i) => {
+              const ultima = i === f.faixas.length - 1
+              return (
+                <div className="line" key={i}>
+                  <div className="quad">
+                    {ultima ? <div className="field"><Label info={AJUDA.ateFaixa}>Até</Label><span className="input"><input value={f.faixas.length > 1 ? 'qualquer preço acima' : 'qualquer preço'} readOnly aria-readonly /></span></div>
+                      : <Fld id={c.id(`faixa-${i}-ate`)} missing={c.falta(`faixa-${i}-ate`)} label="Até" info={AJUDA.ateFaixa} unit="R$" value={x.ate} onChange={(v) => setFx(i, { ate: v })} />}
+                    <Fld id={c.id(`faixa-${i}-pct`)} missing={c.falta(`faixa-${i}-pct`)} label="Comissão" info={AJUDA.pctFaixa} unit="%" value={x.pct} onChange={(v) => setFx(i, { pct: v })} />
+                    <Fld id={c.id(`faixa-${i}-fixa`)} missing={c.falta(`faixa-${i}-fixa`)} label="Tarifa por item" info={AJUDA.fixaFaixa} unit="R$" value={x.fixa} onChange={(v) => setFx(i, { fixa: v })} />
+                    <Fld id={c.id(`faixa-${i}-frete`)} missing={c.falta(`faixa-${i}-frete`)} label="Frete que você paga" info={AJUDA.freteFaixa} unit="R$" value={x.frete} onChange={(v) => setFx(i, { frete: v })} />
+                  </div>
+                  {f.faixas.length > 1 && <p><button type="button" onClick={() => setF({ ...f, faixas: f.faixas.filter((_, k) => k !== i) })}>Remover faixa</button></p>}
+                </div>
+              )
+            })}
+            {f.faixas.length < 8 && <p><button type="button" onClick={() => setF({ ...f, faixas: [...f.faixas.slice(0, -1), { ate: '', pct: f.faixas.at(-1)!.pct, fixa: '', frete: '' }, f.faixas.at(-1)!] })}>Adicionar faixa</button></p>}
+            <div className="trio">
+              <Fld id={c.id('programaPct')} missing={c.falta('programaPct')} label="Programa de frete" info={AJUDA.programaFrete} unit="%" value={f.programaPct} onChange={(v) => setF({ ...f, programaPct: v })} />
+              <Fld id={c.id('programaTeto')} missing={c.falta('programaTeto')} label="Teto do programa" info={AJUDA.programaTeto} unit="R$" value={f.programaTeto} onChange={(v) => setF({ ...f, programaTeto: v })} />
+              <Fld id={c.id('pagamentoPct')} missing={c.falta('pagamentoPct')} label="Taxa do pagamento" info={AJUDA.pagamentoCanal} unit="%" value={f.pagamentoPct} onChange={(v) => setF({ ...f, pagamentoPct: v })} />
+            </div>
+            <div className="pair">
+              <Fld label="Taxas conferidas em" info={AJUDA.conferidoCanal}><input type="date" value={f.conferidoEm} onChange={(e) => setF({ ...f, conferidoEm: e.target.value })} /></Fld>
+              <Fld id={c.id('obs')} missing={c.falta('obs')} label="Observações (opcional)" info={AJUDA.obsCanal} mode="text" value={f.obs} onChange={(v) => setF({ ...f, obs: v })} maxLength={400} />
+            </div>
+            <ListaFaltas faltas={c.mostrar} prefixo="canal" />
+            <p className="rowacts"><button type="submit" className="primary">Salvar canal</button><button type="button" onClick={() => { setF(null); setEditando(null); c.limpar() }}>Cancelar</button></p>
+          </form>
+        )}
+        {!list.length && !f && <p className="note">Você ainda não tem canais salvos. Enquanto isso, os pedidos usam os sugeridos (Venda direta, Mercado Livre, Shopee, TikTok Shop e Loja em consignação). Adicione os sugeridos para editar as taxas.</p>}
+        <ul className="pedidos">
+          {list.map((x) => (
+            <li key={x.id} className="pedido">
+              <div className="pedtopo"><strong>{x.nome}</strong><span className="chip">{TIPOS_CANAL.find((y) => y.value === x.tipo)?.label}</span>
+                <small className={taxaVelha(x) ? 'loss' : ''}>Taxas conferidas em {diaBR(x.conferidoEm)}{taxaVelha(x) ? ': confira de novo' : ''}</small></div>
+              <p className="peditens">{resumoRegra(x)}</p>
+              {x.obs && <p className="note">{x.obs}</p>}
+              {zonasMortas(x, imposto).length > 0 && <p className="note">Evite estes preços (você recebe menos que um pouco abaixo): {zonasMortas(x, imposto).map(([a, b]) => `${money(a)} a ${money(b)}`).join(', ')}.</p>}
+              <div className="rowacts pedacoes">
+                <button type="button" onClick={() => { setF(doCanal(x)); setEditando(x.id); setNota(''); c.limpar(); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Editar</button>
+                <BotaoExcluir nome={x.nome} onConfirm={() => onRemove(x.id)} />
+              </div>
+            </li>
+          ))}
+        </ul>
+        <p className="note">As taxas mudam várias vezes por ano. Os valores sugeridos foram conferidos em 29/11/2026 (fontes em docs/PLANO_CANAIS.md); confira os seus no painel de vendedor de cada plataforma.</p>
+      </div>
+
+      <div role="tabpanel" id="painel-imposto" aria-labelledby="tab-imposto" hidden={aba !== 'imposto'}>
+        <section className="card2">
+          <h2>Imposto sobre as vendas</h2>
+          <fieldset className="startpref"><legend>Como você paga imposto</legend>
+            <label><input type="radio" name="regime" checked={imposto.regime === 'mei'} onChange={() => onImposto({ ...imposto, regime: 'mei' })} /> MEI: valor fixo por mês (DAS). Nada é descontado de cada venda.</label>
+            <label><input type="radio" name="regime" checked={imposto.regime === 'simples'} onChange={() => onImposto({ regime: 'simples', pct: imposto.pct || 6 })} /> ME no Simples Nacional: um percentual sobre cada venda.</label>
+          </fieldset>
+          {imposto.regime === 'simples' && (
+            <Fld label="Percentual sobre a venda" info={AJUDA.impostoPct} unit="%" value={String(imposto.pct).replace('.', ',')} onChange={(v) => { const p = n(v); if (Number.isFinite(p) && p >= 0 && p < 100) onImposto({ regime: 'simples', pct: p }) }} />
+          )}
+          <p className="note">O imposto entra no lucro dos pedidos novos e no preço por canal. O DAS do MEI é custo fixo do mês, não de cada peça. Na dúvida sobre o percentual, pergunte ao seu contador.</p>
+        </section>
+      </div>
+    </>
+  )
+}
+
+/** Fase 2: onde vender. Para um produto, o preço de cada canal para a mesma margem, quanto você recebe e as zonas mortas. */
+function OndeVender({ canais, produtos, imposto }: { canais: Canal[]; produtos: Linha[]; imposto: Imposto }) {
+  const ultimos = useMemo(() => groupVersions(produtos).map((g) => g.latest), [produtos])
+  const [ref, setRef] = useState(ultimos[0]?.id ?? '')
+  const l = ultimos.find((x) => x.id === ref)
+  const base = l ? (l.priceIsSuggested ? l.suggested : l.price) : 0
+  const [custo, setCusto] = useState('')
+  const [margem, setMargem] = useState('')
+  const [teste, setTeste] = useState('')
+  const custoC = custo.trim() ? cents(custo) : l?.unit ?? NaN
+  const margemP = margem.trim() ? n(margem) : l && base > 0 ? Math.max(0, Math.round(((base - l.unit) / base) * 100)) : 30
+  const testeC = teste.trim() ? cents(teste) : NaN
+  const ok = Number.isFinite(custoC) && custoC > 0 && Number.isFinite(margemP) && margemP >= 0 && margemP < 100
+  const linhas = ok ? canais.map((c) => {
+    const p = precoParaMargem(c, custoC, margemP, imposto)
+    const min = precoMinimo(c, custoC, imposto)
+    const pt = Number.isFinite(testeC) && testeC > 0 ? testeC : null
+    return { c, p, min, rec: p !== null ? recebeItem(c, p, imposto) : null, taxa: p !== null ? taxaItem(c, p) : null,
+      lucroTeste: pt !== null ? recebeItem(c, pt, imposto) - custoC : null, zonaTeste: pt !== null ? naZonaMorta(c, pt, imposto) : undefined }
+  }) : []
+  const melhorTeste = linhas.filter((x) => x.lucroTeste !== null).sort((a, b) => b.lucroTeste! - a.lucroTeste!)[0]
+  const maisBarato = linhas.filter((x) => x.p !== null).sort((a, b) => a.p! - b.p!)[0]
+  return (
+    <>
+      <section className="card2">
+        <h2>Produto</h2>
+        <p className="note">O preço de cada canal para você ter a mesma margem, já com as taxas do canal{imposto.regime === 'simples' ? ' e o imposto' : ''}. E, se você digitar um preço, quanto sobra em cada canal.</p>
+        <div className="quad">
+          <Fld label="Produto salvo" info={AJUDA.produtoPedido}>
+            <select value={ref} onChange={(e) => { setRef(e.target.value); setCusto(''); setMargem('') }}>
+              <option value="">Digitar o custo</option>
+              {ultimos.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            </select>
+          </Fld>
+          <Fld label="Custo de uma peça" info={AJUDA.custoPedido} unit="R$" value={custo || (l ? t(l.unit) : '')} onChange={setCusto} />
+          <Fld label="Margem desejada" info={AJUDA.marginPct} unit="%" value={margem || String(margemP)} onChange={setMargem} />
+          <Fld label="Testar um preço (opcional)" info={AJUDA.testarPreco} unit="R$" value={teste} onChange={setTeste} placeholder={base ? t(base) : ''} />
+        </div>
+      </section>
+      {!ok ? <Aviso info="Escolha um produto salvo ou digite o custo de uma peça." /> : (
+        <>
+          {maisBarato && <Aviso info={`Para ${numero(margemP, 0)}% de margem, o menor preço é em ${maisBarato.c.nome}: ${money(maisBarato.p!)}.${melhorTeste ? ` A ${money(testeC)}, sobra mais em ${melhorTeste.c.nome} (${money(melhorTeste.lucroTeste!)} de lucro por peça).` : ''}`} />}
+          <Tabela chave={(x) => x.c.id} linhas={linhas} colunas={[
+            { titulo: 'Canal', cel: (x) => <strong>{x.c.nome}</strong> },
+            { titulo: `Preço para ${numero(margemP, 0)}% de margem`, cel: (x) => (x.p === null ? 'Não dá: as taxas e a margem passam de 100%' : <strong>{money(x.p)}</strong>) },
+            { titulo: 'Taxas nesse preço', cel: (x) => (x.taxa === null ? '-' : money(x.taxa)) },
+            { titulo: 'Você recebe', cel: (x) => (x.rec === null ? '-' : money(x.rec)) },
+            { titulo: 'Mínimo sem prejuízo', cel: (x) => (x.min === null ? '-' : money(x.min)) },
+            ...(Number.isFinite(testeC) && testeC > 0 ? [{ titulo: `Lucro a ${money(testeC)}`, cel: (x: (typeof linhas)[number]) => <span className={x.lucroTeste! < 0 ? 'loss' : ''}>{money(x.lucroTeste!)}{x.zonaTeste ? ` (zona morta até ${money(x.zonaTeste[1])})` : ''}</span> }] : []),
+          ]} />
+          <p className="note">Zona morta: faixa de preço em que você recebe menos do que cobrando um pouco abaixo (ex.: Shopee de R$ 80 a R$ 87,77 rende menos que R$ 79,99). O preço sugerido já pula essas faixas.</p>
+        </>
+      )}
+    </>
+  )
+}

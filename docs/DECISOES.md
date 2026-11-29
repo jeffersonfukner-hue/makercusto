@@ -303,3 +303,16 @@ Cobrança (provedor e preço) continua esperando decisão do dono.
 ## Canais de venda (plano, 29/11/2026)
 - Plano em `docs/PLANO_CANAIS.md`, aguardando aprovação do dono: venda direta, marketplaces (Mercado Livre, Shopee, TikTok Shop) e loja física (revenda e consignação). Fases: 1) canais e lucro real no pedido; 2) preço por canal e alerta de degrau; 3) consignação com acerto; 4) importar planilhas dos marketplaces.
 - Fora por decisão técnica: integração com as APIs dos marketplaces e atualização automática das taxas.
+
+## Canais de venda: fases 1 e 2 (29/11/2026)
+Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integração com APIs dos marketplaces; ordem 1, 2, 3; imposto MEI como padrão e ME (Simples) como opção.
+
+- Tela "Canais de venda" (#/canais, Cadastros) com 3 abas:
+  - Onde vender: para um produto salvo (ou custo digitado), o preço de cada canal para a mesma margem, as taxas nesse preço, quanto você recebe, o mínimo sem prejuízo e, se digitar um preço, o lucro em cada canal e o aviso de zona morta. Avisa o canal com menor preço e o que dá mais lucro no preço testado.
+  - Meus canais: regra de taxa por faixa de preço do item (comissão %, tarifa por item, frete que você paga), programa de frete (% com teto), taxa do pagamento, data de conferência (aviso depois de 90 dias) e zonas mortas calculadas. "Adicionar os sugeridos" traz Venda direta, Mercado Livre, Shopee, TikTok Shop e Loja em consignação com as regras de 29/11/2026. Sem canais salvos, os pedidos usam os sugeridos.
+  - Imposto: MEI (padrão; nada por venda, o DAS é custo fixo do mês) ou ME no Simples (percentual sobre a venda). Fica no aparelho e na conta.
+- Pedido: canal e, na venda direta, origem (WhatsApp, Instagram, Facebook, YouTube, TikTok, Indicação, Feira ou evento, Outro). Taxas do canal e imposto são calculados por item e gravados no pedido (valores da época); saem do lucro. Escolher um produto salvo num marketplace já traz o preço que mantém a margem do produto naquele canal; trocar o canal recalcula esses preços. Lista: "Por canal neste mês" (pedidos, vendido, taxas e lucro).
+- Regras puras em `domain/canais.ts` (`taxaItem`, `recebeItem`, `precoParaMargem`, `zonasMortas`), com testes que conferem os exemplos do plano. Tarifa fixa nunca passa de metade do preço do item.
+- Zona morta da Shopee de R$ 200: vai até R$ 206,95 (em R$ 206,96 já empata, conta em centavos).
+- Nuvem: tabela `canais` (regra em JSON), colunas de canal, origem e taxas em `pedidos`, `imposto` em `preferencias`. Migração `20261129230000_canais.sql`, aplicada no `makercusto-novo`; teste em `supabase/rls8.test.ts`.
+- Pedidos antigos, sem canal, continuam válidos (sem canal e sem taxas).

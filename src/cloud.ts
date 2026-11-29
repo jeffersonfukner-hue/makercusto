@@ -9,6 +9,7 @@ import { normalizeSupply, validateSupply, type Supply, type SupplyDraft } from '
 import { validarResposta, type RespostaQA } from './domain/qa'
 import { normalizarCliente, ordenarClientes, validarCliente, type Cliente, type ClienteDraft } from './domain/clientes'
 import { normalizarPedido, ordenarPedidos, parsePedidos, validarPedido, type Pedido, type PedidoDraft } from './domain/pedidos'
+import { normalizarCanal, parseCanais, parseImposto, validarCanal, type Canal, type CanalDraft, type Imposto } from './domain/canais'
 import { normalizarPronto, ordenarProntos, validarPronto, type Pronto, type ProntoDraft } from './domain/prontos'
 import { MAX_REGISTROS, parseRegistros, type Registro } from './domain/consumo'
 import { SEM_TABELA } from './useRegistros'
@@ -26,7 +27,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const pedidoParaLinha = (p: PedidoDraft) => ({
   numero: p.numero, cliente_id: UUID.test(p.clienteId) ? p.clienteId : null, cliente_nome: p.clienteNome, data: p.data, entrega: p.entrega || null,
   status: p.status, itens: p.itens, desconto_centavos: p.descontoCents, frete_centavos: p.freteCents, recebido_centavos: p.recebidoCents, obs: p.obs, baixas: p.baixas,
+  canal_id: p.canalId, canal_nome: p.canalNome, origem: p.origem, taxa_centavos: p.taxaCents, imposto_centavos: p.impostoCents,
 })
+
+const canalParaLinha = (c: CanalDraft) => ({ nome: c.nome, tipo: c.tipo, conferido_em: c.conferidoEm, obs: c.obs,
+  regra: { faixas: c.faixas, programaPct: c.programaPct, programaTetoCents: c.programaTetoCents, pagamentoPct: c.pagamentoPct } })
 
 export function createCloud(db: Db) {
   return {
@@ -166,6 +171,15 @@ export function createCloud(db: Db) {
         if (error) return null
         return (data?.tema as string | undefined) ?? null
       },
+      async getImposto(): Promise<Imposto | null> {
+        const { data, error } = await db.from('preferencias').select('imposto').maybeSingle()
+        if (error || !data?.imposto) return null
+        return parseImposto(JSON.stringify(data.imposto))
+      },
+      async setImposto(i: Imposto): Promise<void> {
+        const { error } = await db.from('preferencias').upsert({ imposto: i, atualizado_em: new Date().toISOString() })
+        if (error) throw new Error('Não foi possível guardar o imposto na conta.')
+      },
       async setTheme(tema: string): Promise<void> {
         const { error } = await db.from('preferencias').upsert({ tema, atualizado_em: new Date().toISOString() })
         if (error) throw new Error('Não foi possível guardar o tema na conta.')
@@ -197,11 +211,12 @@ export function createCloud(db: Db) {
     // Pedidos: itens e baixas em JSON (lista). Cliente apagado deixa o nome no pedido.
     pedidos: {
       async list(): Promise<Pedido[]> {
-        const { data, error } = await db.from('pedidos').select('id, numero, cliente_id, cliente_nome, data, entrega, status, itens, desconto_centavos, frete_centavos, recebido_centavos, obs, baixas')
+        const { data, error } = await db.from('pedidos').select('*')
         if (error) throw new Error('Não foi possível carregar os pedidos da nuvem.')
         return ordenarPedidos(parsePedidos(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, numero: r.numero, clienteId: r.cliente_id ?? '', clienteNome: r.cliente_nome,
           data: r.data, entrega: r.entrega ?? '', status: r.status, itens: r.itens, descontoCents: r.desconto_centavos, freteCents: r.frete_centavos,
-          recebidoCents: r.recebido_centavos, obs: r.obs, baixas: r.baixas ?? [] })))))
+          recebidoCents: r.recebido_centavos, obs: r.obs, baixas: r.baixas ?? [],
+          canalId: r.canal_id ?? '', canalNome: r.canal_nome ?? '', origem: r.origem ?? '', taxaCents: r.taxa_centavos ?? 0, impostoCents: r.imposto_centavos ?? 0 })))))
       },
       async save(d: PedidoDraft): Promise<void> {
         const e = validarPedido(d)
@@ -219,6 +234,30 @@ export function createCloud(db: Db) {
       async remove(id: string): Promise<void> {
         const { error } = await db.from('pedidos').delete().eq('id', id)
         if (error) throw new Error('Não foi possível excluir o pedido na nuvem.')
+      },
+    },
+    // Canais de venda: a regra de taxa (faixas, programa de frete, pagamento) vai em JSON.
+    canais: {
+      async list(): Promise<Canal[]> {
+        const { data, error } = await db.from('canais').select('id, nome, tipo, regra, conferido_em, obs')
+        if (error) throw new Error('Não foi possível carregar os canais de venda da nuvem.')
+        return parseCanais(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, nome: r.nome, tipo: r.tipo, conferidoEm: r.conferido_em, obs: r.obs, ...(r.regra ?? {}) }))))
+      },
+      async save(d: CanalDraft): Promise<void> {
+        const e = validarCanal(d)
+        if (e.length) throw new Error(e[0])
+        const { error } = await db.from('canais').insert(canalParaLinha(normalizarCanal(d)))
+        if (error) throw new Error(limitMsg('canais', 30, error, 'Não foi possível salvar o canal na nuvem.'))
+      },
+      async update(id: string, c: Canal): Promise<void> {
+        const e = validarCanal(c)
+        if (e.length) throw new Error(e[0])
+        const { error } = await db.from('canais').update(canalParaLinha(normalizarCanal(c))).eq('id', id)
+        if (error) throw new Error('Não foi possível atualizar o canal na nuvem.')
+      },
+      async remove(id: string): Promise<void> {
+        const { error } = await db.from('canais').delete().eq('id', id)
+        if (error) throw new Error('Não foi possível excluir o canal na nuvem.')
       },
     },
     prontos: {

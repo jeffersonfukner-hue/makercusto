@@ -93,6 +93,21 @@ export const AJUDA = {
   minimoPronto: 'Avisa quando o estoque chegar nesta quantidade. Zero desliga o aviso.',
   custoPronto: 'Custo de uma peça. Vem do produto salvo.',
   precoPronto: 'Preço de venda de uma peça. Vem do preço que você cobra no produto, ou do sugerido.',
+  canalPedido: 'Onde a venda aconteceu. As taxas do canal saem do lucro do pedido e ficam gravadas nele. Edite as taxas em Canais de venda.',
+  origemPedido: 'Na venda direta, de onde veio o cliente. Serve para saber qual rede traz mais venda.',
+  nomeCanal: 'Como você chama o canal: Shopee, Mercado Livre Premium, Feira do Sábado, Loja da Ana.',
+  tipoCanal: 'Venda direta (WhatsApp, Instagram), marketplace (Shopee, Mercado Livre, TikTok Shop) ou loja física (revenda ou consignação).',
+  ateFaixa: 'Preço máximo do item nesta faixa. Itens mais caros caem na próxima faixa.',
+  pctFaixa: 'Comissão do canal em % do preço do item. Na loja em consignação, é a parte que fica com a loja.',
+  fixaFaixa: 'Valor fixo cobrado por item vendido nesta faixa (ex.: Shopee R$ 4,50 até R$ 79,99).',
+  freteFaixa: 'Parte do frete que fica com você em cada item desta faixa (ex.: frete grátis do Mercado Livre a partir de R$ 79).',
+  programaFrete: 'Programa de frete grátis cobrado em % do preço (ex.: TikTok Shop 6%). Zero se não participa.',
+  programaTeto: 'Valor máximo do programa de frete por item (TikTok Shop: R$ 50). Zero é sem teto.',
+  pagamentoCanal: 'Taxa do meio de pagamento sobre o total (cartão, link). Pix e marketplaces: zero.',
+  conferidoCanal: 'Quando você conferiu essas taxas. Depois de 90 dias, o app pede para conferir de novo.',
+  obsCanal: 'O que lembrar: categoria do anúncio, plano, regra especial.',
+  impostoPct: 'Alíquota do Simples sobre a venda. Seu contador informa o valor da sua faixa.',
+  testarPreco: 'Digite um preço para ver quanto sobra em cada canal com ele.',
 } as const
 
 export type AjudaKey = keyof typeof AJUDA

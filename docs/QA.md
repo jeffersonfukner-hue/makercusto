@@ -70,6 +70,15 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] Produtos prontos: cadastrar a partir de um produto salvo. +1, -1 e +10 funcionam? O aviso de estoque baixo aparece?
 - [ ] Painel > Produção > Registrei esta produção: as peças entram em Produtos prontos e os itens comprados saem do Estoque de insumos? Desfazer volta tudo?
 
+## 5d. Canais de venda
+- [ ] Canais de venda > Onde vender: escolher um produto. O preço de cada canal faz sentido? O "Mínimo sem prejuízo" bate com a sua conta?
+- [ ] Testar o preço R$ 82: a Shopee e o Mercado Livre avisam a zona morta?
+- [ ] Meus canais: "Adicionar os sugeridos", editar a taxa de um canal com os valores do seu painel de vendedor e salvar.
+- [ ] Pedido na Shopee: as taxas aparecem no resumo e saem do lucro? Com produto salvo, o preço já vem ajustado ao canal?
+- [ ] Venda direta: escolher a origem (WhatsApp, Instagram). Aparece no cartão do pedido?
+- [ ] "Por canal neste mês" mostra vendido, taxas e lucro por canal?
+- [ ] Imposto: trocar para ME (Simples) com 6%. O imposto entra no lucro dos pedidos novos?
+
 ## 6. Painel
 - [ ] Aba Resumo: últimos cálculos e custo por peça. Abrir e excluir um trabalho funciona?
 - [ ] Aba Produção: mudar quantidade, prazo, horas por dia e impressoras. As 8 respostas se atualizam?
