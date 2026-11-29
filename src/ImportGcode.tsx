@@ -1,33 +1,103 @@
 import { useId, useRef, useState } from 'react'
-import { parseGcode, projectFromFile, type GcodeResult } from './domain/gcode'
+import { dividirPlaca, parseGcode, projectFromFile, type GcodeResult, type GrupoObjeto } from './domain/gcode'
+import { Modal } from './Janela'
+
+type Pendente = { arquivo: string; r: GcodeResult; grupos: GrupoObjeto[] }
 
 // Botão "Importar do fatiador": lê um ou vários .gcode no próprio navegador (nada é enviado) e entrega os resultados.
-export function ImportGcode({ multiple, onResults, label }: { multiple?: boolean; onResults: (r: GcodeResult[], extra: { projectName?: string }) => void; label: string }) {
+// Placa com objetos diferentes (ex.: 2 emblemas do Remo e 1 da Adidas): pergunta se separa uma parte por tipo de objeto.
+// `uma`: a tela recebe um resultado só (Calculadora), então a pessoa escolhe qual objeto calcular.
+export function ImportGcode({ multiple, onResults, label, uma }: { multiple?: boolean; uma?: boolean; onResults: (r: GcodeResult[], extra: { projectName?: string }) => void; label: string }) {
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
+  const [fila, setFila] = useState<{ ok: GcodeResult[]; pend: Pendente[]; projectName?: string; base: string } | null>(null)
+
+  const entregar = (ok: GcodeResult[], projectName: string | undefined, base: string) => {
+    setFila(null)
+    if (ok.length || projectName) onResults(ok, { projectName })
+    const div = ok.some((r) => r.splitIsEstimate)
+    setMsg([base, div ? 'Tempo, torre e purga da placa foram divididos pelo peso de cada objeto (estimativa): confira.' : ''].filter(Boolean).join(' '))
+  }
+  // Resolve a próxima placa com vários objetos; quando não sobra nenhuma, entrega tudo.
+  const decidir = (escolha: GcodeResult[]) => {
+    if (!fila) return
+    const [p, ...resto] = fila.pend
+    const ok = fila.ok.map((r) => (r === p.r ? escolha : [r])).flat()
+    if (resto.length) setFila({ ...fila, ok, pend: resto }); else entregar(ok, fila.projectName, fila.base)
+  }
+
   const run = async (files: FileList | null) => {
     if (!files?.length) return
     setBusy(true); setMsg('')
-    const ok: GcodeResult[] = []; const bad: string[] = []; let projectName: string | undefined
+    const ok: GcodeResult[] = []; const bad: string[] = []; const pend: Pendente[] = []; let projectName: string | undefined
     for (const f of [...files].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { numeric: true }))) {
       if (/\.3mf$/i.test(f.name)) { projectName = projectFromFile(f.name); continue } // projeto sem fatiamento: só o nome
       try {
         const r = parseGcode(await f.text(), f.name)
-        if (r) ok.push(r); else bad.push(f.name)
+        if (!r) { bad.push(f.name); continue }
+        ok.push(r)
+        const grupos = dividirPlaca(r)
+        if (grupos.length > 1 || (grupos.length === 1 && grupos[0].qtd > 1)) pend.push({ arquivo: f.name, r, grupos })
       } catch { bad.push(f.name) }
     }
     if (input.current) input.current.value = ''
     setBusy(false)
-    if (ok.length || projectName) onResults(ok, { projectName })
-    setMsg([projectName && !ok.length ? 'O .3mf é o projeto sem fatiamento: usei só o nome. Importe os .gcode para trazer tempo e gramas.' : '', ok.length ? `${ok.length} ${ok.length === 1 ? 'arquivo importado' : 'arquivos importados'}.` : '', bad.length ? `Não consegui ler: ${bad.join(', ')}. Use o .gcode fatiado.` : ''].filter(Boolean).join(' '))
+    const base = [projectName && !ok.length ? 'O .3mf é o projeto sem fatiamento: usei só o nome. Importe os .gcode para trazer tempo e gramas.' : '', ok.length ? `${ok.length} ${ok.length === 1 ? 'arquivo importado' : 'arquivos importados'}.` : '', bad.length ? `Não consegui ler: ${bad.join(', ')}. Use o .gcode fatiado.` : ''].filter(Boolean).join(' ')
+    if (pend.length) setFila({ ok, pend, projectName, base }); else entregar(ok, projectName, base)
   }
+
+  const p = fila?.pend[0]
+  const resumo = p ? p.grupos.map((g) => `${g.qtd} × ${g.nome}`).join(', ') : ''
   return (
     <div className="importg">
       <input id={id} ref={input} type="file" accept=".gcode,.txt,.3mf" multiple={multiple} hidden onChange={(e) => void run(e.target.files)} />
       <button type="button" onClick={() => input.current?.click()} disabled={busy}>{busy ? 'Lendo...' : label}</button>
       {msg && <small role="status">{msg}</small>}
+      <ComoNomear />
+      {p && (
+        <Modal titulo="Esta placa tem mais de um objeto" onClose={() => decidir([p.r])} foco="button.primary">
+          <p>{p.r.name || p.arquivo}: <strong>{resumo}</strong>.</p>
+          {uma ? (
+            <>
+              <p className="note">Escolha o que calcular. A quantidade de peças já vem preenchida.</p>
+              <div className="escolhas">
+                {p.grupos.map((g, i) => (
+                  <button type="button" key={g.nome} className={i === 0 ? 'primary' : ''} onClick={() => decidir([g.resultado])}>
+                    {g.nome} <small>({g.qtd} {g.qtd === 1 ? 'peça' : 'peças'})</small></button>
+                ))}
+                <button type="button" onClick={() => decidir([p.r])}>A placa inteira</button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="note">Separando, cada tipo de objeto vira uma parte, com as peças por impressão já certas (ex.: 2 emblemas iguais = 2 peças por impressão).</p>
+              <div className="escolhas">
+                <button type="button" className="primary" onClick={() => decidir(p.grupos.map((g) => g.resultado))}>Separar em {p.grupos.length} {p.grupos.length === 1 ? 'parte' : 'partes'}</button>
+                <button type="button" onClick={() => decidir([p.r])}>Manter a placa inteira</button>
+              </div>
+            </>
+          )}
+          {p.grupos.some((g) => g.nome.startsWith('Objeto ')) && <p className="note">Os objetos vieram sem nome no arquivo. Dê nome a cada objeto no fatiador para eles chegarem aqui com o nome certo.</p>}
+          <p className="note">A peça de cada cor vem do próprio objeto. Tempo, torre e purga são da placa toda: divido pelo peso de cada objeto (estimativa).</p>
+        </Modal>
+      )}
     </div>
+  )
+}
+
+/** Como nomear no fatiador para a importação puxar certo. O mesmo texto no Produto e na Calculadora. */
+export function ComoNomear() {
+  return (
+    <details className="comonomear">
+      <summary>Como nomear no fatiador para importar certo</summary>
+      <ul>
+        <li><strong>Objetos:</strong> dê a cada objeto o nome da peça (ex.: <em>Emblema Remo</em>). Cópias do mesmo objeto, com o mesmo nome, viram uma parte com várias peças por impressão.</li>
+        <li><strong>Objetos diferentes:</strong> nomes diferentes (ex.: <em>Emblema Remo</em> e <em>Emblema Adidas</em>). Cada um vira uma parte.</li>
+        <li><strong>Placa (arquivo .gcode):</strong> salve como <em>Produto - Parte</em> (ex.: <em>Caneca Flamengo - Base</em>). O app usa o nome do produto e o da parte.</li>
+        <li>Deixe ligada a opção de identificar objetos no gcode (no Orca e no Anycubic Slicer Next costuma vir ligada; o nome é <em>Label objects</em> ou <em>Exclude objects</em>).</li>
+      </ul>
+    </details>
   )
 }

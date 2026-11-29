@@ -40,3 +40,66 @@ describe('gcode', () => {
     expect(colorName('#FEFEFE')).toBe('Branco')
   })
 })
+
+// Placa com 3 objetos: 2 escudos iguais e 1 base, em 2 cores, com torre. Formato Orca/Prusa ("; printing object").
+const placa = (inicio: (n: string, i: number) => string, fim: string) => [
+  '; filament_density: 1.24,1.24', '; filament_diameter: 1.75,1.75', '; filament_colour = #000000;#FFFFFF', 'M83',
+  'T0', inicio('Escudo.stl id:0 copy 0', 0), ';TYPE:Outer wall', 'G1 X1 E30', fim,
+  inicio('Escudo.stl id:0 copy 1', 1), 'G1 X2 E30', fim,
+  inicio('Base.stl id:1 copy 0', 2), 'G1 X3 E40', fim,
+  ';TYPE:Prime tower', 'G1 X4 E20',
+  'T1', ';TYPE:Outer wall', inicio('Base.stl id:1 copy 0', 2), 'G1 X5 E50', fim,
+  '; print_time = 2h 0m 0s',
+].join('\n')
+
+describe('placa com vários objetos', () => {
+  const k = (Math.PI * 0.875 ** 2) / 1000 * 1.24
+  it('separa 2 escudos iguais e 1 base, cada cor no objeto certo', async () => {
+    const { dividirPlaca } = await import('./gcode')
+    const r = parseGcode(placa((n) => `; printing object ${n}`, '; stop printing object'), 'placa.gcode')!
+    expect(r.objects.length).toBe(3)
+    const g = dividirPlaca(r)
+    expect(g.map((x) => [x.nome, x.qtd])).toEqual([['Escudo', 2], ['Base', 1]])
+    const [esc, base] = g.map((x) => x.resultado)
+    expect(esc.pieces).toBe(2)
+    expect(esc.tools.map((t) => t.name)).toEqual(['Preto'])
+    expect(esc.tools[0].modelG).toBeCloseTo(60 * k, 2)
+    expect(base.tools.find((t) => t.name === 'Branco')!.modelG).toBeCloseTo(50 * k, 2)
+    // Peça: escudos 60, base 90 de 150. Tempo e torre seguem essa proporção.
+    expect(esc.hours).toBeCloseTo(2 * 60 / 150, 5)
+    expect(base.hours).toBeCloseTo(2 * 90 / 150, 5)
+    expect(esc.tools[0].towerG + base.tools.find((t) => t.name === 'Preto')!.towerG).toBeCloseTo(20 * k, 2)
+  })
+  it('lê o formato do Klipper (EXCLUDE_OBJECT) e do Marlin (M486)', async () => {
+    const { dividirPlaca } = await import('./gcode')
+    const kl = parseGcode(placa((n) => `EXCLUDE_OBJECT_START NAME=${n.replace(/ id:(\d) copy (\d)/, '_id_$1_copy_$2')}`, 'EXCLUDE_OBJECT_END'))!
+    expect(dividirPlaca(kl).map((x) => [x.nome, x.qtd])).toEqual([['Escudo', 2], ['Base', 1]])
+    const nomes = ['Escudo', 'Escudo', 'Base']
+    const ma = parseGcode('M486 S0 A"Escudo"\nM486 S1 A"Escudo (2)"\nM486 S2 A"Base"\n' + placa((_n, i) => `M486 S${i}`, 'M486 S-1'))!
+    expect(dividirPlaca(ma).map((x) => [x.nome, x.qtd])).toEqual([['Escudo', 2], ['Base', 1]])
+    expect(nomes.length).toBe(3)
+  })
+  it('sem nome (Bambu): agrupa pelo peso por cor', async () => {
+    const { dividirPlaca } = await import('./gcode')
+    const bb = parseGcode(placa((_n, i) => `; start printing object, unique label id: ${10 + i}`, '; stop printing object, unique label id: 0'))!
+    expect(dividirPlaca(bb).map((x) => [x.nome, x.qtd])).toEqual([['Objeto 1', 2], ['Objeto 2', 1]])
+  })
+  it('placa com um objeto só ou sem marcas: não divide', async () => {
+    const { dividirPlaca } = await import('./gcode')
+    expect(dividirPlaca(parseGcode(sample)!)).toEqual([])
+  })
+})
+
+describe('gramas por cor do cabeçalho', () => {
+  it('"; filament used [g]" deixa a purga de cada cor exata', () => {
+    const k = (Math.PI * 0.875 ** 2) / 1000 * 1.24
+    const r = parseGcode(sample + `\n; filament used [g] = ${(110 * k + 30 * k).toFixed(4)}, ${(50 * k + 100 * k).toFixed(4)}`)!
+    expect(r.purgeIsEstimate).toBe(false)
+    expect(r.tools[0].purgeG).toBeCloseTo(30 * k, 1)
+    expect(r.tools[1].purgeG).toBeCloseTo(100 * k, 1)
+    expect(r.totalG).toBeCloseTo(290 * k, 1)
+  })
+  it('nome com prefixo de 8 letras do envio', () => {
+    expect(nameFromFile('85bf55a8-emblema-remo_adidas.gcode')).toBe('Emblema-Remo Adidas')
+  })
+})

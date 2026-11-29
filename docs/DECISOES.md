@@ -246,3 +246,14 @@
 - Circula dentro da janela aberta, do formulário ou da aba. Pula campos escondidos (aba fechada, "Ajustes da oficina" recolhido) e campos só de leitura (nome automático do filamento).
 - Depois do último campo, o Tab segue normal e chega ao botão Salvar. Fora de um campo (num botão, no menu), o Tab é o normal, então nada fica inalcançável pelo teclado.
 - Limite: o "i" e o "+" ficam fora do caminho do Tab a partir de um campo. Continuam no clique e no toque.
+
+## Placa com vários objetos (29/11/2026)
+- Caso real: `emblema-remo_adidas.gcode` (Anycubic Slicer Next, PETG, 4 cores, 3 h 50 min, 59,53 g): uma placa com 2 emblemas do Remo iguais e 1 da Adidas. Antes, o importador trazia a placa inteira como uma parte só.
+- O gcode marca cada objeto. Formatos lidos: Klipper `EXCLUDE_OBJECT_START NAME=` (o deste arquivo), Orca/Prusa `; printing object`, Bambu `; start printing object, unique label id`, Marlin `M486`. Nome limpo por `nomeObjeto` (tira extensão e `_id_N_copy_N`).
+- `dividirPlaca` agrupa objetos de mesmo nome (sem nome: mesmo peso por cor, até 2%). Cada grupo vira uma parte com "peças por impressão" = quantos objetos. A peça de cada cor vem do próprio objeto (exato). Tempo, torre e purga são da placa toda e são divididos pelo peso de peça de cada grupo (estimativa, avisada na tela).
+- Resultado deste arquivo: Emblema Remo Base, 2 peças, cerca de 2 h 33 min, 39,51 g; Emblema Adidas Base, 1 peça, cerca de 1 h 17 min, 20,02 g.
+- Ao importar: no Produto, a janela pergunta "Separar em N partes" ou "Manter a placa inteira". Na Calculadora (um resultado só), a pessoa escolhe qual objeto calcular, e a quantidade de peças já vem preenchida.
+- Purga exata: quando o cabeçalho traz `; filament used [g]` por cor, a purga de cada cor = total da cor menos peça e torre (antes era estimada pela diferença total).
+- Nome: prefixo de 8 letras/números do envio (ex.: `85bf55a8-`) é removido.
+- Tela: "Como nomear no fatiador para importar certo" logo abaixo do botão de importar (Produto e Calculadora): nome em cada objeto, cópias com o mesmo nome, placa como "Produto - Parte", opção de identificar objetos ligada.
+- Depois: dividir tempo e purga pelo que cada objeto realmente usa por camada, se precisar de mais precisão.

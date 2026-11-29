@@ -160,7 +160,7 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
     const fresh = (p: PartF) => !p.name.trim() && p.lines.every((l) => !l.model && !l.price && !l.color)
     const built: PartF[] = rs.map((r) => {
       const { h, m, s: sec } = toHMS(r.hours)
-      return { name: r.name, h: String(h), m: String(m), s: String(sec), pieces: '1', per: '1',
+      return { name: r.name, h: String(h), m: String(m), s: String(sec), pieces: String(r.pieces ?? 1), per: '1',
         lines: r.tools.map((tl) => {
           const f = roloVigente(filaments, tl.name)
           return { color: tl.name, fil: f?.id ?? '', price: f ? t(kgPrice(f)) : '', model: t(tl.modelG), flushed: t(tl.purgeG), tower: t(tl.towerG) }

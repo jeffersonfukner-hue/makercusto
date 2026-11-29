@@ -35,6 +35,9 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 
 ## 5. Produto
 - [ ] Criar produto com 2 partes e 2 cores. Importar um .gcode/.3mf preenche os pesos?
+- [ ] Importar uma placa com objetos diferentes (ex.: 2 emblemas do Remo e 1 da Adidas): a janela mostra "2 × ... , 1 × ..." e "Separar em 2 partes" cria as partes com as peças por impressão certas?
+- [ ] Na Calculadora, a mesma placa pede para escolher o objeto e preenche peso, tempo e peças?
+- [ ] "Como nomear no fatiador" abre e explica com clareza?
 - [ ] Campos obrigatórios vazios ficam em laranja. "Ver o que falta" lista e leva ao campo?
 - [ ] Preço único para várias cores: aparece quando faltam 2 ou mais preços?
 - [ ] Salvar com nome repetido cria "versão 2" e mantém a anterior?

@@ -453,3 +453,12 @@ html { min-height: 100vh; background-repeat: no-repeat }
 .vig { display: inline-block; border-radius: 999px; padding: 2px 8px; font-size: .78rem; white-space: nowrap; background: var(--chip); color: var(--mute) }
 .vig-agora { background: var(--soft); color: var(--main); font-weight: 600 }
 .vig-proximo { background: var(--amber-soft); color: var(--amber-ink) }
+
+/* Escolhas da janela "placa com mais de um objeto". */
+.escolhas { display: grid; gap: 8px; margin: 8px 0 }
+.escolhas button { text-align: left; min-height: 44px }
+.escolhas small { opacity: .8 }
+.comonomear { margin-top: 6px; font-size: .88rem; color: var(--mute) }
+.comonomear summary { cursor: pointer; min-height: 32px; display: flex; align-items: center }
+.comonomear ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 4px }
+@media (pointer: coarse) { .comonomear summary { min-height: 44px } }
