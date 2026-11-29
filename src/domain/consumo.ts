@@ -48,7 +48,8 @@ export function consumir(rolos: Filament[], usos: Uso[]): ResultadoConsumo {
 }
 
 // Registro de uma produção, guardado neste aparelho para poder desfazer.
-export interface Registro { id: string; quando: string; nome: string; qtd: number; descontos: Desconto[] }
+// insumos: o que saiu do estoque de insumos; pronto: peças que entraram no estoque de produtos prontos (para desfazer).
+export interface Registro { id: string; quando: string; nome: string; qtd: number; descontos: Desconto[]; insumos?: { nome: string; qtd: number }[]; pronto?: { nome: string; qtd: number } }
 export const MAX_REGISTROS = 20
 
 // Devolve os gramas aos rolos e o status que eles tinham antes. Rolo que não existe mais é ignorado.

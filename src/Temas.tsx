@@ -7,6 +7,8 @@ export const TEMAS = [
   { id: 'normal', label: 'Minimalista' },
   { id: 'neon', label: 'Neon' },
   { id: 'corporativo', label: 'Corporativo' },
+  { id: 'suave', label: 'Suave' },
+  { id: 'contraste', label: 'Alto contraste' },
 ] as const
 export type TemaId = (typeof TEMAS)[number]['id']
 const KEY = 'makercusto.tema'

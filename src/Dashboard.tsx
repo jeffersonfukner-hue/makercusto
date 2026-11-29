@@ -1,6 +1,7 @@
 import { Tabela } from './Tabela'
 import { Producao } from './Producao'
 import type { ApiRegistros } from './useRegistros'
+import type { EstoquesProducao } from './Producao'
 import { Abas } from './Abas'
 import type { Filament } from './domain/filament'
 import { useState } from 'react'
@@ -13,7 +14,7 @@ import { ListaTrabalhos } from './ListaTrabalhos'
 
 export type AbaPainel = 'resumo' | 'producao' | 'margens'
 
-export function Dashboard({ jobs: all, onOpen, onDelete, aba, onAba, rolos, onProduzir, historico }: { historico?: ApiRegistros; rolos?: Filament[]; onProduzir?: (a: Filament[]) => Promise<void>; jobs: Linha[]; onOpen: (j: Linha) => void; onDelete: (js: Linha[]) => void; aba: AbaPainel; onAba: (a: AbaPainel) => void }) {
+export function Dashboard({ jobs: all, onOpen, onDelete, aba, onAba, rolos, onProduzir, historico, estoques }: { estoques?: EstoquesProducao; historico?: ApiRegistros; rolos?: Filament[]; onProduzir?: (a: Filament[]) => Promise<void>; jobs: Linha[]; onOpen: (j: Linha) => void; onDelete: (js: Linha[]) => void; aba: AbaPainel; onAba: (a: AbaPainel) => void }) {
   const [sel, setSel] = useState<string | null>(null)
   const groups = groupVersions(all)
   const jobs = groups.map((g) => g.latest)
@@ -47,7 +48,7 @@ export function Dashboard({ jobs: all, onOpen, onDelete, aba, onAba, rolos, onPr
           </section>
         </div>
       ))}
-      {painel('producao', <div className="dash"><Producao jobs={jobs} rolos={rolos} onProduzir={onProduzir} historico={historico} /></div>)}
+      {painel('producao', <div className="dash"><Producao jobs={jobs} rolos={rolos} onProduzir={onProduzir} historico={historico} estoques={estoques} /></div>)}
       {painel('margens', (
         <div className="dash">
           <section className="card span2">

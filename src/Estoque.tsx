@@ -80,7 +80,7 @@ export function Estoque({ list, suppliers, onAdd, onUpdate, onRemove, onAddSuppl
               <BotaoExcluir nome={s.name} onConfirm={() => onRemove(s.id)} />
             </>} />
         )}
-        <p className="note">Entrada e saída são feitas aqui, na mão. A baixa automática por pedido vem junto com os pedidos.</p>
+        <p className="note">Entrada e saída são feitas aqui, na mão. A baixa automática acontece ao registrar uma produção no Painel: os itens comprados do produto saem daqui (pelo mesmo nome).</p>
       </section>
       {modal !== null && onAddSupplier && <QuickAdd title="Novo fornecedor" label="Nome do fornecedor" placeholder="Ex.: Masterprint" initial={modal}
         onSave={async (n) => {

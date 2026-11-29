@@ -57,3 +57,13 @@ export const readQA = (): RespostaQA[] => rd(QAKEY, parseRespostas)
 export function writeQA(l: RespostaQA[]): boolean {
   try { localStorage.setItem(QAKEY, JSON.stringify(l)); return true } catch { return false }
 }
+
+import { parseClientes, type Cliente } from './domain/clientes'
+import { parsePedidos, type Pedido } from './domain/pedidos'
+import { parseProntos, type Pronto } from './domain/prontos'
+export const readClientes = (): Cliente[] => rd('makercusto:clientes', parseClientes)
+export const writeClientes = (l: Cliente[]) => wr('makercusto:clientes', l)
+export const readPedidos = (): Pedido[] => rd('makercusto:pedidos', parsePedidos)
+export const writePedidos = (l: Pedido[]) => wr('makercusto:pedidos', l)
+export const readProntos = (): Pronto[] => rd('makercusto:prontos', parseProntos)
+export const writeProntos = (l: Pronto[]) => wr('makercusto:prontos', l)

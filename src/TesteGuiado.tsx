@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import qaMd from '../docs/QA.md?raw'
 import { Aviso } from './Aviso'
+import { Numeros } from './Numeros'
 import { dataHoraBR } from './format'
 import { ID_GERAL, MAX_NOTA, gravar, parseQA, resumoQA, type RespostaQA, type StatusQA } from './domain/qa'
 import { readQA, writeQA } from './storage'
@@ -49,12 +50,8 @@ export function TesteGuiado({ api }: { api: Api }) {
     <div className="qa">
       {!api && <Aviso info="Sem conta, as respostas ficam só neste navegador e o Claude não consegue ler. Entre com Google para ele consultar o que você marcou e escreveu." />}
       <Aviso erro={erro} />
-      <section className="card2 qaresumo" aria-live="polite">
-        <div><strong>{respondidas} de {resumo.total}</strong><small>respondidas</small></div>
-        <div><strong>{resumo.ok}</strong><small>funcionaram</small></div>
-        <div className={resumo.falhou ? 'ruim' : ''}><strong>{resumo.falhou}</strong><small>com problema</small></div>
-        <div><strong>{resumo.comNota}</strong><small>observações</small></div>
-      </section>
+      <Numeros itens={[{ valor: `${respondidas} de ${resumo.total}`, rotulo: 'respondidas' }, { valor: resumo.ok, rotulo: 'funcionaram' },
+        { valor: resumo.falhou, rotulo: 'com problema', ruim: resumo.falhou > 0 }, { valor: resumo.comNota, rotulo: 'observações' }]} />
       <div className="modes qafiltro" role="group" aria-label="Mostrar">
         {([['todas', 'Todas'], ['pendentes', 'Faltam responder'], ['problemas', 'Com problema ou observação']] as const).map(([v, l]) => (
           <button type="button" key={v} aria-pressed={filtro === v} onClick={() => setFiltro(v)}>{l}</button>

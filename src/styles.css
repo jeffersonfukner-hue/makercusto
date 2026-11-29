@@ -465,8 +465,9 @@ html { min-height: 100vh; background-repeat: no-repeat }
 .importrow { display: inline-flex; align-items: center; gap: 6px }
 
 /* Teste guiado (QA) dentro do app. */
-.qaresumo { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center }
-.qaresumo strong { display: block; font-size: 1.3rem } .qaresumo small { color: var(--mute) } .qaresumo .ruim strong { color: var(--warn) }
+/* Números de resumo no topo de uma tela (QA, Pedidos, Produtos prontos): o mesmo desenho em todas. */
+.numeros { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center }
+.numeros strong { display: block; font-size: 1.3rem; font-variant-numeric: tabular-nums } .numeros small { color: var(--mute) } .numeros .ruim strong { color: var(--warn) }
 .qafiltro { display: flex; flex-wrap: wrap; margin: 4px 0 12px } .qafiltro button { padding: 8px 12px }
 .qasecao h2 { margin-bottom: 4px }
 .qaitens { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px }
@@ -481,5 +482,55 @@ html { min-height: 100vh; background-repeat: no-repeat }
 .qanota { margin-top: 8px; display: grid; gap: 6px }
 .qanota textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--line-strong); border-radius: 10px; padding: 8px 10px; background: var(--field); font: inherit; resize: vertical }
 .qanotaacts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center } .qanotaacts small { color: var(--mute) }
-@media (max-width: 480px) { .qaresumo { grid-template-columns: repeat(2, 1fr) } }
+@media (max-width: 480px) { .numeros { grid-template-columns: repeat(2, 1fr) } }
 @media (pointer: coarse) { .qabotoes button { min-height: 44px } }
+
+/* Tema Suave: tons quentes e menos brilho, para longas horas de uso. Só redefine variáveis. */
+:root[data-tema="suave"] {
+  --bg:#f6f1ea; --page:#f6f1ea; --panel:#fffcf7; --field:#fffdf9; --ink:#2e2a25; --mute:#6b6257; --label:#433b31; --line:#e3d9cc; --line-strong:#b8a993; --chip:#efe6da; --soft:#e7efe9;
+  --main:#4e7a66; --on-main:#fff; --amber:#c98a3a; --on-amber:#2e2a25; --warn:#a8443a;
+  --amber-soft:#f8ead4; --amber-soft-2:#f0d6ac; --amber-ink:#5c3d12;
+  --hero-bg:linear-gradient(135deg, #3d5c50, #4e7a66); --on-dark:#fffcf7; --on-dark-mute:#d6e2da; --glow:0 6px 18px #3d5c5026; --nav-bg:#fffcf7;
+}
+:root[data-tema="suave"] .card, :root[data-tema="suave"] .card2, :root[data-tema="suave"] .modal { border-radius: 16px }
+
+/* Tema Alto contraste: preto no branco, bordas e foco fortes (acessibilidade e uso no sol). */
+:root[data-tema="contraste"] {
+  --bg:#fff; --page:#fff; --panel:#fff; --field:#fff; --ink:#000; --mute:#1f1f1f; --label:#000; --line:#000; --line-strong:#000; --chip:#e6e6e6; --soft:#e6f0ff;
+  --main:#0033a0; --on-main:#fff; --amber:#7a4b00; --on-amber:#fff; --warn:#a00000;
+  --amber-soft:#fff2cc; --amber-soft-2:#ffe08a; --amber-ink:#000;
+  --hero-bg:#000; --on-dark:#fff; --on-dark-mute:#fff; --glow:none; --nav-bg:#fff;
+}
+:root[data-tema="contraste"] .card, :root[data-tema="contraste"] .card2, :root[data-tema="contraste"] .modal, :root[data-tema="contraste"] .input { border-width: 2px; box-shadow: none }
+:root[data-tema="contraste"] :focus-visible { outline: 4px solid #000; outline-offset: 2px; box-shadow: 0 0 0 7px #ffd400 }
+:root[data-tema="contraste"] a { text-decoration: underline }
+:root[data-tema="contraste"] .note, :root[data-tema="contraste"] small { color: var(--ink) }
+:root[data-tema="contraste"] .hero .sug strong, :root[data-tema="contraste"] .sumbar .sug strong { color: #ffd400 }
+
+/* Link com cara de botão (ex.: WhatsApp). */
+.btnlink { display: inline-flex; align-items: center; min-height: 36px; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--field); color: var(--ink); text-decoration: none; font-weight: 500 }
+@media (pointer: coarse) { .btnlink { min-height: 44px } }
+
+/* Pedidos. */
+.quad { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 10px; align-items: end } .quad > .field { margin-top: 10px; min-width: 0 }
+@media (max-width: 700px) { .quad { grid-template-columns: repeat(2, minmax(0, 1fr)) } .quad > .field:first-child { grid-column: 1 / -1 } }
+.pedidos { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px }
+.pedido { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--line-strong); border-radius: 12px; padding: 10px 14px; min-width: 0 }
+.pedido.st-confirmado { border-left-color: var(--main) } .pedido.st-producao { border-left-color: var(--amber) } .pedido.st-pronto { border-left-color: var(--main) }
+.pedido.st-entregue, .pedido.st-cancelado { opacity: .85 } .pedido.atrasado { border-left-color: var(--warn) }
+.pedtopo { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline }
+.chip { display: inline-block; border-radius: 999px; padding: 1px 9px; font-size: .78rem; background: var(--chip); color: var(--ink) }
+.peditens { margin: 6px 0; color: var(--mute); overflow-wrap: anywhere }
+.pedvalores, .pedtotais { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 6px 0 } .pedvalores dt, .pedtotais dt { font-size: .78rem; color: var(--mute) } .pedvalores dd, .pedtotais dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums }
+.pedtotais { grid-template-columns: 1fr; gap: 4px; border-top: 1px solid var(--line); padding-top: 8px; margin-top: 10px } .pedtotais div { display: flex; justify-content: space-between; gap: 10px } .pedtotais .forte dd { font-size: 1.15rem }
+.pedacoes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center } .statuspick { min-width: 0 } .statuspick select { min-width: 9rem }
+.pedform textarea { width: 100%; box-sizing: border-box; border: 0; background: transparent; font: inherit; resize: vertical; padding: 8px 10px }
+@media (max-width: 420px) { .pedvalores { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+/* Menu do topo em telas pequenas: mais junto, para caber em duas linhas; o menu Cadastros abre para a esquerda. */
+@media (max-width: 520px) {
+  .nav { gap: 6px 12px; font-size: .94rem }
+  .nav .more .menu { left: auto; right: 0 }
+  .navtools { gap: 0 }
+}
+:root[data-tema="contraste"] .hero small, :root[data-tema="contraste"] .sumbar small { color: #fff }
+:root[data-tema="suave"] .hero .sug strong, :root[data-tema="suave"] .sumbar .sug strong { color: #ffd9a3 }

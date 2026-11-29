@@ -119,3 +119,19 @@ describe('histórico de produções na nuvem', () => {
     expect((await criar(db).producoes.list()).map((r) => r.nome)).toEqual(['Chaveiro'])
   })
 })
+
+describe('pedidos na nuvem', () => {
+  const rascunho = { numero: 3, clienteId: 'local-123', clienteNome: 'ana', data: '2026-11-29', entrega: '', status: 'confirmado' as const,
+    itens: [{ nome: 'chaveiro', qtd: 2, precoCents: 1500, custoCents: 400 }], descontoCents: 0, freteCents: 0, recebidoCents: 0, obs: '', baixas: [] }
+  it('grava padronizado; cliente do aparelho vai sem vínculo e entrega vazia vira nula', async () => {
+    const insert = vi.fn(async () => ({ error: null }))
+    await criar({ from: () => ({ insert }) }).pedidos.save(rascunho)
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ numero: 3, cliente_id: null, cliente_nome: 'Ana', entrega: null, itens: [{ nome: 'Chaveiro', qtd: 2, precoCents: 1500, custoCents: 400 }] }))
+  })
+  it('lê as linhas da nuvem no formato do app', async () => {
+    const rows = [{ id: 'p1', numero: 3, cliente_id: null, cliente_nome: 'Ana', data: '2026-11-29', entrega: null, status: 'confirmado', itens: rascunho.itens,
+      desconto_centavos: 0, frete_centavos: 0, recebido_centavos: 0, obs: '', baixas: [] }]
+    const l = await criar({ from: () => ({ select: async () => ({ data: rows, error: null }) }) }).pedidos.list()
+    expect(l[0]).toMatchObject({ id: 'p1', clienteId: '', entrega: '', status: 'confirmado' })
+  })
+})

@@ -13,7 +13,8 @@ Cada item tem a pergunta e o resultado esperado. Rodar uma vez sem conta e outra
 
 ## 2. Conta e tema
 - [ ] Entrar com Google. O nome aparece no menu da conta?
-- [ ] No iPad: trocar o tema (Minimalista, Neon, Corporativo). Muda na hora?
+- [ ] No iPad: trocar o tema (Minimalista, Neon, Corporativo, Suave, Alto contraste). Muda na hora?
+- [ ] Alto contraste fica legível no sol? Suave fica confortável por muito tempo?
 - [ ] No iPad: Sair da conta. Sai de fato?
 - [ ] Trocar o tema no computador. No iPad, ao recarregar, o tema acompanha a conta?
 - [ ] Os três temas estão legíveis em Painel, Dicas e Cadastros?
@@ -57,6 +58,17 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] Filamentos: coluna "Preço vale" mostra "Vale agora" no rolo que está sendo gasto em cada cor e "Vale depois" no próximo?
 - [ ] Na Calculadora e no Produto, o rolo que vale agora aparece com "· vale agora" na lista de filamentos?
 - [ ] Produto: importar .gcode usa o preço do rolo que vale agora (não o da compra mais recente)?
+
+## 5c. Clientes, pedidos e produtos prontos
+- [ ] Clientes: cadastrar com WhatsApp. O botão WhatsApp abre a conversa certa? Editar troca os dados?
+- [ ] Pedidos: novo pedido com cliente da lista e com o + (cliente novo). Escolher um produto salvo preenche preço e custo?
+- [ ] O total, o lucro e o a receber batem com a conta feita à mão (com desconto, frete e sinal)?
+- [ ] "Avançar para..." passa pelas etapas até Entregue. Ao entregar, oferece tirar do estoque de prontos?
+- [ ] Pedido com entrega vencida aparece como atrasado (em vermelho e no número do topo)?
+- [ ] "Recebi tudo" zera o a receber? O WhatsApp do pedido vem com a mensagem pronta?
+- [ ] Cancelar um pedido que tirou peças do estoque devolve as peças?
+- [ ] Produtos prontos: cadastrar a partir de um produto salvo. +1, -1 e +10 funcionam? O aviso de estoque baixo aparece?
+- [ ] Painel > Produção > Registrei esta produção: as peças entram em Produtos prontos e os itens comprados saem do Estoque de insumos? Desfazer volta tudo?
 
 ## 6. Painel
 - [ ] Aba Resumo: últimos cálculos e custo por peça. Abrir e excluir um trabalho funciona?

@@ -1,7 +1,7 @@
 // Estoque de insumos: o que você compra pronto para montar o produto (chaveiros, copos, LEDs, ímãs...).
 import { checar, mensagens, type Falta } from './faltas'
 // Dinheiro em centavos inteiros. Quantidade em unidades inteiras.
-import { titleCase } from './texto'
+import { foldText, titleCase } from './texto'
 export interface Supply {
   id: string
   name: string
@@ -50,4 +50,23 @@ const isSupply = (x: any): x is Supply =>
 export function parseSupplies(raw: string | null): Supply[] {
   if (!raw) return []
   try { const d = JSON.parse(raw); return Array.isArray(d) ? sortSupplies(d.filter(isSupply)).slice(0, MAX_SUPPLIES) : [] } catch { return [] }
+}
+
+// Baixa de insumos ao registrar uma produção: cada item comprado do produto (argola, copo...) sai do insumo de mesmo nome.
+// `itens` é por peça; o total é por peça × peças. Sem insumo com esse nome, o item é avisado e nada sai.
+export interface SaidaInsumo { id: string; nome: string; qtd: number; sobra: number }
+export function previaInsumos(estoque: Supply[], itens: { nome: string; qtd: number }[], pecas: number) {
+  const sai: SaidaInsumo[] = []; const falta: { nome: string; qtd: number }[] = []
+  for (const i of itens) {
+    const total = Math.ceil(i.qtd * pecas - 1e-9)
+    if (!(total > 0)) continue
+    const s = estoque.find((x) => foldText(x.name.trim()) === foldText(i.nome.trim()))
+    if (!s) { falta.push({ nome: i.nome, qtd: total }); continue }
+    const ja = sai.find((x) => x.id === s.id)
+    const disponivel = (ja ? ja.sobra : s.qty)
+    const n = Math.min(total, disponivel)
+    if (n > 0) { if (ja) { ja.qtd += n; ja.sobra -= n } else sai.push({ id: s.id, nome: s.name, qtd: n, sobra: s.qty - n }) }
+    if (total > n) falta.push({ nome: s.name, qtd: total - n })
+  }
+  return { sai, falta }
 }

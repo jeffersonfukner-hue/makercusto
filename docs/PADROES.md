@@ -13,6 +13,7 @@ Regra do projeto: **cada coisa existe em um lugar só.** Mudou ali, muda em tudo
 | Histórico de produções (nuvem ou aparelho) | `useRegistros.ts` | Painel (Produção) |
 | O que falta + busca de campo | `Pendencias.tsx` (`Pendencias`, `ListaFaltas`, `useConferir`, `irParaCampo`) e `domain/faltas.ts` | Produto, Calculadora, todos os cadastros e janelas de cadastro rápido |
 | Teste guiado (QA) | `TesteGuiado.tsx`, `domain/qa.ts` (perguntas do `docs/QA.md`) | tela #/qa |
+| Números do topo de uma tela | `Numeros.tsx` | QA, Pedidos, Produtos prontos |
 | Tab de campo em campo | `Teclado.ts` (`useTabEntreCampos`) | o app inteiro |
 | Preço que vale por cor | `domain/consumo.ts` (`roloVigente`, `vigencias`) | Filamentos, Escolher, Produto, Painel |
 | Cores, sombras, bordas | `styles.css` (variáveis de cor no `:root`; nenhuma tela usa cor solta) | tudo |

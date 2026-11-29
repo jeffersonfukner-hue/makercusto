@@ -7,6 +7,9 @@ import { validatePrinter, type UserPrinter, type UserPrinterDraft } from './doma
 import { validateSupplier, type Supplier, type SupplierDraft } from './domain/supplier'
 import { normalizeSupply, validateSupply, type Supply, type SupplyDraft } from './domain/supply'
 import { validarResposta, type RespostaQA } from './domain/qa'
+import { normalizarCliente, ordenarClientes, validarCliente, type Cliente, type ClienteDraft } from './domain/clientes'
+import { normalizarPedido, ordenarPedidos, parsePedidos, validarPedido, type Pedido, type PedidoDraft } from './domain/pedidos'
+import { normalizarPronto, ordenarProntos, validarPronto, type Pronto, type ProntoDraft } from './domain/prontos'
 import { MAX_REGISTROS, parseRegistros, type Registro } from './domain/consumo'
 import { SEM_TABELA } from './useRegistros'
 import { addSavedProduct, productsFromRows, type ProductInput, type SavedProduct } from './domain/product'
@@ -17,6 +20,13 @@ export type Db = { from: (table: string) => any }
 
 const limitMsg = (what: string, max: number, e: { message?: string }, fallback: string) =>
   /limite/i.test(e.message ?? '') ? `Limite de ${max} ${what} na nuvem. Exclua algum.` : fallback
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+// Cliente com id do aparelho (não é da nuvem) vai sem vínculo; o nome fica no pedido.
+const pedidoParaLinha = (p: PedidoDraft) => ({
+  numero: p.numero, cliente_id: UUID.test(p.clienteId) ? p.clienteId : null, cliente_nome: p.clienteNome, data: p.data, entrega: p.entrega || null,
+  status: p.status, itens: p.itens, desconto_centavos: p.descontoCents, frete_centavos: p.freteCents, recebido_centavos: p.recebidoCents, obs: p.obs, baixas: p.baixas,
+})
 
 export function createCloud(db: Db) {
   return {
@@ -161,6 +171,83 @@ export function createCloud(db: Db) {
         if (error) throw new Error('Não foi possível guardar o tema na conta.')
       },
     },
+    clientes: {
+      async list(): Promise<Cliente[]> {
+        const { data, error } = await db.from('clientes').select('id, nome, telefone, email, cidade, obs')
+        if (error) throw new Error('Não foi possível carregar os clientes da nuvem.')
+        return ordenarClientes((data ?? []).filter((c: Cliente) => validarCliente(c).length === 0))
+      },
+      async save(d: ClienteDraft): Promise<void> {
+        const e = validarCliente(d)
+        if (e.length) throw new Error(e[0])
+        const { error } = await db.from('clientes').insert(normalizarCliente(d))
+        if (error) throw new Error(limitMsg('clientes', 500, error, 'Não foi possível salvar o cliente na nuvem.'))
+      },
+      async update(id: string, c: Cliente): Promise<void> {
+        const e = validarCliente(c)
+        if (e.length) throw new Error(e[0])
+        const { error } = await db.from('clientes').update(normalizarCliente(c)).eq('id', id)
+        if (error) throw new Error('Não foi possível atualizar o cliente na nuvem.')
+      },
+      async remove(id: string): Promise<void> {
+        const { error } = await db.from('clientes').delete().eq('id', id)
+        if (error) throw new Error('Não foi possível excluir o cliente na nuvem.')
+      },
+    },
+    // Pedidos: itens e baixas em JSON (lista). Cliente apagado deixa o nome no pedido.
+    pedidos: {
+      async list(): Promise<Pedido[]> {
+        const { data, error } = await db.from('pedidos').select('id, numero, cliente_id, cliente_nome, data, entrega, status, itens, desconto_centavos, frete_centavos, recebido_centavos, obs, baixas')
+        if (error) throw new Error('Não foi possível carregar os pedidos da nuvem.')
+        return ordenarPedidos(parsePedidos(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, numero: r.numero, clienteId: r.cliente_id ?? '', clienteNome: r.cliente_nome,
+          data: r.data, entrega: r.entrega ?? '', status: r.status, itens: r.itens, descontoCents: r.desconto_centavos, freteCents: r.frete_centavos,
+          recebidoCents: r.recebido_centavos, obs: r.obs, baixas: r.baixas ?? [] })))))
+      },
+      async save(d: PedidoDraft): Promise<void> {
+        const e = validarPedido(d)
+        if (e.length) throw new Error(e[0])
+        const { error } = await db.from('pedidos').insert(pedidoParaLinha(normalizarPedido(d)))
+        if (error?.code === '23505') throw new Error('Já existe um pedido com esse número. Recarregue a página e salve de novo.')
+        if (error) throw new Error(limitMsg('pedidos', 2000, error, 'Não foi possível salvar o pedido na nuvem.'))
+      },
+      async update(id: string, p: Pedido): Promise<void> {
+        const e = validarPedido(p)
+        if (e.length) throw new Error(e[0])
+        const { error } = await db.from('pedidos').update({ ...pedidoParaLinha(normalizarPedido(p)), atualizado_em: new Date().toISOString() }).eq('id', id)
+        if (error) throw new Error('Não foi possível atualizar o pedido na nuvem.')
+      },
+      async remove(id: string): Promise<void> {
+        const { error } = await db.from('pedidos').delete().eq('id', id)
+        if (error) throw new Error('Não foi possível excluir o pedido na nuvem.')
+      },
+    },
+    prontos: {
+      async list(): Promise<Pronto[]> {
+        const { data, error } = await db.from('produtos_prontos').select('id, nome, qtd, minimo, custo_centavos, preco_centavos')
+        if (error) throw new Error('Não foi possível carregar os produtos prontos da nuvem.')
+        return ordenarProntos((data ?? []).map((r: any) => ({ id: r.id, nome: r.nome, qtd: r.qtd, minimo: r.minimo, custoCents: r.custo_centavos, precoCents: r.preco_centavos }))
+          .filter((p: Pronto) => validarPronto(p).length === 0))
+      },
+      async save(d: ProntoDraft): Promise<void> {
+        const e = validarPronto(d)
+        if (e.length) throw new Error(e[0])
+        const n = normalizarPronto(d)
+        const { error } = await db.from('produtos_prontos').insert({ nome: n.nome, qtd: n.qtd, minimo: n.minimo, custo_centavos: n.custoCents, preco_centavos: n.precoCents })
+        if (error?.code === '23505') throw new Error('Esse produto já está no estoque. Use +1 ou +10 na lista.')
+        if (error) throw new Error(limitMsg('produtos prontos', 300, error, 'Não foi possível salvar o produto pronto na nuvem.'))
+      },
+      async update(id: string, p: Pronto): Promise<void> {
+        const e = validarPronto(p)
+        if (e.length) throw new Error(e[0])
+        const n = normalizarPronto(p)
+        const { error } = await db.from('produtos_prontos').update({ nome: n.nome, qtd: n.qtd, minimo: n.minimo, custo_centavos: n.custoCents, preco_centavos: n.precoCents }).eq('id', id)
+        if (error) throw new Error('Não foi possível atualizar o produto pronto na nuvem.')
+      },
+      async remove(id: string): Promise<void> {
+        const { error } = await db.from('produtos_prontos').delete().eq('id', id)
+        if (error) throw new Error('Não foi possível excluir o produto pronto na nuvem.')
+      },
+    },
     // Teste guiado (QA): uma linha por item, gravada por upsert. Lida também pelo agente, para saber o que corrigir.
     qa: {
       async list(): Promise<RespostaQA[]> {
@@ -181,13 +268,15 @@ export function createCloud(db: Db) {
     // Histórico de produções registradas: o mesmo registro do aparelho, para desfazer de qualquer lugar.
     producoes: {
       async list(): Promise<Registro[]> {
-        const { data, error } = await db.from('producoes').select('id, quando, nome, qtd, descontos').order('quando', { ascending: false }).limit(MAX_REGISTROS)
+        let { data, error } = await db.from('producoes').select('id, quando, nome, qtd, descontos, extras').order('quando', { ascending: false }).limit(MAX_REGISTROS)
+        if (error && /extras/i.test(error.message ?? '')) ({ data, error } = await db.from('producoes').select('id, quando, nome, qtd, descontos').order('quando', { ascending: false }).limit(MAX_REGISTROS))
         if (error && (error.code === '42P01' || error.code === 'PGRST205' || /does not exist|could not find the table/i.test(error.message ?? ''))) throw new Error(SEM_TABELA)
         if (error) throw new Error('Não foi possível carregar o histórico de produções da nuvem.')
-        return parseRegistros(JSON.stringify(data ?? []))
+        return parseRegistros(JSON.stringify((data ?? []).map((r: any) => ({ ...r, ...(r.extras ?? {}), extras: undefined }))))
       },
       async add(r: Omit<Registro, 'id'>): Promise<Registro> {
-        const { data, error } = await db.from('producoes').insert({ quando: r.quando, nome: r.nome.slice(0, 120), qtd: r.qtd, descontos: r.descontos }).select('id').single()
+        const extras = { ...(r.insumos?.length ? { insumos: r.insumos } : {}), ...(r.pronto ? { pronto: r.pronto } : {}) }
+        const { data, error } = await db.from('producoes').insert({ quando: r.quando, nome: r.nome.slice(0, 120), qtd: r.qtd, descontos: r.descontos, ...(Object.keys(extras).length ? { extras } : {}) }).select('id').single()
         if (error) throw new Error(limitMsg('produções registradas', 500, error, 'Não foi possível guardar a produção na nuvem.'))
         return { ...r, id: data.id }
       },

@@ -8,7 +8,7 @@ const CHROME = process.env.CHROME_PATH || '/usr/bin/google-chrome'
 const OUT = process.env.SHOTS_DIR || 'visual-out'
 const PORT = 4173
 const sizes = [{ n: 'celular-360', w: 360, h: 780 }, { n: 'tablet-768', w: 768, h: 900 }, { n: 'desktop-1280', w: 1280, h: 900 }]
-const routes = ['#/', '#/calculadora', '#/painel', '#/filamentos', '#/calculadora?avancado', '#/produto', '#/impressoras', '#/fornecedores', '#/marcas', '#/cores', '#/estoque', '#/inicio', '#/dicas', '#/qa']
+const routes = ['#/', '#/calculadora', '#/painel', '#/filamentos', '#/calculadora?avancado', '#/produto', '#/impressoras', '#/fornecedores', '#/marcas', '#/cores', '#/estoque', '#/inicio', '#/dicas', '#/qa', '#/clientes', '#/pedidos', '#/prontos']
 const sample = { grams: 50, pricePerKg: 100, hours: 3, watts: 150, tariff: 1.03, printerPrice: 3500, lifetimeHours: 3000,
   laborMinutes: 10, laborRate: 20, failurePct: 10, quantity: 1, marginPct: 50 }
 const seed = JSON.stringify([
@@ -166,6 +166,51 @@ for (const s of sizes) {
   ok(await page.locator('.qasecao .qaitem').count() === 1, 'QA: filtro "Com problema" não mostrou só o item')
   await page.screenshot({ path: `${OUT}/${s.n}-fluxo-6-qa.png`, fullPage: true })
   ok((await overflow()) <= 1, 'QA com rolagem horizontal')
+  // Clientes, pedidos e produtos prontos: fluxo completo sem conta.
+  await page.goto(base + '#/clientes'); await page.waitForTimeout(200)
+  await page.fill('#cli-nome', 'ana souza'); await page.fill('#cli-telefone', '(43) 99999-0000')
+  await page.click('button:has-text("Salvar cliente")'); await page.waitForTimeout(200)
+  ok(await page.locator('.jobs a.btnlink[href^="https://wa.me/5543999990000"]').count() === 1, 'cliente: botão de WhatsApp não apareceu')
+  await page.goto(base + '#/prontos'); await page.waitForTimeout(200)
+  await page.fill('#pronto-nome', 'Chaveiro Azul'); await page.fill('#pronto-qtd', '5'); await page.fill('#pronto-custo', '3'); await page.fill('#pronto-preco', '15')
+  await page.click('button:has-text("Salvar produto pronto")'); await page.waitForTimeout(200)
+  await page.screenshot({ path: `${OUT}/${s.n}-fluxo-7-prontos.png`, fullPage: true })
+  await page.goto(base + '#/pedidos'); await page.waitForTimeout(200)
+  await page.click('[role=tab]:has-text("Novo pedido")')
+  await page.click('button:has-text("Salvar pedido")'); await page.waitForTimeout(500)
+  ok(await page.locator('#painel-novo .faltas button').count() >= 2, 'pedido vazio não mostrou o que falta')
+  await page.fill('#ped-cliente', 'ana'); await page.click('[role=option]:has-text("Ana Souza")')
+  await page.fill('#ped-item-0-nome', 'Chaveiro Azul'); await page.fill('#ped-item-0-qtd', '8'); await page.fill('#ped-item-0-preco', '15'); await page.fill('#ped-item-0-custo', '3')
+  await page.fill('#ped-recebido', '50')
+  await page.screenshot({ path: `${OUT}/${s.n}-fluxo-8-pedido-form.png`, fullPage: true })
+  await page.click('button:has-text("Salvar pedido")'); await page.waitForTimeout(300)
+  ok(await page.locator('.pedido').count() === 1, 'pedido salvo não apareceu na lista')
+  ok(/120,00/.test(await page.locator('.pedido .pedvalores').first().textContent()), 'total do pedido errado (8 × 15)')
+  ok(/70,00/.test(await page.locator('.pedido .pedvalores').first().textContent()), 'a receber errado (120 - 50)')
+  for (let i = 0; i < 4; i++) { const b = page.locator('.pedido button:has-text("Avançar para")'); if (await b.count()) { await b.first().click(); await page.waitForTimeout(250) } }
+  ok(await page.locator('[role=dialog]').count() === 1, 'ao entregar, não ofereceu tirar do estoque de prontos')
+  if (await page.locator('[role=dialog]').count()) { await page.click('[role=dialog] button:has-text("Tirar do estoque")'); await page.waitForTimeout(300) }
+  await page.click('.qafiltro button:has-text("Entregues")'); await page.waitForTimeout(150)
+  ok(/5 Chaveiro Azul/.test(await page.locator('.pedido').first().textContent()), 'baixa do estoque de prontos não ficou registrada no pedido')
+  await page.screenshot({ path: `${OUT}/${s.n}-fluxo-9-pedido-entregue.png`, fullPage: true })
+  await page.goto(base + '#/prontos'); await page.waitForTimeout(200)
+  ok(await page.evaluate(() => JSON.parse(localStorage.getItem('makercusto:prontos') ?? '[]').find((p) => p.nome === 'Chaveiro Azul')?.qtd) === 0, 'estoque de prontos não baixou para 0')
+  ok((await overflow()) <= 1, 'pedidos/prontos com rolagem horizontal')
+  // Produção registrada coloca as peças em Produtos prontos; desfazer tira.
+  const qtdPronto = () => page.evaluate(() => JSON.parse(localStorage.getItem('makercusto:prontos') ?? '[]').find((p) => p.nome === 'Chaveiro Azul')?.qtd)
+  await page.goto(base + '#/painel'); await page.waitForTimeout(200)
+  await page.click('[role=tab]:has-text("Produção")'); await page.waitForTimeout(150)
+  await page.selectOption('select[aria-label="Trabalho"], [data-tab="producao"] select >> nth=0', { label: 'Chaveiro azul' }).catch(() => {})
+  await page.click('button:has-text("Registrei esta produção")'); await page.waitForSelector('[role=dialog]')
+  ok(await page.locator('[role=dialog] legend:has-text("Produtos prontos")').count() === 1, 'registrar produção não ofereceu Produtos prontos')
+  await page.screenshot({ path: `${OUT}/${s.n}-fluxo-10-registrar-producao.png` })
+  const antes = await qtdPronto()
+  await page.click('[role=dialog] button:has-text("Confirmar")'); await page.waitForTimeout(300)
+  const depois = await qtdPronto()
+  ok(typeof depois === 'number' && depois > (antes ?? 0), `peças não entraram em Produtos prontos (${antes} → ${depois})`)
+  await page.click('summary:has-text("Produções registradas")')
+  await page.locator('details.adj button:has-text("Desfazer")').first().click(); await page.locator('[role=dialog] button:has-text("Desfazer")').click(); await page.waitForTimeout(300)
+  ok((await qtdPronto()) === (antes ?? 0), 'desfazer não tirou as peças de Produtos prontos')
   await ctx.close()
 }
 await browser.close(); server.kill()

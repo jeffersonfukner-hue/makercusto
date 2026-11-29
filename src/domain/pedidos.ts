@@ -1,0 +1,151 @@
+// Pedidos de clientes: o que foi vendido, para quando, quanto custa, quanto entra e quanto já foi pago.
+// Dinheiro em centavos inteiros. O custo de cada item é o da época do pedido (não muda se o produto mudar depois).
+// Frete é repasse: entra no total cobrado, mas não no lucro.
+import { checar, mensagens, type Falta } from './faltas'
+import { acharPronto, comQtd, type Pronto } from './prontos'
+import { titleCase } from './texto'
+
+export type StatusPedido = 'orcamento' | 'confirmado' | 'producao' | 'pronto' | 'entregue' | 'cancelado'
+export const STATUS_PEDIDO: { value: StatusPedido; label: string }[] = [
+  { value: 'orcamento', label: 'Orçamento' }, { value: 'confirmado', label: 'Confirmado' }, { value: 'producao', label: 'Em produção' },
+  { value: 'pronto', label: 'Pronto' }, { value: 'entregue', label: 'Entregue' }, { value: 'cancelado', label: 'Cancelado' },
+]
+export const rotuloStatus = (s: StatusPedido) => STATUS_PEDIDO.find((x) => x.value === s)?.label ?? s
+const ORDEM: StatusPedido[] = ['orcamento', 'confirmado', 'producao', 'pronto', 'entregue']
+/** Próxima etapa do pedido (Orçamento → Confirmado → Em produção → Pronto → Entregue). Entregue e cancelado não avançam. */
+export const proximoStatus = (s: StatusPedido): StatusPedido | null => { const i = ORDEM.indexOf(s); return i >= 0 && i < ORDEM.length - 1 ? ORDEM[i + 1] : null }
+export const aberto = (s: StatusPedido) => s !== 'entregue' && s !== 'cancelado'
+
+export interface ItemPedido { nome: string; qtd: number; precoCents: number; custoCents: number } // preço e custo de cada unidade
+export interface Baixa { prontoId: string; nome: string; qtd: number } // saída do estoque de produtos prontos, para poder devolver
+export interface Pedido {
+  id: string; numero: number
+  clienteId: string; clienteNome: string
+  data: string; entrega: string // AAAA-MM-DD; entrega vazia = sem data combinada
+  status: StatusPedido
+  itens: ItemPedido[]
+  descontoCents: number; freteCents: number; recebidoCents: number
+  obs: string
+  baixas: Baixa[]
+}
+export type PedidoDraft = Omit<Pedido, 'id'>
+export const MAX_PEDIDOS = 2000
+
+const ehData = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s))
+const centavos = (n: number) => Number.isInteger(n) && n >= 0 && n <= 100_000_000
+
+export function totais(p: Pick<Pedido, 'itens' | 'descontoCents' | 'freteCents' | 'recebidoCents'>) {
+  const subtotal = p.itens.reduce((t, i) => t + i.qtd * i.precoCents, 0)
+  const custo = p.itens.reduce((t, i) => t + i.qtd * i.custoCents, 0)
+  const total = subtotal - p.descontoCents + p.freteCents
+  const vendas = subtotal - p.descontoCents // o que é do produto (sem frete)
+  const lucro = vendas - custo
+  const aReceber = Math.max(0, total - p.recebidoCents)
+  const pagamento: 'pendente' | 'parcial' | 'pago' = p.recebidoCents <= 0 ? (total > 0 ? 'pendente' : 'pago') : aReceber > 0 ? 'parcial' : 'pago'
+  return { subtotal, custo, total, lucro, margem: vendas > 0 ? lucro / vendas : 0, aReceber, pagamento, pecas: p.itens.reduce((t, i) => t + i.qtd, 0) }
+}
+export const ROTULO_PAGAMENTO = { pendente: 'A receber', parcial: 'Pago em parte', pago: 'Pago' } as const
+
+export function faltasPedido(d: PedidoDraft): Falta[] {
+  const l: Falta[] = []; const e = checar(l)
+  e('cliente', !d.clienteNome.trim(), 'Escolha ou cadastre o cliente.')
+  e('cliente', d.clienteNome.trim().length > 60, 'Nome do cliente com até 60 letras.')
+  e('data', !ehData(d.data), 'Informe a data do pedido.')
+  e('entrega', !!d.entrega && !ehData(d.entrega), 'Data de entrega inválida.')
+  e('entrega', ehData(d.entrega) && ehData(d.data) && d.entrega < d.data, 'A entrega não pode ser antes do pedido.')
+  e('itens', !d.itens.length, 'Inclua pelo menos um item.')
+  d.itens.forEach((i, n) => {
+    e(`item-${n}-nome`, !i.nome.trim() || i.nome.length > 80, `Item ${n + 1}: dê o nome do produto.`)
+    e(`item-${n}-qtd`, !Number.isInteger(i.qtd) || i.qtd < 1 || i.qtd > 100_000, `Item ${n + 1}: quantidade inteira, 1 ou mais.`)
+    e(`item-${n}-preco`, !centavos(i.precoCents), `Item ${n + 1}: preço de cada, zero ou mais.`)
+    e(`item-${n}-custo`, !centavos(i.custoCents), `Item ${n + 1}: custo de cada, zero ou mais.`)
+  })
+  const sub = d.itens.reduce((t, i) => t + (i.qtd || 0) * (i.precoCents || 0), 0)
+  e('desconto', !centavos(d.descontoCents) || d.descontoCents > sub, 'Desconto: zero ou mais, até o valor dos itens.')
+  e('frete', !centavos(d.freteCents), 'Frete: zero ou mais.')
+  e('recebido', !centavos(d.recebidoCents), 'Valor recebido: zero ou mais.')
+  e('recebido', centavos(d.recebidoCents) && d.recebidoCents > sub - (d.descontoCents || 0) + (d.freteCents || 0), 'Valor recebido maior que o total do pedido.')
+  e('obs', d.obs.length > 500, 'Observações com até 500 letras.')
+  return l
+}
+export const validarPedido = (d: PedidoDraft) => mensagens(faltasPedido(d))
+
+export const normalizarPedido = (d: PedidoDraft): PedidoDraft => ({
+  ...d, clienteNome: titleCase(d.clienteNome.trim()), obs: d.obs.trim(), itens: d.itens.map((i) => ({ ...i, nome: titleCase(i.nome.trim()) })),
+})
+export const proximoNumero = (l: Pick<Pedido, 'numero'>[]) => l.reduce((m, p) => Math.max(m, p.numero), 0) + 1
+
+// Abertos primeiro, pela entrega mais próxima (sem data por último); depois os fechados, do mais novo para o mais antigo.
+export function ordenarPedidos(l: Pedido[]): Pedido[] {
+  return [...l].sort((a, b) => {
+    const fa = aberto(a.status) ? 0 : 1; const fb = aberto(b.status) ? 0 : 1
+    if (fa !== fb) return fa - fb
+    if (!fa) return (a.entrega || '9999').localeCompare(b.entrega || '9999') || a.numero - b.numero
+    return b.numero - a.numero
+  })
+}
+
+export function addPedido(l: Pedido[], d: PedidoDraft, id: string): Pedido[] {
+  const e = validarPedido(d)
+  if (e.length) throw new Error(e[0])
+  if (l.length >= MAX_PEDIDOS) throw new Error(`Limite de ${MAX_PEDIDOS} pedidos.`)
+  return ordenarPedidos([...l, { id, ...normalizarPedido(d) }])
+}
+
+const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+export const hojeISO = (d = new Date()) => iso(d)
+export const atrasado = (p: Pick<Pedido, 'status' | 'entrega'>, hoje = hojeISO()) => aberto(p.status) && !!p.entrega && p.entrega < hoje
+export function diasParaEntrega(p: Pick<Pedido, 'entrega'>, hoje = hojeISO()): number | null {
+  if (!p.entrega) return null
+  return Math.round((Date.parse(p.entrega) - Date.parse(hoje)) / 86_400_000)
+}
+
+/** Números do topo da tela: abertos, a receber, atrasados, entregas nos próximos 7 dias e vendido no mês (entregues). */
+export function resumoPedidos(l: Pedido[], hoje = hojeISO()) {
+  const validos = l.filter((p) => p.status !== 'cancelado')
+  const abertos = l.filter((p) => aberto(p.status))
+  const mes = hoje.slice(0, 7)
+  const entreguesMes = l.filter((p) => p.status === 'entregue' && (p.entrega || p.data).slice(0, 7) === mes)
+  return {
+    abertos: abertos.length,
+    aReceber: validos.reduce((t, p) => t + totais(p).aReceber, 0),
+    atrasados: abertos.filter((p) => atrasado(p, hoje)).length,
+    semana: abertos.filter((p) => { const d = diasParaEntrega(p, hoje); return d !== null && d >= 0 && d <= 7 }).length,
+    vendidoMes: entreguesMes.reduce((t, p) => t + totais(p).total - p.freteCents, 0),
+    lucroMes: entreguesMes.reduce((t, p) => t + totais(p).lucro, 0),
+  }
+}
+
+/** Histórico de um cliente: quantos pedidos, quanto comprou (sem cancelados) e a data do último. */
+export function historicoCliente(l: Pedido[], clienteId: string, clienteNome: string) {
+  const meus = l.filter((p) => (clienteId && p.clienteId === clienteId) || (!p.clienteId && p.clienteNome === clienteNome))
+  const validos = meus.filter((p) => p.status !== 'cancelado')
+  return { pedidos: meus.length, comprado: validos.reduce((t, p) => t + totais(p).total, 0), ultimo: meus.map((p) => p.data).sort().at(-1) ?? '' }
+}
+
+// Saída do estoque de produtos prontos: cada item sai do produto pronto de mesmo nome, até onde houver.
+export function previaBaixa(p: Pick<Pedido, 'itens'>, prontos: Pronto[]) {
+  const pedido = new Map<string, { nome: string; qtd: number }>()
+  for (const i of p.itens) { const k = i.nome.trim().toLowerCase(); const o = pedido.get(k); if (o) o.qtd += i.qtd; else pedido.set(k, { nome: i.nome, qtd: i.qtd }) }
+  const sai: Baixa[] = []; const falta: { nome: string; qtd: number }[] = []
+  for (const { nome, qtd } of pedido.values()) {
+    const pr = acharPronto(prontos, nome)
+    const n = Math.min(qtd, pr?.qtd ?? 0)
+    if (pr && n > 0) sai.push({ prontoId: pr.id, nome: pr.nome, qtd: n })
+    if (qtd > n) falta.push({ nome, qtd: qtd - n })
+  }
+  return { sai, falta }
+}
+/** Produtos prontos que mudam com a baixa (só os alterados). */
+export const aplicarBaixa = (prontos: Pronto[], sai: Baixa[]) =>
+  sai.flatMap((b) => { const p = prontos.find((x) => x.id === b.prontoId); return p ? [comQtd(p, p.qtd - b.qtd)] : [] })
+/** Devolve ao estoque o que saiu (pedido cancelado ou baixa desfeita). Produto que não existe mais é ignorado. */
+export const devolverBaixa = (prontos: Pronto[], baixas: Baixa[]) =>
+  baixas.flatMap((b) => { const p = prontos.find((x) => x.id === b.prontoId); return p ? [comQtd(p, p.qtd + b.qtd)] : [] })
+
+const ehItem = (i: any) => i && typeof i.nome === 'string' && typeof i.qtd === 'number' && typeof i.precoCents === 'number' && typeof i.custoCents === 'number'
+const ehPedido = (x: any): x is Pedido => !!x && typeof x.id === 'string' && typeof x.numero === 'number' && typeof x.clienteNome === 'string' &&
+  Array.isArray(x.itens) && x.itens.every(ehItem) && Array.isArray(x.baixas) && STATUS_PEDIDO.some((s) => s.value === x.status) && validarPedido(x).length === 0
+export function parsePedidos(raw: string | null): Pedido[] {
+  try { const d = JSON.parse(raw ?? '[]'); return Array.isArray(d) ? ordenarPedidos(d.filter(ehPedido)).slice(0, MAX_PEDIDOS) : [] } catch { return [] }
+}

@@ -277,3 +277,25 @@
 - Histórico de produções na nuvem: tabela `producoes` (migração `20261129200000_producoes.sql`, aplicada em 29/11/2026 no `makercusto-novo` com autorização do dono; RLS, 4 políticas, limite de 500 por pessoa; teste em `supabase/rls7.test.ts`). `useRegistros.ts` cuida de tudo: com conta, lê e grava na nuvem; o que estava no aparelho sobe sozinho ao entrar (e sai do aparelho; se falhar no meio, só o que não subiu volta); sem conta ou sem a tabela, fica no aparelho como antes.
 - O Painel mostra os 20 registros mais recentes.
 - Autorização do dono (29/11/2026): durante a fase de teste, o agente pode criar, alterar e apagar tabelas e dados no `makercusto-novo`. Decisões de produto que dependem do dono continuam com ele.
+
+## Clientes, pedidos, produtos prontos e temas novos (29/11/2026, pedido do dono)
+Cobrança (provedor e preço) continua esperando decisão do dono.
+
+- Fluxo: o cliente faz o pedido, a produção registrada no Painel desconta filamento e insumos e coloca as peças em Produtos prontos, e o pedido entregue tira de lá. Cada passo tem prévia e desfazer.
+- Clientes (#/clientes, Cadastros): nome, WhatsApp/telefone, e-mail, cidade, observações. Editar no lugar. Na lista: contato, número de pedidos, quanto comprou e data do último. Botão de WhatsApp (número brasileiro ganha o 55). Não duplica mesmo nome com mesmo telefone. Só o necessário para atender e entregar, sem dado sensível.
+- Pedidos (#/pedidos, menu principal):
+  - Etapas: Orçamento, Confirmado, Em produção, Pronto, Entregue, Cancelado. "Avançar para..." leva à próxima; o seletor pula para qualquer uma.
+  - Itens a partir de um produto salvo (preço que você cobra ou o sugerido, e custo de uma unidade vêm preenchidos) ou digitados. O custo fica gravado no pedido, com o valor da época.
+  - Valores: desconto, frete (entra no total, não no lucro: é repasse) e valor já recebido (sinal). Mostra subtotal, custo, lucro, margem e a receber. "Recebi tudo" quita.
+  - Topo: em aberto, a receber, atrasados (aberto com entrega vencida), para entregar em 7 dias, e o vendido e o lucro do mês (entregues).
+  - Lista: abertos pela entrega mais próxima; filtros Em aberto, Atrasados, Entregues, Cancelados, Todos. WhatsApp com mensagem pronta (ex.: "seu pedido #12 está pronto").
+  - Produtos prontos: ao entregar, oferece tirar do estoque o que houver com o mesmo nome (prévia do que sai e do que falta). "Devolver ao estoque" desfaz; cancelar ou excluir o pedido devolve sozinho.
+  - Cliente do pedido: escolher na lista (busca enquanto digita) ou "+" com nome e telefone. Cliente apagado deixa o nome no pedido.
+- Produtos prontos (#/prontos, Cadastros): separado do Estoque de insumos (renomeado no menu). Nome, quantidade, aviso de estoque baixo, custo e preço de venda (vêm do produto salvo). Topo: peças, valor parado (custo), valor se vender tudo e itens com estoque baixo.
+- Registrar produção (Painel > Produção): além do filamento, tira do Estoque de insumos os itens comprados do produto (pelo mesmo nome, por peça × peças) e coloca as peças em Produtos prontos (cria o item se não existir). As duas opções têm caixa de marcar; parte vem desmarcada. Desfazer devolve os insumos e tira as peças.
+- Regras puras com testes: `domain/clientes.ts`, `domain/pedidos.ts`, `domain/prontos.ts`, `previaInsumos` em `domain/supply.ts`.
+- Nuvem: tabelas `clientes`, `pedidos` (itens e baixas em JSON, número único por pessoa, entrega não antes do pedido), `produtos_prontos` (nome único por pessoa) e coluna `extras` em `producoes`. Migração `20261129210000_clientes_pedidos_prontos.sql`, aplicada no `makercusto-novo` em 29/11/2026; teste `supabase/rls8.test.ts`. Sem conta, tudo fica no navegador, como o resto.
+- Componentes novos reaproveitáveis: `Numeros.tsx` (faixa de números do topo, usada em QA, Pedidos e Produtos prontos); `ListaItens` ganhou `acoes` (Editar, WhatsApp); `Combo` ganhou `missing` (laranja).
+- Menu no celular: com "Pedidos" no topo, o menu ficou mais junto em telas pequenas, e "Cadastros" abre para a esquerda (cabe em 360 px).
+- Temas novos: Suave (tons quentes, menos brilho) e Alto contraste (preto no branco, bordas de 2 px, foco grosso com amarelo, links sublinhados). Valem para todas as telas e ficam na conta.
+- Depois: lembrete de pedido atrasado, recibo/orçamento para enviar ao cliente, relatório de vendas por período e por cliente, e a cobrança.

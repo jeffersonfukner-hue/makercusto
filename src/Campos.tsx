@@ -129,8 +129,8 @@ export function QuickForm({ title, fields, note, onSave, onClose, validar }: {
 
 // Campo de texto com lista de sugestões que filtra enquanto a pessoa digita (sem acento e sem diferença de maiúscula).
 // Aceita texto livre: ao sair do campo, a escrita da lista ou o padrão "Título" é aplicado.
-export function Combo({ id, value, onChange, options, placeholder, onCreate }: {
-  id: string; value: string; onChange: (v: string) => void; options: string[]; placeholder?: string; onCreate?: (typed: string) => void
+export function Combo({ id, value, onChange, options, placeholder, onCreate, missing }: {
+  id: string; value: string; onChange: (v: string) => void; options: string[]; placeholder?: string; onCreate?: (typed: string) => void; missing?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
@@ -154,7 +154,7 @@ export function Combo({ id, value, onChange, options, placeholder, onCreate }: {
     else if (e.key === 'Escape' && shown) { e.preventDefault(); setOpen(false); setActive(-1) }
   }
   return (
-    <span className="input combo">
+    <span className={missing ? 'input combo missing' : 'input combo'}>
       <input id={id} value={value} placeholder={placeholder} autoComplete="off" role="combobox" aria-expanded={shown} aria-controls={listId}
         aria-autocomplete="list" aria-activedescendant={shown && active >= 0 ? `${listId}-${active}` : undefined}
         onChange={(e) => { onChange(e.target.value); setOpen(true); setActive(-1) }}

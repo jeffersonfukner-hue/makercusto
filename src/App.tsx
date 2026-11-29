@@ -11,6 +11,12 @@ import { BuscaCampo, Cabecalho } from './BuscaCampo'
 import { idCampo, ListaFaltas } from './Pendencias'
 import { useTabEntreCampos } from './Teclado'
 import { TesteGuiado } from './TesteGuiado'
+import { Clientes } from './Clientes'
+import { Pedidos } from './Pedidos'
+import { ProdutosProntos } from './ProdutosProntos'
+import { addCliente, type Cliente, type ClienteDraft } from './domain/clientes'
+import { addPedido, type Pedido, type PedidoDraft } from './domain/pedidos'
+import { addPronto, type Pronto, type ProntoDraft } from './domain/prontos'
 import { faltaEm } from './domain/faltas'
 import { aplicarTemaDaConta, registrarGuardarTema, TemaSeletor } from './Temas'
 import { BotaoIcone, ICONES, MenuIcone } from './Icones'
@@ -40,7 +46,7 @@ import { SecaoItens, itensDoInput, itensParaInput, type ItemF } from './Itens'
 import { useList } from './useList'
 import { ESSENTIAL, inputForMode, type Mode } from './modes'
 import { cloud, onUser, signInWithGoogle, signOut, supabase } from './supabase'
-import { readBrands, readColors, writeBrands, writeColors, readFilaments, readMode, readPrinters, readProducts, readSaved, readStartPage, readSuppliers, readSupplies, writeFilaments, writeMode, writePrinters, writeProducts, writeSaved, writeStartPage, writeSuppliers, writeSupplies } from './storage'
+import { readBrands, readColors, writeBrands, writeColors, readFilaments, readMode, readPrinters, readProducts, readSaved, readStartPage, readSuppliers, readSupplies, readClientes, writeClientes, readPedidos, writePedidos, readProntos, writeProntos, writeFilaments, writeMode, writePrinters, writeProducts, writeSaved, writeStartPage, writeSuppliers, writeSupplies } from './storage'
 
 const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(',', '.')))
 
@@ -52,7 +58,7 @@ function useRoute() {
     return () => removeEventListener('hashchange', on)
   }, [])
   const r = hash.replace(/^#\/?/, '')
-  return (['painel', 'filamentos', 'produto', 'impressoras', 'fornecedores', 'marcas', 'cores', 'estoque', 'inicio', 'dicas', 'qa'] as const).find((x) => x === r) ?? 'calculadora'
+  return (['painel', 'filamentos', 'produto', 'impressoras', 'fornecedores', 'marcas', 'cores', 'estoque', 'inicio', 'dicas', 'qa', 'clientes', 'pedidos', 'prontos'] as const).find((x) => x === r) ?? 'calculadora'
 }
 
 type Work = { name: string; kind: Kind }
@@ -94,6 +100,12 @@ export default function App() {
     addLocal: addColor, toDraft: ({ id: _id, ...d }) => d })
   const stock = useList<Supply, SupplyDraft>({ read: readSupplies, write: writeSupplies, user, api: cloud?.supplies ?? null,
     addLocal: addSupply, toDraft: ({ id: _id, ...d }) => d })
+  const cli = useList<Cliente, ClienteDraft>({ read: readClientes, write: writeClientes, user, api: cloud?.clientes ?? null,
+    addLocal: addCliente, toDraft: ({ id: _id, ...d }) => d })
+  const ped = useList<Pedido, PedidoDraft>({ read: readPedidos, write: writePedidos, user, api: cloud?.pedidos ?? null,
+    addLocal: addPedido, toDraft: ({ id: _id, ...d }) => d })
+  const pro = useList<Pronto, ProntoDraft>({ read: readProntos, write: writeProntos, user, api: cloud?.prontos ?? null,
+    addLocal: addPronto, toDraft: ({ id: _id, ...d }) => d })
   // Ao entrar na conta, abre a tela que a pessoa escolheu (padrão: a calculadora).
   const prevUser = useRef<string | null>(null)
   useEffect(() => {
@@ -223,6 +235,40 @@ export default function App() {
       </main>
     )
   }
+  if (route === 'clientes') {
+    return (
+      <main className="wrap" data-tab="pagina">
+        <Nav route="clientes" account={account} />
+        <Cabecalho titulo="Clientes" />
+        <p className="lead">Quem compra de você, com o contato e o histórico de pedidos. Com telefone, aparece o botão de WhatsApp.</p>
+        <ImportBar count={cli.localCount} what="clientes" onImport={cli.importLocal} />
+        <Clientes list={cli.items} pedidos={ped.items} onAdd={cli.add} onUpdate={cli.update} onRemove={cli.remove} msg={cli.msg} />
+      </main>
+    )
+  }
+  if (route === 'pedidos') {
+    return (
+      <main className="wrap">
+        <Nav route="pedidos" account={account} />
+        <Cabecalho titulo="Pedidos" />
+        <p className="lead">Do orçamento à entrega: itens, prazo, quanto entra, quanto já foi pago e o lucro de cada pedido.</p>
+        <ImportBar count={ped.localCount} what="pedidos" onImport={ped.importLocal} />
+        <Pedidos list={ped.items} clientes={cli.items} produtos={linhas} prontos={pro.items} onAdd={ped.add} onUpdate={ped.update} onRemove={ped.remove}
+          onAddCliente={cli.add} onProntos={pro.updateMany} msg={ped.msg || cli.msg || pro.msg} />
+      </main>
+    )
+  }
+  if (route === 'prontos') {
+    return (
+      <main className="wrap" data-tab="pagina">
+        <Nav route="prontos" account={account} />
+        <Cabecalho titulo="Produtos prontos" />
+        <p className="lead">Peças já impressas esperando venda. Separado do estoque de insumos, que é o que você compra para montar.</p>
+        <ImportBar count={pro.localCount} what="produtos prontos" onImport={pro.importLocal} />
+        <ProdutosProntos list={pro.items} produtos={linhas} onAdd={pro.add} onUpdate={pro.update} onRemove={pro.remove} msg={pro.msg} />
+      </main>
+    )
+  }
   if (route === 'impressoras') {
     return (
       <main className="wrap" data-tab="pagina">
@@ -258,7 +304,8 @@ export default function App() {
         </p>
         <ImportBar count={localCalcs} what="cálculos" onImport={importCalcs} />
         <Aviso erro={cloudMsg} />
-        <Dashboard jobs={linhas} onOpen={abrirLinha} onDelete={apagarLinhas} aba={abaPainel} onAba={setAbaPainel} rolos={fil.items} onProduzir={fil.updateMany} historico={user && cloud ? cloud.producoes : null} />
+        <Dashboard jobs={linhas} onOpen={abrirLinha} onDelete={apagarLinhas} aba={abaPainel} onAba={setAbaPainel} rolos={fil.items} onProduzir={fil.updateMany} historico={user && cloud ? cloud.producoes : null}
+          estoques={{ insumos: stock.items, onInsumos: stock.updateMany, prontos: pro.items, onProntos: pro.updateMany, onAddPronto: pro.add }} />
       </main>
     )
   }
@@ -302,23 +349,26 @@ function Nav({ route, account }: { route: string; account?: Account }) {
   }, [])
   const cur = (r: string) => (route === r ? 'page' : undefined)
   const close = (e: { currentTarget: Element }) => e.currentTarget.closest('details')?.removeAttribute('open')
-  const registers = ['filamentos', 'marcas', 'cores', 'fornecedores', 'estoque', 'impressoras']
+  const registers = ['filamentos', 'marcas', 'cores', 'fornecedores', 'estoque', 'impressoras', 'clientes', 'prontos']
   return (
     <>
     <nav className="nav" ref={ref}>
       <a className="brand" href="#/">MakerCusto</a>
       <a href="#/calculadora" aria-current={cur('calculadora')}>Calculadora</a>
       <a href="#/produto" aria-current={cur('produto')}>Produto</a>
+      <a href="#/pedidos" aria-current={cur('pedidos')}>Pedidos</a>
       <a href="#/painel" aria-current={cur('painel')}>Painel</a>
       <a href="#/dicas" aria-current={cur('dicas')}>Dicas</a>
       <details className="more">
         <summary aria-current={registers.includes(route) ? 'page' : undefined}>Cadastros</summary>
         <div className="menu">
+          <a href="#/clientes" aria-current={cur('clientes')} onClick={close}>Clientes</a>
+          <a href="#/prontos" aria-current={cur('prontos')} onClick={close}>Produtos prontos</a>
           <a href="#/filamentos" aria-current={cur('filamentos')} onClick={close}>Filamentos</a>
           <a href="#/marcas" aria-current={cur('marcas')} onClick={close}>Marcas</a>
           <a href="#/cores" aria-current={cur('cores')} onClick={close}>Cores</a>
           <a href="#/fornecedores" aria-current={cur('fornecedores')} onClick={close}>Fornecedores</a>
-          <a href="#/estoque" aria-current={cur('estoque')} onClick={close}>Estoque</a>
+          <a href="#/estoque" aria-current={cur('estoque')} onClick={close}>Estoque de insumos</a>
           <a href="#/impressoras" aria-current={cur('impressoras')} onClick={close}>Impressoras</a>
           <a href="#/inicio" aria-current={cur('inicio')} onClick={close}>Início e preferências</a>
           {account?.user && <a href="#/qa" aria-current={cur('qa')} onClick={close}>Teste guiado (QA)</a>}

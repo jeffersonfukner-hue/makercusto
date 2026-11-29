@@ -1,6 +1,8 @@
 import { useState } from 'react'
-import { consumir, desfazer, trocasDePreco, type TrocaPreco } from './domain/consumo'
+import { consumir, desfazer, trocasDePreco, type Registro, type TrocaPreco } from './domain/consumo'
 import { useRegistros, type ApiRegistros } from './useRegistros'
+import { previaInsumos, withQty, type Supply } from './domain/supply'
+import { acharPronto, comQtd, type Pronto, type ProntoDraft } from './domain/prontos'
 import { pricePerKg } from './domain/filament'
 import { BotaoConfirmar, Modal } from './Janela'
 import { dataHoraBR } from './format'
@@ -18,10 +20,23 @@ const CENARIOS = [20, 30, 40, 100, 1000]
 const plural = (n: number, um: string, varios: string) => `${numero(n, 0)} ${n === 1 ? um : varios}`
 
 /** Respostas de produção: perguntas que o maker costuma fazer, com a resposta grande e os detalhes sob demanda. */
-export function Producao({ jobs, rolos = [], onProduzir, historico = null }: { jobs: Linha[]; rolos?: Filament[]; onProduzir?: (alterados: Filament[]) => Promise<void>; historico?: ApiRegistros }) {
+export interface EstoquesProducao {
+  insumos: Supply[]; onInsumos: (alterados: Supply[]) => Promise<void>
+  prontos: Pronto[]; onProntos: (alterados: Pronto[]) => Promise<void>; onAddPronto: (d: ProntoDraft) => Promise<void>
+}
+export function Producao({ jobs, rolos = [], onProduzir, historico = null, estoques }: { jobs: Linha[]; rolos?: Filament[]; onProduzir?: (alterados: Filament[]) => Promise<void>; historico?: ApiRegistros; estoques?: EstoquesProducao }) {
+  const [usarInsumos, setUsarInsumos] = useState(true)
+  const [paraProntos, setParaProntos] = useState(true)
   const [reg, setReg] = useState(false)
   const [msgReg, setMsgReg] = useState('')
   const { regs, erro: erroHist, adicionar, remover, naNuvem } = useRegistros(historico)
+  // Desfazer: insumos voltam ao estoque e as peças saem de Produtos prontos (pelo nome, que vale no aparelho e na nuvem).
+  const desfazerEstoques = async (r: Registro) => {
+    if (!estoques) return
+    const igual = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+    if (r.insumos?.length) await estoques.onInsumos(r.insumos.flatMap((i) => { const y = estoques.insumos.find((z) => igual(z.name, i.nome)); return y ? [withQty(y, y.qty + i.qtd)] : [] }))
+    if (r.pronto) { const p = acharPronto(estoques.prontos, r.pronto.nome); if (p) await estoques.onProntos([comQtd(p, p.qtd - r.pronto.qtd)]) }
+  }
   const [id, setId] = useState(jobs[0]?.id ?? '')
   const [qty, setQty] = useState('1000')
   const [prazo, setPrazo] = useState('30')
@@ -68,7 +83,7 @@ export function Producao({ jobs, rolos = [], onProduzir, historico = null }: { j
         <Fld label="Impressoras que tenho" unit="un" mode="numeric" value={imp} onChange={setImp} />
       </div>
       {!ok && <Aviso erro={erros[0]} />}
-      {ok && onProduzir && <p><button type="button" onClick={() => { setMsgReg(''); setReg(true) }}>Registrei esta produção</button> <small>Desconta o filamento gasto dos seus rolos.</small></p>}
+      {ok && onProduzir && <p><button type="button" onClick={() => { setMsgReg(''); setUsarInsumos(true); setParaProntos(job.kind === 'produto'); setReg(true) }}>Registrei esta produção</button> <small>Desconta o filamento dos rolos{estoques ? ' e os insumos, e coloca as peças em Produtos prontos' : ''}.</small></p>}
       <Aviso info={msgReg} />
       {onProduzir && <Aviso erro={erroHist} />}
       {onProduzir && regs.length > 0 && (
@@ -77,8 +92,8 @@ export function Producao({ jobs, rolos = [], onProduzir, historico = null }: { j
           <ul className="sum">
             {regs.map((r) => (
               <li key={r.id}><span>{dataHoraBR(r.quando)} · {plural(r.qtd, 'peça', 'peças')} de {r.nome} · {numero(r.descontos.reduce((t, d) => t + d.g, 0), 0)} g</span>
-                <BotaoConfirmar label="Desfazer" titulo="Desfazer esta produção?" texto="Os gramas voltam para os rolos e o status deles volta ao que era antes." acao="Desfazer" perigoso={false}
-                  onConfirm={async () => { await onProduzir(desfazer(rolos, r).filter((f, i) => f !== rolos[i])); try { await remover(r.id); setMsgReg('Produção desfeita.') } catch (e) { setMsgReg(`Gramas devolvidos, mas o registro não saiu do histórico: ${(e as Error).message}`) } }} />
+                <BotaoConfirmar label="Desfazer" titulo="Desfazer esta produção?" texto="Os gramas voltam para os rolos (com o status de antes), os insumos voltam ao estoque e as peças saem de Produtos prontos." acao="Desfazer" perigoso={false}
+                  onConfirm={async () => { await onProduzir(desfazer(rolos, r).filter((f, i) => f !== rolos[i])); await desfazerEstoques(r); try { await remover(r.id); setMsgReg('Produção desfeita.') } catch (e) { setMsgReg(`Gramas devolvidos, mas o registro não saiu do histórico: ${(e as Error).message}`) } }} />
               </li>
             ))}
           </ul>
@@ -89,6 +104,11 @@ export function Producao({ jobs, rolos = [], onProduzir, historico = null }: { j
         const x = consumir(rolos, job.cores.map((c) => ({ cor: c.cor, g: c.g * q })))
         const alterados = x.rolos.filter((f, i) => f !== rolos[i])
         const trocas = trocasDePreco(x, pricePerKg)
+        const ins = estoques ? previaInsumos(estoques.insumos, job.itens, q) : { sai: [], falta: [] }
+        const pronto = estoques ? acharPronto(estoques.prontos, job.name) : undefined
+        const vaiInsumos = usarInsumos && ins.sai.length > 0
+        const vaiProntos = !!estoques && paraProntos
+        const algo = alterados.length > 0 || vaiInsumos || vaiProntos
         return (
           <Modal titulo={`Registrar ${plural(q, 'peça', 'peças')} de ${job.name}`} onClose={() => setReg(false)}>
             {x.descontos.length ? (
@@ -97,12 +117,32 @@ export function Producao({ jobs, rolos = [], onProduzir, historico = null }: { j
             {x.faltou.length > 0 && <Aviso erro={`Sem rolo disponível para: ${x.faltou.map((f) => `${f.cor || 'cor não informada'} (${numero(f.g, 0)} g)`).join(', ')}. Esses gramas não foram descontados.`} />}
             {trocas.length > 0 && <Aviso info={trocas.map(textoTroca).join(' ')} />}
             <p className="note">O gasto sai do rolo em uso da cor; quando zera, ele vira "acabou" e o próximo da mesma cor assume. O gasto inclui purga e torre.</p>
+            {estoques && (ins.sai.length > 0 || ins.falta.length > 0) && (
+              <fieldset className="regextra"><legend>Insumos (itens comprados)</legend>
+                {ins.sai.length > 0 && <label><input type="checkbox" checked={usarInsumos} onChange={(e) => setUsarInsumos(e.target.checked)} /> Tirar do estoque de insumos</label>}
+                {ins.sai.length > 0 && <ul className="sum">{ins.sai.map((s) => <li key={s.id}><span>{s.nome}</span><strong>-{s.qtd} · sobram {s.sobra}</strong></li>)}</ul>}
+                {ins.falta.length > 0 && <Aviso info={`Sem estoque para: ${ins.falta.map((f) => `${f.qtd} ${f.nome}`).join(', ')}. Cadastre em Estoque de insumos com o mesmo nome do item.`} />}
+              </fieldset>
+            )}
+            {estoques && (
+              <fieldset className="regextra"><legend>Produtos prontos</legend>
+                <label><input type="checkbox" checked={paraProntos} onChange={(e) => setParaProntos(e.target.checked)} /> Colocar {plural(q, 'peça', 'peças')} de {job.name} em Produtos prontos{pronto ? ` (fica com ${pronto.qtd + q})` : ''}</label>
+                {job.kind === 'parte' && <small>É uma parte: só faz sentido no estoque se você vende ela sozinha.</small>}
+              </fieldset>
+            )}
             <p>
-              <button type="button" className="primary" disabled={!alterados.length} onClick={async () => {
-                await onProduzir(alterados)
-                try { await adicionar({ quando: new Date().toISOString(), nome: job.name, qtd: q, descontos: x.descontos }) } catch (e) { setMsgReg(`Filamento descontado, mas o registro não entrou no histórico: ${(e as Error).message}`); setReg(false); return }
-                setReg(false); setMsgReg(`Produção registrada: ${numero(x.descontos.reduce((t, d) => t + d.g, 0), 0)} g descontados.${trocas.length ? ` ${trocas.map(textoTroca).join(' ')}` : ''}`)
-              }}>Confirmar desconto</button>{' '}
+              <button type="button" className="primary" disabled={!algo} onClick={async () => {
+                if (alterados.length) await onProduzir(alterados)
+                try {
+                  if (estoques && vaiInsumos) await estoques.onInsumos(ins.sai.flatMap((s) => { const y = estoques.insumos.find((z) => z.id === s.id); return y ? [withQty(y, y.qty - s.qtd)] : [] }))
+                  if (estoques && vaiProntos) {
+                    if (pronto) await estoques.onProntos([comQtd(pronto, pronto.qtd + q)])
+                    else await estoques.onAddPronto({ nome: job.name, qtd: q, minimo: 0, custoCents: job.unit, precoCents: job.priceIsSuggested ? job.suggested : job.price })
+                  }
+                } catch (e) { setMsgReg(`Filamento descontado, mas os estoques não mudaram: ${(e as Error).message}`); setReg(false); return }
+                try { await adicionar({ quando: new Date().toISOString(), nome: job.name, qtd: q, descontos: x.descontos, ...(vaiInsumos ? { insumos: ins.sai.map((s) => ({ nome: s.nome, qtd: s.qtd })) } : {}), ...(vaiProntos ? { pronto: { nome: job.name, qtd: q } } : {}) }) } catch (e) { setMsgReg(`Filamento descontado, mas o registro não entrou no histórico: ${(e as Error).message}`); setReg(false); return }
+                setReg(false); setMsgReg(`Produção registrada: ${numero(x.descontos.reduce((t, d) => t + d.g, 0), 0)} g descontados${vaiInsumos ? ', insumos baixados' : ''}${vaiProntos ? `, ${plural(q, 'peça', 'peças')} em Produtos prontos` : ''}.${trocas.length ? ` ${trocas.map(textoTroca).join(' ')}` : ''}`)
+              }}>Confirmar</button>{' '}
               <button type="button" onClick={() => setReg(false)}>Cancelar</button>
             </p>
           </Modal>
