@@ -1,0 +1,76 @@
+// Sem conta, o MakerCusto é só a calculadora (cálculo rápido, sem salvar). As outras telas mostram um EXEMPLO fixo
+// do que a pessoa ganha ao entrar, nunca os dados dela (decisão do dono, 29/11/2026; plano em docs/PLANO_COBRANCA.md).
+import type { ReactNode } from 'react'
+import { Tabela } from './Tabela'
+import { CANAIS_SUGERIDOS, precoParaMargem, recebeItem } from './domain/canais'
+import { money } from './format'
+
+/** Para testar a tela sem conta num ambiente sem login configurado (só vale quando não há Supabase). */
+export const simulandoSemConta = () => { try { return localStorage.getItem('makercusto:simular-sem-conta') === '1' } catch { return false } }
+
+/** Telas que funcionam sem conta. */
+export const ROTAS_LIVRES = ['calculadora', 'dicas'] as const
+
+export function ChamadaConta({ titulo, texto, onEntrar }: { titulo: string; texto: string; onEntrar?: () => void }) {
+  return (
+    <div className="chamadaconta">
+      <strong>{titulo}</strong>
+      <p>{texto}</p>
+      {onEntrar && <button type="button" className="primary" onClick={onEntrar}>Entrar com Google (grátis)</button>}
+    </div>
+  )
+}
+
+type Conteudo = { titulo: string; resumo: string; itens: string[]; exemplo?: ReactNode }
+const pedidosExemplo = [
+  { n: '#12 · Ana Souza', etapa: 'Pronto', itens: '10 × Chaveiro Nossa Senhora', total: 15000, receber: 7500 },
+  { n: '#13 · Loja Da Bia', etapa: 'Em produção', itens: '2 × Caneca Flamengo', total: 17800, receber: 17800 },
+  { n: '#14 · João Lima', etapa: 'Entregue', itens: '1 × Suporte de Fone', total: 4500, receber: 0 },
+]
+function ExemploCanais() {
+  const custo = 600; const margem = 40
+  const linhas = CANAIS_SUGERIDOS.filter((c) => c.tipo !== 'loja').map((c, i) => { const canal = { id: String(i), ...c }; const p = precoParaMargem(canal, custo, margem); return { nome: c.nome, p, rec: p === null ? null : recebeItem(canal, p) } })
+  return (
+    <>
+      <p className="note">Exemplo: chaveiro com custo de R$ 6,00 e 40% de margem.</p>
+      <Tabela chave={(x) => x.nome} linhas={linhas} colunas={[
+        { titulo: 'Canal', cel: (x) => x.nome }, { titulo: 'Preço para 40% de margem', cel: (x) => (x.p === null ? '-' : <strong>{money(x.p)}</strong>) },
+        { titulo: 'Você recebe', cel: (x) => (x.rec === null ? '-' : money(x.rec)) }]} />
+    </>
+  )
+}
+const CADASTROS: Conteudo = {
+  titulo: 'Seus cadastros', resumo: 'Rolos com o preço que você pagou, marcas, cores, fornecedores, impressoras, estoque de insumos e de produtos prontos, e clientes.',
+  itens: ['O custo muda quando o preço do rolo muda', 'Desconto automático do filamento e dos insumos ao produzir', 'Aviso de estoque baixo'],
+}
+const CONTEUDO: Record<string, Conteudo> = {
+  produto: { titulo: 'Produto com partes', resumo: 'Caneca com 4 impressões, várias cores e itens comprados: o custo fecha de ponta a ponta.',
+    itens: ['Importe o G-code do fatiador e as partes se preenchem sozinhas', 'Placa com objetos diferentes vira uma parte para cada um', 'Purga e torre de cada cor separadas'] },
+  pedidos: { titulo: 'Pedidos', resumo: 'Do orçamento à entrega: itens, prazo, quanto entra, quanto já foi pago e o lucro de cada pedido.',
+    itens: ['Aviso de pedido atrasado', 'Lucro real, já sem as taxas do canal', 'WhatsApp do cliente com a mensagem pronta'],
+    exemplo: <Tabela chave={(x) => x.n} linhas={pedidosExemplo} colunas={[{ titulo: 'Pedido', cel: (x) => x.n }, { titulo: 'Etapa', cel: (x) => x.etapa }, { titulo: 'Itens', cel: (x) => x.itens },
+      { titulo: 'Total', cel: (x) => money(x.total) }, { titulo: 'A receber', cel: (x) => (x.receber ? money(x.receber) : 'Pago') }]} /> },
+  canais: { titulo: 'Canais de venda', resumo: 'Quanto sobra em cada canal (venda direta, Mercado Livre, Shopee, TikTok Shop e lojas) e o preço certo para cada um.',
+    itens: ['Aviso de zona morta: preço em que você recebe menos que um pouco abaixo', 'Taxas de cada canal no lucro do pedido', 'Vendas e lucro por canal no mês'], exemplo: <ExemploCanais /> },
+  consignacao: { titulo: 'Consignação', resumo: 'Peças que você deixa em lojas: o que está em cada loja, quando é o acerto e quanto você recebe.',
+    itens: ['Acerto com vendidas e devolvidas', 'Aviso de acerto vencido e de peça parada', 'O que vendeu entra nos seus pedidos'] },
+  painel: { titulo: 'Painel', resumo: 'Respostas de produção: quantas peças em N dias, quantas impressoras precisa, quanto filamento comprar, quando a impressora se paga.',
+    itens: ['Margem e lucro por hora de máquina de cada produto', 'Registro de produção que desconta o filamento dos rolos', 'Histórico de produções'] },
+  filamentos: CADASTROS, marcas: CADASTROS, cores: CADASTROS, fornecedores: CADASTROS, estoque: CADASTROS, impressoras: CADASTROS, clientes: CADASTROS, prontos: CADASTROS,
+}
+const PADRAO: Conteudo = { titulo: 'Disponível com conta', resumo: 'Esta área guarda os seus dados, então precisa de uma conta.', itens: [] }
+
+/** Tela bloqueada sem conta: o que a área faz, um exemplo fixo e o botão para entrar. */
+export function TelaBloqueada({ rota, onEntrar }: { rota: string; onEntrar?: () => void }) {
+  const c = CONTEUDO[rota] ?? PADRAO
+  return (
+    <section className="bloqueada">
+      <h1>{c.titulo}</h1>
+      <p className="lead">{c.resumo}</p>
+      {c.itens.length > 0 && <ul>{c.itens.map((i) => <li key={i}>{i}</li>)}</ul>}
+      {c.exemplo && <div className="card2 exemplo"><span className="chip">Exemplo</span>{c.exemplo}</div>}
+      <ChamadaConta titulo="Entre para usar" texto="Sem conta, o MakerCusto é só a calculadora, para um cálculo rápido. Com a conta Google você salva seus cálculos e abre as outras áreas. Alguns recursos serão dos planos pagos." onEntrar={onEntrar} />
+      <p><a href="#/calculadora">Voltar para a calculadora</a></p>
+    </section>
+  )
+}

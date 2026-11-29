@@ -6,10 +6,12 @@ Como usar: abra o preview no iPad (Chrome) e no computador. Siga cada bloco na o
 Cada item tem a pergunta e o resultado esperado. Rodar uma vez sem conta e outra com conta Google.
 
 ## 1. Sem conta
-- [ ] Abrir o app sem entrar. Aparece o aviso "Sem conta, seus dados ficam só neste navegador"? O X fecha o aviso?
-- [ ] Salvar o primeiro cálculo sem conta. O aviso reabre sozinho depois de salvar?
-- [ ] Calculadora, Produto, Painel, Dicas e todos os Cadastros abrem e funcionam sem conta?
-- [ ] Recarregar a página. Os dados continuam no navegador?
+- [ ] Abrir o app sem entrar (janela anônima). Abre a calculadora com o aviso "Sem conta, você usa a calculadora para um cálculo rápido"? O X fecha o aviso?
+- [ ] Na calculadora sem conta: não aparece "Importar G-code" nem "Salvar". No lugar do salvar aparece "Quer guardar este cálculo?" com o botão de entrar?
+- [ ] O modo Avançado funciona sem conta (tempos, energia, falhas)?
+- [ ] Pedidos, Produto, Painel, Canais e os Cadastros mostram a tela com o exemplo e o botão de entrar, sem nenhum dado seu?
+- [ ] Dicas abre normalmente sem conta?
+- [ ] Ao entrar com Google, as telas abrem direto, sem piscar a tela bloqueada?
 
 ## 2. Conta e tema
 - [ ] Entrar com Google. O nome aparece no menu da conta?

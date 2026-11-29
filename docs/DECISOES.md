@@ -325,3 +325,11 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Regras puras em `domain/consignacao.ts` (com testes). Nuvem: tabela `consignacoes` (itens e acertos em JSON, número único por pessoa, acerto não antes da entrega). Migração `20261129240000_consignacoes.sql`, aplicada no `makercusto-novo`; teste em `supabase/rls8.test.ts`.
 - Correção geral em `useList` (sem conta): várias gravações seguidas na mesma lista usavam a lista antiga e só a última ficava (ex.: adicionar os 5 canais sugeridos de uma vez). Agora usam sempre a lista mais recente. Vale para todas as telas.
 - Canal novo quando ainda não há canais salvos grava os sugeridos antes, para eles não sumirem dos pedidos.
+
+## Sem conta é só a calculadora (29/11/2026, decisão do dono)
+- Sem conta: calculadora básica e avançada para um cálculo rápido; não salva, não importa G-code, sem rolos e impressoras cadastrados. Dicas continuam abertas. O resto (Produto, Pedidos, Painel, Canais, Consignação, Cadastros, Início, QA) mostra a tela bloqueada: o que a área faz, um exemplo fixo (nunca os dados da pessoa) e o botão de entrar (`SemConta.tsx`, `TelaBloqueada`, `ChamadaConta`).
+- Enquanto o login carrega, a tela bloqueada espera ("Carregando...") para não piscar para quem já está logado.
+- Com conta, tudo liberado até os planos serem aprovados. Plano de planos e cobrança em `docs/PLANO_COBRANCA.md` (aguarda decisões).
+- Textos da página inicial, do aviso de conta e dos planos atualizados: Sem conta, Conta grátis e Planos pagos (em breve).
+- Checagem visual: gerar o build sem login (`VITE_SUPABASE_URL= VITE_SUPABASE_ANON_KEY= npm run build`); o fluxo sem conta é simulado com `makercusto:simular-sem-conta` (só vale quando o app não tem login configurado, então só restringe, nunca libera).
+- Depois (fim da lista): catálogo de STL público e premium, ranking e créditos por publicar que viram desconto no plano Pro.

@@ -5,7 +5,7 @@ export function LandingHero() {
   return (
     <section className="lhero">
       <h1>Quanto custa de verdade cada peça impressa em 3D?</h1>
-      <p className="lead">Some filamento, energia, máquina, seu tempo e as falhas em segundos e descubra o preço que dá lucro. Sem cadastro, direto no navegador.</p>
+      <p className="lead">Some filamento, energia, máquina, seu tempo e as falhas em segundos e descubra o preço que dá lucro. O cálculo rápido é grátis e não pede cadastro.</p>
     </section>
   )
 }
@@ -16,7 +16,7 @@ function Waitlist() {
   const [msg, setMsg] = useState('')
   if (!cloud) return null
   const join = async () => {
-    try { await cloud!.waitlist.join(email); setState('ok'); setMsg('Pronto. Avisamos você por e-mail quando o plano com conta abrir.') }
+    try { await cloud!.waitlist.join(email); setState('ok'); setMsg('Pronto. Avisamos você por e-mail quando os planos pagos abrirem.') }
     catch (e) { setState('erro'); setMsg((e as Error).message) }
   }
   return (
@@ -25,7 +25,7 @@ function Waitlist() {
         <span className="input"><input type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@exemplo.com" /></span></label>
       <button type="submit" className="primary">Quero ser avisado</button>
       {msg && <p className={state === 'erro' ? 'errors' : 'note'} role="status">{msg}</p>}
-      <small>Usamos o e-mail só para avisar sobre o plano com conta. Nada de spam.</small>
+      <small>Usamos o e-mail só para avisar sobre os planos pagos. Nada de spam.</small>
     </form>
   )
 }
@@ -34,7 +34,7 @@ export function LandingSections() {
   return (
     <div className="landing">
       <section>
-        <h2>O que a calculadora faz por você</h2>
+        <h2>O que o MakerCusto faz por você</h2>
         <div className="three-cards">
           <div className="card"><h3>Mostra para onde vai o custo</h3><p>Filamento, purga e torre das trocas de cor, energia, desgaste da máquina, seu tempo e as falhas, tudo separado.</p></div>
           <div className="card"><h3>Produto de várias partes</h3><p>Caneca com 4 impressões, várias cores e itens comprados como o copo de alumínio: o custo do produto fecha de ponta a ponta.</p></div>
@@ -45,19 +45,24 @@ export function LandingSections() {
         <h2>Planos</h2>
         <div className="plans">
           <div className="card">
-            <h3>Grátis</h3>
+            <h3>Sem conta</h3>
             <ul>
               <li>Calculadora no modo básico e avançado</li>
-              <li>Produto com partes, filamentos, fornecedores, impressoras e estoque</li>
-              <li>Tudo salvo no seu navegador</li>
+              <li>Cálculo rápido, nada fica salvo</li>
+            </ul>
+          </div>
+          <div className="card">
+            <h3>Conta grátis</h3>
+            <ul>
+              <li>Entre com a conta Google</li>
+              <li>Salve seus cálculos e use de qualquer aparelho, com limite de itens salvos</li>
             </ul>
           </div>
           <div className="card plan-pro">
-            <h3>Com conta <span className="tag">em breve</span></h3>
+            <h3>Planos pagos <span className="tag">em breve</span></h3>
             <ul>
-              <li>Salvar na nuvem e acessar de qualquer aparelho</li>
-              <li>Seus dados protegidos pela sua conta Google</li>
-              <li>Novos recursos primeiro: clientes e pedidos</li>
+              <li>Importar o G-code do fatiador e produto com várias partes</li>
+              <li>Estoque, pedidos, clientes, canais de venda e consignação</li>
             </ul>
             <Waitlist />
           </div>

@@ -1,7 +1,7 @@
 import { AvisoConta, REABRIR } from './AvisoConta'
 import { Aviso } from './Aviso'
 import { EscolherFilamento, EscolherImpressora } from './Escolher'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Composition } from './Composition'
 import { Dicas } from './Dicas'
 import { Dashboard, type AbaPainel } from './Dashboard'
@@ -10,6 +10,7 @@ import { calcParaProduto, produtoParaCalc, calculateCost, faltasCusto, type Cost
 import { BuscaCampo, Cabecalho } from './BuscaCampo'
 import { idCampo, ListaFaltas } from './Pendencias'
 import { useTabEntreCampos } from './Teclado'
+import { ChamadaConta, ROTAS_LIVRES, simulandoSemConta, TelaBloqueada } from './SemConta'
 import { TesteGuiado } from './TesteGuiado'
 import { Clientes } from './Clientes'
 import { Pedidos } from './Pedidos'
@@ -89,7 +90,10 @@ export default function App() {
   const update = (next: SavedCalc[]) => { setSaved(next); writeSaved(next) }
   const account: Account = supabase ? { user, signIn: signInWithGoogle, signOut } : null
 
-  useEffect(() => onUser(setUser), [])
+  const [authPronto, setAuthPronto] = useState(!supabase)
+  useEffect(() => onUser((e) => { setUser(e); setAuthPronto(true) }), [])
+  // Sem conta: só a calculadora (e as dicas). As outras telas mostram um exemplo e o botão para entrar.
+  const semConta = supabase ? !user : simulandoSemConta()
   const fil = useList<Filament, FilamentDraft>({ read: readFilaments, write: writeFilaments, user, api: cloud?.filaments ?? null,
     addLocal: addFilament, toDraft: ({ id: _id, ...d }) => d })
   const prn = useList<UserPrinter, UserPrinterDraft>({ read: readPrinters, write: writePrinters, user, api: cloud?.printers ?? null,
@@ -191,7 +195,16 @@ export default function App() {
     if (prods.length) void prod.remove(prods)
   }
 
+  if (semConta && !(ROTAS_LIVRES as readonly string[]).includes(route)) {
+    return (
+      <main className="wrap">
+        <Nav route={route} account={account} />
+        {authPronto ? <TelaBloqueada rota={route} onEntrar={account?.signIn} /> : <p className="note">Carregando...</p>}
+      </main>
+    )
+  }
   if (route === 'calculadora') {
+    if (semConta) return <Calculator semConta onEntrar={account?.signIn} supplies={[]} savedParts={[]} form={form} setForm={setForm} onSave={async () => {}} work={work} setWork={setWork} mode={mode} setMode={setMode} account={account} filaments={[]} printers={[]} user={null} />
     return <Calculator supplies={stock.items} onAddSupply={stock.add} savedParts={partes} onAddFilament={fil.add} onAddPrinter={prn.add} form={form} setForm={setForm} onSave={onSave} work={work} setWork={setWork} mode={mode} setMode={setMode} account={account} filaments={rolos} printers={prn.items} user={user} />
   }
   if (route === 'filamentos') {
@@ -525,7 +538,8 @@ const flat = groups.flatMap((g) => g.fields)
 const byKey = (k: string) => flat.find((f) => f.key === k)!
 const isEssential = (k: string) => (ESSENTIAL as readonly string[]).includes(k)
 
-function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, account, filaments, printers, user, onAddFilament, onAddPrinter, supplies, onAddSupply, savedParts }: {
+function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, account, filaments, printers, user, onAddFilament, onAddPrinter, supplies, onAddSupply, savedParts, semConta, onEntrar }: {
+  semConta?: boolean; onEntrar?: () => void
   supplies: Supply[]; onAddSupply?: (d: SupplyDraft) => Promise<void>; savedParts: Linha[]
   user: string | null; filaments: Filament[]; printers: UserPrinter[]; form: Form; setForm: (f: Form) => void; onSave: (name: string, i: CostInput, kind: Kind) => Promise<void>; work: Work; setWork: (w: Work) => void; mode: Mode; setMode: (m: Mode) => void; account: Account
   onAddFilament?: (d: FilamentDraft) => Promise<void>; onAddPrinter?: (d: UserPrinterDraft) => Promise<void>
@@ -575,8 +589,9 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
     <Fld key={f.key} id={idCampo('calc', f.key)} missing={faltaEm(faltas, f.key)} label={f.label} info={f.help} unit={f.unit} value={form[f.key as Exclude<keyof Form, 'bought'>]}
       onChange={(v) => { if (f.key === 'pricePerKg') setFil(''); setForm({ ...form, [f.key as keyof Form]: v }) }} />
   )
-  const filSelect = <EscolherFilamento value={fil} onChange={pickFilament} filaments={filaments} onNovo={onAddFilament ? () => setQuick('fil') : undefined} />
-  const prnSelect = <EscolherImpressora value={prn} onChange={pickPrinter} printers={printers} onNovo={onAddPrinter ? () => setQuick('prn') : undefined} />
+  // Sem conta não há rolos nem impressoras cadastrados: os seletores somem e fica só o campo.
+  const filSelect = semConta ? null : <EscolherFilamento value={fil} onChange={pickFilament} filaments={filaments} onNovo={onAddFilament ? () => setQuick('fil') : undefined} />
+  const prnSelect = semConta ? null : <EscolherImpressora value={prn} onChange={pickPrinter} printers={printers} onNovo={onAddPrinter ? () => setQuick('prn') : undefined} />
   const adjust = groups
     .map((g) => ({ ...g, fields: g.fields.filter((f) => !isEssential(f.key) && f.key !== 'soldPrice') }))
     .filter((g) => g.fields.length)
@@ -603,24 +618,32 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
             <div className="hero errors"><strong>Corrija para ver o resultado:</strong>
               <ListaFaltas faltas={faltas} prefixo="calc" titulo="" /></div>
           )}
-          {result && <Details r={result} basic={basic} work={work} setWork={setWork} onSave={(n, k) => onSave(n, input, k)} />}
+          {result && <Details r={result} basic={basic} work={work} setWork={setWork} onSave={(n, k) => onSave(n, input, k)}
+            salvar={semConta ? <ChamadaConta titulo="Quer guardar este cálculo?" texto="Entre com a sua conta Google (grátis) para salvar, montar produtos e acompanhar a produção." onEntrar={onEntrar} /> : undefined} />}
         </div>
         <form className="form" data-tab="calculadora" onSubmit={(e) => e.preventDefault()} noValidate>
-          <section className="card2 start"><h2>Comece aqui</h2>
-            <p className="note">Tem o G-code do fatiador? Importe e o peso, o tempo e as peças se preenchem sozinhos. Sem arquivo, preencha à mão.</p>
-            <ImportGcode uma label="Importar G-code" onResults={([r], extra) => {
-              if (!r) { if (extra.projectName && !work.name.trim()) setWork({ ...work, name: extra.projectName }); return }
-              const { h, m, s: sec } = toHMS(r.hours)
-              setForm({ ...form, grams: String(r.totalG).replace('.', ','), timeH: String(h), timeM: String(m), timeS: String(sec), ...(r.pieces ? { quantity: String(r.pieces) } : {}) })
-              setFil('')
-              if (!work.name.trim()) setWork({ ...work, name: r.name })
-            }} />
+          {semConta ? (
+            <section className="card2 start"><h2>Cálculo rápido</h2>
+              <p className="note">Preencha os campos e veja o custo e o preço na hora. Nada fica salvo.</p>
+              <p className="travado">Importar o G-code do fatiador, salvar os cálculos e usar seus rolos e impressoras cadastrados ficam na conta. <button type="button" className="linkish" onClick={onEntrar}>Entrar com Google</button></p>
+            </section>
+          ) : (
+            <section className="card2 start"><h2>Comece aqui</h2>
+              <p className="note">Tem o G-code do fatiador? Importe e o peso, o tempo e as peças se preenchem sozinhos. Sem arquivo, preencha à mão.</p>
+              <ImportGcode uma label="Importar G-code" onResults={([r], extra) => {
+                if (!r) { if (extra.projectName && !work.name.trim()) setWork({ ...work, name: extra.projectName }); return }
+                const { h, m, s: sec } = toHMS(r.hours)
+                setForm({ ...form, grams: String(r.totalG).replace('.', ','), timeH: String(h), timeM: String(m), timeS: String(sec), ...(r.pieces ? { quantity: String(r.pieces) } : {}) })
+                setFil('')
+                if (!work.name.trim()) setWork({ ...work, name: r.name })
+              }} />
 
-            <div className="startrow">
-              <Fld label="Nome do trabalho" info={AJUDA.nomeTrabalho} mode="text" value={work.name} onChange={(v) => setWork({ ...work, name: v })} placeholder="Ex.: Brasão do Flamengo" maxLength={60} />
-              <KindPick value={work.kind} onChange={(k) => setWork({ ...work, kind: k })} />
-            </div>
-          </section>
+              <div className="startrow">
+                <Fld label="Nome do trabalho" info={AJUDA.nomeTrabalho} mode="text" value={work.name} onChange={(v) => setWork({ ...work, name: v })} placeholder="Ex.: Brasão do Flamengo" maxLength={60} />
+                <KindPick value={work.kind} onChange={(k) => setWork({ ...work, kind: k })} />
+              </div>
+            </section>
+          )}
           <div className="faltas-celular"><ListaFaltas faltas={faltas} prefixo="calc" titulo="Corrija para ver o resultado" /></div>
           {basic ? (
             <>
@@ -679,7 +702,7 @@ function Hero({ r, margin }: { r: CostResult; margin: number }) {
   )
 }
 
-function Details({ r, basic, onSave, work, setWork }: { r: CostResult; basic: boolean; work: Work; setWork: (w: Work) => void; onSave: (name: string, kind: Kind) => Promise<void> }) {
+function Details({ r, basic, onSave, work, setWork, salvar }: { r: CostResult; basic: boolean; work: Work; setWork: (w: Work) => void; onSave: (name: string, kind: Kind) => Promise<void>; salvar?: ReactNode }) {
   return (
     <div className="details">
       {!basic && (
@@ -698,7 +721,7 @@ function Details({ r, basic, onSave, work, setWork }: { r: CostResult; basic: bo
         </>
       )}
       <p className="note">Margem é lucro ÷ preço. Markup é lucro ÷ custo. Falhas entram como custo ÷ (1 − taxa): as peças boas pagam as que falharam.</p>
-      <SaveBox onSave={onSave} work={work} setWork={setWork} />
+      {salvar ?? <SaveBox onSave={onSave} work={work} setWork={setWork} />}
     </div>
   )
 }

@@ -1,5 +1,5 @@
-// Checagem visual automática: abre o build em 3 larguras, tira capturas e falha se houver
-// rolagem horizontal, erro de console ou texto cortado. Uso: npm run build && npm run visual
+// Checagem visual automática (gere o build sem login: VITE_SUPABASE_URL= VITE_SUPABASE_ANON_KEY= npm run build): abre o build em 3 larguras, tira capturas e falha se houver
+// rolagem horizontal, erro de console ou texto cortado. Uso: build sem login e depois npm run visual
 import { chromium } from 'playwright-core'
 import { spawn } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
@@ -252,6 +252,21 @@ for (const s of sizes) {
   ok(pedAcerto && pedAcerto.status === 'entregue' && pedAcerto.taxaCents === 6000, 'acerto não virou pedido entregue com a comissão da loja')
   await page.screenshot({ path: `${OUT}/${s.n}-fluxo-14-consignacao.png`, fullPage: true })
   ok((await overflow()) <= 1, 'consignação com rolagem horizontal')
+  // Sem conta: só a calculadora (sem salvar, sem importar); as outras telas mostram um exemplo e o botão de entrar.
+  await page.evaluate(() => localStorage.setItem('makercusto:simular-sem-conta', '1'))
+  await page.goto(base + '#/pedidos'); await page.reload(); await page.waitForTimeout(250)
+  ok(await page.locator('.bloqueada').count() === 1 && /Exemplo/.test(await page.locator('.bloqueada').textContent()), 'sem conta: pedidos não mostrou a tela de exemplo')
+  ok(!(await page.locator('.bloqueada').textContent()).includes('Chaveiro Azul'), 'sem conta: a tela de exemplo mostrou dados da pessoa')
+  await page.screenshot({ path: `${OUT}/${s.n}-fluxo-15-sem-conta-pedidos.png`, fullPage: true })
+  await page.goto(base + '#/canais'); await page.waitForTimeout(200)
+  ok(/Shopee/.test(await page.locator('.bloqueada').textContent()), 'sem conta: canais não mostrou o exemplo calculado')
+  await page.goto(base + '#/calculadora'); await page.waitForTimeout(250)
+  ok(await page.locator('button:has-text("Importar G-code")').count() === 0, 'sem conta: a calculadora ainda mostra Importar G-code')
+  ok(await page.locator('button:has-text("Salvar como")').count() === 0, 'sem conta: a calculadora ainda deixa salvar')
+  ok(await page.locator('.chamadaconta').count() >= 1, 'sem conta: faltou o convite para entrar no lugar do salvar')
+  await page.screenshot({ path: `${OUT}/${s.n}-fluxo-16-sem-conta-calculadora.png`, fullPage: true })
+  ok((await overflow()) <= 1, 'sem conta com rolagem horizontal')
+  await page.evaluate(() => localStorage.removeItem('makercusto:simular-sem-conta'))
   await ctx.close()
 }
 await browser.close(); server.kill()

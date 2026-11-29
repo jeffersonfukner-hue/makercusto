@@ -108,7 +108,7 @@ html { overflow-x: clip }
 .lhero { padding: 4px 0 14px } .lhero h1 { font-size: clamp(1.5rem, 4.5vw, 2.3rem); margin: 0 0 8px } .lhero .lead { margin: 0; max-width: 62ch }
 .landing { margin-top: 40px } .landing h2 { font-size: 1.35rem; margin: 28px 0 12px }
 .three-cards, .plans { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr) }
-@media (min-width: 760px) { .three-cards { grid-template-columns: repeat(3, minmax(0, 1fr)) } .plans { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+@media (min-width: 760px) { .three-cards { grid-template-columns: repeat(3, minmax(0, 1fr)) } .plans { grid-template-columns: repeat(3, minmax(0, 1fr)) } }
 .landing .card h3 { margin: 0 0 6px; font-size: 1.05rem } .landing .card p, .landing .card li { color: var(--mute) } .landing .card ul { padding-left: 18px; margin: 8px 0 }
 .plan-pro { border: 2px solid var(--main) } .tag { font-size: .7rem; background: var(--amber); color: var(--on-amber); border-radius: 99px; padding: 2px 8px; vertical-align: middle }
 .wait { margin-top: 12px } .wait button { margin-top: 10px } .wait small { display: block; margin-top: 8px; color: var(--mute) }
@@ -534,3 +534,10 @@ html { min-height: 100vh; background-repeat: no-repeat }
 }
 :root[data-tema="contraste"] .hero small, :root[data-tema="contraste"] .sumbar small { color: #fff }
 :root[data-tema="suave"] .hero .sug strong, :root[data-tema="suave"] .sumbar .sug strong { color: #ffd9a3 }
+
+/* Sem conta: chamada para entrar e telas bloqueadas com exemplo. */
+.chamadaconta { border: 1px solid var(--main); background: var(--soft); border-radius: 12px; padding: 12px 14px; display: grid; gap: 6px; justify-items: start }
+.chamadaconta p { margin: 0 }
+.bloqueada { max-width: 760px } .bloqueada ul { padding-left: 20px; display: grid; gap: 4px }
+.bloqueada .exemplo { margin: 12px 0; position: relative } .bloqueada .exemplo > .chip { margin-bottom: 6px }
+.travado { color: var(--mute); font-size: .9rem }

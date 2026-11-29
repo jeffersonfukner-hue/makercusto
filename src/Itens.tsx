@@ -52,7 +52,7 @@ export function SecaoItens({ itens, onChange, supplies, onAddSupply, savedParts,
       <h2>Itens comprados <Info label="Itens comprados" text={AJUDA.itemComprado} /></h2>
       {itens.map((b, n) => (
         <div className="line" key={n}>
-          <Fld label="Do estoque" info={AJUDA.doEstoque} plus={onAddSupply ? { label: 'Cadastrar novo item de estoque', onClick: () => setQuick(n) } : undefined}>
+          {(supplies.length > 0 || onAddSupply) && <Fld label="Do estoque" info={AJUDA.doEstoque} plus={onAddSupply ? { label: 'Cadastrar novo item de estoque', onClick: () => setQuick(n) } : undefined}>
             <select value="" onChange={(e) => {
               const x = supplies.find((q) => q.id === e.target.value)
               if (x) set(n, { name: x.name, price: t(x.costCents / 100) })
@@ -60,7 +60,7 @@ export function SecaoItens({ itens, onChange, supplies, onAddSupply, savedParts,
               <option value="">Escolher item cadastrado</option>
               {supplies.map((q) => <option key={q.id} value={q.id}>{q.name} ({money(q.costCents)})</option>)}
             </select>
-          </Fld>
+          </Fld>}
           <div className="trio">
             {fld(n, 'Item', 'name', undefined, 'nomeItem', 'text')}
             {fld(n, 'Preço de cada', 'price', 'R$', 'precoCada', 'decimal')}

@@ -74,7 +74,7 @@ describe('telas: fornecedores, estoque e landing', () => {
   it('landing: promessa, planos honestos e sem formulário quando não há nuvem', () => {
     expect(renderToString(<LandingHero />)).toContain('Quanto custa de verdade')
     const html = renderToString(<LandingSections />)
-    expect(html).toContain('Grátis'); expect(html).toContain('em breve')
+    expect(html).toContain('Sem conta'); expect(html).toContain('Conta grátis'); expect(html).toContain('em breve')
     expect(html).not.toContain('Quero ser avisado')
   })
 })
