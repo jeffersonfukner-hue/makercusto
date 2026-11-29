@@ -299,3 +299,7 @@ Cobrança (provedor e preço) continua esperando decisão do dono.
 - Menu no celular: com "Pedidos" no topo, o menu ficou mais junto em telas pequenas, e "Cadastros" abre para a esquerda (cabe em 360 px).
 - Temas novos: Suave (tons quentes, menos brilho) e Alto contraste (preto no branco, bordas de 2 px, foco grosso com amarelo, links sublinhados). Valem para todas as telas e ficam na conta.
 - Depois: lembrete de pedido atrasado, recibo/orçamento para enviar ao cliente, relatório de vendas por período e por cliente, e a cobrança.
+
+## Canais de venda (plano, 29/11/2026)
+- Plano em `docs/PLANO_CANAIS.md`, aguardando aprovação do dono: venda direta, marketplaces (Mercado Livre, Shopee, TikTok Shop) e loja física (revenda e consignação). Fases: 1) canais e lucro real no pedido; 2) preço por canal e alerta de degrau; 3) consignação com acerto; 4) importar planilhas dos marketplaces.
+- Fora por decisão técnica: integração com as APIs dos marketplaces e atualização automática das taxas.
