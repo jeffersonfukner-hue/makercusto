@@ -1,15 +1,19 @@
 import { AJUDA } from './ajuda'
 import { Fld } from './Campos'
+import { useMemo } from 'react'
 import { filamentLabel, type Filament } from './domain/filament'
+import { vigencias } from './domain/consumo'
 import type { UserPrinter } from './domain/printers'
 
 /** Escolha de filamento cadastrado: o mesmo na Calculadora e no Produto. `onNovo` mostra o "+" de cadastro rápido. */
+// O rolo cujo preço vale agora para a cor (o que está sendo gasto) aparece marcado.
 export function EscolherFilamento({ value, onChange, filaments, onNovo }: { value: string; onChange: (id: string) => void; filaments: Filament[]; onNovo?: () => void }) {
+  const vig = useMemo(() => vigencias(filaments), [filaments])
   return (
     <Fld label="Filamento cadastrado" info={AJUDA.filamentoCadastrado} plus={onNovo ? { label: 'Cadastrar novo filamento', onClick: onNovo } : undefined}>
       <select value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">Digitar o preço</option>
-        {filaments.map((x) => <option key={x.id} value={x.id}>{filamentLabel(x)}</option>)}
+        {filaments.map((x) => <option key={x.id} value={x.id}>{filamentLabel(x)}{vig.get(x.id) === 'agora' ? ' · vale agora' : ''}</option>)}
       </select>
     </Fld>
   )

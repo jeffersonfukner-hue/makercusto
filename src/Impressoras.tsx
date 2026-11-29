@@ -4,8 +4,9 @@ import { ListaItens } from './ListaItens'
 import { AJUDA } from './ajuda'
 import { Fld } from './Campos'
 import { useState } from 'react'
-import { CATALOG, cloneFromCatalog, type CatalogPrinter, type UserPrinter, type UserPrinterDraft } from './domain/printers'
+import { CATALOG, cloneFromCatalog, faltasPrinter, type CatalogPrinter, type UserPrinter, type UserPrinterDraft } from './domain/printers'
 import { money } from './format'
+import { ListaFaltas, useConferir } from './Pendencias'
 
 const empty = () => ({ name: '', watts: '150', price: '', life: '3000' })
 const toCents = (s: string) => Math.round(Number(s.replace(',', '.')) * 100)
@@ -16,9 +17,13 @@ export function Impressoras({ list, onAdd, onRemove, msg }: {
   const [f, setF] = useState(empty)
   const [note, setNote] = useState('')
   const set = (k: keyof ReturnType<typeof empty>) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(',', '.')))
+  const draft = (): UserPrinterDraft => ({ name: f.name, watts: num(f.watts), priceCents: f.price.trim() === '' ? 0 : toCents(f.price), lifetimeHours: num(f.life) })
+  const c = useConferir(faltasPrinter(draft()), 'impr')
   const save = async () => {
+    if (!c.conferir()) { setNote(''); return }
     try {
-      await onAdd({ name: f.name, watts: Number(f.watts.replace(',', '.')), priceCents: f.price.trim() === '' ? 0 : toCents(f.price), lifetimeHours: Number(f.life.replace(',', '.')) })
+      await onAdd(draft())
       setF(empty()); setNote('Salvo.')
     } catch (e) { setNote((e as Error).message) }
   }
@@ -33,12 +38,13 @@ export function Impressoras({ list, onAdd, onRemove, msg }: {
       <section className="card">
         <h2>Minha impressora</h2>
         <form onSubmit={(e) => { e.preventDefault(); void save() }} noValidate>
-          <Fld label="Nome" info={AJUDA.nomeImpressora} mode="text" value={f.name} onChange={(v) => setF({ ...f, name: v })} placeholder="Ex.: Kobra X da oficina" />
+          <Fld id={c.id('name')} missing={c.falta('name')} label="Nome" info={AJUDA.nomeImpressora} mode="text" value={f.name} onChange={(v) => setF({ ...f, name: v })} placeholder="Ex.: Kobra X da oficina" />
           <div className="trio">
-            <Fld label="Consumo médio" info={AJUDA.wattsImpressora} unit="W" value={f.watts} onChange={(v) => setF({ ...f, watts: v })} />
-            <Fld label="Preço pago" info={AJUDA.precoImpressora} unit="R$" value={f.price} onChange={(v) => setF({ ...f, price: v })} />
-            <Fld label="Vida útil" info={AJUDA.vidaImpressora} mode="numeric" unit="h" value={f.life} onChange={(v) => setF({ ...f, life: v })} />
+            <Fld id={c.id('watts')} missing={c.falta('watts')} label="Consumo médio" info={AJUDA.wattsImpressora} unit="W" value={f.watts} onChange={(v) => setF({ ...f, watts: v })} />
+            <Fld id={c.id('price')} missing={c.falta('price')} label="Preço pago" info={AJUDA.precoImpressora} unit="R$" value={f.price} onChange={(v) => setF({ ...f, price: v })} />
+            <Fld id={c.id('life')} missing={c.falta('life')} label="Vida útil" info={AJUDA.vidaImpressora} mode="numeric" unit="h" value={f.life} onChange={(v) => setF({ ...f, life: v })} />
           </div>
+          <ListaFaltas faltas={c.mostrar} prefixo="impr" />
           <p><button type="submit" className="primary">Salvar impressora</button></p>
           <Aviso info={note} />
         </form>

@@ -69,3 +69,39 @@ export function parseRegistros(raw: string | null): Registro[] {
     return Array.isArray(l) ? l.filter((x) => x && typeof x.id === 'string' && Array.isArray(x.descontos)).slice(0, MAX_REGISTROS) : []
   } catch { return [] }
 }
+
+// Preço por rolo com validade (29/11/2026): o preço que vale para uma cor é o do rolo que está sendo gasto.
+// A ordem é a mesma do desconto de consumo (em uso, reserva, novo; o mais antigo primeiro). Quando ele acaba,
+// o próximo da fila assume e o preço dele passa a valer. Trabalhos já salvos guardam o preço da época.
+export function roloVigente(rolos: Filament[], cor: string): Filament | undefined {
+  return cor.trim() ? candidatos(rolos, cor)[0] : undefined
+}
+
+export type Vigencia = 'agora' | 'proximo' | 'fila' | 'encerrado'
+export const VIGENCIA_LABEL: Record<Vigencia, string> = { agora: 'Vale agora', proximo: 'Vale depois', fila: 'Na fila', encerrado: 'Encerrado' }
+
+// Situação do preço de cada rolo, agrupando por cor (mesma escrita, sem acento e sem maiúscula).
+export function vigencias(rolos: Filament[]): Map<string, Vigencia> {
+  const out = new Map<string, Vigencia>()
+  const grupos = new Map<string, Filament[]>()
+  for (const f of rolos) {
+    if (statusDe(f) === 'acabou' || restanteG(f) <= 0) { out.set(f.id, 'encerrado'); continue }
+    const k = foldText(f.color.trim())
+    grupos.set(k, [...(grupos.get(k) ?? []), f])
+  }
+  for (const l of grupos.values()) {
+    l.sort((a, b) => ordem[statusDe(a)] - ordem[statusDe(b)] || a.boughtAt.localeCompare(b.boughtAt))
+      .forEach((f, i) => out.set(f.id, i === 0 ? 'agora' : i === 1 ? 'proximo' : 'fila'))
+  }
+  return out
+}
+
+// Depois de um desconto: para cada rolo que acabou, qual rolo assume a cor e se o preço por kg muda.
+export interface TrocaPreco { acabou: string; cor: string; antes: number; proximo?: { nome: string; precoKg: number } }
+export function trocasDePreco(r: ResultadoConsumo, precoKg: (f: Filament) => number): TrocaPreco[] {
+  return r.descontos.filter((d) => d.acabou).map((d) => {
+    const f = r.rolos.find((x) => x.id === d.id)!
+    const prox = f.color.trim() ? candidatos(r.rolos, f.color).find((x) => foldText(x.color) === foldText(f.color)) : undefined
+    return { acabou: f.name, cor: f.color, antes: precoKg(f), ...(prox ? { proximo: { nome: prox.name, precoKg: precoKg(prox) } } : {}) }
+  })
+}

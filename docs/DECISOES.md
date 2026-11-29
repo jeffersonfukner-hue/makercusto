@@ -221,5 +221,22 @@
 - Lembrete de conta: ao salvar o primeiro item sem conta, o aviso de conta reabre sozinho, mesmo se foi fechado.
 - Padrão de escrita: partes, cores e itens comprados ficam em "Título" ao salvar (`padronizar` em `product.ts`).
 - Já estava feito e a lista de pendências estava desatualizada: escolher Parte ou Produto final ao salvar no Produto, e Estoque usando `Tabela`.
-- Continua "depois": lista do que falta com clique até o campo na Calculadora (hoje ela mostra os erros em texto), preço por rolo com validade, histórico de produções na nuvem.
+- Continua "depois": histórico de produções na nuvem.
 - Roteiro de teste guiado em `docs/QA.md`.
+
+## O que falta com clique até o campo: Calculadora e cadastros (29/11/2026)
+- Cada validação do domínio devolve `Falta { campo, msg }` (`domain/faltas.ts`); as funções antigas (`validate`, `validateFilament`...) continuam devolvendo só as mensagens. Funções: `faltasCusto`, `faltasItens`, `faltasFilament`, `faltasSupply`, `faltasPrinter`, `faltasSupplier`, `faltasBrand`, `faltasColor`.
+- `ListaFaltas` (em `Pendencias.tsx`) é a lista única: um botão por problema, que leva ao campo com `irParaCampo` (abre bloco recolhido, rola, pisca e seleciona). O id do campo é `prefixo-campo` (`idCampo`).
+- Calculadora: o campo com problema fica em laranja na hora; a lista fica no cartão de resultado (desktop) e abaixo de "Comece pelo nome" (celular, onde o cartão de erro já era escondido).
+- Cadastros: `useConferir` mostra laranja e lista só depois da primeira tentativa de salvar, leva ao primeiro campo e some conforme a pessoa corrige. Vale em Filamentos, Estoque, Fornecedores, Marcas, Cores e Impressoras.
+- Efeito: em Estoque, quantidade e mínimo vazios agora pedem preenchimento (antes viravam 0); em Impressoras, consumo vazio também.
+- Campo vazio na Calculadora diz "Preencha: Preço do filamento." em vez de "deve ser zero ou mais".
+- Ainda não: cadastros rápidos em janela (`QuickForm`, `QuickAdd`) seguem com a mensagem em texto; o Produto segue com o seu "Ver o que falta".
+
+## Preço por rolo com validade (29/11/2026)
+- O preço que vale para uma cor é o do rolo que está sendo gasto: a mesma ordem do desconto de consumo (em uso, reserva, novo; o mais antigo primeiro). Quando ele acaba, vale o do próximo. Função `roloVigente` em `domain/consumo.ts`, com testes.
+- Substitui a regra "rolo mais recente por cor" (`latestRollFor` foi removida): comprar um rolo mais caro não muda o preço enquanto o rolo antigo da cor ainda tem filamento.
+- Filamentos: coluna "Preço vale" (Vale agora, Vale depois, Na fila, Encerrado), por cor (`vigencias`). Na escolha de filamento (Calculadora e Produto) o rolo em vigor aparece com "· vale agora". Importar .gcode no Produto usa o rolo em vigor da cor.
+- Registrar produção: se um rolo acaba, a janela e a mensagem final dizem qual rolo assume e o novo preço por kg (`trocasDePreco`), ou pedem para cadastrar a próxima compra.
+- Trabalhos salvos não mudam: guardam o preço da época.
+- Limite: rolo antigo que já acabou de fato mas nunca foi marcado continua "valendo agora". Corrigir pelo Status ou pelo Restante em Filamentos.

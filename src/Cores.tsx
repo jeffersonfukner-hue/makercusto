@@ -4,18 +4,24 @@ import { AJUDA } from './ajuda'
 import { Fld } from './Campos'
 import { useState } from 'react'
 import { COLORS } from './domain/catalogo'
-import type { Color, ColorDraft } from './domain/marca'
+import { faltasColor, type Color, type ColorDraft } from './domain/marca'
+import { ListaFaltas, useConferir } from './Pendencias'
 
 export function Cores({ list, onAdd, onRemove, msg }: { list: Color[]; onAdd: (d: ColorDraft) => Promise<void>; onRemove: (id: string) => void; msg: string }) {
   const [name, setName] = useState('')
   const [note, setNote] = useState('')
-  const save = async () => { try { await onAdd({ name }); setName(''); setNote('Salvo.') } catch (e) { setNote((e as Error).message) } }
+  const c = useConferir(faltasColor({ name }), 'cor')
+  const save = async () => {
+    if (!c.conferir()) { setNote(''); return }
+    try { await onAdd({ name }); setName(''); setNote('Salvo.') } catch (e) { setNote((e as Error).message) }
+  }
   return (
     <div className="dash">
       <section className="card">
         <h2>Nova cor</h2>
         <form onSubmit={(e) => { e.preventDefault(); void save() }} noValidate>
-          <Fld label="Nome" info={AJUDA.nomeCor} mode="text" value={name} onChange={setName} placeholder="Ex.: Azul Bebê" maxLength={30} />
+          <Fld id={c.id('name')} missing={c.falta('name')} label="Nome" info={AJUDA.nomeCor} mode="text" value={name} onChange={setName} placeholder="Ex.: Azul Bebê" maxLength={30} />
+          <ListaFaltas faltas={c.mostrar} prefixo="cor" />
           <p><button type="submit" className="primary">Salvar cor</button></p>
           <Aviso info={note} />
         </form>

@@ -1,17 +1,20 @@
 import { calculateProduct, type ProductInput } from './product'
+import { checar, mensagens, type Falta } from './faltas'
 // Cálculo puro. Valores monetários em centavos inteiros; arredonda cada componente uma vez.
 // Item comprado pronto (argola, corrente, copo): custo por peça, fora da taxa de falhas. Usado pela Calculadora e pelo Produto.
 export interface Bought { name: string; price: number; qty: number } // price em R$ por unidade
 export const boughtCost = (l: Bought[] = []) => l.reduce((s, b) => s + Math.round(toCents(b.price) * b.qty), 0)
-export function validateBought(l: Bought[] = []): string[] {
-  const e: string[] = []
+// Campos dos itens comprados: `item-N-name`, `item-N-price`, `item-N-qty` (N começa em 0), iguais aos ids de SecaoItens.
+export function faltasItens(l: Bought[] = []): Falta[] {
+  const out: Falta[] = []; const e = checar(out)
   l.forEach((b, n) => {
-    if (!b.name.trim()) e.push(`Item comprado ${n + 1}: dê um nome.`)
-    if (!(b.price >= 0)) e.push(`Item comprado ${n + 1}: preço deve ser zero ou mais.`)
-    if (!Number.isInteger(b.qty) || b.qty < 1) e.push(`Item comprado ${n + 1}: quantidade deve ser um número inteiro, 1 ou mais.`)
+    e(`item-${n}-name`, !b.name.trim(), `Item comprado ${n + 1}: dê um nome.`)
+    e(`item-${n}-price`, !(b.price >= 0), `Item comprado ${n + 1}: preço deve ser zero ou mais.`)
+    e(`item-${n}-qty`, !Number.isInteger(b.qty) || b.qty < 1, `Item comprado ${n + 1}: quantidade deve ser um número inteiro, 1 ou mais.`)
   })
-  return e
+  return out
 }
+export const validateBought = (l: Bought[] = []): string[] => mensagens(faltasItens(l))
 
 export interface CostInput {
   grams: number; pricePerKg: number; // R$/kg
@@ -57,22 +60,23 @@ export function produtoParaCalc(p: ProductInput): CostInput | null {
 
 export const toCents = (reais: number) => Math.round(reais * 100);
 
-export function validate(i: CostInput): string[] {
-  const e: string[] = []
+// Cada problema traz a chave do campo da Calculadora (a mesma de CostInput), para a tela levar até ele.
+export function faltasCusto(i: CostInput): Falta[] {
+  const l: Falta[] = []; const e = checar(l)
   const nonNeg: [keyof CostInput, string][] = [
     ['grams', 'Peso'], ['pricePerKg', 'Preço do filamento'], ['watts', 'Potência'], ['tariff', 'Tarifa'],
     ['printerPrice', 'Preço da impressora'], ['laborMinutes', 'Tempo de trabalho'], ['laborRate', 'Valor da hora'],
   ]
-  for (const [k, label] of nonNeg) if (!(Number(i[k]) >= 0)) e.push(`${label} deve ser zero ou mais.`)
-  if (!(i.hours > 0)) e.push('Tempo de impressão deve ser maior que zero.')
-  if (!(i.lifetimeHours > 0)) e.push('Vida útil da impressora deve ser maior que zero.')
-  if (!(i.failurePct >= 0 && i.failurePct < 100)) e.push('Falhas deve ficar entre 0 e 99%.')
-  if (!(i.marginPct >= 0 && i.marginPct < 100)) e.push('Margem deve ficar entre 0 e 99%.')
-  if (!Number.isInteger(i.quantity) || i.quantity < 1) e.push('Quantidade deve ser um número inteiro, 1 ou mais.')
-  if (i.soldPrice !== undefined && !(i.soldPrice > 0)) e.push('Preço praticado deve ser maior que zero.')
-  e.push(...validateBought(i.bought))
-  return e
+  for (const [k, label] of nonNeg) e(k, !(Number(i[k]) >= 0), Number.isNaN(Number(i[k])) ? `Preencha: ${label}.` : `${label} deve ser zero ou mais.`)
+  e('hours', !(i.hours > 0), 'Tempo de impressão deve ser maior que zero.')
+  e('lifetimeHours', !(i.lifetimeHours > 0), 'Vida útil da impressora deve ser maior que zero.')
+  e('failurePct', !(i.failurePct >= 0 && i.failurePct < 100), 'Falhas deve ficar entre 0 e 99%.')
+  e('marginPct', !(i.marginPct >= 0 && i.marginPct < 100), 'Margem deve ficar entre 0 e 99%.')
+  e('quantity', !Number.isInteger(i.quantity) || i.quantity < 1, 'Quantidade deve ser um número inteiro, 1 ou mais.')
+  e('soldPrice', i.soldPrice !== undefined && !(i.soldPrice > 0), 'Preço praticado deve ser maior que zero.')
+  return [...l, ...faltasItens(i.bought)]
 }
+export const validate = (i: CostInput): string[] => mensagens(faltasCusto(i))
 
 // Motor único: a Calculadora é um produto de uma parte só. O lote vira uma impressão com `quantity` peças,
 // e cada peça é um produto. Todo o cálculo de custo está em product.ts.

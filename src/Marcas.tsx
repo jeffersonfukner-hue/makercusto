@@ -4,7 +4,8 @@ import { AJUDA } from './ajuda'
 import { Fld } from './Campos'
 import { useState } from 'react'
 import { BRANDS } from './domain/catalogo'
-import type { Brand, BrandDraft } from './domain/marca'
+import { faltasBrand, type Brand, type BrandDraft } from './domain/marca'
+import { ListaFaltas, useConferir } from './Pendencias'
 
 const empty = () => ({ name: '', site: '', nozzle: '', bed: '' })
 const link = (s: string) => (/^https?:\/\//i.test(s) ? s : `https://${s}`)
@@ -13,9 +14,12 @@ export function Marcas({ list, onAdd, onRemove, msg }: { list: Brand[]; onAdd: (
   const [f, setF] = useState(empty)
   const [note, setNote] = useState('')
   const set = (k: keyof ReturnType<typeof empty>) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
+  const draft = (): BrandDraft => ({ name: f.name, site: f.site, nozzleC: f.nozzle.trim() === '' ? undefined : Number(f.nozzle), bedC: f.bed.trim() === '' ? undefined : Number(f.bed) })
+  const c = useConferir(faltasBrand(draft()), 'marca')
   const save = async () => {
+    if (!c.conferir()) { setNote(''); return }
     try {
-      await onAdd({ name: f.name, site: f.site, nozzleC: f.nozzle.trim() === '' ? undefined : Number(f.nozzle), bedC: f.bed.trim() === '' ? undefined : Number(f.bed) })
+      await onAdd(draft())
       setF(empty()); setNote('Salvo.')
     } catch (e) { setNote((e as Error).message) }
   }
@@ -25,11 +29,12 @@ export function Marcas({ list, onAdd, onRemove, msg }: { list: Brand[]; onAdd: (
         <h2>Nova marca</h2>
         <form onSubmit={(e) => { e.preventDefault(); void save() }} noValidate>
           <div className="pair">
-            <Fld label="Nome" info={AJUDA.nomeMarca} mode="text" value={f.name} onChange={(v) => setF({ ...f, name: v })} placeholder="Ex.: Voolt3D" maxLength={30} />
-            <Fld label="Site (opcional)" info={AJUDA.site} mode="text" value={f.site} onChange={(v) => setF({ ...f, site: v })} placeholder="exemplo.com.br" />
-            <Fld label="Temp. do bico (opcional)" info={AJUDA.tempBico} mode="numeric" unit="°C" value={f.nozzle} onChange={(v) => setF({ ...f, nozzle: v })} />
-            <Fld label="Temp. da mesa (opcional)" info={AJUDA.tempMesa} mode="numeric" unit="°C" value={f.bed} onChange={(v) => setF({ ...f, bed: v })} />
+            <Fld id={c.id('name')} missing={c.falta('name')} label="Nome" info={AJUDA.nomeMarca} mode="text" value={f.name} onChange={(v) => setF({ ...f, name: v })} placeholder="Ex.: Voolt3D" maxLength={30} />
+            <Fld id={c.id('site')} missing={c.falta('site')} label="Site (opcional)" info={AJUDA.site} mode="text" value={f.site} onChange={(v) => setF({ ...f, site: v })} placeholder="exemplo.com.br" />
+            <Fld id={c.id('nozzle')} missing={c.falta('nozzle')} label="Temp. do bico (opcional)" info={AJUDA.tempBico} mode="numeric" unit="°C" value={f.nozzle} onChange={(v) => setF({ ...f, nozzle: v })} />
+            <Fld id={c.id('bed')} missing={c.falta('bed')} label="Temp. da mesa (opcional)" info={AJUDA.tempMesa} mode="numeric" unit="°C" value={f.bed} onChange={(v) => setF({ ...f, bed: v })} />
           </div>
+          <ListaFaltas faltas={c.mostrar} prefixo="marca" />
           <p><button type="submit" className="primary">Salvar marca</button></p>
           <Aviso info={note} />
         </form>

@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { consumir, desfazer, parseRegistros, MAX_REGISTROS, type Registro } from './domain/consumo'
+import { consumir, desfazer, parseRegistros, trocasDePreco, MAX_REGISTROS, type Registro, type TrocaPreco } from './domain/consumo'
+import { pricePerKg } from './domain/filament'
 import { BotaoConfirmar, Modal } from './Janela'
 import { dataHoraBR } from './format'
 import type { Filament } from './domain/filament'
@@ -9,7 +10,7 @@ import { Resposta } from './Resposta'
 import { Tabela } from './Tabela'
 import type { Linha } from './domain/trabalhos'
 import { energiaKwh, filamentoParaProduzir, pontoEquilibrio, horasPorPeca, diasAte, dataEmDias, impressorasNecessarias, pecasNoPrazo, planoProducao, validarPlano, validarPrazo } from './domain/producao'
-import { dataBR, diasBR, money, numero, pct } from './format'
+import { dataBR, diasBR, money, numero, pct, reais } from './format'
 
 const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(',', '.')))
 const CENARIOS = [20, 30, 40, 100, 1000]
@@ -87,18 +88,20 @@ export function Producao({ jobs, rolos = [], onProduzir }: { jobs: Linha[]; rolo
       {reg && ok && onProduzir && (() => {
         const x = consumir(rolos, job.cores.map((c) => ({ cor: c.cor, g: c.g * q })))
         const alterados = x.rolos.filter((f, i) => f !== rolos[i])
+        const trocas = trocasDePreco(x, pricePerKg)
         return (
           <Modal titulo={`Registrar ${plural(q, 'peça', 'peças')} de ${job.name}`} onClose={() => setReg(false)}>
             {x.descontos.length ? (
               <ul className="sum">{x.descontos.map((d) => <li key={d.id}><span>{d.nome}</span><strong>-{numero(d.g, 0)} g · {d.acabou ? 'acaba' : `sobram ${numero(d.restante, 0)} g`}</strong></li>)}</ul>
             ) : <p>Nenhum rolo para descontar.</p>}
             {x.faltou.length > 0 && <Aviso erro={`Sem rolo disponível para: ${x.faltou.map((f) => `${f.cor || 'cor não informada'} (${numero(f.g, 0)} g)`).join(', ')}. Esses gramas não foram descontados.`} />}
+            {trocas.length > 0 && <Aviso info={trocas.map(textoTroca).join(' ')} />}
             <p className="note">O gasto sai do rolo em uso da cor; quando zera, ele vira "acabou" e o próximo da mesma cor assume. O gasto inclui purga e torre.</p>
             <p>
               <button type="button" className="primary" disabled={!alterados.length} onClick={async () => {
                 await onProduzir(alterados)
                 guardar([{ id: String(Date.now()), quando: new Date().toISOString(), nome: job.name, qtd: q, descontos: x.descontos }, ...regs].slice(0, MAX_REGISTROS))
-                setReg(false); setMsgReg(`Produção registrada: ${numero(x.descontos.reduce((t, d) => t + d.g, 0), 0)} g descontados.`)
+                setReg(false); setMsgReg(`Produção registrada: ${numero(x.descontos.reduce((t, d) => t + d.g, 0), 0)} g descontados.${trocas.length ? ` ${trocas.map(textoTroca).join(' ')}` : ''}`)
               }}>Confirmar desconto</button>{' '}
               <button type="button" onClick={() => setReg(false)}>Cancelar</button>
             </p>
@@ -188,4 +191,11 @@ export function Producao({ jobs, rolos = [], onProduzir }: { jobs: Linha[]; rolo
       )}
     </section>
   )
+}
+
+// Aviso de troca de preço quando um rolo acaba: o preço do próximo rolo da mesma cor passa a valer.
+function textoTroca(t: TrocaPreco): string {
+  if (!t.proximo) return `${t.acabou} acaba e não há outro rolo ${t.cor ? `da cor ${t.cor}` : 'dessa cor'}: cadastre a próxima compra.`
+  const muda = t.proximo.precoKg !== t.antes
+  return `${t.acabou} acaba. A partir daí vale ${t.proximo.nome}: ${reais(t.proximo.precoKg)}/kg${muda ? ` (antes ${reais(t.antes)}/kg)` : ', mesmo preço'}.`
 }

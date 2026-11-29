@@ -5,7 +5,8 @@ import { Tabela } from './Tabela'
 import { BotaoExcluir, BotaoConfirmar } from './Janela'
 import { useEffect, useRef, useState } from 'react'
 import { calculateProduct, lineGrams, validateProduct, type ProductInput, type ProductResult, type SavedProduct } from './domain/product'
-import { filamentLabel, latestRollFor, pricePerKg as kgPrice, type Filament } from './domain/filament'
+import { filamentLabel, pricePerKg as kgPrice, type Filament } from './domain/filament'
+import { roloVigente } from './domain/consumo'
 import { fromHMS, toHMS } from './domain/time'
 import type { UserPrinter } from './domain/printers'
 import type { Supply } from './domain/supply'
@@ -161,7 +162,7 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
       const { h, m, s: sec } = toHMS(r.hours)
       return { name: r.name, h: String(h), m: String(m), s: String(sec), pieces: '1', per: '1',
         lines: r.tools.map((tl) => {
-          const f = latestRollFor(filaments, tl.name)
+          const f = roloVigente(filaments, tl.name)
           return { color: tl.name, fil: f?.id ?? '', price: f ? t(kgPrice(f)) : '', model: t(tl.modelG), flushed: t(tl.purgeG), tower: t(tl.towerG) }
         }) }
     })
@@ -266,8 +267,8 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
                     <EscolherFilamento value={first.fil} onChange={(id) => pickGroup(g, id)} filaments={filaments} onNovo={onAddFilament ? () => setQuick({ kind: 'fil', n: g.at[0][0], k: g.at[0][1] }) : undefined} />
                     {field('Preço do filamento', first.price, (v) => setGroup(g, { price: v, fil: '' }), 'R$/kg', 'pricePerKg')}
                   </div>
-                  {!first.fil && (() => { const r = latestRollFor(filaments, g.label); return r ? (
-                    <p className="note">Rolo mais recente desta cor: <strong>{filamentLabel(r)}</strong> <button type="button" className="linkish" onClick={() => pickGroup(g, r.id)}>Usar este</button></p>) : null })()}
+                  {!first.fil && (() => { const r = roloVigente(filaments, g.label); return r ? (
+                    <p className="note">Preço que vale agora para esta cor (rolo em uso, até acabar): <strong>{filamentLabel(r)}</strong> <button type="button" className="linkish" onClick={() => pickGroup(g, r.id)}>Usar este</button></p>) : null })()}
                   <p className="note">Usada em {g.at.length} {g.at.length === 1 ? 'parte' : 'partes'} · {t(Math.round(total * 100) / 100)} g no total</p>
                 </div>
               )
@@ -276,7 +277,7 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
         </div>
 
         <div role="tabpanel" id="painel-itens" aria-labelledby="tab-itens" data-tab="itens" hidden={tab !== 'itens'}>
-        <SecaoItens itens={s.bought} onChange={(bought) => setS({ ...s, bought })} supplies={supplies} onAddSupply={onAddSupply} savedParts={savedParts} />
+        <SecaoItens idPrefixo="prod" itens={s.bought} onChange={(bought) => setS({ ...s, bought })} supplies={supplies} onAddSupply={onAddSupply} savedParts={savedParts} />
 
         </div>
 

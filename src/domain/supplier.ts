@@ -1,18 +1,20 @@
 // Fornecedores: de onde vêm filamentos e insumos.
 import { foldText, titleCase } from './texto'
+import { checar, mensagens, type Falta } from './faltas'
 export interface Supplier { id: string; name: string; contact: string; site: string; notes: string }
 export type SupplierDraft = Omit<Supplier, 'id'>
 export const MAX_SUPPLIERS = 50
 
-export function validateSupplier(d: SupplierDraft): string[] {
-  const e: string[] = []
-  if (!d.name.trim()) e.push('Dê um nome ao fornecedor.')
-  if (d.name.trim().length > 60) e.push('Nome com até 60 letras.')
-  if (d.contact.length > 80) e.push('Contato com até 80 letras.')
-  if (d.site.length > 120) e.push('Site com até 120 letras.')
-  if (d.notes.length > 200) e.push('Observações com até 200 letras.')
-  return e
+export function faltasSupplier(d: SupplierDraft): Falta[] {
+  const l: Falta[] = []; const e = checar(l)
+  e('name', !d.name.trim(), 'Dê um nome ao fornecedor.')
+  e('name', d.name.trim().length > 60, 'Nome com até 60 letras.')
+  e('contact', d.contact.length > 80, 'Contato com até 80 letras.')
+  e('site', d.site.length > 120, 'Site com até 120 letras.')
+  e('notes', d.notes.length > 200, 'Observações com até 200 letras.')
+  return l
 }
+export const validateSupplier = (d: SupplierDraft): string[] => mensagens(faltasSupplier(d))
 
 export function addSupplier(list: Supplier[], d: SupplierDraft, id: string): Supplier[] {
   const e = validateSupplier(d)

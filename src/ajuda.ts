@@ -15,7 +15,8 @@ export const AJUDA = {
   quantity: 'Quantas peças saem nesse lote. O custo por peça é o total dividido por esse número.',
   marginPct: 'Margem é o lucro dividido pelo preço de venda. Não é o mesmo que markup, que é o lucro dividido pelo custo.',
   soldPrice: 'Preencha para ver o lucro real. Deixe vazio para ver só o preço sugerido.',
-  filamentoCadastrado: 'Escolha um rolo que você cadastrou e o preço por quilo vem preenchido. Use o + para cadastrar um novo sem sair daqui.',
+  filamentoCadastrado: 'Escolha um rolo cadastrado e o preço por quilo vem preenchido. "Vale agora" marca o rolo que está sendo gasto na cor. Use o + para cadastrar um novo.',
+  vigenciaPreco: 'Vale agora: o rolo que está sendo gasto na cor (em uso ou o mais antigo). Vale depois: assume quando ele acabar. Encerrado: não entra em cálculos novos.',
   impressoraCadastrada: 'Escolha a sua impressora e consumo, preço e vida útil vêm preenchidos. Use o + para cadastrar uma nova.',
 
   nomeTrabalho: 'Dê um nome ao que está calculando. Ex.: Brasão do Flamengo. O nome fica em Título automaticamente.',

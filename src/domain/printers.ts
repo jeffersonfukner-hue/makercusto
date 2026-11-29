@@ -1,4 +1,5 @@
 import { titleCase } from './texto'
+import { checar, mensagens, type Falta } from './faltas'
 // Impressoras. O catálogo traz só dados com fonte (potência nominal e volume do fabricante).
 // Consumo médio, preço e vida útil são hipóteses do usuário: o catálogo não os inventa.
 export interface CatalogPrinter {
@@ -30,14 +31,15 @@ export interface UserPrinter { id: string; name: string; watts: number; priceCen
 export type UserPrinterDraft = Omit<UserPrinter, 'id'>
 export const MAX_PRINTERS = 20
 
-export function validatePrinter(d: UserPrinterDraft): string[] {
-  const e: string[] = []
-  if (!d.name.trim()) e.push('Dê um nome à impressora.')
-  if (!Number.isFinite(d.watts) || d.watts < 0 || d.watts > 5000) e.push('Consumo médio entre 0 e 5000 W.')
-  if (!Number.isInteger(d.priceCents) || d.priceCents < 0 || d.priceCents > 100_000_000) e.push('Informe o preço pago na impressora (pode ser zero).')
-  if (!Number.isFinite(d.lifetimeHours) || d.lifetimeHours <= 0 || d.lifetimeHours > 100000) e.push('Vida útil em horas, maior que zero.')
-  return e
+export function faltasPrinter(d: UserPrinterDraft): Falta[] {
+  const l: Falta[] = []; const e = checar(l)
+  e('name', !d.name.trim(), 'Dê um nome à impressora.')
+  e('watts', !Number.isFinite(d.watts) || d.watts < 0 || d.watts > 5000, 'Consumo médio entre 0 e 5000 W.')
+  e('price', !Number.isInteger(d.priceCents) || d.priceCents < 0 || d.priceCents > 100_000_000, 'Informe o preço pago na impressora (pode ser zero).')
+  e('life', !Number.isFinite(d.lifetimeHours) || d.lifetimeHours <= 0 || d.lifetimeHours > 100000, 'Vida útil em horas, maior que zero.')
+  return l
 }
+export const validatePrinter = (d: UserPrinterDraft): string[] => mensagens(faltasPrinter(d))
 
 export function addPrinter(list: UserPrinter[], d: UserPrinterDraft, id: string): UserPrinter[] {
   const e = validatePrinter(d)

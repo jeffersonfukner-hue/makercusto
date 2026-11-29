@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Modal } from './Janela'
+import type { Falta } from './domain/faltas'
 
 // Lista de campos do formulário, lida da tela: serve para "o que falta" e para a busca de campo (como no fatiador).
 export interface FieldItem { tab: string; label: string; ctx: string; missing: boolean; el: HTMLElement }
@@ -90,4 +91,46 @@ export function useAtalhoBusca(abrir: () => void) {
     const k = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); abrir() } }
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
   }, [abrir])
+}
+
+/**
+ * Lista do que falta, com clique até o campo. A mesma na Calculadora e em todos os cadastros.
+ * O id do campo é `${prefixo}-${campo}`; quem desenha o campo usa o mesmo id (ver `idCampo`).
+ */
+export const idCampo = (prefixo: string, campo: string) => `${prefixo}-${campo}`
+
+export function ListaFaltas({ faltas, prefixo, titulo, abrirAba }: { faltas: Falta[]; prefixo: string; titulo?: string; abrirAba?: (t: string) => void }) {
+  if (!faltas.length) return null
+  const unicas = faltas.filter((f, i) => faltas.findIndex((g) => g.msg === f.msg) === i)
+  const ir = (f: Falta) => { const el = document.getElementById(idCampo(prefixo, f.campo)); if (el) irParaCampo(el, abrirAba) }
+  return (
+    <div className="faltas" role="alert">
+      {titulo !== '' && <strong>{titulo ?? (unicas.length === 1 ? 'Falta 1 item' : `Faltam ${unicas.length} itens`)}</strong>}
+      <ul>{unicas.map((f) => (
+        <li key={`${f.campo}-${f.msg}`}><button type="button" onClick={() => ir(f)}><span>{f.msg}</span><em aria-hidden="true">Ir ao campo</em></button></li>
+      ))}</ul>
+    </div>
+  )
+}
+
+/**
+ * Conferência de cadastro: o laranja e a lista só aparecem depois da primeira tentativa de salvar,
+ * e somem sozinhos conforme a pessoa corrige. `conferir()` devolve true se pode salvar; se não, leva ao primeiro campo.
+ */
+export function useConferir(faltas: Falta[], prefixo: string) {
+  const [tentou, setTentou] = useState(false)
+  const mostrar = tentou ? faltas : []
+  return {
+    mostrar,
+    falta: (campo: string) => mostrar.some((f) => f.campo === campo),
+    id: (campo: string) => idCampo(prefixo, campo),
+    conferir: () => {
+      if (!faltas.length) { setTentou(false); return true }
+      setTentou(true)
+      const el = document.getElementById(idCampo(prefixo, faltas[0].campo))
+      if (el) irParaCampo(el)
+      return false
+    },
+    limpar: () => setTentou(false),
+  }
 }

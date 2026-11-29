@@ -5,12 +5,13 @@ import { useMemo, useState } from 'react'
 import { DateParts, Combo, Fld, Info, Label, QuickAdd } from './Campos'
 import { AJUDA } from './ajuda'
 import { BRANDS, COLORS, canonical, mergeOptions } from './domain/catalogo'
-import { MATERIALS, STATUS_ROLO, generateName, lastPurchase, lastTemps, pricePerKg, statusDe, type Filament, type FilamentDraft, type StatusRolo } from './domain/filament'
+import { MATERIALS, STATUS_ROLO, faltasFilament, generateName, lastPurchase, lastTemps, pricePerKg, statusDe, type Filament, type FilamentDraft, type StatusRolo } from './domain/filament'
 import type { Brand, BrandDraft, Color, ColorDraft } from './domain/marca'
 import type { Supplier, SupplierDraft } from './domain/supplier'
 import { foldText, titleCase } from './domain/texto'
 import { diaBR, money, numero, reais } from './format'
-import { restanteG } from './domain/consumo'
+import { restanteG, vigencias, VIGENCIA_LABEL } from './domain/consumo'
+import { ListaFaltas, useConferir } from './Pendencias'
 
 const today = () => new Date().toISOString().slice(0, 10)
 const toCents = (s: string) => Math.round(Number(s.replace(',', '.')) * 100)
@@ -54,21 +55,29 @@ export function Filamentos({ list, suppliers = [], brands = [], colors = [], onA
     setF(next)
   }
   const last = lastPurchase(list, f)
+  const vig = useMemo(() => vigencias(list), [list])
 
+  const draft = (): FilamentDraft => {
+    const clean = { supplier: canonical(supplierOpts, f.supplier), brand: canonical(brandOpts, f.brand), color: canonical(colorOpts, f.color) }
+    return {
+      name: customName ? titleCase(name) : generateName(list, { material: f.material, color: clean.color, brand: clean.brand }),
+      supplier: clean.supplier, brand: clean.brand, material: f.material, color: clean.color,
+      nozzleC: f.nozzle.trim() === '' ? undefined : Number(f.nozzle), bedC: f.bed.trim() === '' ? undefined : Number(f.bed),
+      priceCents: f.price.trim() === '' ? NaN : toCents(f.price),
+      weightG: f.weight.trim() === '' ? NaN : Number(f.weight.replace(',', '.')),
+      boughtAt: f.boughtAt,
+    }
+  }
+  const c = useConferir(faltasFilament(draft()), 'fil')
   const save = async () => {
+    if (!c.conferir()) { setMsg(''); return }
     try {
-      const clean = { supplier: canonical(supplierOpts, f.supplier), brand: canonical(brandOpts, f.brand), color: canonical(colorOpts, f.color) }
-      const finalName = customName ? titleCase(name) : generateName(list, { material: f.material, color: clean.color, brand: clean.brand })
-      await onAdd({
-        name: finalName, supplier: clean.supplier, brand: clean.brand, material: f.material, color: clean.color,
-        nozzleC: f.nozzle.trim() === '' ? undefined : Number(f.nozzle), bedC: f.bed.trim() === '' ? undefined : Number(f.bed),
-        priceCents: f.price.trim() === '' ? NaN : toCents(f.price),
-        weightG: f.weight.trim() === '' ? NaN : Number(f.weight.replace(',', '.')),
-        boughtAt: f.boughtAt,
-      })
+      const d = draft()
+      const clean = { supplier: d.supplier, brand: d.brand }
+      await onAdd(d)
       // Próximo rolo costuma ser da mesma compra: mantém fornecedor, marca, material, preço e peso.
       setF({ ...empty(), supplier: clean.supplier, brand: clean.brand, material: f.material, price: f.price, weight: f.weight })
-      setPriceAuto(true); setTempAuto(false); setCustomName(false); setName(''); setMsg('Salvo.')
+      setPriceAuto(true); setTempAuto(false); setCustomName(false); setName(''); setMsg('Salvo.'); c.limpar()
     } catch (e) { setMsg((e as Error).message) }
   }
   const repeat = (r: Filament) => {
@@ -122,27 +131,28 @@ export function Filamentos({ list, suppliers = [], brands = [], colors = [], onA
           </div>
           <div className="field">
             <div className="lab">
-              <label htmlFor="f-nome">Nome</label>
+              <label htmlFor={c.id('name')}>Nome</label>
               <Info label="Nome" text={AJUDA.nomeFilamento} />
               <button type="button" className="textbtn" onClick={() => { if (!customName) setName(autoName); setCustomName(!customName) }}>
                 {customName ? 'Voltar ao automático' : 'Personalizar'}
               </button>
             </div>
-            <span className="input">
-              <input id="f-nome" value={customName ? name : autoName} readOnly={!customName} maxLength={60}
+            <span className={c.falta('name') ? 'input missing' : 'input'}>
+              <input id={c.id('name')} value={customName ? name : autoName} readOnly={!customName} maxLength={60}
                 onChange={(e) => setName(e.target.value)} onBlur={() => { if (customName) setName(titleCase(name)) }} />
             </span>
           </div>
           <div className="pair">
-            <Fld label="Preço pago no rolo" info={AJUDA.precoRolo} unit="R$" value={f.price} onChange={(v) => { setPriceAuto(false); setF({ ...f, price: v }) }} />
-            <Fld label="Peso do rolo" info={AJUDA.pesoRolo} mode="numeric" unit="g" value={f.weight} onChange={(v) => { setPriceAuto(false); setF({ ...f, weight: v }) }} />
+            <Fld id={c.id('price')} missing={c.falta('price')} label="Preço pago no rolo" info={AJUDA.precoRolo} unit="R$" value={f.price} onChange={(v) => { setPriceAuto(false); setF({ ...f, price: v }) }} />
+            <Fld id={c.id('weight')} missing={c.falta('weight')} label="Peso do rolo" info={AJUDA.pesoRolo} mode="numeric" unit="g" value={f.weight} onChange={(v) => { setPriceAuto(false); setF({ ...f, weight: v }) }} />
           </div>
           {last && <small>Último preço neste fornecedor: {money(last.priceCents)} em {diaBR(last.boughtAt)} ({last.name}).</small>}
           <div className="pair">
-            <Fld label="Temp. do bico (opcional)" info={AJUDA.tempBico} mode="numeric" unit="°C" value={f.nozzle} onChange={(v) => { setTempAuto(false); setF({ ...f, nozzle: v }) }} />
-            <Fld label="Temp. da mesa (opcional)" info={AJUDA.tempMesa} mode="numeric" unit="°C" value={f.bed} onChange={(v) => { setTempAuto(false); setF({ ...f, bed: v }) }} />
+            <Fld id={c.id('nozzle')} missing={c.falta('nozzle')} label="Temp. do bico (opcional)" info={AJUDA.tempBico} mode="numeric" unit="°C" value={f.nozzle} onChange={(v) => { setTempAuto(false); setF({ ...f, nozzle: v }) }} />
+            <Fld id={c.id('bed')} missing={c.falta('bed')} label="Temp. da mesa (opcional)" info={AJUDA.tempMesa} mode="numeric" unit="°C" value={f.bed} onChange={(v) => { setTempAuto(false); setF({ ...f, bed: v }) }} />
           </div>
           <DateParts legend="Data da compra" info={AJUDA.dataCompra} value={f.boughtAt} onChange={(v) => setF({ ...f, boughtAt: v })} />
+          <ListaFaltas faltas={c.mostrar} prefixo="fil" />
           <p><button type="submit" className="primary">Salvar rolo</button></p>
           <Aviso info={msg} />
         </form>
@@ -165,10 +175,11 @@ export function Filamentos({ list, suppliers = [], brands = [], colors = [], onA
             { titulo: 'Rolo', cel: (r) => `${money(r.priceCents)} · ${r.weightG} g` }, { titulo: 'Restante', cel: (r) => onUpdate ? (
               <span className="input restante"><input aria-label={`Restante de ${r.name}`} inputMode="numeric" key={`${r.id}-${r.usedG ?? 0}`} defaultValue={restanteG(r)}
                 onBlur={(e) => { const v = Number(e.target.value.replace(',', '.')); if (Number.isFinite(v) && v >= 0 && v <= r.weightG && Math.round(r.weightG - v) !== (r.usedG ?? 0)) void onUpdate({ ...r, usedG: Math.round(r.weightG - v), status: r.weightG - v <= 0 ? 'acabou' : statusDe(r) === 'acabou' ? 'em_uso' : r.status }); else e.target.value = String(restanteG(r)) }} /><i>g</i></span>
-            ) : `${numero(restanteG(r), 0)} g` }, { titulo: 'Preço por kg', cel: (r) => <strong>{reais(pricePerKg(r))}</strong> }]}
+            ) : `${numero(restanteG(r), 0)} g` }, { titulo: 'Preço por kg', cel: (r) => <strong>{reais(pricePerKg(r))}</strong> },
+            { titulo: 'Preço vale', cel: (r) => { const v = vig.get(r.id) ?? 'fila'; return <span className={`vig vig-${v}`}>{VIGENCIA_LABEL[v]}</span> } }]}
             acoes={(r) => <><button type="button" onClick={() => repeat(r)}>Novo rolo igual</button><BotaoExcluir nome={r.name} onConfirm={() => onRemove(r.id)} /></>} />
         )}
-        <p className="note">Cada compra é um registro, com o preço que você pagou. Os cálculos já salvos não mudam quando você cadastra um preço novo.</p>
+        <p className="note">Cada compra é um registro, com o preço que você pagou. O preço do rolo vale enquanto ele é gasto; quando acaba, vale o do próximo da mesma cor <Info label="Preço vale" text={AJUDA.vigenciaPreco} /> Os cálculos já salvos não mudam.</p>
       </section>
       {modal && <QuickAdd title={titles[modal.kind][0]} label={titles[modal.kind][1]} placeholder={titles[modal.kind][2]} initial={modal.initial}
         onSave={(n) => quick(modal.kind, n)} onClose={() => setModal(null)} />}

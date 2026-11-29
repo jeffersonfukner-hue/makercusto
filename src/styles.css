@@ -435,3 +435,21 @@ html { min-height: 100vh; background-repeat: no-repeat }
 .dica h2 { font-size: 1.1rem; color: var(--texto); line-height: 1.35 } .dica-passos { list-style: decimal }
 .restante { max-width: 110px } .restante input { width: 100%; min-width: 0 } .restante i { font-style: normal; color: var(--mute); padding-left: 4px }
 .seis { display: grid; grid-template-columns: 1fr; gap: 12px } @media (min-width: 640px) { .seis { grid-template-columns: repeat(3, minmax(0, 1fr)) } } @media (min-width: 1000px) { .seis { grid-template-columns: repeat(6, minmax(0, 1fr)) } }
+
+/* Lista do que falta com clique até o campo (ListaFaltas): Calculadora e cadastros. */
+.faltas { border: 1px solid var(--amber); background: var(--amber-soft); border-radius: 12px; padding: 10px 12px; margin: 0 0 12px; color: var(--ink) }
+.faltas > strong { display: block; font-size: .95rem; margin-bottom: 6px }
+.faltas ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px }
+.faltas button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; min-height: 40px; padding: 6px 10px; border-radius: 8px; background: var(--field); color: var(--ink) }
+.faltas button em { font-style: normal; font-size: .78rem; color: var(--mute); white-space: nowrap }
+.faltas button:hover em, .faltas button:focus-visible em { color: var(--ink) }
+.hero.errors .faltas { margin: 8px 0 0; border: 0; padding: 0; background: transparent }
+.faltas-celular { display: none }
+@media (max-width: 859px) { .faltas-celular { display: block } }
+@media (max-width: 380px) { .faltas button em { display: none } }
+@media (pointer: coarse) { .faltas button { min-height: 44px } }
+
+/* Situação do preço do rolo (coluna "Preço vale" em Filamentos). */
+.vig { display: inline-block; border-radius: 999px; padding: 2px 8px; font-size: .78rem; white-space: nowrap; background: var(--chip); color: var(--mute) }
+.vig-agora { background: var(--soft); color: var(--main); font-weight: 600 }
+.vig-proximo { background: var(--amber-soft); color: var(--amber-ink) }

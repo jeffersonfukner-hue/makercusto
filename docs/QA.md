@@ -28,7 +28,8 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 
 ## 4. Calculadora
 - [ ] Preencher gramas, horas, impressora e quantidade. O resultado aparece e bate com a conta feita à mão?
-- [ ] Deixar um campo obrigatório vazio. A mensagem diz o que falta?
+- [ ] Deixar um campo obrigatório vazio. Ele fica em laranja e a lista "Corrija para ver o resultado" mostra o item?
+- [ ] Tocar no item da lista leva ao campo (abre "Ajustes da oficina" no Básico, rola e seleciona)? No celular a lista aparece logo abaixo do nome e tipo?
 - [ ] Salvar como Parte e como Produto final. Aparecem no Painel e no catálogo?
 - [ ] Abrir um cálculo salvo. Os campos voltam como estavam?
 
@@ -41,6 +42,13 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] Nomes de partes, cores e itens comprados ficam em "Título" depois de salvar?
 - [ ] A busca de campo (lupa) leva ao campo, mesmo em outra aba?
 
+## 5b. Cadastros (Filamentos, Estoque, Fornecedores, Marcas, Cores, Impressoras)
+- [ ] Salvar com campo obrigatório vazio: o campo fica em laranja, a lista "Falta" aparece acima do botão e o cursor já vai para o campo?
+- [ ] Corrigir o campo: a lista some sozinha?
+- [ ] Filamentos: coluna "Preço vale" mostra "Vale agora" no rolo que está sendo gasto em cada cor e "Vale depois" no próximo?
+- [ ] Na Calculadora e no Produto, o rolo que vale agora aparece com "· vale agora" na lista de filamentos?
+- [ ] Produto: importar .gcode usa o preço do rolo que vale agora (não o da compra mais recente)?
+
 ## 6. Painel
 - [ ] Aba Resumo: últimos cálculos e custo por peça. Abrir e excluir um trabalho funciona?
 - [ ] Aba Produção: mudar quantidade, prazo, horas por dia e impressoras. As 8 respostas se atualizam?
@@ -48,6 +56,7 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] "Ver detalhes" mostra a conta e ela confere?
 - [ ] Registrar produção: a janela mostra quanto sai de cada rolo. Confirmar desconta no Filamentos (coluna Restante)?
 - [ ] Rolo que zera vira "Acabou" e o próximo da mesma cor assume?
+- [ ] Quando um rolo acaba, a janela avisa qual rolo assume e o novo preço por kg (ou que não há outro rolo da cor)?
 - [ ] Cor sem rolo: aparece o aviso e nada é descontado dela?
 - [ ] "Produções registradas" mostra o histórico. Desfazer devolve os gramas e o status?
 - [ ] Aba Margens: destaques, lucro por hora, margem bruta e preço praticado fazem sentido?

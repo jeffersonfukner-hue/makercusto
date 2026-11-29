@@ -3,7 +3,8 @@ import { ListaItens } from './ListaItens'
 import { AJUDA } from './ajuda'
 import { Fld } from './Campos'
 import { useState } from 'react'
-import type { Supplier, SupplierDraft } from './domain/supplier'
+import { faltasSupplier, type Supplier, type SupplierDraft } from './domain/supplier'
+import { ListaFaltas, useConferir } from './Pendencias'
 
 const empty = () => ({ name: '', contact: '', site: '', notes: '' })
 
@@ -13,7 +14,11 @@ export function Fornecedores({ list, onAdd, onRemove, msg }: {
   const [f, setF] = useState(empty)
   const [note, setNote] = useState('')
   const set = (k: keyof ReturnType<typeof empty>) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
-  const save = async () => { try { await onAdd(f); setF(empty()); setNote('Salvo.') } catch (e) { setNote((e as Error).message) } }
+  const c = useConferir(faltasSupplier(f), 'forn')
+  const save = async () => {
+    if (!c.conferir()) { setNote(''); return }
+    try { await onAdd(f); setF(empty()); setNote('Salvo.') } catch (e) { setNote((e as Error).message) }
+  }
   const link = (s: string) => (/^https?:\/\//i.test(s) ? s : `https://${s}`)
   return (
     <div className="dash">
@@ -21,11 +26,12 @@ export function Fornecedores({ list, onAdd, onRemove, msg }: {
         <h2>Novo fornecedor</h2>
         <form onSubmit={(e) => { e.preventDefault(); void save() }} noValidate>
           <div className="pair">
-            <Fld label="Nome" info={AJUDA.nomeFornecedor} mode="text" value={f.name} onChange={(v) => setF({ ...f, name: v })} placeholder="Ex.: Masterprint" />
-            <Fld label="Contato (opcional)" info={AJUDA.contato} mode="text" value={f.contact} onChange={(v) => setF({ ...f, contact: v })} placeholder="WhatsApp, e-mail ou telefone" />
-            <Fld label="Site (opcional)" info={AJUDA.site} mode="text" value={f.site} onChange={(v) => setF({ ...f, site: v })} placeholder="exemplo.com.br" />
-            <Fld label="Observações (opcional)" info={AJUDA.obs} mode="text" value={f.notes} onChange={(v) => setF({ ...f, notes: v })} placeholder="Prazo, frete, condições" />
+            <Fld id={c.id('name')} missing={c.falta('name')} label="Nome" info={AJUDA.nomeFornecedor} mode="text" value={f.name} onChange={(v) => setF({ ...f, name: v })} placeholder="Ex.: Masterprint" />
+            <Fld id={c.id('contact')} missing={c.falta('contact')} label="Contato (opcional)" info={AJUDA.contato} mode="text" value={f.contact} onChange={(v) => setF({ ...f, contact: v })} placeholder="WhatsApp, e-mail ou telefone" />
+            <Fld id={c.id('site')} missing={c.falta('site')} label="Site (opcional)" info={AJUDA.site} mode="text" value={f.site} onChange={(v) => setF({ ...f, site: v })} placeholder="exemplo.com.br" />
+            <Fld id={c.id('notes')} missing={c.falta('notes')} label="Observações (opcional)" info={AJUDA.obs} mode="text" value={f.notes} onChange={(v) => setF({ ...f, notes: v })} placeholder="Prazo, frete, condições" />
           </div>
+          <ListaFaltas faltas={c.mostrar} prefixo="forn" />
           <p><button type="submit" className="primary">Salvar fornecedor</button></p>
           <Aviso info={note} />
         </form>

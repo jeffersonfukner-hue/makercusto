@@ -7,8 +7,9 @@ import { Combo, Fld, Label, QuickAdd } from './Campos'
 import { canonical } from './domain/catalogo'
 import type { Supplier, SupplierDraft } from './domain/supplier'
 import { foldText, titleCase } from './domain/texto'
-import { isLow, stockValueCents, withQty, type Supply, type SupplyDraft } from './domain/supply'
+import { faltasSupply, isLow, stockValueCents, withQty, type Supply, type SupplyDraft } from './domain/supply'
 import { money } from './format'
+import { ListaFaltas, useConferir } from './Pendencias'
 
 const empty = () => ({ name: '', category: '', supplier: '', qty: '0', min: '0', cost: '' })
 const toCents = (s: string) => Math.round(Number(s.replace(',', '.')) * 100)
@@ -22,10 +23,13 @@ export function Estoque({ list, suppliers, onAdd, onUpdate, onRemove, onAddSuppl
   const [modal, setModal] = useState<string | null>(null)
   const supplierOpts = useMemo(() => suppliers.map((s) => s.name), [suppliers])
   const set = (k: keyof ReturnType<typeof empty>) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
+  const draft = (): SupplyDraft => ({ name: f.name, category: f.category, supplier: canonical(supplierOpts, f.supplier), qty: f.qty.trim() === '' ? NaN : Number(f.qty), min: f.min.trim() === '' ? NaN : Number(f.min), costCents: f.cost.trim() === '' ? NaN : toCents(f.cost) })
+  const c = useConferir(faltasSupply(draft()), 'estoque')
   const save = async () => {
+    if (!c.conferir()) { setNote(''); return }
     try {
-      await onAdd({ name: f.name, category: f.category, supplier: canonical(supplierOpts, f.supplier), qty: Number(f.qty), min: Number(f.min), costCents: f.cost.trim() === '' ? NaN : toCents(f.cost) })
-      setF({ ...empty(), category: f.category, supplier: f.supplier }); setNote('Salvo.')
+      await onAdd(draft())
+      setF({ ...empty(), category: f.category, supplier: f.supplier }); setNote('Salvo.'); c.limpar()
     } catch (e) { setNote((e as Error).message) }
   }
   const low = list.filter(isLow)
@@ -36,18 +40,19 @@ export function Estoque({ list, suppliers, onAdd, onUpdate, onRemove, onAddSuppl
         <p className="note">Insumos que você compra pronto para montar o produto: chaveiros, copos de alumínio, LEDs, velas artificiais, ímãs.</p>
         <form onSubmit={(e) => { e.preventDefault(); void save() }} noValidate>
           <div className="pair">
-            <Fld label="Nome" info={AJUDA.nomeItem} mode="text" value={f.name} onChange={(v) => setF({ ...f, name: v })} placeholder="Ex.: Copo de alumínio" />
-            <Fld label="Categoria (opcional)" info={AJUDA.categoria} mode="text" value={f.category} onChange={(v) => setF({ ...f, category: v })} placeholder="Ex.: Canecas" />
+            <Fld id={c.id('name')} missing={c.falta('name')} label="Nome" info={AJUDA.nomeItem} mode="text" value={f.name} onChange={(v) => setF({ ...f, name: v })} placeholder="Ex.: Copo de alumínio" />
+            <Fld id={c.id('category')} missing={c.falta('category')} label="Categoria (opcional)" info={AJUDA.categoria} mode="text" value={f.category} onChange={(v) => setF({ ...f, category: v })} placeholder="Ex.: Canecas" />
           </div>
           <div className="field">
-            <Label htmlFor="e-forn" info={AJUDA.fornecedor} plus={onAddSupplier ? { label: 'Cadastrar novo fornecedor', onClick: () => setModal('') } : undefined}>Fornecedor (opcional)</Label>
-            <Combo id="e-forn" value={f.supplier} onChange={(v) => setF({ ...f, supplier: v })} options={supplierOpts} onCreate={onAddSupplier ? (t) => setModal(t) : undefined} />
+            <Label htmlFor={c.id('supplier')} info={AJUDA.fornecedor} plus={onAddSupplier ? { label: 'Cadastrar novo fornecedor', onClick: () => setModal('') } : undefined}>Fornecedor (opcional)</Label>
+            <Combo id={c.id('supplier')} value={f.supplier} onChange={(v) => setF({ ...f, supplier: v })} options={supplierOpts} onCreate={onAddSupplier ? (t) => setModal(t) : undefined} />
           </div>
           <div className="trio">
-            <Fld label="Custo de cada" info={AJUDA.custoUnidade} unit="R$" value={f.cost} onChange={(v) => setF({ ...f, cost: v })} />
-            <Fld label="Quantidade agora" info={AJUDA.qtdAgora} mode="numeric" unit="un" value={f.qty} onChange={(v) => setF({ ...f, qty: v })} />
-            <Fld label="Avisar em" info={AJUDA.minimo} mode="numeric" unit="un" value={f.min} onChange={(v) => setF({ ...f, min: v })} />
+            <Fld id={c.id('cost')} missing={c.falta('cost')} label="Custo de cada" info={AJUDA.custoUnidade} unit="R$" value={f.cost} onChange={(v) => setF({ ...f, cost: v })} />
+            <Fld id={c.id('qty')} missing={c.falta('qty')} label="Quantidade agora" info={AJUDA.qtdAgora} mode="numeric" unit="un" value={f.qty} onChange={(v) => setF({ ...f, qty: v })} />
+            <Fld id={c.id('min')} missing={c.falta('min')} label="Avisar em" info={AJUDA.minimo} mode="numeric" unit="un" value={f.min} onChange={(v) => setF({ ...f, min: v })} />
           </div>
+          <ListaFaltas faltas={c.mostrar} prefixo="estoque" />
           <p><button type="submit" className="primary">Salvar item</button></p>
           <Aviso info={note} />
         </form>

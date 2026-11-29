@@ -1,4 +1,5 @@
 // Estoque de insumos: o que você compra pronto para montar o produto (chaveiros, copos, LEDs, ímãs...).
+import { checar, mensagens, type Falta } from './faltas'
 // Dinheiro em centavos inteiros. Quantidade em unidades inteiras.
 import { titleCase } from './texto'
 export interface Supply {
@@ -13,17 +14,18 @@ export interface Supply {
 export type SupplyDraft = Omit<Supply, 'id'>
 export const MAX_SUPPLIES = 200
 
-export function validateSupply(d: SupplyDraft): string[] {
-  const e: string[] = []
-  if (!d.name.trim()) e.push('Dê um nome ao item.')
-  if (d.name.trim().length > 60) e.push('Nome com até 60 letras.')
-  if (d.category.length > 30) e.push('Categoria com até 30 letras.')
-  if (d.supplier.length > 60) e.push('Fornecedor com até 60 letras.')
-  if (!Number.isInteger(d.qty) || d.qty < 0 || d.qty > 1_000_000) e.push('Quantidade em estoque: número inteiro, zero ou mais.')
-  if (!Number.isInteger(d.min) || d.min < 0 || d.min > 1_000_000) e.push('Estoque mínimo: número inteiro, zero ou mais.')
-  if (!Number.isInteger(d.costCents) || d.costCents < 0 || d.costCents > 10_000_000) e.push('Custo de cada unidade: zero ou mais.')
-  return e
+export function faltasSupply(d: SupplyDraft): Falta[] {
+  const l: Falta[] = []; const e = checar(l)
+  e('name', !d.name.trim(), 'Dê um nome ao item.')
+  e('name', d.name.trim().length > 60, 'Nome com até 60 letras.')
+  e('category', d.category.length > 30, 'Categoria com até 30 letras.')
+  e('supplier', d.supplier.length > 60, 'Fornecedor com até 60 letras.')
+  e('qty', !Number.isInteger(d.qty) || d.qty < 0 || d.qty > 1_000_000, 'Quantidade em estoque: número inteiro, zero ou mais.')
+  e('min', !Number.isInteger(d.min) || d.min < 0 || d.min > 1_000_000, 'Estoque mínimo: número inteiro, zero ou mais.')
+  e('cost', !Number.isInteger(d.costCents) || d.costCents < 0 || d.costCents > 10_000_000, 'Custo de cada unidade: zero ou mais.')
+  return l
 }
+export const validateSupply = (d: SupplyDraft): string[] => mensagens(faltasSupply(d))
 
 export const normalizeSupply = (d: SupplyDraft): SupplyDraft => ({ ...d, name: titleCase(d.name), category: titleCase(d.category), supplier: titleCase(d.supplier) })
 

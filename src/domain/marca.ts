@@ -1,20 +1,22 @@
 // Marcas e cores cadastradas pela própria pessoa (além das sugestões). O cadastro rápido pede só o nome.
 import { foldText, titleCase } from './texto'
+import { checar, mensagens, type Falta } from './faltas'
 
 export interface Brand { id: string; name: string; site: string; nozzleC?: number; bedC?: number }
 export type BrandDraft = Omit<Brand, 'id'>
 export const MAX_BRANDS = 100
 
-export function validateBrand(d: BrandDraft): string[] {
-  const e: string[] = []
-  if (!d.name.trim()) e.push('Dê um nome à marca.')
-  if (d.name.trim().length > 30) e.push('Nome da marca com até 30 letras.')
-  if (d.site.length > 120) e.push('Site com até 120 letras.')
-  for (const [v, max, label] of [[d.nozzleC, 500, 'bico'], [d.bedC, 200, 'mesa']] as const) {
-    if (v !== undefined && !(Number.isInteger(v) && v >= 0 && v <= max)) e.push(`Temperatura da ${label} deve ser um número inteiro entre 0 e ${max}.`)
+export function faltasBrand(d: BrandDraft): Falta[] {
+  const l: Falta[] = []; const e = checar(l)
+  e('name', !d.name.trim(), 'Dê um nome à marca.')
+  e('name', d.name.trim().length > 30, 'Nome da marca com até 30 letras.')
+  e('site', d.site.length > 120, 'Site com até 120 letras.')
+  for (const [v, max, label, campo] of [[d.nozzleC, 500, 'bico', 'nozzle'], [d.bedC, 200, 'mesa', 'bed']] as const) {
+    e(campo, v !== undefined && !(Number.isInteger(v) && v >= 0 && v <= max), `Temperatura da ${label} deve ser um número inteiro entre 0 e ${max}.`)
   }
-  return e
+  return l
 }
+export const validateBrand = (d: BrandDraft): string[] => mensagens(faltasBrand(d))
 
 export const normalizeBrand = (d: BrandDraft): BrandDraft => ({ ...d, name: titleCase(d.name), site: d.site.trim() })
 
@@ -38,12 +40,13 @@ export interface Color { id: string; name: string }
 export type ColorDraft = Omit<Color, 'id'>
 export const MAX_COLORS = 100
 
-export function validateColor(d: ColorDraft): string[] {
-  const e: string[] = []
-  if (!d.name.trim()) e.push('Dê um nome à cor.')
-  if (d.name.trim().length > 30) e.push('Nome da cor com até 30 letras.')
-  return e
+export function faltasColor(d: ColorDraft): Falta[] {
+  const l: Falta[] = []; const e = checar(l)
+  e('name', !d.name.trim(), 'Dê um nome à cor.')
+  e('name', d.name.trim().length > 30, 'Nome da cor com até 30 letras.')
+  return l
 }
+export const validateColor = (d: ColorDraft): string[] => mensagens(faltasColor(d))
 
 export function addColor(list: Color[], d: ColorDraft, id: string): Color[] {
   const e = validateColor(d)

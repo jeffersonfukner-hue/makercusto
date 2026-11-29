@@ -22,7 +22,8 @@ export const itensValidos = (l: unknown): l is ItemF[] => Array.isArray(l) && l.
 const unitOf = (c: Linha) => c.unit / 100
 
 /** Seção "Itens comprados": a mesma nas duas telas. Mudou aqui, mudou nas duas. */
-export function SecaoItens({ itens, onChange, supplies, onAddSupply, savedParts }: {
+export function SecaoItens({ itens, onChange, supplies, onAddSupply, savedParts, idPrefixo = 'itens' }: {
+  idPrefixo?: string // ids dos campos: `${idPrefixo}-item-N-name|price|qty` (iguais aos de faltasItens)
   itens: ItemF[]; onChange: (l: ItemF[]) => void; supplies: Supply[]; onAddSupply?: (d: SupplyDraft) => Promise<void>; savedParts: Linha[]
 }) {
   const [quick, setQuick] = useState<number | null>(null)
@@ -43,7 +44,7 @@ export function SecaoItens({ itens, onChange, supplies, onAddSupply, savedParts 
     if (c) onChange([...itens, { name: `Parte: ${c.name}`, price: t(unitOf(c)), qty: '1', ref: c.id }])
   }
   const fld = (n: number, label: string, key: 'name' | 'price' | 'qty', unit: string | undefined, help: keyof typeof AJUDA, mode: 'decimal' | 'numeric' | 'text') => (
-    <Fld label={label} info={AJUDA[help]} unit={unit} value={itens[n][key]} onChange={(v) => set(n, { [key]: v })} mode={mode}
+    <Fld id={`${idPrefixo}-item-${n}-${key}`} label={label} info={AJUDA[help]} unit={unit} value={itens[n][key]} onChange={(v) => set(n, { [key]: v })} mode={mode}
       missing={mode === 'text' ? itens[n][key].trim() === '' : bad(itens[n][key])} />
   )
   return (

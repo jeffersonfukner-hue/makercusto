@@ -6,8 +6,10 @@ import { Composition } from './Composition'
 import { Dicas } from './Dicas'
 import { Dashboard, type AbaPainel } from './Dashboard'
 import { todasAsLinhas, type Linha } from './domain/trabalhos'
-import { calcParaProduto, produtoParaCalc, calculateCost, validate, type CostInput, type CostResult } from './domain/cost'
+import { calcParaProduto, produtoParaCalc, calculateCost, faltasCusto, type CostInput, type CostResult } from './domain/cost'
 import { BuscaCampo, Cabecalho } from './BuscaCampo'
+import { idCampo, ListaFaltas } from './Pendencias'
+import { faltaEm } from './domain/faltas'
 import { aplicarTemaDaConta, registrarGuardarTema, TemaSeletor } from './Temas'
 import { BotaoIcone, ICONES, MenuIcone } from './Icones'
 import { addSaved, KINDS, summarize, type Kind, type SavedCalc } from './domain/saved'
@@ -424,8 +426,8 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
   onAddFilament?: (d: FilamentDraft) => Promise<void>; onAddPrinter?: (d: UserPrinterDraft) => Promise<void>
 }) {
   const input = inputForMode(toInput(form), mode)
-  const errors = validate(input)
-  const result = errors.length ? null : calculateCost(input)
+  const faltas = faltasCusto(input)
+  const result = faltas.length ? null : calculateCost(input)
   const basic = mode === 'basico'
   const [fil, setFil] = useState('')
   const [prn, setPrn] = useState('')
@@ -456,8 +458,8 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
       <legend className="lab">{f.label}<Info label={f.label} text={f.help} /></legend>
       <div className="hms">
         {([['timeH', 'h'], ['timeM', 'min'], ['timeS', 's']] as const).map(([k, l]) => (
-          <span className="input" key={k}>
-            <input inputMode="numeric" aria-label={`${f.label}, ${{ h: 'horas', min: 'minutos', s: 'segundos' }[l]}`} value={form[k]}
+          <span className={k === 'timeH' && faltaEm(faltas, 'hours') ? 'input missing' : 'input'} key={k}>
+            <input id={k === 'timeH' ? idCampo('calc', 'hours') : undefined} inputMode="numeric" aria-label={`${f.label}, ${{ h: 'horas', min: 'minutos', s: 'segundos' }[l]}`} value={form[k]}
               onChange={(e) => setForm({ ...form, [k]: e.target.value })} />
             <em>{l}</em>
           </span>
@@ -465,7 +467,7 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
       </div>
     </fieldset>
   ) : (
-    <Fld key={f.key} label={f.label} info={f.help} unit={f.unit} value={form[f.key as Exclude<keyof Form, 'bought'>]}
+    <Fld key={f.key} id={idCampo('calc', f.key)} missing={faltaEm(faltas, f.key)} label={f.label} info={f.help} unit={f.unit} value={form[f.key as Exclude<keyof Form, 'bought'>]}
       onChange={(v) => { if (f.key === 'pricePerKg') setFil(''); setForm({ ...form, [f.key as keyof Form]: v }) }} />
   )
   const filSelect = <EscolherFilamento value={fil} onChange={pickFilament} filaments={filaments} onNovo={onAddFilament ? () => setQuick('fil') : undefined} />
@@ -494,7 +496,7 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
         <div className="result" aria-live="polite">
           {result ? <Hero r={result} margin={input.marginPct} /> : (
             <div className="hero errors"><strong>Corrija para ver o resultado:</strong>
-              <ul>{errors.map((e) => <li key={e}>{e}</li>)}</ul></div>
+              <ListaFaltas faltas={faltas} prefixo="calc" titulo="" /></div>
           )}
           {result && <Details r={result} basic={basic} work={work} setWork={setWork} onSave={(n, k) => onSave(n, input, k)} />}
         </div>
@@ -512,6 +514,7 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
               if (!work.name.trim()) setWork({ ...work, name: r.name })
             }} />
           </section>
+          <div className="faltas-celular"><ListaFaltas faltas={faltas} prefixo="calc" titulo="Corrija para ver o resultado" /></div>
           {basic ? (
             <>
               <section className="card2"><h2>Seu lote</h2>
@@ -520,7 +523,7 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
                 {field(byKey('hours'))}
                 <div className="pair">{ESSENTIAL.slice(3).map((k) => field(byKey(k)))}</div>
               </section>
-              <SecaoItens itens={form.bought} onChange={(bought) => setForm({ ...form, bought })} supplies={supplies} onAddSupply={onAddSupply} savedParts={savedParts} />
+              <SecaoItens idPrefixo="calc" itens={form.bought} onChange={(bought) => setForm({ ...form, bought })} supplies={supplies} onAddSupply={onAddSupply} savedParts={savedParts} />
               <details className="adj">
                 <summary>Ajustes da oficina</summary>
                 <p className="note">Energia, impressora, seu tempo e falhas. Já vêm preenchidos com exemplos. Confira com os seus dados.</p>
@@ -545,7 +548,7 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
                 <div className="pair">{g('Seu tempo e riscos').slice(0, 2).map(field)}</div>
                 {field(g('Seu tempo e riscos')[2])}
               </section>
-              <div className="full"><SecaoItens itens={form.bought} onChange={(bought) => setForm({ ...form, bought })} supplies={supplies} onAddSupply={onAddSupply} savedParts={savedParts} /></div>
+              <div className="full"><SecaoItens idPrefixo="calc" itens={form.bought} onChange={(bought) => setForm({ ...form, bought })} supplies={supplies} onAddSupply={onAddSupply} savedParts={savedParts} /></div>
               <section className="card2 full"><h2>Venda</h2>
                 <div className="trio">{g('Venda').map(field)}</div>
               </section>
