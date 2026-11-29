@@ -2,13 +2,18 @@
 // para a tela de origem escolher o item novo e a pessoa continuar de onde parou.
 import { AJUDA } from './ajuda'
 import { QuickForm } from './Campos'
-import { MATERIALS, type FilamentDraft } from './domain/filament'
-import type { UserPrinterDraft } from './domain/printers'
-import type { SupplyDraft } from './domain/supply'
+import { MATERIALS, faltasFilament, type FilamentDraft } from './domain/filament'
+import { faltasPrinter, type UserPrinterDraft } from './domain/printers'
+import { faltasSupply, type SupplyDraft } from './domain/supply'
 import { titleCase } from './domain/texto'
 
 const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(',', '.')))
 const cents = (s: string) => Math.round(num(s) * 100)
+type V = Record<string, string>
+// Rascunhos: as chaves dos campos da janela são as mesmas das faltas do domínio (name, price, weight, watts, life, cost, qty).
+const filDraft = (v: V): FilamentDraft => ({ name: titleCase(v.name), supplier: '', brand: '', material: v.material, color: '', priceCents: cents(v.price), weightG: Math.round(num(v.weight)), boughtAt: new Date().toISOString().slice(0, 10) })
+const prnDraft = (v: V): UserPrinterDraft => ({ name: titleCase(v.name), watts: num(v.watts), priceCents: cents(v.price), lifetimeHours: num(v.life) })
+const supDraft = (v: V): SupplyDraft => ({ name: titleCase(v.name), category: '', qty: Math.round(num(v.qty)), min: 0, costCents: cents(v.cost), supplier: '' })
 
 export function QuickFilament({ onAdd, onSaved, onClose }: { onAdd: (d: FilamentDraft) => Promise<void>; onSaved: (name: string) => void; onClose: () => void }) {
   return (
@@ -19,11 +24,8 @@ export function QuickFilament({ onAdd, onSaved, onClose }: { onAdd: (d: Filament
         { key: 'price', label: 'Preço pago no rolo', info: AJUDA.precoRolo, kind: 'number', unit: 'R$' },
         { key: 'weight', label: 'Peso do rolo', info: AJUDA.pesoRolo, kind: 'number', unit: 'g', initial: '1000' },
       ]}
-      onSave={async (v) => {
-        const name = titleCase(v.name)
-        await onAdd({ name, supplier: '', brand: '', material: v.material, color: '', priceCents: cents(v.price), weightG: Math.round(num(v.weight)), boughtAt: new Date().toISOString().slice(0, 10) })
-        onSaved(name)
-      }} />
+      validar={(v) => faltasFilament(filDraft(v))}
+      onSave={async (v) => { const d = filDraft(v); await onAdd(d); onSaved(d.name) }} />
   )
 }
 
@@ -38,11 +40,8 @@ export function QuickPrinter({ onAdd, onSaved, onClose, defaults }: {
         { key: 'price', label: 'Preço pago', info: AJUDA.precoImpressora, kind: 'number', unit: 'R$', initial: defaults.price },
         { key: 'life', label: 'Vida útil', info: AJUDA.vidaImpressora, kind: 'number', unit: 'h', initial: defaults.life },
       ]}
-      onSave={async (v) => {
-        const name = titleCase(v.name)
-        await onAdd({ name, watts: num(v.watts), priceCents: cents(v.price), lifetimeHours: num(v.life) })
-        onSaved(name)
-      }} />
+      validar={(v) => faltasPrinter(prnDraft(v))}
+      onSave={async (v) => { const d = prnDraft(v); await onAdd(d); onSaved(d.name) }} />
   )
 }
 
@@ -54,10 +53,7 @@ export function QuickSupply({ onAdd, onSaved, onClose }: { onAdd: (d: SupplyDraf
         { key: 'cost', label: 'Custo de cada', info: AJUDA.custoUnidade, kind: 'number', unit: 'R$' },
         { key: 'qty', label: 'Quantidade agora', info: AJUDA.qtdAgora, kind: 'number', unit: 'un', initial: '0' },
       ]}
-      onSave={async (v) => {
-        const name = titleCase(v.name)
-        await onAdd({ name, category: '', qty: Math.round(num(v.qty)), min: 0, costCents: cents(v.cost), supplier: '' })
-        onSaved(name)
-      }} />
+      validar={(v) => faltasSupply(supDraft(v))}
+      onSave={async (v) => { const d = supDraft(v); await onAdd(d); onSaved(d.name) }} />
   )
 }

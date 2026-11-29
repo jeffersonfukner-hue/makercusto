@@ -231,7 +231,7 @@
 - Cadastros: `useConferir` mostra laranja e lista só depois da primeira tentativa de salvar, leva ao primeiro campo e some conforme a pessoa corrige. Vale em Filamentos, Estoque, Fornecedores, Marcas, Cores e Impressoras.
 - Efeito: em Estoque, quantidade e mínimo vazios agora pedem preenchimento (antes viravam 0); em Impressoras, consumo vazio também.
 - Campo vazio na Calculadora diz "Preencha: Preço do filamento." em vez de "deve ser zero ou mais".
-- Ainda não: cadastros rápidos em janela (`QuickForm`, `QuickAdd`) seguem com a mensagem em texto; o Produto segue com o seu "Ver o que falta".
+- Cadastros rápidos em janela (o "+"): `QuickForm` aceita `validar` (chaves iguais às faltas do domínio) e `QuickAdd` confere o nome. Mesmo laranja, mesma lista e mesmo salto ao campo. Filamento, impressora e item de estoque usam as faltas do domínio; fornecedor, marca e cor pedem só o nome. O Produto segue com o seu "Ver o que falta".
 
 ## Preço por rolo com validade (29/11/2026)
 - O preço que vale para uma cor é o do rolo que está sendo gasto: a mesma ordem do desconto de consumo (em uso, reserva, novo; o mais antigo primeiro). Quando ele acaba, vale o do próximo. Função `roloVigente` em `domain/consumo.ts`, com testes.

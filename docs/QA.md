@@ -45,6 +45,7 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 ## 5b. Cadastros (Filamentos, Estoque, Fornecedores, Marcas, Cores, Impressoras)
 - [ ] Salvar com campo obrigatório vazio: o campo fica em laranja, a lista "Falta" aparece acima do botão e o cursor já vai para o campo?
 - [ ] Corrigir o campo: a lista some sozinha?
+- [ ] Cadastro rápido em janela (o "+"): salvar vazio mostra o laranja e a lista dentro da janela, e o cursor vai ao primeiro campo?
 - [ ] Filamentos: coluna "Preço vale" mostra "Vale agora" no rolo que está sendo gasto em cada cor e "Vale depois" no próximo?
 - [ ] Na Calculadora e no Produto, o rolo que vale agora aparece com "· vale agora" na lista de filamentos?
 - [ ] Produto: importar .gcode usa o preço do rolo que vale agora (não o da compra mais recente)?

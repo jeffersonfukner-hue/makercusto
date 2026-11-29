@@ -5,6 +5,8 @@ import { Modal } from './Janela'
 import { cloneElement, useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { canonical, searchOptions } from './domain/catalogo'
 import { foldText } from './domain/texto'
+import type { Falta } from './domain/faltas'
+import { ListaFaltas, useConferir } from './Pendencias'
 
 // "i" de ajuda: aparece ao passar o mouse ou focar, e fixa ao clicar ou tocar. Esc ou clique fora fecha.
 export function Info({ label, text }: { label: string; text: string }) {
@@ -79,14 +81,18 @@ export function Fld({ label, info, unit, value, onChange, mode = 'decimal', plac
 
 // Cadastro rápido com poucos campos, para o "+" de qualquer lista: salva e devolve a pessoa ao ponto onde estava.
 export type QuickField = { key: string; label: string; info?: string; initial?: string; unit?: string; kind?: 'text' | 'number' | 'select'; options?: string[] }
-export function QuickForm({ title, fields, note, onSave, onClose }: {
+// `validar` devolve o que falta com a chave do campo (a mesma de `fields`): laranja e lista clicável, como nos cadastros.
+export function QuickForm({ title, fields, note, onSave, onClose, validar }: {
   title: string; fields: QuickField[]; note?: string; onSave: (v: Record<string, string>) => Promise<void>; onClose: () => void
+  validar?: (v: Record<string, string>) => Falta[]
 }) {
   const [vals, setVals] = useState<Record<string, string>>(() => Object.fromEntries(fields.map((f) => [f.key, f.initial ?? ''])))
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const base = useId()
+  const c = useConferir(validar?.(vals) ?? [], base)
   const submit = async () => {
+    if (!c.conferir()) { setErr(''); return }
     setBusy(true); setErr('')
     try { await onSave(vals); onClose() } catch (e) { setErr((e as Error).message); setBusy(false) }
   }
@@ -96,7 +102,7 @@ export function QuickForm({ title, fields, note, onSave, onClose }: {
           {fields.map((f) => (
             <div className="field" key={f.key}>
               <Label htmlFor={`${base}-${f.key}`} info={f.info}>{f.label}</Label>
-              <span className="input">
+              <span className={c.falta(f.key) ? 'input missing' : 'input'}>
                 {f.kind === 'select' ? (
                   <select id={`${base}-${f.key}`} value={vals[f.key]} onChange={(e) => setVals({ ...vals, [f.key]: e.target.value })}>
                     {f.options?.map((o) => <option key={o} value={o}>{o}</option>)}
@@ -110,6 +116,7 @@ export function QuickForm({ title, fields, note, onSave, onClose }: {
             </div>
           ))}
           <small>{note ?? 'Só o essencial. Os detalhes você completa depois, na tela de cadastro.'}</small>
+          <ListaFaltas faltas={c.mostrar} prefixo={base} />
           <Aviso erro={err} />
           <div className="rowacts modalacts">
             <button type="button" onClick={onClose}>Cancelar</button>
@@ -176,16 +183,19 @@ export function QuickAdd({ title, label, initial = '', placeholder, onSave, onCl
   const [busy, setBusy] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const iid = useId()
+  const c = useConferir(name.trim() ? [] : [{ campo: 'name', msg: `Preencha: ${label}.` }], iid)
   const submit = async () => {
+    if (!c.conferir()) { setErr(''); return }
     setBusy(true); setErr('')
     try { await onSave(name); onClose() } catch (e) { setErr((e as Error).message); setBusy(false) }
   }
   return (
     <Modal titulo={title} onClose={onClose}>
         <form onSubmit={(e) => { e.preventDefault(); void submit() }} noValidate>
-          <label htmlFor={iid}>{label}</label>
-          <span className="input"><input id={iid} ref={input} value={name} placeholder={placeholder} maxLength={60} onChange={(e) => setName(e.target.value)} /></span>
+          <label htmlFor={c.id('name')}>{label}</label>
+          <span className={c.falta('name') ? 'input missing' : 'input'}><input id={c.id('name')} ref={input} value={name} placeholder={placeholder} maxLength={60} onChange={(e) => setName(e.target.value)} /></span>
           <small>Só o nome. Os detalhes você completa depois, na tela de cadastro.</small>
+          <ListaFaltas faltas={c.mostrar} prefixo={iid} />
           <Aviso erro={err} />
           <div className="rowacts modalacts">
             <button type="button" onClick={onClose}>Cancelar</button>

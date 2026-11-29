@@ -137,6 +137,13 @@ for (const s of sizes) {
   ok(await page.evaluate(() => document.activeElement?.tagName) === 'SELECT', 'Tab do preço não foi ao filamento cadastrado')
   await page.keyboard.press('Shift+Tab')
   ok((await foco()) === 'calc-pricePerKg', 'Shift+Tab não voltou ao preço')
+  // Cadastro rápido em janela: salvar vazio mostra o que falta e leva ao campo.
+  await page.click('button[aria-label="Cadastrar novo filamento"]'); await page.waitForSelector('[role=dialog]')
+  await page.click('[role=dialog] button[type=submit]'); await page.waitForTimeout(600)
+  ok(await page.locator('[role=dialog] .faltas button').count() === 2, `janela não listou nome e preço (${await page.locator('[role=dialog] .faltas button').count()})`)
+  ok(/-name$/.test(await foco()), `janela não levou ao Nome (foco: ${await foco()})`)
+  await page.screenshot({ path: `${OUT}/${s.n}-fluxo-5-janela-falta.png` })
+  await page.keyboard.press('Escape')
   await page.goto(base + '#/fornecedores'); await page.waitForTimeout(200)
   await page.locator('#forn-notes').focus(); await page.keyboard.press('Tab')
   ok(await page.evaluate(() => document.activeElement?.textContent) === 'Salvar fornecedor', 'Tab do último campo não chegou ao Salvar')
