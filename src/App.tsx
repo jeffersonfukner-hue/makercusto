@@ -10,6 +10,7 @@ import { calcParaProduto, produtoParaCalc, calculateCost, faltasCusto, type Cost
 import { BuscaCampo, Cabecalho } from './BuscaCampo'
 import { idCampo, ListaFaltas } from './Pendencias'
 import { useTabEntreCampos } from './Teclado'
+import { TesteGuiado } from './TesteGuiado'
 import { faltaEm } from './domain/faltas'
 import { aplicarTemaDaConta, registrarGuardarTema, TemaSeletor } from './Temas'
 import { BotaoIcone, ICONES, MenuIcone } from './Icones'
@@ -51,7 +52,7 @@ function useRoute() {
     return () => removeEventListener('hashchange', on)
   }, [])
   const r = hash.replace(/^#\/?/, '')
-  return (['painel', 'filamentos', 'produto', 'impressoras', 'fornecedores', 'marcas', 'cores', 'estoque', 'inicio', 'dicas'] as const).find((x) => x === r) ?? 'calculadora'
+  return (['painel', 'filamentos', 'produto', 'impressoras', 'fornecedores', 'marcas', 'cores', 'estoque', 'inicio', 'dicas', 'qa'] as const).find((x) => x === r) ?? 'calculadora'
 }
 
 type Work = { name: string; kind: Kind }
@@ -261,6 +262,16 @@ export default function App() {
       </main>
     )
   }
+  if (route === 'qa') {
+    return (
+      <main className="wrap">
+        <Nav route="qa" account={account} />
+        <Cabecalho titulo="Teste guiado (QA)" />
+        <p className="lead">Marque o que funcionou e escreva o que precisa mudar. As perguntas vêm do roteiro do projeto; com conta, o Claude lê suas respostas para saber o que corrigir.</p>
+        <TesteGuiado api={user && cloud ? cloud.qa : null} />
+      </main>
+    )
+  }
   if (route === 'dicas') {
     return (
       <main className="wrap">
@@ -310,6 +321,7 @@ function Nav({ route, account }: { route: string; account?: Account }) {
           <a href="#/estoque" aria-current={cur('estoque')} onClick={close}>Estoque</a>
           <a href="#/impressoras" aria-current={cur('impressoras')} onClick={close}>Impressoras</a>
           <a href="#/inicio" aria-current={cur('inicio')} onClick={close}>Início e preferências</a>
+          {account?.user && <a href="#/qa" aria-current={cur('qa')} onClick={close}>Teste guiado (QA)</a>}
         </div>
       </details>
       <span className="navtools">

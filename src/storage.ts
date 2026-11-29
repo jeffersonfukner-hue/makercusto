@@ -50,3 +50,10 @@ export const readBrands = () => rd<Brand>('makercusto:marcas', parseBrands)
 export const writeBrands = (l: Brand[]) => wr('makercusto:marcas', l)
 export const readColors = () => rd<Color>('makercusto:cores', parseColors)
 export const writeColors = (l: Color[]) => wr('makercusto:cores', l)
+
+import { parseRespostas, type RespostaQA } from './domain/qa'
+const QAKEY = 'makercusto:qa'
+export const readQA = (): RespostaQA[] => rd(QAKEY, parseRespostas)
+export function writeQA(l: RespostaQA[]): boolean {
+  try { localStorage.setItem(QAKEY, JSON.stringify(l)); return true } catch { return false }
+}

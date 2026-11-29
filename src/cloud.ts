@@ -6,6 +6,7 @@ import { titleCase } from './domain/texto'
 import { validatePrinter, type UserPrinter, type UserPrinterDraft } from './domain/printers'
 import { validateSupplier, type Supplier, type SupplierDraft } from './domain/supplier'
 import { normalizeSupply, validateSupply, type Supply, type SupplyDraft } from './domain/supply'
+import { validarResposta, type RespostaQA } from './domain/qa'
 import { addSavedProduct, productsFromRows, type ProductInput, type SavedProduct } from './domain/product'
 
 // Só o que usamos do cliente do Supabase, para poder testar sem rede.
@@ -156,6 +157,23 @@ export function createCloud(db: Db) {
       async setTheme(tema: string): Promise<void> {
         const { error } = await db.from('preferencias').upsert({ tema, atualizado_em: new Date().toISOString() })
         if (error) throw new Error('Não foi possível guardar o tema na conta.')
+      },
+    },
+    // Teste guiado (QA): uma linha por item, gravada por upsert. Lida também pelo agente, para saber o que corrigir.
+    qa: {
+      async list(): Promise<RespostaQA[]> {
+        const { data, error } = await db.from('qa_respostas').select('item_id, secao, pergunta, status, nota, atualizado_em')
+        if (error) throw new Error('Não foi possível carregar as respostas do teste da nuvem.')
+        return (data ?? []).map((r: any) => ({ id: r.item_id, secao: r.secao, pergunta: r.pergunta, status: r.status, nota: r.nota, atualizadoEm: r.atualizado_em }))
+      },
+      async save(r: RespostaQA): Promise<void> {
+        const e = validarResposta(r)
+        if (e.length) throw new Error(e[0])
+        const q = r.status || r.nota.trim()
+          ? db.from('qa_respostas').upsert({ item_id: r.id, secao: r.secao.slice(0, 200), pergunta: r.pergunta.slice(0, 500), status: r.status, nota: r.nota, atualizado_em: new Date().toISOString() })
+          : db.from('qa_respostas').delete().eq('item_id', r.id)
+        const { error } = await q
+        if (error) throw new Error('Não foi possível salvar a resposta na nuvem.')
       },
     },
     waitlist: {

@@ -8,7 +8,7 @@ const CHROME = process.env.CHROME_PATH || '/usr/bin/google-chrome'
 const OUT = process.env.SHOTS_DIR || 'visual-out'
 const PORT = 4173
 const sizes = [{ n: 'celular-360', w: 360, h: 780 }, { n: 'tablet-768', w: 768, h: 900 }, { n: 'desktop-1280', w: 1280, h: 900 }]
-const routes = ['#/', '#/calculadora', '#/painel', '#/filamentos', '#/calculadora?avancado', '#/produto', '#/impressoras', '#/fornecedores', '#/marcas', '#/cores', '#/estoque', '#/inicio', '#/dicas']
+const routes = ['#/', '#/calculadora', '#/painel', '#/filamentos', '#/calculadora?avancado', '#/produto', '#/impressoras', '#/fornecedores', '#/marcas', '#/cores', '#/estoque', '#/inicio', '#/dicas', '#/qa']
 const sample = { grams: 50, pricePerKg: 100, hours: 3, watts: 150, tariff: 1.03, printerPrice: 3500, lifetimeHours: 3000,
   laborMinutes: 10, laborRate: 20, failurePct: 10, quantity: 1, marginPct: 50 }
 const seed = JSON.stringify([
@@ -153,6 +153,19 @@ for (const s of sizes) {
   await page.locator('#forn-notes').focus(); await page.keyboard.press('Tab')
   ok(await page.evaluate(() => document.activeElement?.textContent) === 'Salvar fornecedor', 'Tab do último campo não chegou ao Salvar')
   ok((await overflow()) <= 1, 'lista do que falta causou rolagem horizontal')
+  // Teste guiado (QA): marcar, escrever observação, salvar e continuar lá depois de recarregar (sem conta: neste navegador).
+  await page.goto(base + '#/qa'); await page.waitForTimeout(300)
+  await page.locator('.qasecao .qaok').first().click()
+  await page.locator('.qasecao .qafalhou').nth(1).click()
+  await page.locator('.qasecao textarea').first().fill('Botão cortado no iPad')
+  await page.locator('.qasecao button:has-text("Salvar observação")').first().click(); await page.waitForTimeout(200)
+  await page.reload(); await page.waitForTimeout(300)
+  ok(await page.locator('.qasecao .qaok[aria-pressed=true]').count() === 1, 'QA: "Funcionou" não ficou salvo')
+  ok((await page.locator('.qasecao textarea').first().inputValue()) === 'Botão cortado no iPad', 'QA: observação não ficou salva')
+  await page.click('.qafiltro button:has-text("Com problema")')
+  ok(await page.locator('.qasecao .qaitem').count() === 1, 'QA: filtro "Com problema" não mostrou só o item')
+  await page.screenshot({ path: `${OUT}/${s.n}-fluxo-6-qa.png`, fullPage: true })
+  ok((await overflow()) <= 1, 'QA com rolagem horizontal')
   await ctx.close()
 }
 await browser.close(); server.kill()

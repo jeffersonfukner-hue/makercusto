@@ -463,3 +463,23 @@ html { min-height: 100vh; background-repeat: no-repeat }
 .comonomear ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 4px }
 @media (pointer: coarse) { .comonomear summary { min-height: 44px } }
 .importrow { display: inline-flex; align-items: center; gap: 6px }
+
+/* Teste guiado (QA) dentro do app. */
+.qaresumo { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center }
+.qaresumo strong { display: block; font-size: 1.3rem } .qaresumo small { color: var(--mute) } .qaresumo .ruim strong { color: var(--warn) }
+.qafiltro { display: flex; flex-wrap: wrap; margin: 4px 0 12px } .qafiltro button { padding: 8px 12px }
+.qasecao h2 { margin-bottom: 4px }
+.qaitens { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px }
+.qaitem { border-top: 1px solid var(--line); padding-top: 10px } .qaitens li:first-child .qaitem { border-top: 0; padding-top: 0 }
+.qageral { margin-bottom: 12px }
+.qapergunta { margin: 0 0 6px }
+.qabotoes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
+.qabotoes button { min-height: 36px }
+.qaok[aria-pressed="true"] { background: var(--main); color: var(--on-main); border-color: var(--main) }
+.qafalhou[aria-pressed="true"] { background: var(--warn); color: var(--on-dark); border-color: var(--warn) }
+.qa-falhou .qapergunta { color: var(--warn) }
+.qanota { margin-top: 8px; display: grid; gap: 6px }
+.qanota textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--line-strong); border-radius: 10px; padding: 8px 10px; background: var(--field); font: inherit; resize: vertical }
+.qanotaacts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center } .qanotaacts small { color: var(--mute) }
+@media (max-width: 480px) { .qaresumo { grid-template-columns: repeat(2, 1fr) } }
+@media (pointer: coarse) { .qabotoes button { min-height: 44px } }

@@ -263,3 +263,11 @@
 - Fatiadores lidos: Orca e os baseados nele (Anycubic Slicer Next, Creality Print 5+, Elegoo Slicer), Bambu Studio (`; FEATURE:`, `total estimated time`, `total filament weight [g]`, T1000 ignorado), PrusaSlicer (`Wipe tower`, `filament used [g]`) e Cura/Creality Print 4 (`;TIME:` em segundos, `;Filament used:` em metros, objetos por `;MESH:`). Testes com trechos sintéticos de cada formato; arquivo real testado só do Anycubic. Os outros precisam de um arquivo real para confirmar.
 - .gcode.3mf (projeto já fatiado): lido como zip no navegador (`domain/zip.ts`, sem biblioteca), uma parte por placa (`Metadata/plate_N.gcode`). O .3mf sem fatiar continua dando só o nome.
 - Ajuda pelo teclado: Option+I (Mac) ou Alt+I abre e fecha o "i" do campo onde o cursor está (`Teclado.ts`).
+
+## Teste guiado (QA) dentro do app (29/11/2026, pedido do dono)
+- Tela #/qa "Teste guiado (QA)", no menu Cadastros só para quem entrou na conta. As perguntas vêm do próprio `docs/QA.md` (lido no build, `?raw`): mudou o roteiro, muda a tela. Regra pura em `domain/qa.ts` (com testes).
+- Cada pergunta: "Funcionou" ou "Com problema" (toque de novo desmarca) e "Escrever observação" com "Salvar observação". No topo, "Observações gerais" e um resumo (respondidas, funcionaram, com problema, observações). Filtros: Todas, Faltam responder, Com problema ou observação.
+- Com conta, vai para a tabela `qa_respostas` (migração `20261129180000_qa_respostas.sql`, aplicada em 29/11/2026 no `makercusto-novo` a pedido do dono; RLS, 4 políticas, limite de 500 por pessoa; teste `supabase/rls7.test.ts`). Cada linha guarda a seção e o texto da pergunta, para o agente ler mesmo se o roteiro mudar. Sem conta, fica só neste navegador (`makercusto:qa`) e a tela avisa que o agente não consegue ler.
+- Como o agente consulta: `select secao, pergunta, status, nota, atualizado_em from qa_respostas where status = 'falhou' or nota <> '' order by atualizado_em desc` no conector do Supabase.
+- Item é identificado por seção + texto da pergunta: se o texto de uma pergunta mudar no QA.md, ela aparece como nova e a resposta antiga fica guardada no banco com o texto antigo.
+- Avisos do Supabase sobre `lista_espera_teto` e `rls_auto_enable` (funções antigas, SECURITY DEFINER) já existiam antes desta mudança; não foram mexidos.
