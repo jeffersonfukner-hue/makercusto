@@ -1,3 +1,4 @@
+import { Acao, type IconeId } from './Icones'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
 // Janela única do app (cadastro rápido, o que falta, confirmações). Foco preso dentro, Esc fecha, clique fora fecha.
@@ -35,13 +36,14 @@ export function Modal({ titulo, onClose, children, className = '', foco }: {
 }
 
 // Botão que pede confirmação na mesma janela do app, no lugar do confirm() do navegador.
-export function BotaoConfirmar({ label, titulo, texto, acao = label, perigoso = true, onConfirm }: {
-  label: string; titulo: string; texto?: string; acao?: string; perigoso?: boolean; onConfirm: () => void
+// Com `icone`, o botão vira uma ação de linha só com ícone (o `label` vai para o leitor de tela).
+export function BotaoConfirmar({ label, titulo, texto, acao = label, perigoso = true, icone, onConfirm }: {
+  label: string; titulo: string; texto?: string; acao?: string; perigoso?: boolean; icone?: IconeId; onConfirm: () => void
 }) {
   const [aberto, setAberto] = useState(false)
   return (
     <>
-      <button type="button" onClick={() => setAberto(true)}>{label}</button>
+      {icone ? <Acao icone={icone} label={label} perigo={perigoso} onClick={() => setAberto(true)} /> : <button type="button" onClick={() => setAberto(true)}>{label}</button>}
       {aberto && (
         <Modal titulo={titulo} onClose={() => setAberto(false)} foco="button.go">
           {texto && <p>{texto}</p>}
@@ -58,7 +60,7 @@ export function BotaoConfirmar({ label, titulo, texto, acao = label, perigoso = 
 // Excluir padrão: mesmo texto e mesmo visual em todas as telas.
 export function BotaoExcluir({ nome, versoes = 1, onConfirm }: { nome: string; versoes?: number; onConfirm: () => void }) {
   return (
-    <BotaoConfirmar label="Excluir" titulo={`Excluir "${nome}"?`} acao="Excluir" onConfirm={onConfirm}
+    <BotaoConfirmar label={`Excluir ${nome}`} icone="excluir" titulo={`Excluir "${nome}"?`} acao="Excluir" onConfirm={onConfirm}
       texto={versoes > 1 ? `Isso apaga também as ${versoes} versões do histórico. Não dá para desfazer.` : 'Não dá para desfazer.'} />
   )
 }

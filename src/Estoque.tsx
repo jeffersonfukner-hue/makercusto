@@ -1,3 +1,4 @@
+import { Acao } from './Icones'
 import { Aviso } from './Aviso'
 import { Tabela } from './Tabela'
 import { BotaoExcluir } from './Janela'
@@ -74,9 +75,9 @@ export function Estoque({ list, suppliers, onAdd, onUpdate, onRemove, onAddSuppl
             { titulo: 'Custo', cel: (s) => money(s.costCents) },
             { titulo: 'Estoque', cel: (s) => <><strong>{s.qty}</strong>{isLow(s) ? ' (baixo)' : ''}</>, cls: (s) => (isLow(s) ? 'loss' : undefined) }]}
             acoes={(s) => <>
-              <button type="button" aria-label={`Tirar 1 de ${s.name}`} onClick={() => void onUpdate(withQty(s, s.qty - 1))}>-1</button>
-              <button type="button" aria-label={`Colocar 1 em ${s.name}`} onClick={() => void onUpdate(withQty(s, s.qty + 1))}>+1</button>
-              <button type="button" aria-label={`Colocar 10 em ${s.name}`} onClick={() => void onUpdate(withQty(s, s.qty + 10))}>+10</button>
+              <Acao icone="menos" label={`Tirar 1 de ${s.name}`} disabled={s.qty <= 0} onClick={() => void onUpdate(withQty(s, s.qty - 1))} />
+              <Acao icone="mais" label={`Colocar 1 em ${s.name}`} onClick={() => void onUpdate(withQty(s, s.qty + 1))} />
+              <button type="button" className="acao txt" aria-label={`Colocar 10 em ${s.name}`} title="Colocar 10" onClick={() => void onUpdate(withQty(s, s.qty + 10))}>+10</button>
               <BotaoExcluir nome={s.name} onConfirm={() => onRemove(s.id)} />
             </>} />
         )}

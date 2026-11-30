@@ -1,3 +1,4 @@
+import { Acao } from './Icones'
 import { Aviso } from './Aviso'
 import { Tabela } from './Tabela'
 import { BotaoExcluir } from './Janela'
@@ -177,7 +178,7 @@ export function Filamentos({ list, suppliers = [], brands = [], colors = [], onA
                 onBlur={(e) => { const v = Number(e.target.value.replace(',', '.')); if (Number.isFinite(v) && v >= 0 && v <= r.weightG && Math.round(r.weightG - v) !== (r.usedG ?? 0)) void onUpdate({ ...r, usedG: Math.round(r.weightG - v), status: r.weightG - v <= 0 ? 'acabou' : statusDe(r) === 'acabou' ? 'em_uso' : r.status }); else e.target.value = String(restanteG(r)) }} /><i>g</i></span>
             ) : `${numero(restanteG(r), 0)} g` }, { titulo: 'Preço por kg', cel: (r) => <strong>{reais(pricePerKg(r))}</strong> },
             { titulo: 'Preço vale', cel: (r) => { const v = vig.get(r.id) ?? 'fila'; return <span className={`vig vig-${v}`}>{VIGENCIA_LABEL[v]}</span> } }]}
-            acoes={(r) => <><button type="button" onClick={() => repeat(r)}>Novo rolo igual</button><BotaoExcluir nome={r.name} onConfirm={() => onRemove(r.id)} /></>} />
+            acoes={(r) => <><Acao icone="duplicar" label={`Novo rolo igual a ${r.name}`} onClick={() => repeat(r)} /><BotaoExcluir nome={r.name} onConfirm={() => onRemove(r.id)} /></>} />
         )}
         <p className="note">Cada compra é um registro, com o preço que você pagou. O preço do rolo vale enquanto ele é gasto; quando acaba, vale o do próximo da mesma cor <Info label="Preço vale" text={AJUDA.vigenciaPreco} /> Os cálculos já salvos não mudam.</p>
       </section>

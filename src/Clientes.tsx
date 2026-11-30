@@ -1,3 +1,4 @@
+import { Acao, AcaoLink } from './Icones'
 import { useState } from 'react'
 import { Aviso } from './Aviso'
 import { Fld } from './Campos'
@@ -58,7 +59,7 @@ export function Clientes({ list, pedidos, onAdd, onUpdate, onRemove, msg }: {
         acoes={(id) => {
           const x = list.find((y) => y.id === id)!
           const wa = linkWhatsApp(x.telefone)
-          return <>{wa && <a className="btnlink" href={wa} target="_blank" rel="noopener noreferrer">WhatsApp</a>}<button type="button" onClick={() => editar(x)}>Editar</button></>
+          return <>{wa && <AcaoLink icone="mensagem" label={`WhatsApp de ${x.nome}`} href={wa} />}<Acao icone="editar" label={`Editar ${x.nome}`} onClick={() => editar(x)} /></>
         }}
         itens={list.map((x) => {
           const h = historicoCliente(pedidos, x.id, x.nome)

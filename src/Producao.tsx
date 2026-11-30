@@ -92,7 +92,7 @@ export function Producao({ jobs, rolos = [], onProduzir, historico = null, estoq
           <ul className="sum">
             {regs.map((r) => (
               <li key={r.id}><span>{dataHoraBR(r.quando)} · {plural(r.qtd, 'peça', 'peças')} de {r.nome} · {numero(r.descontos.reduce((t, d) => t + d.g, 0), 0)} g</span>
-                <BotaoConfirmar label="Desfazer" titulo="Desfazer esta produção?" texto="Os gramas voltam para os rolos (com o status de antes), os insumos voltam ao estoque e as peças saem de Produtos prontos." acao="Desfazer" perigoso={false}
+                <BotaoConfirmar label={`Desfazer a produção de ${r.nome}`} icone="desfazer" titulo="Desfazer esta produção?" texto="Os gramas voltam para os rolos (com o status de antes), os insumos voltam ao estoque e as peças saem de Produtos prontos." acao="Desfazer" perigoso={false}
                   onConfirm={async () => { await onProduzir(desfazer(rolos, r).filter((f, i) => f !== rolos[i])); await desfazerEstoques(r); try { await remover(r.id); setMsgReg('Produção desfeita.') } catch (e) { setMsgReg(`Gramas devolvidos, mas o registro não saiu do histórico: ${(e as Error).message}`) } }} />
               </li>
             ))}

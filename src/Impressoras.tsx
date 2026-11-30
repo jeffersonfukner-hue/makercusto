@@ -1,3 +1,4 @@
+import { Acao } from './Icones'
 import { Aviso } from './Aviso'
 import { Tabela } from './Tabela'
 import { ListaItens } from './ListaItens'
@@ -58,7 +59,7 @@ export function Impressoras({ list, onAdd, onRemove, msg }: {
           { titulo: 'Modelo', cel: (c) => <strong>{c.brand} {c.model}</strong> }, { titulo: 'Área de impressão (mm)', cel: (c) => c.volume ?? 'não consta na fonte' },
           { titulo: 'Potência nominal', cel: (c) => c.ratedW ?? 'não consta na fonte' },
           { titulo: 'Fonte', cel: (c) => <a href={c.source} target="_blank" rel="noopener noreferrer">ver</a> }]}
-          acoes={(c) => <button type="button" onClick={() => clone(c)}>Clonar para as minhas</button>} />
+          acoes={(c) => <Acao icone="duplicar" label={`Clonar ${c.brand} ${c.model} para as minhas`} onClick={() => clone(c)} />} />
         <p className="note">Não achou o seu modelo? Cadastre acima mesmo assim. Novos modelos entram no catálogo com o tempo.</p>
       </section>
     </div>

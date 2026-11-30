@@ -1,3 +1,4 @@
+import { Acao, AcaoLink } from './Icones'
 import { useEffect, useMemo, useState } from 'react'
 import { Abas } from './Abas'
 import { Aviso } from './Aviso'
@@ -199,11 +200,11 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, on
                     {prox && <button type="button" className="primary" onClick={() => void mudarStatus(p, prox)}>Avançar para {rotuloStatus(prox)}</button>}
                     <span className="input statuspick"><select aria-label={`Etapa do pedido ${p.numero}`} value={p.status} onChange={(e) => void mudarStatus(p, e.target.value as StatusPedido)}>
                       {STATUS_PEDIDO.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select></span>
-                    {tt.aReceber > 0 && p.status !== 'cancelado' && <button type="button" onClick={() => void onUpdate({ ...p, recebidoCents: tt.total })}>Recebi tudo</button>}
-                    {podeBaixar && <button type="button" onClick={() => setBaixa(p)}>Tirar do estoque de prontos</button>}
-                    {p.baixas.length > 0 && <BotaoConfirmar label="Devolver ao estoque" titulo="Devolver as peças ao estoque?" texto="As peças que saíram para este pedido voltam para o estoque de produtos prontos." acao="Devolver" perigoso={false} onConfirm={() => void devolver(p)} />}
-                    {wa && <a className="btnlink" href={`${wa}?text=${encodeURIComponent(msgWa)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
-                    <button type="button" onClick={() => editar(p)}>Editar</button>
+                    {tt.aReceber > 0 && p.status !== 'cancelado' && <Acao icone="dinheiro" label={`Recebi tudo do pedido ${p.numero}`} onClick={() => void onUpdate({ ...p, recebidoCents: tt.total })} />}
+                    {podeBaixar && <Acao icone="caixa" label="Tirar do estoque de prontos" onClick={() => setBaixa(p)} />}
+                    {p.baixas.length > 0 && <BotaoConfirmar label="Devolver ao estoque de prontos" icone="desfazer" titulo="Devolver as peças ao estoque?" texto="As peças que saíram para este pedido voltam para o estoque de produtos prontos." acao="Devolver" perigoso={false} onConfirm={() => void devolver(p)} />}
+                    {wa && <AcaoLink icone="mensagem" label="Mandar mensagem no WhatsApp" href={`${wa}?text=${encodeURIComponent(msgWa)}`} />}
+                    <Acao icone="editar" label={`Editar pedido ${p.numero}`} onClick={() => editar(p)} />
                     <BotaoExcluir nome={`pedido #${p.numero}`} onConfirm={async () => { if (p.baixas.length) await onProntos(devolverBaixa(prontos, p.baixas)); onRemove(p.id) }} />
                   </div>
                 </li>

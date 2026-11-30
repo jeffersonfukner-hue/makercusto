@@ -1,3 +1,4 @@
+import { Acao } from './Icones'
 import { BotaoExcluir } from './Janela'
 import { groupVersions } from './domain/versions'
 import type { Linha } from './domain/trabalhos'
@@ -22,14 +23,14 @@ export function ListaTrabalhos({ linhas, onOpen, onDelete, selId, onSelect }: {
               ? <button type="button" className="pick" onClick={() => onSelect(j)} aria-pressed={selId === j.id}>{info}</button>
               : <span className="pick">{info}</span>}
             <span className="acts">
-              <button type="button" onClick={() => onOpen(j)}>Abrir</button>
+              <Acao icone="abrir" label={`Abrir ${j.name}`} onClick={() => onOpen(j)} />
               <BotaoExcluir nome={j.name} versoes={g.history.length} onConfirm={() => onDelete(g.history)} />
             </span>
             {g.history.length > 1 && (
               <details className="hist"><summary>Histórico ({g.history.length})</summary>
                 <ul>{g.history.map((v, k) => (
                   <li key={v.id}><span>{dataHoraBR(v.savedAt)} · {money(v.unit)} · {ORIGEM[v.origem]}{k === 0 ? ' (atual)' : ''}</span>
-                    <span className="acts"><button type="button" onClick={() => onOpen(v)}>Abrir</button>
+                    <span className="acts"><Acao icone="abrir" label="Abrir esta versão" onClick={() => onOpen(v)} />
                       <BotaoExcluir nome="esta versão" onConfirm={() => onDelete([v])} /></span></li>
                 ))}</ul>
               </details>

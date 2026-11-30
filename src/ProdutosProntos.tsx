@@ -1,3 +1,4 @@
+import { Acao } from './Icones'
 import { useState } from 'react'
 import { Aviso } from './Aviso'
 import { Fld } from './Campos'
@@ -75,9 +76,9 @@ export function ProdutosProntos({ list, produtos, onAdd, onUpdate, onRemove, msg
               { titulo: 'Produto', cel: (p) => p.nome }, { titulo: 'Custo', cel: (p) => money(p.custoCents) }, { titulo: 'Preço', cel: (p) => money(p.precoCents) },
               { titulo: 'Em estoque', cel: (p) => <><strong>{p.qtd}</strong>{baixo(p) ? ' (baixo)' : ''}</>, cls: (p) => (baixo(p) ? 'loss' : undefined) }]}
               acoes={(p) => <>
-                <button type="button" aria-label={`Tirar 1 de ${p.nome}`} onClick={() => void onUpdate(comQtd(p, p.qtd - 1))}>-1</button>
-                <button type="button" aria-label={`Colocar 1 em ${p.nome}`} onClick={() => void onUpdate(comQtd(p, p.qtd + 1))}>+1</button>
-                <button type="button" aria-label={`Colocar 10 em ${p.nome}`} onClick={() => void onUpdate(comQtd(p, p.qtd + 10))}>+10</button>
+                <Acao icone="menos" label={`Tirar 1 de ${p.nome}`} disabled={p.qtd <= 0} onClick={() => void onUpdate(comQtd(p, p.qtd - 1))} />
+                <Acao icone="mais" label={`Colocar 1 em ${p.nome}`} onClick={() => void onUpdate(comQtd(p, p.qtd + 1))} />
+                <button type="button" className="acao txt" aria-label={`Colocar 10 em ${p.nome}`} title="Colocar 10" onClick={() => void onUpdate(comQtd(p, p.qtd + 10))}>+10</button>
                 <BotaoExcluir nome={p.nome} onConfirm={() => onRemove(p.id)} />
               </>} />
           )}

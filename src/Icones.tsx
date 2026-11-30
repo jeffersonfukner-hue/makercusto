@@ -7,12 +7,32 @@ export const ICONES = {
   paleta: <svg {...P}><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 2-1.8 0-1.2-1-1.5-1-2.7 0-1 .8-1.5 1.8-1.5H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8z" /><circle cx="7.5" cy="11" r="1" /><circle cx="10" cy="7" r="1" /><circle cx="15" cy="7.5" r="1" /></svg>,
   lupa: <svg {...P}><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>,
   check: <svg {...P} width={16} height={16}><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>,
+  // Ações de linha (lista, tabela, cartão). Um ícone por ação, o mesmo em todas as telas.
+  editar: <svg {...P}><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="M13.5 6.5l4 4" /></svg>,
+  excluir: <svg {...P}><path d="M4 7h16" /><path d="M9 7V4.5h6V7" /><path d="M6 7l1 13h10l1-13" /><path d="M10 11v5.5M14 11v5.5" /></svg>,
+  abrir: <svg {...P}><path d="M14 4h6v6" /><path d="M20 4l-8.5 8.5" /><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>,
+  duplicar: <svg {...P}><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" /></svg>,
+  mais: <svg {...P}><path d="M12 5v14M5 12h14" /></svg>,
+  menos: <svg {...P}><path d="M5 12h14" /></svg>,
+  mensagem: <svg {...P}><path d="M4.5 19.5l1.2-3.6A7.5 7.5 0 1 1 8.3 18.4z" /><path d="M9 11h.01M12 11h.01M15 11h.01" /></svg>,
+  desfazer: <svg {...P}><path d="M9 14L4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>,
+  caixa: <svg {...P}><path d="M3.5 8L12 4l8.5 4L12 12 3.5 8z" /><path d="M3.5 8v8L12 20l8.5-4V8" /><path d="M12 12v8" /></svg>,
+  dinheiro: <svg {...P}><rect x="3" y="6" width="18" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6.5 9.5v.01M17.5 14.5v.01" /></svg>,
 } as const
 export type IconeId = keyof typeof ICONES
 
 // Botão de ícone discreto, sem contorno.
 export function BotaoIcone({ icone, label, onClick }: { icone: ReactNode; label: string; onClick: () => void }) {
   return <button type="button" className="iconbtn" aria-label={label} title={label} onClick={onClick}>{icone}</button>
+}
+
+// Ação de linha só com ícone: o nome vai no aria-label e no title (lido pelo leitor de tela e mostrado ao passar o mouse).
+// Padrão do app: ação principal com texto (Salvar, Avançar); ações de linha com ícone (editar, excluir, abrir...).
+export function Acao({ icone, label, onClick, perigo, disabled }: { icone: IconeId; label: string; onClick: () => void; perigo?: boolean; disabled?: boolean }) {
+  return <button type="button" className={`acao${perigo ? ' perigo' : ''}`} aria-label={label} title={label} disabled={disabled} onClick={onClick}>{ICONES[icone]}</button>
+}
+export function AcaoLink({ icone, label, href }: { icone: IconeId; label: string; href: string }) {
+  return <a className="acao" href={href} target="_blank" rel="noopener noreferrer" aria-label={label} title={label}>{ICONES[icone]}</a>
 }
 
 // Ícone que abre um menu pequeno (tema, conta). Fecha ao escolher uma opção.

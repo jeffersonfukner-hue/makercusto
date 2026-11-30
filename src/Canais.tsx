@@ -1,3 +1,4 @@
+import { Acao } from './Icones'
 import { useMemo, useState } from 'react'
 import { Abas } from './Abas'
 import { Aviso } from './Aviso'
@@ -119,7 +120,7 @@ export function Canais({ list, sugeridos, produtos, imposto, onImposto, onAdd, o
               {x.obs && <p className="note">{x.obs}</p>}
               {zonasMortas(x, imposto).length > 0 && <p className="note">Evite estes preços (você recebe menos que um pouco abaixo): {zonasMortas(x, imposto).map(([a, b]) => `${money(a)} a ${money(b)}`).join(', ')}.</p>}
               <div className="rowacts pedacoes">
-                <button type="button" onClick={() => { setF(doCanal(x)); setEditando(x.id); setNota(''); c.limpar(); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Editar</button>
+                <Acao icone="editar" label={`Editar ${x.nome}`} onClick={() => { setF(doCanal(x)); setEditando(x.id); setNota(''); c.limpar(); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
                 <BotaoExcluir nome={x.nome} onConfirm={() => onRemove(x.id)} />
               </div>
             </li>

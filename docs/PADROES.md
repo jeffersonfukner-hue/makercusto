@@ -19,6 +19,7 @@ Regra do projeto: **cada coisa existe em um lugar só.** Mudou ali, muda em tudo
 | Cores, sombras, bordas | `styles.css` (variáveis de cor no `:root`; nenhuma tela usa cor solta) | tudo |
 | Plano e o que ele libera | `domain/planos.ts` (`pode`, `LIMITES`, `PLANO_MINIMO`, `TABELA_PLANOS`) e gatilhos no banco | App (rotas), Produto, Calculadora, Painel, tela Planos |
 | Fundadores (vagas, lista, selo) | banco `20261130130000_fundadores.sql`; tela `Planos.tsx` (`Fundadores`); texto `domain/fundadores.ts` | Planos, menu da conta |
+| Ações de linha com ícone (editar, excluir, abrir, duplicar, mais, menos, mensagem, desfazer, caixa, dinheiro) | `Icones.tsx` (`ICONES`, `Acao`, `AcaoLink`); `BotaoConfirmar` com `icone`; `BotaoExcluir` já usa a lixeira | todas as listas, tabelas e cartões |
 | Tela travada (sem conta ou sem plano) | `SemConta.tsx` (`TelaBloqueada` com `plano`) | todas as áreas travadas |
 | Temas (Normal, Neon) | `Temas.tsx` + blocos `:root[data-tema="..."]` em `styles.css` | o app inteiro |
 

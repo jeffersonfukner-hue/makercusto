@@ -371,3 +371,8 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 
 ## Teste guiado só do dono (30/11/2026)
 - Tela e menu "Teste guiado (QA)" só para a conta do dono (jeffersonfukner@gmail.com, assinatura com origem `dono`). O banco também barra: `20261130140000_qa_dono.sql` (aplicada), função `sou_dono()`.
+
+## Ações com ícone (30/11/2026, pedido do dono)
+- Regra: ação principal com texto (Salvar, Avançar, Fazer acerto, Novo pedido); ações de linha só com ícone, 36 px (40 px no toque), sem borda até passar o mouse, com o nome no leitor de tela e ao passar o mouse.
+- Ícones padrão: lápis = editar, lixeira = excluir (sempre pede confirmação), seta saindo = abrir, dois quadrados = duplicar ou clonar, + e − = colocar e tirar 1 (+10 em texto curto), balão = WhatsApp, seta voltando = desfazer ou devolver, caixa = tirar do estoque de prontos, nota = recebi tudo.
+- Botões de confirmar e cancelar dentro das janelas continuam com texto.

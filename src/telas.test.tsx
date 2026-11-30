@@ -24,7 +24,7 @@ describe('telas novas', () => {
   it('impressoras: catálogo com fonte e botão de clonar', () => {
     const html = renderToString(<Impressoras list={[]} onAdd={asyncNoop} onRemove={noop} msg="" />)
     for (const c of CATALOG) expect(html).toContain(c.model)
-    expect(html).toContain('Clonar para as minhas')
+    expect(html).toContain('para as minhas"') // ação Clonar (ícone com rótulo)
     expect(html).toContain('https://wiki.bambulab.com')
   })
   it('faixa de importação só aparece com itens locais', () => {

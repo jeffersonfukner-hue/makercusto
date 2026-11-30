@@ -90,7 +90,7 @@ export function ConsignacaoTela({ list, lojas, prontos, pedidos, imposto, onAdd,
         {x.status === 'aberta' && (
           <div className="rowacts pedacoes">
             <button type="button" className="primary" onClick={() => setAcerto(x)}>Fazer acerto</button>
-            <BotaoConfirmar label="Excluir" titulo={`Excluir a remessa #${x.numero}?`} texto="As peças que ainda estão na loja voltam para Produtos prontos. Os acertos já feitos continuam nos pedidos." acao="Excluir" onConfirm={() => void excluir(x)} />
+            <BotaoConfirmar label={`Excluir a remessa ${x.numero}`} icone="excluir" titulo={`Excluir a remessa #${x.numero}?`} texto="As peças que ainda estão na loja voltam para Produtos prontos. Os acertos já feitos continuam nos pedidos." acao="Excluir" onConfirm={() => void excluir(x)} />
           </div>
         )}
       </li>

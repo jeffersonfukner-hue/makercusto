@@ -170,7 +170,7 @@ for (const s of sizes) {
   await page.goto(base + '#/clientes'); await page.waitForTimeout(200)
   await page.fill('#cli-nome', 'ana souza'); await page.fill('#cli-telefone', '(43) 99999-0000')
   await page.click('button:has-text("Salvar cliente")'); await page.waitForTimeout(200)
-  ok(await page.locator('.jobs a.btnlink[href^="https://wa.me/5543999990000"]').count() === 1, 'cliente: botão de WhatsApp não apareceu')
+  ok(await page.locator('.jobs a.acao[href^="https://wa.me/5543999990000"]').count() === 1, 'cliente: botão de WhatsApp não apareceu')
   await page.goto(base + '#/prontos'); await page.waitForTimeout(200)
   await page.fill('#pronto-nome', 'Chaveiro Azul'); await page.fill('#pronto-qtd', '5'); await page.fill('#pronto-custo', '3'); await page.fill('#pronto-preco', '15')
   await page.click('button:has-text("Salvar produto pronto")'); await page.waitForTimeout(200)
@@ -223,7 +223,7 @@ for (const s of sizes) {
   const depois = await qtdPronto()
   ok(typeof depois === 'number' && depois > (antes ?? 0), `peças não entraram em Produtos prontos (${antes} → ${depois})`)
   await page.click('summary:has-text("Produções registradas")')
-  await page.locator('details.adj button:has-text("Desfazer")').first().click(); await page.locator('[role=dialog] button:has-text("Desfazer")').click(); await page.waitForTimeout(300)
+  await page.locator('details.adj button[aria-label^="Desfazer"]').first().click(); await page.locator('[role=dialog] button:has-text("Desfazer")').click(); await page.waitForTimeout(300)
   ok((await qtdPronto()) === (antes ?? 0), 'desfazer não tirou as peças de Produtos prontos')
   // Consignação: canais sugeridos gravados, remessa sai de Produtos prontos, acerto devolve e vira pedido entregue.
   const ls = (k) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? '[]'), k)

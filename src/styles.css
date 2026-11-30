@@ -549,3 +549,18 @@ html { min-height: 100vh; background-repeat: no-repeat }
 .avisoplano.alerta { background: var(--amber-soft); color: var(--amber-ink) }
 .minhaassinatura { display: grid; gap: 6px; margin: 8px 0 } .minhaassinatura > div { display: flex; flex-wrap: wrap; gap: 4px 12px }
 .minhaassinatura dt { color: var(--mute); min-width: 10em } .minhaassinatura dd { margin: 0; font-weight: 600 }
+
+/* Ações de linha só com ícone (Icones.tsx: Acao, AcaoLink). Mesmo tamanho e cor em todas as telas e temas. */
+button.acao, a.acao, .acts button.acao, .rowacts button.acao {
+  width: 36px; height: 36px; min-height: 36px; padding: 0; display: inline-grid; place-items: center; flex: none;
+  border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--mute); text-decoration: none;
+  transition: background .15s, color .15s, border-color .15s
+}
+button.acao:hover, a.acao:hover, .acts button.acao:hover { background: var(--soft); border-color: var(--line); color: var(--main) }
+button.acao.perigo:hover, .acts button.acao.perigo:hover { color: var(--warn); border-color: var(--warn) }
+.acts button.acao:last-child { color: var(--mute) }
+button.acao:disabled { opacity: .35; cursor: default; background: transparent; border-color: transparent }
+button.acao.txt { width: auto; padding: 0 8px; font-size: .82rem; font-weight: 600; font-variant-numeric: tabular-nums }
+.acao svg { width: 19px; height: 19px }
+@media (pointer: coarse) { button.acao, a.acao, .acts button.acao, .rowacts button.acao { width: 40px; height: 40px; min-height: 40px } }
+:root[data-tema="neon"] button.acao:hover, :root[data-tema="neon"] a.acao:hover { box-shadow: 0 0 10px #00f0c855 }
