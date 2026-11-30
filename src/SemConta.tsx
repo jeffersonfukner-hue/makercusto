@@ -51,6 +51,11 @@ export function ChamadaConta({ titulo, texto, onEntrar }: { titulo: string; text
 }
 
 type Conteudo = { titulo: string; resumo: string; itens: string[]; exemplo?: ReactNode }
+const produtosExemplo = [
+  { n: 'Caneca Flamengo', partes: '4 partes · 3 cores', custo: 2380, preco: 8900, margem: 0.62 },
+  { n: 'Chaveiro Nossa Senhora', partes: '1 parte · 2 cores', custo: 310, preco: 1500, margem: 0.68 },
+  { n: 'Suporte de Fone', partes: '2 partes · 1 cor', custo: 1240, preco: 4500, margem: 0.55 },
+]
 const pedidosExemplo = [
   { n: '#12 · Ana Souza', etapa: 'Pronto', itens: '10 × Chaveiro Nossa Senhora', total: 15000, receber: 7500 },
   { n: '#13 · Loja Da Bia', etapa: 'Em produção', itens: '2 × Caneca Flamengo', total: 17800, receber: 17800 },
@@ -74,7 +79,9 @@ const CADASTROS: Conteudo = {
 }
 const CONTEUDO: Record<string, Conteudo> = {
   produto: { titulo: 'Produto com partes', resumo: 'Caneca com 4 impressões, várias cores e itens comprados: o custo fecha de ponta a ponta.',
-    itens: ['Importe o G-code do fatiador e as partes se preenchem sozinhas', 'Placa com objetos diferentes vira uma parte para cada um', 'Purga e torre de cada cor separadas'] },
+    itens: ['Importe o G-code do fatiador e as partes se preenchem sozinhas', 'Placa com objetos diferentes vira uma parte para cada um', 'Purga e torre de cada cor separadas'],
+    exemplo: <Tabela chave={(x) => x.n} linhas={produtosExemplo} colunas={[{ titulo: 'Produto salvo', cel: (x) => x.n }, { titulo: 'Partes', cel: (x) => x.partes },
+      { titulo: 'Custo por peça', cel: (x) => money(x.custo) }, { titulo: 'Preço', cel: (x) => money(x.preco) }, { titulo: 'Margem', cel: (x) => `${Math.round(x.margem * 100)}%` }]} /> },
   pedidos: { titulo: 'Pedidos', resumo: 'Do orçamento à entrega: itens, prazo, quanto entra, quanto já foi pago e o lucro de cada pedido.',
     itens: ['Aviso de pedido atrasado', 'Lucro real, já sem as taxas do canal', 'WhatsApp do cliente com a mensagem pronta'],
     exemplo: <Tabela chave={(x) => x.n} linhas={pedidosExemplo} colunas={[{ titulo: 'Pedido', cel: (x) => x.n }, { titulo: 'Etapa', cel: (x) => x.etapa }, { titulo: 'Itens', cel: (x) => x.itens },
@@ -97,7 +104,7 @@ export function TelaBloqueada({ rota, onEntrar, plano }: { rota: string; onEntra
       <h1>{c.titulo}</h1>
       <p className="lead">{c.resumo}</p>
       {c.itens.length > 0 && <ul>{c.itens.map((i) => <li key={i}>{i}</li>)}</ul>}
-      {c.exemplo && <div className="card2 exemplo"><span className="chip">Exemplo</span>{c.exemplo}</div>}
+      {c.exemplo && <div className="card2 exemplo"><span className="chip">Exemplo</span><p className="note">Só para demonstração: dados fictícios, para você ver como fica quando tiver os seus.</p>{c.exemplo}</div>}
       {plano ? (
         <div className="chamadaconta"><strong>Disponível no plano {plano}</strong><p>O seu plano atual não inclui esta área. Veja o que cada plano libera.</p><a className="btnlink" href="#/planos">Ver planos</a></div>
       ) : <ChamadaConta titulo="Entre para usar" texto="Sem conta, o MakerCusto é só a calculadora, para um cálculo rápido. Com a conta Google você salva seus cálculos e abre as outras áreas. Alguns recursos são dos planos pagos." onEntrar={onEntrar} />}

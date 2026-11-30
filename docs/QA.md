@@ -8,10 +8,10 @@ Cada item tem a pergunta e o resultado esperado. Rodar uma vez sem conta e outra
 ## 1. Sem conta
 - [ ] Abrir o app sem entrar (janela anônima). Abre a calculadora com o aviso "Sem conta, você usa a calculadora para um cálculo rápido"? O X fecha o aviso?
 - [ ] Na calculadora sem conta: não aparece "Importar G-code" nem "Salvar". No lugar do salvar aparece "Quer guardar este cálculo?" com o botão de entrar?
-- [ ] O modo Avançado funciona sem conta (tempos, energia, falhas)?
-- [ ] Pedidos, Produto, Painel, Canais e os Cadastros mostram a tela com o exemplo e o botão de entrar, sem nenhum dado seu?
+- [ ] O modo Avançado funciona sem conta (tempos, energia, falhas)? No Básico, aparece o quadro "No Avançado você vê também" com o botão Usar o Avançado?
+- [ ] Pedidos, Produto, Painel, Canais e os Cadastros mostram a tela com o exemplo e o botão de entrar, sem nenhum dado seu? Produto mostra produtos salvos de exemplo, com o aviso de que é só demonstração?
 - [ ] Dicas abre normalmente sem conta?
-- [ ] Ao entrar com Google, as telas abrem direto, sem piscar a tela bloqueada?
+- [ ] Faça um cálculo sem conta e entre com Google. O cálculo continua lá, e não aparece por um instante o aviso de "entre na conta"?
 
 ## 2. Conta e tema
 - [ ] Entrar com Google. O nome aparece no menu da conta?

@@ -253,7 +253,7 @@ for (const s of sizes) {
   await page.screenshot({ path: `${OUT}/${s.n}-fluxo-14-consignacao.png`, fullPage: true })
   ok((await overflow()) <= 1, 'consignação com rolagem horizontal')
   // Sem conta: só a calculadora (sem salvar, sem importar); as outras telas mostram um exemplo e o botão de entrar.
-  await page.evaluate(() => localStorage.setItem('makercusto:simular-sem-conta', '1'))
+  await page.evaluate(() => { localStorage.setItem('makercusto:simular-sem-conta', '1'); localStorage.removeItem('makercusto:rascunho-calculadora') })
   await page.goto(base + '#/pedidos'); await page.reload(); await page.waitForTimeout(250)
   ok(await page.locator('.bloqueada').count() === 1 && /Exemplo/.test(await page.locator('.bloqueada').textContent()), 'sem conta: pedidos não mostrou a tela de exemplo')
   ok(!(await page.locator('.bloqueada').textContent()).includes('Chaveiro Azul'), 'sem conta: a tela de exemplo mostrou dados da pessoa')
@@ -264,6 +264,12 @@ for (const s of sizes) {
   ok(await page.locator('button:has-text("Importar G-code")').count() === 0, 'sem conta: a calculadora ainda mostra Importar G-code')
   ok(await page.locator('button:has-text("Salvar como")').count() === 0, 'sem conta: a calculadora ainda deixa salvar')
   ok(await page.locator('.chamadaconta').count() >= 1, 'sem conta: faltou o convite para entrar no lugar do salvar')
+  // O cálculo feito sem conta continua depois de recarregar (volta do login do Google).
+  await page.fill('#calc-grams', '77'); await page.reload(); await page.waitForTimeout(250)
+  ok(await page.inputValue('#calc-grams') === '77', 'o cálculo sem conta se perdeu ao recarregar')
+  await page.click('.modes button:has-text("Básico")'); await page.waitForTimeout(150)
+  ok(await page.locator('.chamadaavancado').count() === 1, 'básico: faltou o quadro do que o Avançado traz')
+  await page.screenshot({ path: `${OUT}/${s.n}-fluxo-25-basico-chamada-avancado.png`, fullPage: true })
   await page.screenshot({ path: `${OUT}/${s.n}-fluxo-16-sem-conta-calculadora.png`, fullPage: true })
   ok((await overflow()) <= 1, 'sem conta com rolagem horizontal')
   await page.evaluate(() => localStorage.removeItem('makercusto:simular-sem-conta'))

@@ -376,3 +376,10 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Regra: ação principal com texto (Salvar, Avançar, Fazer acerto, Novo pedido); ações de linha só com ícone, 36 px (40 px no toque), sem borda até passar o mouse, com o nome no leitor de tela e ao passar o mouse.
 - Ícones padrão: lápis = editar, lixeira = excluir (sempre pede confirmação), seta saindo = abrir, dois quadrados = duplicar ou clonar, + e − = colocar e tirar 1 (+10 em texto curto), balão = WhatsApp, seta voltando = desfazer ou devolver, caixa = tirar do estoque de prontos, nota = recebi tudo.
 - Botões de confirmar e cancelar dentro das janelas continuam com texto.
+
+## Ajustes do QA de 30/11/2026
+- Avançado com destaque: etiqueta "lucro real" no botão Avançado, quadro "No Avançado você vê também" no Básico e etiqueta "Avançado" em Venda e Para onde vai o custo.
+- Sem conta, Produto mostra produtos salvos de exemplo. Todo exemplo diz que é só demonstração, com dados fictícios.
+- Cálculo em andamento guardado no aparelho (`makercusto:rascunho-calculadora`): não se perde ao entrar com Google nem ao recarregar.
+- Enquanto o login confere a sessão, não aparece o aviso de "entre na conta" nem a apresentação (não pisca mais).
+- Menu da conta mostra o nome e a foto do Google, com o e-mail embaixo.

@@ -53,7 +53,7 @@ import { Produto } from './Produto'
 import { SecaoItens, itensDoInput, itensParaInput, type ItemF } from './Itens'
 import { useList } from './useList'
 import { ESSENTIAL, inputForMode, type Mode } from './modes'
-import { cloud, onUser, signInWithGoogle, signOut, supabase } from './supabase'
+import { cloud, onUser, signInWithGoogle, signOut, supabase, type Perfil } from './supabase'
 import { readBrands, readColors, writeBrands, writeColors, readFilaments, readMode, readPrinters, readProducts, readSaved, readStartPage, readSuppliers, readSupplies, readClientes, writeClientes, readPedidos, writePedidos, readProntos, writeProntos, readCanais, writeCanais, readImposto, writeImposto, readConsig, writeConsig, writeFilaments, writeMode, writePrinters, writeProducts, writeSaved, writeStartPage, writeSuppliers, writeSupplies } from './storage'
 
 const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(',', '.')))
@@ -83,20 +83,26 @@ const toForm = (i: CostInput): Form => {
 export default function App() {
   useTabEntreCampos()
   const route = useRoute()
-  const [form, setForm] = useState<Form>(initial)
+  const [form, setForm] = useState<Form>(() => lerRascunho()?.form ?? initial)
   const [saved, setSaved] = useState<SavedCalc[]>(readSaved)
   const [mode, setModeState] = useState<Mode>(readMode)
-  const [work, setWork] = useState<Work>({ name: '', kind: 'produto' })
+  const [work, setWork] = useState<Work>(() => lerRascunho()?.work ?? { name: '', kind: 'produto' })
+  // Guarda o cálculo em andamento no aparelho: a volta do login do Google recarrega a página e ele não se perde.
+  useEffect(() => { gravarRascunho(form, work) }, [form, work])
   const [user, setUser] = useState<string | null>(null)
+  const [perfil, setPerfil] = useState<Perfil | null>(null)
   const [cloudMsg, setCloudMsg] = useState('')
   const setMode = (m: Mode) => { setModeState(m); writeMode(m) }
   const update = (next: SavedCalc[]) => { setSaved(next); writeSaved(next) }
-  const account: Account = supabase ? { user, signIn: signInWithGoogle, signOut } : null
+  const account: Account = supabase ? { user, perfil, signIn: signInWithGoogle, signOut } : null
 
   const [authPronto, setAuthPronto] = useState(!supabase)
-  useEffect(() => onUser((e) => { setUser(e); setAuthPronto(true) }), [])
+  useEffect(() => onUser((e, p) => { setUser(e); setPerfil(p); setAuthPronto(true) }), [])
   // Sem conta: só a calculadora (e as dicas). As outras telas mostram um exemplo e o botão para entrar.
   const semConta = supabase ? !user : simulandoSemConta()
+  // Enquanto o login confere a sessão (ex.: volta do Google), não mostra nada de "sem conta" para não piscar.
+  const carregandoConta = !!supabase && !authPronto
+  carregandoAtual = carregandoConta
   // Plano da conta (lido ao entrar). Sem login configurado (desenvolvimento), vale o Pro, salvo simulação para testar.
   const [assinatura, setAssinatura] = useState<Assinatura | null>(null)
   useEffect(() => {
@@ -256,7 +262,7 @@ export default function App() {
     )
   }
   if (route === 'calculadora') {
-    if (semConta) return <Calculator semConta onEntrar={account?.signIn} supplies={[]} savedParts={[]} form={form} setForm={setForm} onSave={async () => {}} work={work} setWork={setWork} mode={mode} setMode={setMode} account={account} filaments={[]} printers={[]} user={null} />
+    if (semConta) return <Calculator semConta carregando={carregandoConta} onEntrar={account?.signIn} supplies={[]} savedParts={[]} form={form} setForm={setForm} onSave={async () => {}} work={work} setWork={setWork} mode={mode} setMode={setMode} account={account} filaments={[]} printers={[]} user={null} />
     return <Calculator semGcode={!!plano && !pode(plano, 'gcode')} supplies={stock.items} onAddSupply={!plano || pode(plano, 'estoque') ? stock.add : undefined} savedParts={partes} onAddFilament={fil.add} onAddPrinter={prn.add} form={form} setForm={setForm} onSave={onSave} work={work} setWork={setWork} mode={mode} setMode={setMode} account={account} filaments={rolos} printers={prn.items} user={user} />
   }
   if (route === 'filamentos') {
@@ -442,10 +448,11 @@ export default function App() {
   return <Home account={account} />
 }
 
-type Account = { user: string | null; signIn: () => void; signOut: () => void } | null
+type Account = { user: string | null; perfil?: Perfil | null; signIn: () => void; signOut: () => void } | null
 // Plano da conta para o cabeçalho (aviso do teste). O App atualiza a cada renderização, antes de desenhar o Nav.
 let assinaturaAtual: Assinatura | null = null
 let donoAtual = false
+let carregandoAtual = false
 let fundadorAtual = false
 
 function Nav({ route, account }: { route: string; account?: Account }) {
@@ -494,13 +501,15 @@ function Nav({ route, account }: { route: string; account?: Account }) {
       <span className="navtools">
         <TemaSeletor />
         {account && (account.user
-          ? <MenuIcone icone={<span className="avatar" aria-hidden="true">{account.user.slice(0, 1).toUpperCase()}</span>} label={`Conta: ${account.user}`}>
-              {(fechar) => <><span className="who">{account.user}{fundadorAtual && <span className="tag selo">Fundador</span>}</span><a role="menuitem" href="#/planos" onClick={fechar}>Planos</a><button type="button" role="menuitem" onClick={() => { fechar(); account.signOut() }}>Sair</button></>}
+          ? <MenuIcone icone={account.perfil?.foto
+                ? <img className="avatar" src={account.perfil.foto} alt="" referrerPolicy="no-referrer" />
+                : <span className="avatar" aria-hidden="true">{(account.perfil?.nome || account.user).slice(0, 1).toUpperCase()}</span>} label={`Conta: ${account.perfil?.nome || account.user}`}>
+              {(fechar) => <><span className="who">{account.perfil?.nome && <strong>{account.perfil.nome}</strong>}<span>{account.user}</span>{fundadorAtual && <span className="tag selo">Fundador</span>}</span><a role="menuitem" href="#/planos" onClick={fechar}>Planos</a><button type="button" role="menuitem" onClick={() => { fechar(); account.signOut() }}>Sair</button></>}
             </MenuIcone>
           : <BotaoIcone icone={ICONES.usuario} label="Entrar com Google" onClick={account.signIn} />)}
       </span>
     </nav>
-    {account && !account.user && <AvisoConta onEntrar={account.signIn} />}
+    {account && !account.user && !carregandoAtual && <AvisoConta onEntrar={account.signIn} />}
     {(!account || account.user) && <AvisoPlano assinatura={assinatura} />}
     </>
   )
@@ -564,6 +573,20 @@ const initial = {
   bought: [] as ItemF[],
 }
 type Form = typeof initial
+const RASCUNHO = 'makercusto:rascunho-calculadora'
+function lerRascunho(): { form: Form; work: Work } | null {
+  try {
+    const r = JSON.parse(localStorage.getItem(RASCUNHO) ?? 'null')
+    if (!r || typeof r.form !== 'object') return null
+    const form = { ...initial } as Form
+    for (const k of Object.keys(initial) as (keyof Form)[]) {
+      if (k === 'bought') { if (Array.isArray(r.form.bought)) form.bought = r.form.bought } else if (typeof r.form[k] === 'string') (form as Record<string, unknown>)[k] = r.form[k]
+    }
+    const work: Work = r.work && typeof r.work.name === 'string' && (r.work.kind === 'produto' || r.work.kind === 'parte') ? { name: r.work.name, kind: r.work.kind } : { name: '', kind: 'produto' }
+    return { form, work }
+  } catch { return null }
+}
+const gravarRascunho = (form: Form, work: Work) => { try { localStorage.setItem(RASCUNHO, JSON.stringify({ form, work })) } catch { /* sem armazenamento */ } }
 type Field = { key: keyof Form | 'hours'; label: string; unit: string; help: string }
 
 const groups: { title: string; fields: Field[] }[] = [
@@ -602,8 +625,8 @@ const flat = groups.flatMap((g) => g.fields)
 const byKey = (k: string) => flat.find((f) => f.key === k)!
 const isEssential = (k: string) => (ESSENTIAL as readonly string[]).includes(k)
 
-function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, account, filaments, printers, user, onAddFilament, onAddPrinter, supplies, onAddSupply, savedParts, semConta, onEntrar, semGcode }: {
-  semConta?: boolean; onEntrar?: () => void; semGcode?: boolean
+function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, account, filaments, printers, user, onAddFilament, onAddPrinter, supplies, onAddSupply, savedParts, semConta, carregando, onEntrar, semGcode }: {
+  semConta?: boolean; carregando?: boolean; onEntrar?: () => void; semGcode?: boolean
   supplies: Supply[]; onAddSupply?: (d: SupplyDraft) => Promise<void>; savedParts: Linha[]
   user: string | null; filaments: Filament[]; printers: UserPrinter[]; form: Form; setForm: (f: Form) => void; onSave: (name: string, i: CostInput, kind: Kind) => Promise<void>; work: Work; setWork: (w: Work) => void; mode: Mode; setMode: (m: Mode) => void; account: Account
   onAddFilament?: (d: FilamentDraft) => Promise<void>; onAddPrinter?: (d: UserPrinterDraft) => Promise<void>
@@ -664,13 +687,13 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
   return (
     <main className="wrap">
       <Nav route="calculadora" account={account} />
-      {!user && <LandingHero />}
+      {!user && !carregando && <LandingHero />}
       <header className="top">
         {user ? <h1>Calculadora</h1> : <h2>Calculadora</h2>}
         <BuscaCampo />
         <div className="modes" role="group" aria-label="Modo da calculadora">
           <button type="button" aria-pressed={basic} onClick={() => setMode('basico')}>Básico</button>
-          <button type="button" aria-pressed={!basic} onClick={() => setMode('avancado')}>Avançado</button>
+          <button type="button" aria-pressed={!basic} onClick={() => setMode('avancado')}>Avançado<span className="tag mais">lucro real</span></button>
         </div>
       </header>
       <p className="lead">
@@ -683,10 +706,13 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
               <ListaFaltas faltas={faltas} prefixo="calc" titulo="" /></div>
           )}
           {result && <Details r={result} basic={basic} work={work} setWork={setWork} onSave={(n, k) => onSave(n, input, k)}
-            salvar={semConta ? <ChamadaConta titulo="Quer guardar este cálculo?" texto="Entre com a sua conta Google (grátis) para salvar, montar produtos e acompanhar a produção." onEntrar={onEntrar} /> : undefined} />}
+            salvar={semConta ? carregando ? <p className="note">Carregando sua conta...</p> : <ChamadaConta titulo="Quer guardar este cálculo?" texto="Entre com a sua conta Google (grátis) para salvar, montar produtos e acompanhar a produção." onEntrar={onEntrar} /> : undefined} />}
+          {basic && <ChamadaAvancado onUsar={() => setMode('avancado')} />}
         </div>
         <form className="form" data-tab="calculadora" onSubmit={(e) => e.preventDefault()} noValidate>
-          {semConta ? (
+          {semConta && carregando ? (
+            <section className="card2 start"><h2>Comece aqui</h2><p className="note">Carregando sua conta...</p></section>
+          ) : semConta ? (
             <section className="card2 start"><h2>Cálculo rápido</h2>
               <p className="note">Preencha os campos e veja o custo e o preço na hora. Nada fica salvo.</p>
               <p className="travado">Importar o G-code do fatiador, salvar os cálculos e usar seus rolos e impressoras cadastrados ficam na conta. <button type="button" className="linkish" onClick={onEntrar}>Entrar com Google</button></p>
@@ -743,7 +769,7 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
                 {field(g('Seu tempo e riscos')[2])}
               </section>
               <div className="full"><SecaoItens idPrefixo="calc" itens={form.bought} onChange={(bought) => setForm({ ...form, bought })} supplies={supplies} onAddSupply={onAddSupply} savedParts={savedParts} /></div>
-              <section className="card2 full"><h2>Venda</h2>
+              <section className="card2 full"><h2>Venda <span className="tag mais">Avançado</span></h2>
                 <div className="trio">{g('Venda').map(field)}</div>
               </section>
             </div>
@@ -771,7 +797,7 @@ function Details({ r, basic, onSave, work, setWork, salvar }: { r: CostResult; b
     <div className="details">
       {!basic && (
         <>
-          <h2>Para onde vai o custo</h2>
+          <h2>Para onde vai o custo <span className="tag mais">Avançado</span></h2>
           <Composition r={r} totalLabel="Total do lote" />
           <div className="price">
             {r.priceIsSuggested ? <p className="note">Informe o preço que você cobra para ver o lucro real.</p> : (
@@ -790,6 +816,21 @@ function Details({ r, basic, onSave, work, setWork, salvar }: { r: CostResult; b
   )
 }
 
+
+// O que o modo Avançado traz a mais, para a pessoa ver por que vale usar (pedido do dono no QA, 30/11/2026).
+function ChamadaAvancado({ onUsar }: { onUsar: () => void }) {
+  return (
+    <section className="card2 chamadaavancado">
+      <h2>No Avançado você vê também</h2>
+      <ul>
+        <li><strong>Lucro real</strong>: digite o preço que você cobra e veja quanto sobra por peça.</li>
+        <li><strong>Para onde vai o custo</strong>: material, energia, desgaste da impressora, seu tempo e falhas, separados.</li>
+        <li><strong>Sua impressora e seus rolos</strong>: energia, desgaste e preço do filamento já certos.</li>
+      </ul>
+      <button type="button" className="primary" onClick={onUsar}>Usar o Avançado</button>
+    </section>
+  )
+}
 
 function SaveBox({ onSave, work, setWork }: { onSave: (name: string, kind: Kind) => Promise<void>; work: Work; setWork: (w: Work) => void }) {
   const [msg, setMsg] = useState('')

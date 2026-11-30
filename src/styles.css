@@ -564,3 +564,11 @@ button.acao.txt { width: auto; padding: 0 8px; font-size: .82rem; font-weight: 6
 .acao svg { width: 19px; height: 19px }
 @media (pointer: coarse) { button.acao, a.acao, .acts button.acao, .rowacts button.acao { width: 40px; height: 40px; min-height: 40px } }
 :root[data-tema="neon"] button.acao:hover, :root[data-tema="neon"] a.acao:hover { box-shadow: 0 0 10px #00f0c855 }
+
+/* Modo Avançado: o que ele traz a mais (Calculadora). */
+.tag.mais { margin-left: 6px; background: var(--amber-soft); color: var(--amber-ink); font-size: .68rem; vertical-align: middle }
+.modes button .tag.mais { font-weight: 600 }
+.chamadaavancado { border-left: 4px solid var(--amber); margin-top: 12px }
+.chamadaavancado ul { margin: 6px 0 12px; padding-left: 18px; display: grid; gap: 4px }
+.iconmenu .who { display: grid; gap: 2px } .iconmenu .who strong { color: var(--ink); font-size: .9rem }
+img.avatar { object-fit: cover; padding: 0 }

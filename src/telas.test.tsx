@@ -97,3 +97,11 @@ describe('ajuda e campos compactos', () => {
     }
   })
 })
+
+describe('sem conta', () => {
+  it('Produto mostra produtos salvos de exemplo, avisando que é só demonstração', async () => {
+    const { TelaBloqueada } = await import('./SemConta')
+    const html = renderToString(<TelaBloqueada rota="produto" />)
+    expect(html).toContain('Caneca Flamengo'); expect(html).toContain('Só para demonstração')
+  })
+})
