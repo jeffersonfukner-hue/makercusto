@@ -337,3 +337,4 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 ## Plano "compartilhado" esclarecido (29/11/2026)
 - Compartilhado = os produtos salvos (cálculo técnico e STL) entram numa biblioteca da comunidade, e outros podem usar a receita como base. Não envolve dados pessoais, clientes nem pedidos. Full = tudo privado, salvo o que a pessoa publicar.
 - Proposta do agente (aguarda o dono, em `docs/PLANO_COBRANCA.md`, seção 4): compartilhar só a parte técnica (gramas por cor, tempo, partes, impressora, STL), nunca preços, margem e fornecedores; apelido do autor; licença do STL e denúncia; poucas vagas privadas; nome "Comunidade".
+- 29/11/2026: dono aprovou a ficha técnica como o que se compartilha (sem preços), com foto do produto para reconhecer que é o mesmo. Exemplo que motivou: as canecas que muita gente vende.

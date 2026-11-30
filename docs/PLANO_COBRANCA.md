@@ -50,6 +50,10 @@ O compartilhado não envolve dado pessoal, cliente nem pedido. Envolve **os prod
 - **Válvula de escape.** O compartilhado pode ter poucas vagas privadas (ex.: 3 produtos) para um trabalho sob encomenda que o cliente não quer exposto. Quem precisa de tudo privado vai para o Full.
 - **Sair do plano.** Ao subir para o Full, a pessoa escolhe se tira os produtos dela da biblioteca. Ao cancelar, o que já foi publicado continua com a licença escolhida, e ela pode despublicar.
 
+**Aprovado pelo dono (29/11/2026): o que se compartilha é a ficha técnica do produto.** Quem acha um produto igual ao seu (ex.: a caneca que muita gente vende) não precisa refazer nem reconfigurar: abre a ficha, troca os valores de filamento e de custo pelos seus e ajusta só o que for diferente.
+- **Foto do produto:** cada ficha pode ter uma ou mais fotos da peça impressa, para a pessoa reconhecer que é exatamente o mesmo produto. A foto é reduzida no próprio aparelho antes de enviar (ex.: até 1200 px, formato WebP, uns 150 KB), para caber no plano gratuito do Supabase Storage (1 GB). Só foto da peça, com denúncia como no STL.
+- **Busca por nome e foto:** a biblioteca procura pelo nome do produto (sem acento) e mostra a foto na lista.
+
 Nomes sugeridos: **Comunidade** (o compartilhado) e **Pro** (o full). "Comunidade" diz o que a pessoa ganha (a biblioteca dos outros) e o que dá em troca.
 
 ## 5. Preço (hipótese para validar)
@@ -84,7 +88,7 @@ Recomendo o **Asaas** pela tabela publicada simples e pelo Pix Automático. Os d
 2. A tabela de recursos por plano (seção 3) está boa? Algo para mudar de lugar?
 3. Limite do Grátis: 10 produtos guardados? Mais algum limite por mês?
 4. Teste de 14 dias com tudo liberado ao criar a conta?
-5. No Comunidade, compartilhar só a receita técnica (sem preços, margem e fornecedores), com apelido, licença do STL e 3 vagas privadas?
+5. ~~Ficha técnica no Comunidade~~ aprovada (29/11/2026), com foto do produto. Falta: 3 vagas privadas está bom?
 6. Preço e provedor: seguir com as hipóteses (R$ 14,90 e R$ 29,90; Asaas) ou validar antes com makers?
 
 ## Fontes
