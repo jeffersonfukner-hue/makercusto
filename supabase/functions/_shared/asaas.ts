@@ -7,7 +7,7 @@ export type Acao = 'pago' | 'atrasado' | 'cancelado' | 'estornado'
 export type Ciclo = 'mensal' | 'anual'
 export interface Evento {
   evento: string; acao: Acao; userId: string; plano: 'comunidade' | 'pro'
-  validoAte: string | null; forma: 'cartao' | 'pix_automatico' | 'pix' | 'boleto' | null; externo: string | null
+  validoAte: string | null; forma: 'cartao' | 'pix_automatico' | 'pix' | null; externo: string | null
 }
 
 const ACOES: Record<string, Acao> = {
@@ -16,7 +16,7 @@ const ACOES: Record<string, Acao> = {
   PAYMENT_REFUNDED: 'estornado', PAYMENT_CHARGEBACK_REQUESTED: 'estornado',
   SUBSCRIPTION_DELETED: 'cancelado', SUBSCRIPTION_INACTIVATED: 'cancelado',
 }
-const FORMAS: Record<string, Evento['forma']> = { CREDIT_CARD: 'cartao', PIX: 'pix', BOLETO: 'boleto' }
+const FORMAS: Record<string, Evento['forma']> = { CREDIT_CARD: 'cartao', PIX: 'pix' } // sem boleto (decisão do dono)
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** Referência externa "<uuid>:<plano>:<ciclo>". Nula se não for do MakerCusto. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { avisoAssinatura, cabeProduto, contarProdutos, diasRestantes, emTeste, limite, pode, planoEfetivo, RECURSO_DA_ROTA, TOLERANCIA_DIAS, type Assinatura } from './planos'
+import { avisoAssinatura, cabeProduto, contarProdutos, diasRestantes, emTeste, limite, pode, planoEfetivo, RECURSO_DA_ROTA, TOLERANCIA_DIAS, precoAnual, type Assinatura } from './planos'
 
 const agora = new Date('2026-11-30T12:00:00Z')
 describe('planos', () => {
@@ -32,6 +32,7 @@ describe('planos', () => {
 })
 
 describe('cobrança', () => {
+  it('anual: 12 meses pelo preço de 10', () => { expect(precoAnual(1490)).toBe(14900) })
   const pago = (x: Partial<Assinatura>): Assinatura => ({ plano: 'comunidade', efetivo: 'comunidade', testeAte: null, validoAte: '2026-12-10T12:00:00Z', situacao: 'ativa', forma: 'pix', ...x })
   it('tolerância de 5 dias depois do vencimento; cancelada sem tolerância', () => {
     expect(TOLERANCIA_DIAS).toBe(5)
@@ -48,7 +49,7 @@ describe('cobrança', () => {
   })
   it('avisos do plano pago', () => {
     expect(avisoAssinatura(pago({}), agora)).toBeNull() // longe do vencimento
-    expect(avisoAssinatura(pago({ validoAte: '2026-12-02T12:00:00Z' }), agora)).toMatchObject({ acao: 'pagar', texto: 'Sua mensalidade vence em 2 dias.' })
+    expect(avisoAssinatura(pago({ validoAte: '2026-12-02T12:00:00Z' }), agora)).toMatchObject({ acao: 'pagar', texto: 'Sua assinatura vence em 2 dias.' })
     expect(avisoAssinatura(pago({ validoAte: '2026-12-02T12:00:00Z', forma: 'cartao' }), agora)).toBeNull() // renova sozinho
     expect(avisoAssinatura(pago({ validoAte: '2026-11-28T12:00:00Z', situacao: 'atrasada' }), agora)).toMatchObject({ acao: 'pagar', texto: 'Pagamento pendente. O plano continua até 03/12.' })
     expect(avisoAssinatura(pago({ validoAte: '2026-11-28T12:00:00Z', situacao: 'atrasada', forma: 'cartao' }), agora)?.acao).toBe('cartao')

@@ -351,5 +351,6 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 ## Base da cobrança sem provedor (29/11/2026)
 - O dono aprovou o fluxo (assinar na página do provedor, renovação automática no cartão e Pix Automático, cobrança por e-mail no Pix e boleto, avisos no app, tolerância, cancelar até o fim do período). A conta no Asaas fica para quando ele puder.
 - Pronto e testado: tolerância de 5 dias no banco (hipótese), situação e forma de pagamento, avisos do topo, "Minha assinatura" e a função `asaas-webhook` (não publicada). Detalhes e passos para ligar em `docs/PLANO_COBRANCA.md`, seção 7.
-- Migração `20261130110000_cobranca.sql`: aguarda aplicar no `makercusto-novo` (o conector do Supabase pediu confirmação e ficou sem resposta). Até lá, o app funciona como antes (sem tolerância no banco).
+- Migração `20261130110000_cobranca.sql` aplicada no `makercusto-novo` (30/11/2026, já sem boleto). Conta do dono segue Pro.
+- Decisões do dono (29/11/2026, noite): cartão, Pix Automático e Pix comum, sem boleto; plano anual com 12 meses pelo preço de 10; tolerância de 5 dias aprovada; nota fiscal automática aprovada.
 - Simulação na checagem visual: `makercusto:simular-cobranca` = teste, vence, atrasada ou cancelada.

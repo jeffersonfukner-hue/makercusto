@@ -328,7 +328,7 @@ export function createCloud(db: Db) {
         const r = Array.isArray(data) ? data[0] : data
         const ok = (x: unknown): x is Plano => x === 'gratis' || x === 'comunidade' || x === 'pro'
         const sit: Situacao = r?.situacao === 'atrasada' || r?.situacao === 'cancelada' ? r.situacao : 'ativa'
-        const forma: Forma | null = ['cartao', 'pix_automatico', 'pix', 'boleto'].includes(r?.forma) ? r.forma : null
+        const forma: Forma | null = ['cartao', 'pix_automatico', 'pix'].includes(r?.forma) ? r.forma : null
         return { plano: ok(r?.plano) ? r.plano : 'gratis', efetivo: ok(r?.efetivo) ? r.efetivo : 'gratis', testeAte: r?.teste_ate ?? null, validoAte: r?.valido_ate ?? null, situacao: sit, forma }
       },
     },

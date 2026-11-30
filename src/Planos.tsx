@@ -23,7 +23,7 @@ export function Planos({ assinatura, logado, onEntrar }: { assinatura: Assinatur
           <div key={p.id} className={`card${atual === p.id ? ' plan-pro' : ''}`}>
             <h3>{p.nome}{atual === p.id && <span className="tag">seu plano</span>}</h3>
             <p>{p.resumo}</p>
-            {p.id === 'gratis' ? <p className="note">Grátis para sempre.</p> : <p className="note">Assinatura: em breve. A cobrança ainda não abriu.</p>}
+            {p.id === 'gratis' ? <p className="note">Grátis para sempre.</p> : <p className="note">Mensal ou anual (12 meses pelo preço de 10), no cartão ou Pix. Assinatura: em breve.</p>}
           </div>
         ))}
       </div>

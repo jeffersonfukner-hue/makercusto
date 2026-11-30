@@ -23,6 +23,7 @@ describe('aviso do Asaas', () => {
     expect(interpretar(pagamento('PAYMENT_RECEIVED'))).toEqual({
       evento: 'evt_1', acao: 'pago', userId: U, plano: 'pro', validoAte: '2027-01-11T02:59:59.000Z', forma: 'pix', externo: 'sub_1' })
     expect(interpretar(pagamento('PAYMENT_CONFIRMED', { billingType: 'CREDIT_CARD' }))?.forma).toBe('cartao')
+    expect(interpretar(pagamento('PAYMENT_RECEIVED', { billingType: 'BOLETO' }))?.forma).toBeNull()
     expect(interpretar(pagamento('PAYMENT_OVERDUE'))).toMatchObject({ acao: 'atrasado', validoAte: null })
     expect(interpretar(pagamento('PAYMENT_REFUNDED'))?.acao).toBe('estornado')
     expect(interpretar({ id: 'evt_2', event: 'SUBSCRIPTION_DELETED', subscription: { id: 'sub_1', externalReference: `${U}:pro:mensal` } }))

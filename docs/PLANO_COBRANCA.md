@@ -81,7 +81,7 @@ Recomendo o **Asaas** pela tabela publicada simples e pelo Pix Automático. Os d
 ### Base da cobrança pronta, sem provedor (29/11/2026)
 - Banco (`20261130110000_cobranca.sql`): situação (em dia, pendente, cancelada), forma de pagamento, 5 dias de tolerância depois do vencimento (cancelada não tem), registro dos avisos do provedor (cada aviso vale uma vez) e `aplicar_evento_cobranca`, que só o servidor chama. Conta do dono nunca é mexida. Teste em `supabase/rls10.test.ts`.
 - Função `supabase/functions/asaas-webhook` (não publicada): confere o token do Asaas, entende o aviso (`_shared/asaas.ts`, com testes) e aplica. Pago libera até o vencimento mais um ciclo (mensal ou anual).
-- App: aviso no topo (teste acabando, vence em até 3 dias no Pix e boleto, pagamento pendente, cartão recusado, cancelada) e "Minha assinatura" na tela Planos. Regra em `avisoAssinatura` (`domain/planos.ts`).
+- App: aviso no topo (teste acabando, vence em até 3 dias no Pix comum, pagamento pendente, cartão recusado, cancelada) e "Minha assinatura" na tela Planos. Regra em `avisoAssinatura` (`domain/planos.ts`).
 
 ### Para ligar (quando o dono criar a conta no Asaas)
 1. Criar a conta de testes (sandbox) do Asaas e um token para o aviso (webhook).
@@ -98,12 +98,13 @@ Recomendo o **Asaas** pela tabela publicada simples e pelo Pix Automático. Os d
 ## 9. Decisões para o dono
 Aprovados pelo dono em 29/11/2026: nomes Grátis, Comunidade e Pro; tabela da seção 3; Grátis com 10 produtos; teste de 14 dias do Pro; ficha técnica com foto e 3 vagas privadas no Comunidade (as vagas entram junto com a biblioteca).
 
-Em aberto (o dono gostou do fluxo de cobrança em 29/11/2026; conta no Asaas fica para quando puder):
-1. Preço e provedor: seguir com as hipóteses (R$ 14,90 e R$ 29,90; Asaas) ou validar antes com makers?
-2. Aceitar Pix comum e boleto, ou só cartão e Pix Automático?
-3. Plano anual com desconto (ex.: 12 meses pelo preço de 10)? A base já aceita ciclo anual.
-4. Tolerância de 5 dias (hipótese já aplicada) está boa?
-5. Nota fiscal automática pelo Asaas: confirmar se vale para MEI e o custo.
+Decididos pelo dono em 29/11/2026 (noite):
+- Formas de pagamento: cartão, Pix Automático e Pix comum. Sem boleto (leva dias para compensar; Pix libera na hora).
+- Plano anual com desconto: 12 meses pelo preço de 10 (`ANUAL_PAGA_MESES`).
+- Tolerância de 5 dias depois do vencimento: aprovada.
+- Nota fiscal automática pelo Asaas: aprovada (confirmar no Asaas se vale para MEI e o custo, ao criar a conta).
+
+Em aberto: preço (hipótese R$ 14,90 Comunidade e R$ 29,90 Pro) e a conta no Asaas (quando o dono puder).
 
 ## Fontes
 - Freemium e teste reverso: resources.rework.com/pt/libraries/saas-growth/free-to-paid-conversion, payproglobal.com/pt_br/respostas/o-que-e-o-preco-freemium-do-saas, amplitude.com/blog/reverse-trial, userpilot.com/blog/freemium-saas, techcrunch.com/2023/02/02/optimizing-freemium-products-challenges-and-opportunities

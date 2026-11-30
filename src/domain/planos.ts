@@ -31,8 +31,12 @@ export const RECURSO_DA_ROTA: Record<string, Recurso | undefined> = {
 /** Situação da cobrança (vem do aviso do provedor de pagamento). */
 export type Situacao = 'ativa' | 'atrasada' | 'cancelada'
 /** Forma de pagamento escolhida no provedor. Cartão e Pix Automático renovam sozinhos. */
-export type Forma = 'cartao' | 'pix_automatico' | 'pix' | 'boleto'
-export const NOME_FORMA: Record<Forma, string> = { cartao: 'Cartão de crédito', pix_automatico: 'Pix Automático', pix: 'Pix', boleto: 'Boleto' }
+/** Sem boleto (decisão do dono, 29/11/2026): leva dias para compensar; Pix libera na hora. */
+export type Forma = 'cartao' | 'pix_automatico' | 'pix'
+export const NOME_FORMA: Record<Forma, string> = { cartao: 'Cartão de crédito', pix_automatico: 'Pix Automático', pix: 'Pix' }
+/** Plano anual: 12 meses pelo preço de 10 (decisão do dono, 29/11/2026). */
+export const ANUAL_PAGA_MESES = 10
+export const precoAnual = (mensalCentavos: number) => mensalCentavos * ANUAL_PAGA_MESES
 export const renovaSozinho = (f: Forma | null) => f === 'cartao' || f === 'pix_automatico'
 /** Dias depois do vencimento em que o plano pago continua liberado (hipótese, docs/PLANO_COBRANCA.md). */
 export const TOLERANCIA_DIAS = 5
@@ -82,7 +86,7 @@ export function avisoAssinatura(a: Assinatura | null, agora = new Date()): Aviso
     return { nivel: 'alerta', texto: `Pagamento pendente. O plano continua até ${dia(fim)}.`, acao: 'pagar' }
   }
   const d = Math.ceil((vence - t) / DIA)
-  if (!renovaSozinho(a.forma ?? null) && d <= 3) return { nivel: 'info', texto: `Sua mensalidade vence ${d <= 1 ? 'amanhã' : `em ${d} dias`}.`, acao: 'pagar' }
+  if (!renovaSozinho(a.forma ?? null) && d <= 3) return { nivel: 'info', texto: `Sua assinatura vence ${d <= 1 ? 'amanhã' : `em ${d} dias`}.`, acao: 'pagar' }
   return null
 }
 

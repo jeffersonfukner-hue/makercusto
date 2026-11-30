@@ -5,7 +5,7 @@
 
 alter table public.assinaturas
   add column situacao text not null default 'ativa' check (situacao in ('ativa', 'atrasada', 'cancelada')),
-  add column forma text check (forma in ('cartao', 'pix_automatico', 'pix', 'boleto')),
+  add column forma text check (forma in ('cartao', 'pix_automatico', 'pix')),
   add column assinatura_externa text check (char_length(assinatura_externa) <= 100);
 
 -- Avisos do provedor já aplicados. Ninguém do app lê nem escreve; só a função abaixo.
