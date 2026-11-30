@@ -17,6 +17,8 @@ Regra do projeto: **cada coisa existe em um lugar só.** Mudou ali, muda em tudo
 | Tab de campo em campo | `Teclado.ts` (`useTabEntreCampos`) | o app inteiro |
 | Preço que vale por cor | `domain/consumo.ts` (`roloVigente`, `vigencias`) | Filamentos, Escolher, Produto, Painel |
 | Cores, sombras, bordas | `styles.css` (variáveis de cor no `:root`; nenhuma tela usa cor solta) | tudo |
+| Plano e o que ele libera | `domain/planos.ts` (`pode`, `LIMITES`, `PLANO_MINIMO`, `TABELA_PLANOS`) e gatilhos no banco | App (rotas), Produto, Calculadora, Painel, tela Planos |
+| Tela travada (sem conta ou sem plano) | `SemConta.tsx` (`TelaBloqueada` com `plano`) | todas as áreas travadas |
 | Temas (Normal, Neon) | `Temas.tsx` + blocos `:root[data-tema="..."]` em `styles.css` | o app inteiro |
 
 ## Unificações feitas (lista antiga de repetições, conferida em 29/11/2026)

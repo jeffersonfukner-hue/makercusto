@@ -541,3 +541,5 @@ html { min-height: 100vh; background-repeat: no-repeat }
 .bloqueada { max-width: 760px } .bloqueada ul { padding-left: 20px; display: grid; gap: 4px }
 .bloqueada .exemplo { margin: 12px 0; position: relative } .bloqueada .exemplo > .chip { margin-bottom: 6px }
 .travado { color: var(--mute); font-size: .9rem }
+@media (min-width: 760px) { .plans.tresplanos { grid-template-columns: repeat(3, minmax(0, 1fr)) } }
+.avisoplano { border-color: var(--main); background: var(--soft) }

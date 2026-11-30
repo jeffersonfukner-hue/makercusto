@@ -8,8 +8,11 @@ import { money } from './format'
 /** Para testar a tela sem conta num ambiente sem login configurado (só vale quando não há Supabase). */
 export const simulandoSemConta = () => { try { return localStorage.getItem('makercusto:simular-sem-conta') === '1' } catch { return false } }
 
+/** Para testar um plano sem login configurado (Grátis ou Comunidade). Só restringe: o padrão sem login é o Pro. */
+export const simulandoPlano = (): 'gratis' | 'comunidade' | null => { try { const v = localStorage.getItem('makercusto:simular-plano'); return v === 'gratis' || v === 'comunidade' ? v : null } catch { return null } }
+
 /** Telas que funcionam sem conta. */
-export const ROTAS_LIVRES = ['calculadora', 'dicas'] as const
+export const ROTAS_LIVRES = ['calculadora', 'dicas', 'planos'] as const
 
 export function ChamadaConta({ titulo, texto, onEntrar }: { titulo: string; texto: string; onEntrar?: () => void }) {
   return (
@@ -61,7 +64,7 @@ const CONTEUDO: Record<string, Conteudo> = {
 const PADRAO: Conteudo = { titulo: 'Disponível com conta', resumo: 'Esta área guarda os seus dados, então precisa de uma conta.', itens: [] }
 
 /** Tela bloqueada sem conta: o que a área faz, um exemplo fixo e o botão para entrar. */
-export function TelaBloqueada({ rota, onEntrar }: { rota: string; onEntrar?: () => void }) {
+export function TelaBloqueada({ rota, onEntrar, plano }: { rota: string; onEntrar?: () => void; plano?: string }) {
   const c = CONTEUDO[rota] ?? PADRAO
   return (
     <section className="bloqueada">
@@ -69,7 +72,9 @@ export function TelaBloqueada({ rota, onEntrar }: { rota: string; onEntrar?: () 
       <p className="lead">{c.resumo}</p>
       {c.itens.length > 0 && <ul>{c.itens.map((i) => <li key={i}>{i}</li>)}</ul>}
       {c.exemplo && <div className="card2 exemplo"><span className="chip">Exemplo</span>{c.exemplo}</div>}
-      <ChamadaConta titulo="Entre para usar" texto="Sem conta, o MakerCusto é só a calculadora, para um cálculo rápido. Com a conta Google você salva seus cálculos e abre as outras áreas. Alguns recursos serão dos planos pagos." onEntrar={onEntrar} />
+      {plano ? (
+        <div className="chamadaconta"><strong>Disponível no plano {plano}</strong><p>O seu plano atual não inclui esta área. Veja o que cada plano libera.</p><a className="btnlink" href="#/planos">Ver planos</a></div>
+      ) : <ChamadaConta titulo="Entre para usar" texto="Sem conta, o MakerCusto é só a calculadora, para um cálculo rápido. Com a conta Google você salva seus cálculos e abre as outras áreas. Alguns recursos são dos planos pagos." onEntrar={onEntrar} />}
       <p><a href="#/calculadora">Voltar para a calculadora</a></p>
     </section>
   )

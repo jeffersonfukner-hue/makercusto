@@ -10,6 +10,7 @@ import { validarResposta, type RespostaQA } from './domain/qa'
 import { normalizarCliente, ordenarClientes, validarCliente, type Cliente, type ClienteDraft } from './domain/clientes'
 import { normalizarPedido, ordenarPedidos, parsePedidos, validarPedido, type Pedido, type PedidoDraft } from './domain/pedidos'
 import { normalizarCanal, parseCanais, parseImposto, validarCanal, type Canal, type CanalDraft, type Imposto } from './domain/canais'
+import { SEM_ASSINATURA, type Assinatura, type Plano } from './domain/planos'
 import { normalizarConsig, parseConsig, validarConsig, type Consignacao, type ConsignacaoDraft } from './domain/consignacao'
 import { normalizarPronto, ordenarProntos, validarPronto, type Pronto, type ProntoDraft } from './domain/prontos'
 import { MAX_REGISTROS, parseRegistros, type Registro } from './domain/consumo'
@@ -18,10 +19,11 @@ import { addSavedProduct, productsFromRows, type ProductInput, type SavedProduct
 
 // Só o que usamos do cliente do Supabase, para poder testar sem rede.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type Db = { from: (table: string) => any }
+export type Db = { from: (table: string) => any; rpc?: (fn: string, args?: object) => any }
 
+// Limite do plano vem com a mensagem pronta do banco ("Plano Grátis: limite de 10 produtos..."); limite de segurança, com a genérica.
 const limitMsg = (what: string, max: number, e: { message?: string }, fallback: string) =>
-  /limite/i.test(e.message ?? '') ? `Limite de ${max} ${what} na nuvem. Exclua algum.` : fallback
+  /^Plano /.test(e.message ?? '') ? e.message! : /limite/i.test(e.message ?? '') ? `Limite de ${max} ${what} na nuvem. Exclua algum.` : fallback
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 // Cliente com id do aparelho (não é da nuvem) vai sem vínculo; o nome fica no pedido.
@@ -315,6 +317,17 @@ export function createCloud(db: Db) {
       async remove(id: string): Promise<void> {
         const { error } = await db.from('produtos_prontos').delete().eq('id', id)
         if (error) throw new Error('Não foi possível excluir o produto pronto na nuvem.')
+      },
+    },
+    // Plano da conta: a função do banco cria a linha na primeira vez (14 dias de Pro) e devolve o plano em vigor.
+    planos: {
+      async minha(): Promise<Assinatura> {
+        if (!db.rpc) return { ...SEM_ASSINATURA, efetivo: 'pro' }
+        const { data, error } = await db.rpc('minha_assinatura')
+        if (error) throw new Error('Não foi possível ler o seu plano.')
+        const r = Array.isArray(data) ? data[0] : data
+        const ok = (x: unknown): x is Plano => x === 'gratis' || x === 'comunidade' || x === 'pro'
+        return { plano: ok(r?.plano) ? r.plano : 'gratis', efetivo: ok(r?.efetivo) ? r.efetivo : 'gratis', testeAte: r?.teste_ate ?? null, validoAte: r?.valido_ate ?? null }
       },
     },
     // Teste guiado (QA): uma linha por item, gravada por upsert. Lida também pelo agente, para saber o que corrigir.

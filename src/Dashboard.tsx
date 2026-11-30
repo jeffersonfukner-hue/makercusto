@@ -1,5 +1,6 @@
 import { Tabela } from './Tabela'
 import { Producao } from './Producao'
+import { TelaBloqueada } from './SemConta'
 import type { ApiRegistros } from './useRegistros'
 import type { EstoquesProducao } from './Producao'
 import { Abas } from './Abas'
@@ -14,7 +15,7 @@ import { ListaTrabalhos } from './ListaTrabalhos'
 
 export type AbaPainel = 'resumo' | 'producao' | 'margens'
 
-export function Dashboard({ jobs: all, onOpen, onDelete, aba, onAba, rolos, onProduzir, historico, estoques }: { estoques?: EstoquesProducao; historico?: ApiRegistros; rolos?: Filament[]; onProduzir?: (a: Filament[]) => Promise<void>; jobs: Linha[]; onOpen: (j: Linha) => void; onDelete: (js: Linha[]) => void; aba: AbaPainel; onAba: (a: AbaPainel) => void }) {
+export function Dashboard({ jobs: all, onOpen, onDelete, aba, onAba, rolos, onProduzir, historico, estoques, soResumo }: { soResumo?: boolean; estoques?: EstoquesProducao; historico?: ApiRegistros; rolos?: Filament[]; onProduzir?: (a: Filament[]) => Promise<void>; jobs: Linha[]; onOpen: (j: Linha) => void; onDelete: (js: Linha[]) => void; aba: AbaPainel; onAba: (a: AbaPainel) => void }) {
   const [sel, setSel] = useState<string | null>(null)
   const groups = groupVersions(all)
   const jobs = groups.map((g) => g.latest)
@@ -30,7 +31,9 @@ export function Dashboard({ jobs: all, onOpen, onDelete, aba, onAba, rolos, onPr
   const byMargin = [...jobs].sort((a, b) => b.grossPct - a.grossPct)
   const piores = byMargin[byMargin.length - 1]
   const prejuizo = jobs.filter((j) => j.gross < 0).length
-  const painel = (k: AbaPainel, children: React.ReactNode) => <div role="tabpanel" id={`painel-${k}`} aria-labelledby={`tab-${k}`} hidden={aba !== k}>{children}</div>
+  // Plano Grátis: só o Resumo; Produção e Margens mostram o que liberam (plano Comunidade).
+  const painel = (k: AbaPainel, children: React.ReactNode) => <div role="tabpanel" id={`painel-${k}`} aria-labelledby={`tab-${k}`} hidden={aba !== k}>
+    {soResumo && k !== 'resumo' ? <TelaBloqueada rota="painel" plano="Comunidade" /> : children}</div>
   return (
     <>
       <Abas rotulo="Seções do painel" ativa={aba} onChange={onAba} abas={[

@@ -88,6 +88,13 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] Remessa com o acerto vencido aparece em vermelho e no número do topo?
 - [ ] Excluir uma remessa devolve ao estoque o que ainda estava na loja?
 
+## 5f. Planos
+- [ ] Menu da conta > Planos mostra seu plano (Pro, a conta do dono) e a tabela do que cada plano libera, legível em 320 px?
+- [ ] Conta nova (outro Google): aparece no topo "Teste do plano Pro: faltam 14 dias"? O link abre Planos?
+- [ ] No plano Grátis (sem teste): ao salvar o 11º produto diferente, aparece a mensagem do limite? Salvar uma nova versão de um produto que já existe continua funcionando?
+- [ ] No plano Grátis: Pedidos, Canais e Estoque mostram "Disponível no plano ..." com o link Ver planos? O Painel mostra só o Resumo?
+- [ ] No plano Grátis: o Produto mostra o aviso de que importar G-code é do Comunidade?
+
 ## 6. Painel
 - [ ] Aba Resumo: últimos cálculos e custo por peça. Abrir e excluir um trabalho funciona?
 - [ ] Aba Produção: mudar quantidade, prazo, horas por dia e impressoras. As 8 respostas se atualizam?

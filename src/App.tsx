@@ -10,7 +10,9 @@ import { calcParaProduto, produtoParaCalc, calculateCost, faltasCusto, type Cost
 import { BuscaCampo, Cabecalho } from './BuscaCampo'
 import { idCampo, ListaFaltas } from './Pendencias'
 import { useTabEntreCampos } from './Teclado'
-import { ChamadaConta, ROTAS_LIVRES, simulandoSemConta, TelaBloqueada } from './SemConta'
+import { ChamadaConta, ROTAS_LIVRES, simulandoPlano, simulandoSemConta, TelaBloqueada } from './SemConta'
+import { AvisoPlano, Planos } from './Planos'
+import { PLANO_MINIMO, RECURSO_DA_ROTA, cabeProduto, nomePlano, pode, type Assinatura, type Plano } from './domain/planos'
 import { TesteGuiado } from './TesteGuiado'
 import { Clientes } from './Clientes'
 import { Pedidos } from './Pedidos'
@@ -63,7 +65,7 @@ function useRoute() {
     return () => removeEventListener('hashchange', on)
   }, [])
   const r = hash.replace(/^#\/?/, '')
-  return (['painel', 'filamentos', 'produto', 'impressoras', 'fornecedores', 'marcas', 'cores', 'estoque', 'inicio', 'dicas', 'qa', 'clientes', 'pedidos', 'prontos', 'canais', 'consignacao'] as const).find((x) => x === r) ?? 'calculadora'
+  return (['painel', 'filamentos', 'produto', 'impressoras', 'fornecedores', 'marcas', 'cores', 'estoque', 'inicio', 'dicas', 'qa', 'clientes', 'pedidos', 'prontos', 'canais', 'consignacao', 'planos'] as const).find((x) => x === r) ?? 'calculadora'
 }
 
 type Work = { name: string; kind: Kind }
@@ -94,6 +96,17 @@ export default function App() {
   useEffect(() => onUser((e) => { setUser(e); setAuthPronto(true) }), [])
   // Sem conta: só a calculadora (e as dicas). As outras telas mostram um exemplo e o botão para entrar.
   const semConta = supabase ? !user : simulandoSemConta()
+  // Plano da conta (lido ao entrar). Sem login configurado (desenvolvimento), vale o Pro, salvo simulação para testar.
+  const [assinatura, setAssinatura] = useState<Assinatura | null>(null)
+  useEffect(() => {
+    if (!supabase) { const sim = simulandoPlano(); setAssinatura({ plano: sim ?? 'pro', efetivo: sim ?? 'pro', testeAte: null, validoAte: null }); return }
+    if (!user || !cloud) { setAssinatura(null); return }
+    let vivo = true
+    void cloud.planos.minha().then((a) => { if (vivo) setAssinatura(a) }).catch(() => { if (vivo) setAssinatura({ plano: 'gratis', efetivo: 'gratis', testeAte: null, validoAte: null }) })
+    return () => { vivo = false }
+  }, [user])
+  const plano: Plano | null = semConta ? null : assinatura?.efetivo ?? null
+  assinaturaAtual = semConta ? null : assinatura
   const fil = useList<Filament, FilamentDraft>({ read: readFilaments, write: writeFilaments, user, api: cloud?.filaments ?? null,
     addLocal: addFilament, toDraft: ({ id: _id, ...d }) => d })
   const prn = useList<UserPrinter, UserPrinterDraft>({ read: readPrinters, write: writePrinters, user, api: cloud?.printers ?? null,
@@ -203,9 +216,28 @@ export default function App() {
       </main>
     )
   }
+  // Com conta: a área precisa do plano certo. Enquanto o plano carrega, espera (não pisca a trava).
+  const recurso = RECURSO_DA_ROTA[route]
+  if (!semConta && recurso && (!plano || !pode(plano, recurso))) {
+    return (
+      <main className="wrap">
+        <Nav route={route} account={account} />
+        {plano ? <TelaBloqueada rota={route} plano={nomePlano(PLANO_MINIMO[recurso])} /> : <p className="note">Carregando...</p>}
+      </main>
+    )
+  }
+  if (route === 'planos') {
+    return (
+      <main className="wrap">
+        <Nav route="planos" account={account} />
+        <Cabecalho titulo="Planos" />
+        <Planos assinatura={semConta ? null : assinatura} logado={!semConta} onEntrar={account?.signIn} />
+      </main>
+    )
+  }
   if (route === 'calculadora') {
     if (semConta) return <Calculator semConta onEntrar={account?.signIn} supplies={[]} savedParts={[]} form={form} setForm={setForm} onSave={async () => {}} work={work} setWork={setWork} mode={mode} setMode={setMode} account={account} filaments={[]} printers={[]} user={null} />
-    return <Calculator supplies={stock.items} onAddSupply={stock.add} savedParts={partes} onAddFilament={fil.add} onAddPrinter={prn.add} form={form} setForm={setForm} onSave={onSave} work={work} setWork={setWork} mode={mode} setMode={setMode} account={account} filaments={rolos} printers={prn.items} user={user} />
+    return <Calculator semGcode={!!plano && !pode(plano, 'gcode')} supplies={stock.items} onAddSupply={!plano || pode(plano, 'estoque') ? stock.add : undefined} savedParts={partes} onAddFilament={fil.add} onAddPrinter={prn.add} form={form} setForm={setForm} onSave={onSave} work={work} setWork={setWork} mode={mode} setMode={setMode} account={account} filaments={rolos} printers={prn.items} user={user} />
   }
   if (route === 'filamentos') {
     return (
@@ -340,8 +372,14 @@ export default function App() {
         <p className="lead">Para produtos feitos de várias impressões, com várias cores e itens comprados. Importe o G-code do fatiador ou copie o tempo e o peso de cada cor.</p>
         <ImportBar count={prod.localCount} what="produtos" onImport={prod.importLocal} />
         <Produto filaments={rolos} printers={prn.items} supplies={stock.items} linhas={linhas} msg={prod.msg}
-          onSave={async (name, input, kind) => { const primeiro = linhas.length === 0; await prod.add({ name, input, kind }); if (primeiro && !user) dispatchEvent(new Event(REABRIR)) }} onAbrir={abrirLinha} onApagar={apagarLinhas} aberto={aberto} onAberto={() => setAberto(null)}
-          onAddFilament={fil.add} onAddPrinter={prn.add} onAddSupply={stock.add} savedParts={partes} />
+          semGcode={!!plano && !pode(plano, 'gcode')}
+          onSave={async (name, input, kind) => {
+            // Grátis: 1 produto com várias partes (produto de uma parte só, vindo da Calculadora, não conta).
+            const comPartes = prod.items.filter((x) => produtoParaCalc(x.input) === null).map((x) => x.name)
+            if (plano && produtoParaCalc(input) === null && !cabeProduto(plano, comPartes, name, 'produtosComPartes')) throw new Error(`Plano Grátis: 1 produto com várias partes. Para montar mais, assine o Comunidade.`)
+            const primeiro = linhas.length === 0; await prod.add({ name, input, kind }); if (primeiro && !user) dispatchEvent(new Event(REABRIR))
+          }} onAbrir={abrirLinha} onApagar={apagarLinhas} aberto={aberto} onAberto={() => setAberto(null)}
+          onAddFilament={fil.add} onAddPrinter={prn.add} onAddSupply={!plano || pode(plano, 'estoque') ? stock.add : undefined} savedParts={partes} />
       </main>
     )
   }
@@ -356,7 +394,7 @@ export default function App() {
         </p>
         <ImportBar count={localCalcs} what="cálculos" onImport={importCalcs} />
         <Aviso erro={cloudMsg} />
-        <Dashboard jobs={linhas} onOpen={abrirLinha} onDelete={apagarLinhas} aba={abaPainel} onAba={setAbaPainel} rolos={fil.items} onProduzir={fil.updateMany} historico={user && cloud ? cloud.producoes : null}
+        <Dashboard jobs={linhas} onOpen={abrirLinha} onDelete={apagarLinhas} aba={abaPainel} onAba={setAbaPainel} rolos={fil.items} onProduzir={fil.updateMany} historico={user && cloud ? cloud.producoes : null} soResumo={!!plano && !pode(plano, 'painel')}
           estoques={{ insumos: stock.items, onInsumos: stock.updateMany, prontos: pro.items, onProntos: pro.updateMany, onAddPronto: pro.add }} />
       </main>
     )
@@ -385,8 +423,11 @@ export default function App() {
 }
 
 type Account = { user: string | null; signIn: () => void; signOut: () => void } | null
+// Plano da conta para o cabeçalho (aviso do teste). O App atualiza a cada renderização, antes de desenhar o Nav.
+let assinaturaAtual: Assinatura | null = null
 
 function Nav({ route, account }: { route: string; account?: Account }) {
+  const assinatura = assinaturaAtual
   const ref = useRef<HTMLElement>(null)
   // O cabeçalho é fixo: guarda a altura para o card de resultado ficar logo abaixo dele.
   useEffect(() => {
@@ -432,12 +473,13 @@ function Nav({ route, account }: { route: string; account?: Account }) {
         <TemaSeletor />
         {account && (account.user
           ? <MenuIcone icone={<span className="avatar" aria-hidden="true">{account.user.slice(0, 1).toUpperCase()}</span>} label={`Conta: ${account.user}`}>
-              {(fechar) => <><span className="who">{account.user}</span><button type="button" role="menuitem" onClick={() => { fechar(); account.signOut() }}>Sair</button></>}
+              {(fechar) => <><span className="who">{account.user}</span><a role="menuitem" href="#/planos" onClick={fechar}>Planos</a><button type="button" role="menuitem" onClick={() => { fechar(); account.signOut() }}>Sair</button></>}
             </MenuIcone>
           : <BotaoIcone icone={ICONES.usuario} label="Entrar com Google" onClick={account.signIn} />)}
       </span>
     </nav>
     {account && !account.user && <AvisoConta onEntrar={account.signIn} />}
+    {account?.user && <AvisoPlano assinatura={assinatura} />}
     </>
   )
 }
@@ -538,8 +580,8 @@ const flat = groups.flatMap((g) => g.fields)
 const byKey = (k: string) => flat.find((f) => f.key === k)!
 const isEssential = (k: string) => (ESSENTIAL as readonly string[]).includes(k)
 
-function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, account, filaments, printers, user, onAddFilament, onAddPrinter, supplies, onAddSupply, savedParts, semConta, onEntrar }: {
-  semConta?: boolean; onEntrar?: () => void
+function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, account, filaments, printers, user, onAddFilament, onAddPrinter, supplies, onAddSupply, savedParts, semConta, onEntrar, semGcode }: {
+  semConta?: boolean; onEntrar?: () => void; semGcode?: boolean
   supplies: Supply[]; onAddSupply?: (d: SupplyDraft) => Promise<void>; savedParts: Linha[]
   user: string | null; filaments: Filament[]; printers: UserPrinter[]; form: Form; setForm: (f: Form) => void; onSave: (name: string, i: CostInput, kind: Kind) => Promise<void>; work: Work; setWork: (w: Work) => void; mode: Mode; setMode: (m: Mode) => void; account: Account
   onAddFilament?: (d: FilamentDraft) => Promise<void>; onAddPrinter?: (d: UserPrinterDraft) => Promise<void>
@@ -630,13 +672,13 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
           ) : (
             <section className="card2 start"><h2>Comece aqui</h2>
               <p className="note">Tem o G-code do fatiador? Importe e o peso, o tempo e as peças se preenchem sozinhos. Sem arquivo, preencha à mão.</p>
-              <ImportGcode uma label="Importar G-code" onResults={([r], extra) => {
+              {semGcode ? <p className="travado">Importar o G-code do fatiador faz parte do plano Comunidade. <a href="#/planos">Ver planos</a></p> : <ImportGcode uma label="Importar G-code" onResults={([r], extra) => {
                 if (!r) { if (extra.projectName && !work.name.trim()) setWork({ ...work, name: extra.projectName }); return }
                 const { h, m, s: sec } = toHMS(r.hours)
                 setForm({ ...form, grams: String(r.totalG).replace('.', ','), timeH: String(h), timeM: String(m), timeS: String(sec), ...(r.pieces ? { quantity: String(r.pieces) } : {}) })
                 setFil('')
                 if (!work.name.trim()) setWork({ ...work, name: r.name })
-              }} />
+              }} />}
 
               <div className="startrow">
                 <Fld label="Nome do trabalho" info={AJUDA.nomeTrabalho} mode="text" value={work.name} onChange={(v) => setWork({ ...work, name: v })} placeholder="Ex.: Brasão do Flamengo" maxLength={60} />

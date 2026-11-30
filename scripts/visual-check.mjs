@@ -8,7 +8,7 @@ const CHROME = process.env.CHROME_PATH || '/usr/bin/google-chrome'
 const OUT = process.env.SHOTS_DIR || 'visual-out'
 const PORT = 4173
 const sizes = [{ n: 'celular-360', w: 360, h: 780 }, { n: 'tablet-768', w: 768, h: 900 }, { n: 'desktop-1280', w: 1280, h: 900 }]
-const routes = ['#/', '#/calculadora', '#/painel', '#/filamentos', '#/calculadora?avancado', '#/produto', '#/impressoras', '#/fornecedores', '#/marcas', '#/cores', '#/estoque', '#/inicio', '#/dicas', '#/qa', '#/clientes', '#/pedidos', '#/prontos', '#/canais', '#/consignacao']
+const routes = ['#/', '#/calculadora', '#/painel', '#/filamentos', '#/calculadora?avancado', '#/produto', '#/impressoras', '#/fornecedores', '#/marcas', '#/cores', '#/estoque', '#/inicio', '#/dicas', '#/qa', '#/clientes', '#/pedidos', '#/prontos', '#/canais', '#/consignacao', '#/planos']
 const sample = { grams: 50, pricePerKg: 100, hours: 3, watts: 150, tariff: 1.03, printerPrice: 3500, lifetimeHours: 3000,
   laborMinutes: 10, laborRate: 20, failurePct: 10, quantity: 1, marginPct: 50 }
 const seed = JSON.stringify([
@@ -267,6 +267,22 @@ for (const s of sizes) {
   await page.screenshot({ path: `${OUT}/${s.n}-fluxo-16-sem-conta-calculadora.png`, fullPage: true })
   ok((await overflow()) <= 1, 'sem conta com rolagem horizontal')
   await page.evaluate(() => localStorage.removeItem('makercusto:simular-sem-conta'))
+  // Plano Grátis (simulado): pedidos travados com o plano que libera, painel só no resumo, calculadora sem G-code.
+  await page.evaluate(() => localStorage.setItem('makercusto:simular-plano', 'gratis'))
+  await page.goto(base + '#/pedidos'); await page.reload(); await page.waitForTimeout(250)
+  ok(/Disponível no plano Pro/.test(await page.locator('main').textContent()), 'plano Grátis: pedidos não mostrou "Disponível no plano Pro"')
+  await page.goto(base + '#/estoque'); await page.waitForTimeout(200)
+  ok(/Disponível no plano Comunidade/.test(await page.locator('main').textContent()), 'plano Grátis: estoque não travou')
+  await page.goto(base + '#/calculadora'); await page.waitForTimeout(200)
+  ok(await page.locator('button:has-text("Importar G-code")').count() === 0 && /plano Comunidade/.test(await page.locator('.start').textContent()), 'plano Grátis: calculadora ainda importa G-code')
+  await page.goto(base + '#/painel'); await page.waitForTimeout(200)
+  await page.click('[role=tab]:has-text("Produção")')
+  ok(/Disponível no plano Comunidade/.test(await page.locator('#painel-producao').textContent()), 'plano Grátis: painel Produção não travou')
+  await page.goto(base + '#/planos'); await page.waitForTimeout(200)
+  ok(/Seu plano: Grátis/.test(await page.locator('main').textContent()), 'tela Planos não mostrou o plano atual')
+  await page.screenshot({ path: `${OUT}/${s.n}-fluxo-17-planos.png`, fullPage: true })
+  ok((await overflow()) <= 1, 'planos com rolagem horizontal')
+  await page.evaluate(() => localStorage.removeItem('makercusto:simular-plano'))
   await ctx.close()
 }
 await browser.close(); server.kill()

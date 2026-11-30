@@ -95,9 +95,10 @@ type Props = {
   openId?: string
   savedParts?: Linha[]
   onAddFilament?: (d: FilamentDraft) => Promise<void>; onAddPrinter?: (d: UserPrinterDraft) => Promise<void>; onAddSupply?: (d: SupplyDraft) => Promise<void>
+  semGcode?: boolean // plano sem importação de G-code: mostra onde liberar
 }
 
-export function Produto({ filaments, printers, supplies = [], linhas, onSave, onAbrir, onApagar, aberto, onAberto, msg, onAddFilament, onAddPrinter, onAddSupply, savedParts = [] }: Props) {
+export function Produto({ filaments, printers, supplies = [], linhas, onSave, onAbrir, onApagar, aberto, onAberto, msg, onAddFilament, onAddPrinter, onAddSupply, savedParts = [], semGcode }: Props) {
   const [s, setS] = useState<State>(loadDraft)
   const [quick, setQuick] = useState<{ kind: 'fil'; n: number; k: number } | { kind: 'prn' } | null>(null)
   const [suggest, setSuggest] = useState('')
@@ -216,7 +217,8 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
         <section className="card2 start">
           <h2>Comece pelo arquivo do fatiador</h2>
           <p className="note">Importe o G-code e as partes se preenchem sozinhas: tempo, peças e gramas por cor. Sem arquivo, preencha à mão abaixo.</p>
-          <ImportGcode multiple label="Importar G-code" onResults={importParts} />
+          {semGcode ? <p className="travado">Importar o G-code do fatiador faz parte do plano Comunidade. <a href="#/planos">Ver planos</a></p>
+            : <ImportGcode multiple label="Importar G-code" onResults={importParts} />}
         </section>
         {s.parts.map((p, n) => (
           <section className="card2 partcard" key={n} aria-label={`Parte ${n + 1}`}>

@@ -338,3 +338,12 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Compartilhado = os produtos salvos (cálculo técnico e STL) entram numa biblioteca da comunidade, e outros podem usar a receita como base. Não envolve dados pessoais, clientes nem pedidos. Full = tudo privado, salvo o que a pessoa publicar.
 - Proposta do agente (aguarda o dono, em `docs/PLANO_COBRANCA.md`, seção 4): compartilhar só a parte técnica (gramas por cor, tempo, partes, impressora, STL), nunca preços, margem e fornecedores; apelido do autor; licença do STL e denúncia; poucas vagas privadas; nome "Comunidade".
 - 29/11/2026: dono aprovou a ficha técnica como o que se compartilha (sem preços), com foto do produto para reconhecer que é o mesmo. Exemplo que motivou: as canecas que muita gente vende.
+
+## Planos Grátis, Comunidade e Pro (29/11/2026, aprovado pelo dono)
+- Regra única em `domain/planos.ts`: Grátis (calculadora, 10 produtos, 5 rolos, 1 impressora, 1 produto com partes, Painel só Resumo); Comunidade (G-code, partes, estoque, produtos prontos, painel completo, canais); Pro (tudo, mais pedidos, clientes e consignação).
+- O banco confere tudo (gatilhos em `20261130100000_planos.sql`, aplicada no `makercusto-novo`; teste em `supabase/rls9.test.ts`). A pessoa só lê a própria assinatura; plano só muda pelo servidor.
+- Conta nova ganha 14 dias de Pro (`minha_assinatura()`). Depois, sem assinatura paga, vira Grátis. Os dados continuam guardados; só ficam travados.
+- Conta do dono gravada como Pro sem validade.
+- Tela Planos (#/planos, menu da conta) e aviso de dias de teste no topo. Assinar: "em breve" até a cobrança abrir.
+- Simulação na checagem visual: `makercusto:simular-plano` = gratis ou comunidade (só sem login configurado).
+- Depois: 3 vagas privadas do Comunidade junto com a biblioteca de fichas técnicas; cobrança (provedor e preço com o dono).

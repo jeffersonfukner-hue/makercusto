@@ -71,7 +71,7 @@ Nomes sugeridos: **Comunidade** (o compartilhado) e **Pro** (o full). "Comunidad
 
 Recomendo o **Asaas** pela tabela publicada simples e pelo Pix Automático. Os dois funcionam com MEI.
 
-## 7. Como implementar (depois de aprovado)
+## 7. Implementado em 29/11/2026 (itens 1 a 3 e 5; falta a cobrança)
 1. Tabela `assinaturas` (pessoa, plano, válido até, origem). Só o servidor escreve, pelo aviso do provedor de pagamento (função no Supabase). A pessoa só lê a dela.
 2. Regra única `pode(plano, recurso)` e `limite(plano, recurso)` em `domain/planos.ts`, com testes. O banco também confere os limites (gatilho por plano), não só a tela.
 3. Telas travadas usam o mesmo componente da tela sem conta (`TelaBloqueada`), com o plano que libera.
@@ -84,11 +84,9 @@ Recomendo o **Asaas** pela tabela publicada simples e pelo Pix Automático. Os d
 - Exige: armazenamento de arquivos (custo), moderação, regras de direito autoral (só modelos que a pessoa pode distribuir) e denúncia.
 
 ## 9. Decisões para o dono
-1. Três níveis com conta (Grátis, Comunidade, Pro) e esses nomes?
-2. A tabela de recursos por plano (seção 3) está boa? Algo para mudar de lugar?
-3. Limite do Grátis: 10 produtos guardados? Mais algum limite por mês?
-4. Teste de 14 dias com tudo liberado ao criar a conta?
-5. ~~Ficha técnica no Comunidade~~ aprovada (29/11/2026), com foto do produto. Falta: 3 vagas privadas está bom?
+Aprovados pelo dono em 29/11/2026: nomes Grátis, Comunidade e Pro; tabela da seção 3; Grátis com 10 produtos; teste de 14 dias do Pro; ficha técnica com foto e 3 vagas privadas no Comunidade (as vagas entram junto com a biblioteca).
+
+Em aberto:
 6. Preço e provedor: seguir com as hipóteses (R$ 14,90 e R$ 29,90; Asaas) ou validar antes com makers?
 
 ## Fontes
