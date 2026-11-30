@@ -116,6 +116,9 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] As imagens aparecem no iPad e ficam legíveis?
 
 ## 8. Geral
+- [ ] Celular: a barra de baixo (Calcular, Produto, Pedidos, Painel, Mais) aparece em todas as telas e não cobre botão nenhum? Mais abre Dicas e os cadastros?
+- [ ] Computador e iPad deitado: o menu fica na lateral, com tema e conta embaixo? Cadastros abre a lista ali mesmo?
+- [ ] Tema Oficina (escuro): textos legíveis e botões visíveis em todas as telas? Fica guardado na conta?
 - [ ] Foco visível ao navegar pelo teclado.
 - [ ] Option+I (Mac) ou Alt+I num campo abre e fecha a ajuda dele?
 - [ ] Tab num campo vai direto ao próximo campo (sem parar no "i" e no "+"), e depois do último chega ao Salvar? Shift+Tab volta?

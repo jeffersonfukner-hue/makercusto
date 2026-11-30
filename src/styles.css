@@ -572,3 +572,78 @@ button.acao.txt { width: auto; padding: 0 8px; font-size: .82rem; font-weight: 6
 .chamadaavancado ul { margin: 6px 0 12px; padding-left: 18px; display: grid; gap: 4px }
 .iconmenu .who { display: grid; gap: 2px } .iconmenu .who strong { color: var(--ink); font-size: .9rem }
 img.avatar { object-fit: cover; padding: 0 }
+
+/* ===================== Visual 2 (aprovado em 30/11/2026, quadro "MakerCusto: novo visual") =====================
+   Celular: cabeçalho fino em cima e barra de 5 botões embaixo. Computador e iPad deitado (>= 900 px): menu lateral.
+   Acabamento: cantos de 18 px, sombra leve, campos e botões de 44+ px, títulos em Space Grotesk. Vale para todos os temas
+   (só usa as variáveis de cor). */
+:root { --display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif; --texto: Inter, ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  --raio: 18px; --raio-campo: 12px; --sombra: 0 1px 2px #16202a14, 0 4px 14px #16202a0a; --lateral: 232px; --barra: 64px; font-family: var(--texto) }
+body { -webkit-font-smoothing: antialiased }
+h1 { font-size: 1.9rem; font-weight: 700 } h2 { font-family: var(--texto) }
+
+/* Menu principal */
+.nav .brand { font-size: 1.25rem; letter-spacing: -.02em } .nav .brand span { color: var(--main) }
+.navlinks { display: flex; gap: 4px; align-items: center }
+.nav a.navitem, .nav .more summary.navitem { display: flex; align-items: center; gap: 10px; border: 0; text-decoration: none; color: var(--mute); font-weight: 500; border-radius: 12px; transition: background .15s, color .15s }
+.nav a.navitem[aria-current], .nav .more summary.navitem[aria-current], .nav .more[open] summary.navitem { color: var(--main); background: var(--soft); font-weight: 600 }
+.nav .more summary.navitem::after { content: none }
+.nav .navitem svg { flex: none }
+.longo, .sodesktop { display: none } .somobile { display: block }
+
+@media (max-width: 899px) {
+  .nav { padding: 10px 0; margin-bottom: 12px; gap: 8px; flex-wrap: nowrap }
+  .nav .brand { margin-right: auto }
+  .navlinks { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0;
+    padding: 6px max(6px, env(safe-area-inset-left, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-right, 0px));
+    background: var(--panel); border-top: 1px solid var(--line); box-shadow: 0 -4px 18px #16202a14 }
+  .nav .navlinks a.sodesktop { display: none }
+  .nav a.navitem, .nav .more summary.navitem { flex-direction: column; justify-content: center; gap: 3px; min-height: 52px; padding: 4px 2px; font-size: .7rem; line-height: 1.1; text-align: center }
+  .nav a.navitem[aria-current], .nav .more summary.navitem[aria-current], .nav .more[open] summary.navitem { background: transparent }
+  .nav .more { position: static }
+  .nav .more .menu { position: fixed; top: auto; left: auto; right: 8px; bottom: calc(var(--barra) + 8px + env(safe-area-inset-bottom, 0px)); max-height: 70vh; overflow-y: auto; min-width: 220px; border-radius: 16px }
+  .nav .more .menu a { padding: 12px 14px }
+  .wrap { padding-bottom: calc(var(--barra) + 40px + env(safe-area-inset-bottom, 0px)) }
+  .sumbar { bottom: calc(var(--barra) + env(safe-area-inset-bottom, 0px)); border-radius: 14px }
+}
+@media (min-width: 900px) {
+  .wrap { padding-left: calc(var(--lateral) + 24px); padding-top: 28px; max-width: calc(1060px + var(--lateral) + 24px) }
+  .nav { position: fixed; left: 0; top: 0; bottom: 0; width: var(--lateral); z-index: 30; margin: 0; padding: 22px 14px 16px; flex-direction: column; align-items: stretch; gap: 4px;
+    background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto }
+  .nav::before { content: none }
+  .nav .brand { margin: 0 0 18px; padding: 0 10px }
+  .navlinks { flex-direction: column; align-items: stretch; gap: 2px }
+  .longo, .sodesktop { display: flex } .curto, .somobile { display: none }
+  .nav .navlinks .sodesktop { display: flex }
+  .nav a.navitem, .nav .more summary.navitem { min-height: 44px; padding: 0 12px; font-size: .92rem }
+  .nav a.navitem:hover, .nav .more summary.navitem:hover { background: var(--soft); color: var(--ink) }
+  .nav .more .menu { position: static; box-shadow: none; border: 0; background: transparent; padding: 2px 0 6px 34px; min-width: 0 }
+  .nav .more .menu a { padding: 8px 12px; font-size: .88rem; color: var(--mute) } .nav .more .menu a[aria-current] { color: var(--main); font-weight: 600 }
+  .navtools { margin: auto 0 0; padding-top: 14px; border-top: 1px solid var(--line); justify-content: flex-start; gap: 6px }
+  .nav .iconmenu .menu { top: auto; bottom: calc(100% + 8px); left: 0; right: auto }
+  .avisoconta, .avisoplano { margin-top: 20px }
+}
+
+/* Acabamento */
+.card, .card2, .details, .choice, .modal { border-radius: var(--raio) }
+.card, .card2, .details, .choice { box-shadow: var(--sombra) }
+.hero { border-radius: 20px } .hero .sug strong { color: var(--amber) }
+.input { border-radius: var(--raio-campo); min-height: 44px }
+button, .btnlink { border-radius: var(--raio-campo) }
+button.primary, .save > button { min-height: 44px; padding-inline: 18px }
+.modes { border-radius: 999px; padding: 4px } .modes button { border-radius: 999px }
+.tag { font-weight: 600 }
+
+/* ===== Tema Oficina (escuro, inspirado nos apps de impressora): grafite e verde-água. ===== */
+:root[data-tema="oficina"] {
+  color-scheme: dark;
+  --bg:#14171b; --page:#14171b; --panel:#1b1f24; --field:#14171b; --ink:#eef1f3; --mute:#a3adb5; --label:#d5dbe0; --line:#2c333b; --line-strong:#46505a; --chip:#262c33; --soft:#1f3a33;
+  --main:#2dd4a7; --on-main:#0b1512; --amber:#f5c542; --on-amber:#1a1405; --warn:#ff8a70;
+  --amber-soft:#3a2f0e; --amber-soft-2:#5a4813; --amber-ink:#ffe29a;
+  --hero-bg:#0e1013; --on-dark:#fff; --on-dark-mute:#a3adb5; --glow: 0 6px 20px #00000066;
+  --sombra: 0 1px 0 #ffffff08 inset, 0 6px 18px #00000040; --nav-bg:#14171bcc; --nav-blur: blur(10px);
+}
+:root[data-tema="oficina"] .hero { border: 1px solid var(--line) }
+:root[data-tema="oficina"] .modes button[aria-pressed="true"] { background: var(--main); color: var(--on-main) }
+.form { display: flex; flex-direction: column; gap: 14px } .form > .cards { margin: 0 }
+.result > * + * { margin-top: 14px }

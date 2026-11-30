@@ -383,3 +383,12 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Cálculo em andamento guardado no aparelho (`makercusto:rascunho-calculadora`): não se perde ao entrar com Google nem ao recarregar.
 - Enquanto o login confere a sessão, não aparece o aviso de "entre na conta" nem a apresentação (não pisca mais).
 - Menu da conta mostra o nome e a foto do Google, com o e-mail embaixo.
+
+## Visual 2 aprovado (30/11/2026)
+- Referências pesquisadas: Craftybase (menu lateral), Kyte (barra embaixo), PrintMate (acabamento limpo) e Bambu Handy (escuro). Proposta no quadro de design "MakerCusto: novo visual (proposta)"; o dono aprovou ("coisa mais linda").
+- Celular (até 899 px): cabeçalho fino em cima (marca, tema, conta) e barra fixa embaixo com Calcular, Produto, Pedidos, Painel e Mais (Mais abre Dicas, cadastros, Início e QA).
+- Computador e iPad deitado (900 px ou mais): menu lateral fixo com ícones; Cadastros abre a lista ali mesmo; tema e conta no pé do menu.
+- Acabamento: Inter no texto, Space Grotesk em títulos e números, cantos de 18 px, sombra leve, campos e botões com 44 px ou mais, espaço entre os cartões.
+- Tema novo "Oficina (escuro)": grafite com verde-água e dourado. O banco aceita o tema na conta (`20261130150000_tema_oficina.sql`, aplicada).
+- Tema de quem ainda não escolheu passou a ser o Minimalista (verde), que é o do quadro aprovado.
+- Tudo num bloco "Visual 2" no fim de `styles.css`, só com as variáveis de cor: vale para os 6 temas.

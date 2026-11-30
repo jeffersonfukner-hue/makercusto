@@ -462,7 +462,8 @@ function Nav({ route, account }: { route: string; account?: Account }) {
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    const set = () => document.documentElement.style.setProperty('--navh', `${el.offsetHeight}px`)
+    // No computador o menu é lateral: nada fixo em cima, então o resultado gruda no topo.
+    const set = () => document.documentElement.style.setProperty('--navh', `${matchMedia('(min-width: 900px)').matches ? 0 : el.offsetHeight}px`)
     set()
     if (typeof ResizeObserver === 'undefined') return
     const ro = new ResizeObserver(set)
@@ -474,16 +475,18 @@ function Nav({ route, account }: { route: string; account?: Account }) {
   const registers = ['filamentos', 'marcas', 'cores', 'fornecedores', 'estoque', 'impressoras', 'clientes', 'prontos', 'canais', 'consignacao']
   return (
     <>
-    <nav className="nav" ref={ref}>
-      <a className="brand" href="#/">MakerCusto</a>
-      <a href="#/calculadora" aria-current={cur('calculadora')}>Calculadora</a>
-      <a href="#/produto" aria-current={cur('produto')}>Produto</a>
-      <a href="#/pedidos" aria-current={cur('pedidos')}>Pedidos</a>
-      <a href="#/painel" aria-current={cur('painel')}>Painel</a>
-      <a href="#/dicas" aria-current={cur('dicas')}>Dicas</a>
+    <nav className="nav" ref={ref} aria-label="Menu principal">
+      <a className="brand" href="#/">Maker<span>Custo</span></a>
+      <div className="navlinks">
+      <a className="navitem" href="#/calculadora" aria-current={cur('calculadora')}>{ICONES.calculadora}<span><span className="curto">Calcular</span><span className="longo">Calculadora</span></span></a>
+      <a className="navitem" href="#/produto" aria-current={cur('produto')}>{ICONES.produtos}<span>Produto</span></a>
+      <a className="navitem" href="#/pedidos" aria-current={cur('pedidos')}>{ICONES.pedidos}<span>Pedidos</span></a>
+      <a className="navitem" href="#/painel" aria-current={cur('painel')}>{ICONES.painel}<span>Painel</span></a>
+      <a className="navitem sodesktop" href="#/dicas" aria-current={cur('dicas')}>{ICONES.dicas}<span>Dicas</span></a>
       <details className="more">
-        <summary aria-current={registers.includes(route) ? 'page' : undefined}>Cadastros</summary>
+        <summary className="navitem" aria-current={registers.includes(route) ? 'page' : undefined}>{ICONES.cadastros}<span><span className="curto">Mais</span><span className="longo">Cadastros</span></span></summary>
         <div className="menu">
+          <a className="somobile" href="#/dicas" aria-current={cur('dicas')} onClick={close}>Dicas</a>
           <a href="#/clientes" aria-current={cur('clientes')} onClick={close}>Clientes</a>
           <a href="#/canais" aria-current={cur('canais')} onClick={close}>Canais de venda</a>
           <a href="#/consignacao" aria-current={cur('consignacao')} onClick={close}>Consignação</a>
@@ -498,6 +501,7 @@ function Nav({ route, account }: { route: string; account?: Account }) {
           {donoAtual && <a href="#/qa" aria-current={cur('qa')} onClick={close}>Teste guiado (QA)</a>}
         </div>
       </details>
+      </div>
       <span className="navtools">
         <TemaSeletor />
         {account && (account.user

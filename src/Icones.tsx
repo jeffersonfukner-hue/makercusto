@@ -7,6 +7,14 @@ export const ICONES = {
   paleta: <svg {...P}><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 2-1.8 0-1.2-1-1.5-1-2.7 0-1 .8-1.5 1.8-1.5H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8z" /><circle cx="7.5" cy="11" r="1" /><circle cx="10" cy="7" r="1" /><circle cx="15" cy="7.5" r="1" /></svg>,
   lupa: <svg {...P}><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>,
   check: <svg {...P} width={16} height={16}><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>,
+  // Menu principal (barra de baixo no celular, lateral no computador).
+  calculadora: <svg {...P} width={22} height={22}><rect x="5" y="3" width="14" height="18" rx="2.5" /><path d="M8.5 7h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5v3M8.5 17.5h.01M12 17.5h.01" /></svg>,
+  produtos: <svg {...P} width={22} height={22}><path d="M3.5 8L12 4l8.5 4L12 12 3.5 8z" /><path d="M3.5 8v8L12 20l8.5-4V8" /><path d="M12 12v8" /></svg>,
+  pedidos: <svg {...P} width={22} height={22}><path d="M6 3h9l4 4v14H6z" /><path d="M9 11h7M9 15h7M9 7h3" /></svg>,
+  painel: <svg {...P} width={22} height={22}><path d="M4 20V10M10 20V4M16 20v-7M21 20H3" /></svg>,
+  dicas: <svg {...P} width={22} height={22}><path d="M9 18h6M10 21h4" /><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>,
+  cadastros: <svg {...P} width={22} height={22}><path d="M4 6h16M4 12h16M4 18h10" /></svg>,
+  reticencias: <svg {...P} width={22} height={22}><circle cx="5" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="19" cy="12" r="1.2" /></svg>,
   // Ações de linha (lista, tabela, cartão). Um ícone por ação, o mesmo em todas as telas.
   editar: <svg {...P}><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="M13.5 6.5l4 4" /></svg>,
   excluir: <svg {...P}><path d="M4 7h16" /><path d="M9 7V4.5h6V7" /><path d="M6 7l1 13h10l1-13" /><path d="M10 11v5.5M14 11v5.5" /></svg>,

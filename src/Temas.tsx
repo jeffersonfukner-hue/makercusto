@@ -9,10 +9,11 @@ export const TEMAS = [
   { id: 'corporativo', label: 'Corporativo' },
   { id: 'suave', label: 'Suave' },
   { id: 'contraste', label: 'Alto contraste' },
+  { id: 'oficina', label: 'Oficina (escuro)' },
 ] as const
 export type TemaId = (typeof TEMAS)[number]['id']
 const KEY = 'makercusto.tema'
-const PADRAO: TemaId = 'corporativo'  // tema de quem ainda não escolheu
+const PADRAO: TemaId = 'normal'  // tema de quem ainda não escolheu (visual aprovado em 30/11/2026)
 
 function lido(): TemaId {
   try { const v = localStorage.getItem(KEY); return TEMAS.some((t) => t.id === v) ? (v as TemaId) : PADRAO } catch { return PADRAO }

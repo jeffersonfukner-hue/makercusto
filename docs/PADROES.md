@@ -21,6 +21,7 @@ Regra do projeto: **cada coisa existe em um lugar só.** Mudou ali, muda em tudo
 | Fundadores (vagas, lista, selo) | banco `20261130130000_fundadores.sql`; tela `Planos.tsx` (`Fundadores`); texto `domain/fundadores.ts` | Planos, menu da conta |
 | Ações de linha com ícone (editar, excluir, abrir, duplicar, mais, menos, mensagem, desfazer, caixa, dinheiro) | `Icones.tsx` (`ICONES`, `Acao`, `AcaoLink`); `BotaoConfirmar` com `icone`; `BotaoExcluir` já usa a lixeira | todas as listas, tabelas e cartões |
 | Tela travada (sem conta ou sem plano) | `SemConta.tsx` (`TelaBloqueada` com `plano`) | todas as áreas travadas |
+| Menu principal (barra embaixo no celular, lateral no computador) | `App.tsx` (`Nav`), ícones em `Icones.tsx`, estilo no bloco "Visual 2" de `styles.css` | todas as telas |
 | Temas (Normal, Neon) | `Temas.tsx` + blocos `:root[data-tema="..."]` em `styles.css` | o app inteiro |
 
 ## Unificações feitas (lista antiga de repetições, conferida em 29/11/2026)
