@@ -18,9 +18,9 @@ Preços, provedor e limites abaixo são propostas: a decisão é do dono.
 
 ## 3. Proposta de planos
 
-Recomendo **três níveis com conta** (mais o "sem conta"):
+Recomendo **três níveis com conta** (mais o "sem conta"). A biblioteca de receitas nasce junto com o Comunidade; o catálogo de STL e o ranking crescem a partir dela.
 
-| | Sem conta | Grátis (conta Google) | Maker (o "compartilhado") | Pro (o "full") |
+| | Sem conta | Grátis (conta Google) | Comunidade (o "compartilhado") | Pro (o "full") |
 |---|---|---|---|---|
 | Calculadora básica e avançada | sim | sim | sim | sim |
 | Salvar cálculos e produtos | não | até 10 produtos | ilimitado | ilimitado |
@@ -32,19 +32,28 @@ Recomendo **três níveis com conta** (mais o "sem conta"):
 | Onde vender (preço por canal, zona morta) | exemplo | exemplo | sim | sim |
 | Pedidos, clientes, consignação | não | não | não | sim |
 | Taxas por canal no lucro dos pedidos | não | não | não | sim |
-| Catálogo de STL (futuro) | público | público | público | público + premium |
+| Seus produtos na biblioteca | - | - | sim, só a parte técnica (com poucas vagas privadas) | só os que você publicar |
+| Usar receitas da biblioteca | não | ver | usar | usar, mais o premium |
 
-- Por que "Maker" pega o G-code: é o recurso que mais economiza tempo de quem imprime todo dia, e o motivo mais forte para sair do grátis. Pedidos e canais ficam no Pro porque servem a quem já vende de verdade: é o degrau natural depois de um tempo de uso.
+- Por que o Comunidade pega o G-code: é o recurso que mais economiza tempo de quem imprime todo dia, e o motivo mais forte para sair do grátis. Pedidos e canais ficam no Pro porque servem a quem já vende de verdade: é o degrau natural depois de um tempo de uso.
 - Teste reverso: 14 dias de Pro ao criar a conta. Depois cai no Grátis **sem apagar nada**: o que passou do limite fica só para ler, até a pessoa assinar ou apagar.
 - **Limite por mês ou limite guardado?** Recomendo limite de itens guardados (ex.: 10 produtos). É mais fácil de entender ("tenho 10 vagas") e não frustra quem volta no mês seguinte. Limite por mês serve melhor para ações (ex.: "3 importações de G-code por mês" no Grátis, se quiser dar um gostinho). Dá para usar os dois.
 
-## 4. "Compartilhado" e "full": cuidado com a privacidade
-- Recomendo que **todos os planos tenham os dados privados**. Preço de custo, margem e clientes são segredo do negócio de cada maker: se um plano mais barato expõe dados, ele perde confiança. E dado de cliente (nome, telefone) é dado pessoal de terceiros: compartilhar exige base legal pela LGPD, não dá para usar como moeda de desconto.
-- A diferença entre os planos fica em **recursos** e no **acesso ao catálogo**: o mais barato só vê a parte pública; o Pro vê também o premium. Compartilhar alguma coisa (publicar um STL, aparecer no ranking) é sempre escolha da pessoa, peça por peça, em qualquer plano.
-- Por isso sugiro os nomes **Maker** e **Pro**, em vez de "compartilhado" e "full": o nome diz o que a pessoa ganha, não o que ela perde.
+## 4. "Compartilhado" e "full" (esclarecido pelo dono em 29/11/2026)
+O compartilhado não envolve dado pessoal, cliente nem pedido. Envolve **os produtos que a pessoa salva**: o cálculo e o STL. No plano mais barato, esses produtos entram numa biblioteca da comunidade, e outra pessoa pode usar aquele cálculo como base para calcular o custo dela. No Full, tudo fica privado, a não ser que a pessoa escolha publicar um produto.
+
+**Avaliação: a ideia é boa e dá ao app um diferencial que as calculadoras não têm.** A biblioteca cresce sozinha com o uso, e cada produto publicado economiza o trabalho de outra pessoa (gramas por cor, tempo, partes, purga). Cuidados para funcionar:
+- **Compartilhar a receita técnica, não os preços.** Vai para a biblioteca: material, gramas por cor (peça, purga e torre), tempo por parte, peças por placa, impressora, camada, itens comprados (só o nome e a quantidade) e o STL. Fica privado sempre: preço do filamento, valor da sua hora, margem, preço de venda e fornecedores. Quem usa a receita recalcula com os próprios custos, o que é mais útil, porque cada um paga um preço diferente no rolo e na energia.
+- **Avisar antes, sem surpresa.** Ao assinar o plano e na hora de salvar: "neste plano, seus produtos entram na biblioteca da comunidade (só a parte técnica)". Mostrar um selo "Público" em cada produto.
+- **Autor com apelido.** Na biblioteca aparece um apelido escolhido pela pessoa, não o nome nem o e-mail.
+- **STL só de quem pode distribuir.** A pessoa confirma que o modelo é dela ou que a licença permite (ex.: Creative Commons), escolhe a licença e existe um botão de denúncia. Modelo de terceiros sem licença não entra.
+- **Válvula de escape.** O compartilhado pode ter poucas vagas privadas (ex.: 3 produtos) para um trabalho sob encomenda que o cliente não quer exposto. Quem precisa de tudo privado vai para o Full.
+- **Sair do plano.** Ao subir para o Full, a pessoa escolhe se tira os produtos dela da biblioteca. Ao cancelar, o que já foi publicado continua com a licença escolhida, e ela pode despublicar.
+
+Nomes sugeridos: **Comunidade** (o compartilhado) e **Pro** (o full). "Comunidade" diz o que a pessoa ganha (a biblioteca dos outros) e o que dá em troca.
 
 ## 5. Preço (hipótese para validar)
-- Maker: R$ 14,90 por mês. Pro: R$ 29,90 por mês. Anual com 2 meses grátis (R$ 149 e R$ 299).
+- Comunidade: R$ 14,90 por mês. Pro: R$ 29,90 por mês. Anual com 2 meses grátis (R$ 149 e R$ 299). O Comunidade pode ser mais barato justamente porque a pessoa contribui com a biblioteca..
 - Conta de bolso: um único pedido salvo de prejuízo, ou uma zona morta evitada na Shopee (até R$ 6,69 por peça), já paga o mês.
 - Validar antes de fixar: perguntar a 5 a 10 makers quanto pagariam, e testar com a lista de espera.
 
@@ -66,16 +75,16 @@ Recomendo o **Asaas** pela tabela publicada simples e pelo Pix Automático. Os d
 5. Teste de 14 dias ao criar a conta. A conta do dono fica no Pro.
 
 ## 8. Depois (fim da lista)
-- Catálogo de STL no estilo MakerWorld: parte pública para todos e parte premium para o Pro; ranking de quem publica.
+- Catálogo de STL no estilo MakerWorld, a partir da biblioteca de receitas: parte pública para todos e parte premium para o Pro; ranking de quem publica.
 - Créditos por publicar STLs, que viram desconto na mensalidade do Pro.
 - Exige: armazenamento de arquivos (custo), moderação, regras de direito autoral (só modelos que a pessoa pode distribuir) e denúncia.
 
 ## 9. Decisões para o dono
-1. Três níveis com conta (Grátis, Maker, Pro) e os nomes Maker e Pro?
+1. Três níveis com conta (Grátis, Comunidade, Pro) e esses nomes?
 2. A tabela de recursos por plano (seção 3) está boa? Algo para mudar de lugar?
 3. Limite do Grátis: 10 produtos guardados? Mais algum limite por mês?
 4. Teste de 14 dias com tudo liberado ao criar a conta?
-5. Dados privados em todos os planos, e a diferença só em recursos e catálogo?
+5. No Comunidade, compartilhar só a receita técnica (sem preços, margem e fornecedores), com apelido, licença do STL e 3 vagas privadas?
 6. Preço e provedor: seguir com as hipóteses (R$ 14,90 e R$ 29,90; Asaas) ou validar antes com makers?
 
 ## Fontes

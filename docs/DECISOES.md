@@ -333,3 +333,7 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Textos da página inicial, do aviso de conta e dos planos atualizados: Sem conta, Conta grátis e Planos pagos (em breve).
 - Checagem visual: gerar o build sem login (`VITE_SUPABASE_URL= VITE_SUPABASE_ANON_KEY= npm run build`); o fluxo sem conta é simulado com `makercusto:simular-sem-conta` (só vale quando o app não tem login configurado, então só restringe, nunca libera).
 - Depois (fim da lista): catálogo de STL público e premium, ranking e créditos por publicar que viram desconto no plano Pro.
+
+## Plano "compartilhado" esclarecido (29/11/2026)
+- Compartilhado = os produtos salvos (cálculo técnico e STL) entram numa biblioteca da comunidade, e outros podem usar a receita como base. Não envolve dados pessoais, clientes nem pedidos. Full = tudo privado, salvo o que a pessoa publicar.
+- Proposta do agente (aguarda o dono, em `docs/PLANO_COBRANCA.md`, seção 4): compartilhar só a parte técnica (gramas por cor, tempo, partes, impressora, STL), nunca preços, margem e fornecedores; apelido do autor; licença do STL e denúncia; poucas vagas privadas; nome "Comunidade".
