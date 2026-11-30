@@ -361,6 +361,13 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Preços: Comunidade R$ 14,90/mês ou R$ 149,00/ano; Pro R$ 29,90/mês ou R$ 299,00/ano. Aparecem na tela Planos.
 - Migração `20261130120000_teste_comunidade.sql` aplicada no `makercusto-novo`; contas em teste passam a ter o Comunidade. Conta do dono segue Pro.
 
-## Depois: plano de fundadores (ideia do dono, 30/11/2026)
-- Os primeiros 100 assinantes do Pro como "Fundadores". A definir com o dono: preço travado para sempre e qual valor (ex.: R$ 19,90/mês ou R$ 199,00/ano enquanto mantiver a assinatura), selo de fundador no app, e se conta só quem pagar ou também quem entrar numa lista de espera.
-- Quando for fazer: contador de vagas no banco (só o servidor marca), vaga perdida se cancelar.
+## Fundadores do Pro (30/11/2026, decisão do dono)
+- 100 vagas. Fundador paga R$ 19,90/mês ou R$ 199,00/ano no Pro para sempre, enquanto mantiver a assinatura, e tem o selo "Fundador" (menu da conta e tela Planos). Quem cancela ou pede estorno perde a vaga.
+- Entra quem pagar o Pro enquanto houver vaga, e também quem estiver na lista de espera. A lista tem a vez: quando abre vaga, vai para o próximo da lista (por ordem de chegada); quem não está na lista só pega vaga se sobrar depois de todos da lista.
+- Vaga de quem cancela volta para a lista até `reabrir_ate` (definir no lançamento: 1 ano). Depois disso, a vaga não reabre.
+- Campanhas (Black Friday, oferta relâmpago): aumentar `vagas` em `fundadores_config` (só pelo banco, pelo dono).
+- Banco: `20261130130000_fundadores.sql` (aplicada), teste em `supabase/rls11.test.ts`. A vaga é marcada no aviso de pagamento do Pro. Assinar pelo preço de fundador entra junto com o botão Assinar (cobrança).
+- Simulação na checagem visual: `makercusto:simular-fundador` = livre, lista ou fundador.
+
+## Teste guiado só do dono (30/11/2026)
+- Tela e menu "Teste guiado (QA)" só para a conta do dono (jeffersonfukner@gmail.com, assinatura com origem `dono`). O banco também barra: `20261130140000_qa_dono.sql` (aplicada), função `sou_dono()`.

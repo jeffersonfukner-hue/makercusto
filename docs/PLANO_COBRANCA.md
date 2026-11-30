@@ -108,7 +108,9 @@ Decididos em 30/11/2026:
 - Teste da conta nova: 7 dias do plano Comunidade (não mais 14 dias de Pro). Pro só com pagamento: evita que alguém use tudo de graça para copiar o sistema.
 - Preço: Comunidade R$ 14,90 por mês (R$ 149,00 por ano); Pro R$ 29,90 por mês (R$ 299,00 por ano). Em `PRECO_MENSAL` (`domain/planos.ts`).
 
-Em aberto: conta no Asaas (quando o dono puder) e o plano de fundadores (ver `docs/DECISOES.md`, depois).
+Fundadores do Pro: aprovados e implementados (ver `docs/DECISOES.md`). Ao fazer o botão Assinar, cobrar R$ 19,90/R$ 199,00 de quem `pode_ser_fundador`.
+
+Em aberto: conta no Asaas (quando o dono puder) e a data de lançamento (para `reabrir_ate` = lançamento + 1 ano).
 
 ## Fontes
 - Freemium e teste reverso: resources.rework.com/pt/libraries/saas-growth/free-to-paid-conversion, payproglobal.com/pt_br/respostas/o-que-e-o-preco-freemium-do-saas, amplitude.com/blog/reverse-trial, userpilot.com/blog/freemium-saas, techcrunch.com/2023/02/02/optimizing-freemium-products-challenges-and-opportunities

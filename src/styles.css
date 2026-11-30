@@ -544,6 +544,8 @@ html { min-height: 100vh; background-repeat: no-repeat }
 @media (min-width: 760px) { .plans.tresplanos { grid-template-columns: repeat(3, minmax(0, 1fr)) } }
 .avisoplano { border-color: var(--main); background: var(--soft) }
 .plans .preco { margin: 6px 0 2px; font-size: 1.05rem } .plans .preco strong { font-size: 1.4rem; color: var(--ink) }
+.tag.selo { background: var(--amber); color: var(--on-amber); margin-left: 6px; vertical-align: middle }
+.fundadores { border-left: 4px solid var(--amber) } .fundadores-situacao { font-weight: 600 }
 .avisoplano.alerta { background: var(--amber-soft); color: var(--amber-ink) }
 .minhaassinatura { display: grid; gap: 6px; margin: 8px 0 } .minhaassinatura > div { display: flex; flex-wrap: wrap; gap: 4px 12px }
 .minhaassinatura dt { color: var(--mute); min-width: 10em } .minhaassinatura dd { margin: 0; font-weight: 600 }

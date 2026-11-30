@@ -10,6 +10,7 @@ import { validarResposta, type RespostaQA } from './domain/qa'
 import { normalizarCliente, ordenarClientes, validarCliente, type Cliente, type ClienteDraft } from './domain/clientes'
 import { normalizarPedido, ordenarPedidos, parsePedidos, validarPedido, type Pedido, type PedidoDraft } from './domain/pedidos'
 import { normalizarCanal, parseCanais, parseImposto, validarCanal, type Canal, type CanalDraft, type Imposto } from './domain/canais'
+import type { VagaFundador } from './domain/fundadores'
 import { SEM_ASSINATURA, type Assinatura, type Forma, type Plano, type Situacao } from './domain/planos'
 import { normalizarConsig, parseConsig, validarConsig, type Consignacao, type ConsignacaoDraft } from './domain/consignacao'
 import { normalizarPronto, ordenarProntos, validarPronto, type Pronto, type ProntoDraft } from './domain/prontos'
@@ -320,7 +321,32 @@ export function createCloud(db: Db) {
       },
     },
     // Plano da conta: a função do banco cria a linha na primeira vez (7 dias de Comunidade) e devolve o plano em vigor.
+    // Fundadores do Pro: vagas, lista de espera e selo (regra no banco).
+    fundadores: {
+      async minha(): Promise<VagaFundador | null> {
+        if (!db.rpc) return null
+        const { data, error } = await db.rpc('minha_vaga_fundador')
+        if (error) throw new Error('Não foi possível ler as vagas de Fundador.')
+        const r = Array.isArray(data) ? data[0] : data
+        if (!r) return null
+        return { vagas: r.vagas, ocupadas: r.ocupadas, fundador: !!r.fundador, naLista: !!r.na_lista, posicao: r.posicao, pode: !!r.pode, precoMensal: r.preco_mensal, precoAnual: r.preco_anual }
+      },
+      async entrarNaLista(): Promise<void> {
+        const { error } = await db.from('fundadores_espera').insert({})
+        if (error && !/duplicate|23505/.test(`${error.code} ${error.message}`)) throw new Error('Não foi possível entrar na lista de espera.')
+      },
+      async sairDaLista(): Promise<void> {
+        const { error } = await db.from('fundadores_espera').delete().not('user_id', 'is', null)
+        if (error) throw new Error('Não foi possível sair da lista de espera.')
+      },
+    },
     planos: {
+      /** Conta do dono (acesso ao teste guiado). */
+      async souDono(): Promise<boolean> {
+        if (!db.rpc) return false
+        const { data, error } = await db.rpc('sou_dono')
+        return !error && data === true
+      },
       async minha(): Promise<Assinatura> {
         if (!db.rpc) return { ...SEM_ASSINATURA, efetivo: 'pro' }
         const { data, error } = await db.rpc('minha_assinatura')

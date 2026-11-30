@@ -293,6 +293,15 @@ for (const s of sizes) {
     ok((await overflow()) <= 1, `cobrança ${sim} com rolagem horizontal`)
   }
   await page.evaluate(() => localStorage.removeItem('makercusto:simular-cobranca'))
+  // Fundadores (simulados): vagas livres, na lista de espera e já fundador (selo).
+  for (const [sim, esperado, n] of [['livre', 'Restam 37 vagas', 22], ['lista', 'posição 3', 23], ['fundador', 'Você é Fundador', 24]]) {
+    await page.evaluate((v) => localStorage.setItem('makercusto:simular-fundador', v), sim)
+    await page.goto(base + '#/planos'); await page.reload(); await page.waitForTimeout(250)
+    ok(new RegExp(esperado).test((await page.locator('.fundadores').textContent()) ?? ''), `fundadores ${sim}: não mostrou "${esperado}"`)
+    await page.locator('.fundadores').screenshot({ path: `${OUT}/${s.n}-fluxo-${n}-fundadores-${sim}.png` })
+    ok((await overflow()) <= 1, `fundadores ${sim} com rolagem horizontal`)
+  }
+  await page.evaluate(() => localStorage.removeItem('makercusto:simular-fundador'))
   await ctx.close()
 }
 await browser.close(); server.kill()

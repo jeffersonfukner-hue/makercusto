@@ -1,7 +1,8 @@
 import { AvisoConta, REABRIR } from './AvisoConta'
 import { Aviso } from './Aviso'
 import { EscolherFilamento, EscolherImpressora } from './Escolher'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import type { VagaFundador } from './domain/fundadores'
 import { Composition } from './Composition'
 import { Dicas } from './Dicas'
 import { Dashboard, type AbaPainel } from './Dashboard'
@@ -10,7 +11,7 @@ import { calcParaProduto, produtoParaCalc, calculateCost, faltasCusto, type Cost
 import { BuscaCampo, Cabecalho } from './BuscaCampo'
 import { idCampo, ListaFaltas } from './Pendencias'
 import { useTabEntreCampos } from './Teclado'
-import { ChamadaConta, ROTAS_LIVRES, simulandoAssinatura, simulandoPlano, simulandoSemConta, TelaBloqueada } from './SemConta'
+import { ChamadaConta, ROTAS_LIVRES, simulandoAssinatura, simulandoFundador, simulandoPlano, simulandoSemConta, TelaBloqueada } from './SemConta'
 import { AvisoPlano, Planos } from './Planos'
 import { PLANO_MINIMO, RECURSO_DA_ROTA, cabeProduto, nomePlano, pode, type Assinatura, type Plano } from './domain/planos'
 import { TesteGuiado } from './TesteGuiado'
@@ -105,8 +106,26 @@ export default function App() {
     void cloud.planos.minha().then((a) => { if (vivo) setAssinatura(a) }).catch(() => { if (vivo) setAssinatura({ plano: 'gratis', efetivo: 'gratis', testeAte: null, validoAte: null }) })
     return () => { vivo = false }
   }, [user])
+  // Dono (teste guiado) e vaga de Fundador. Sem login configurado: dono, e Fundador só simulado.
+  const [souDono, setSouDono] = useState(!supabase)
+  const [vagaFundador, setVagaFundador] = useState<VagaFundador | null>(null)
+  const lerFundador = useCallback(() => {
+    if (!supabase) { setVagaFundador(simulandoFundador()); return }
+    if (!user || !cloud) { setVagaFundador(null); return }
+    void cloud.fundadores.minha().then(setVagaFundador).catch(() => setVagaFundador(null))
+  }, [user])
+  useEffect(() => {
+    lerFundador()
+    if (!supabase) return
+    if (!user || !cloud) { setSouDono(false); return }
+    let vivo = true
+    void cloud.planos.souDono().then((d) => { if (vivo) setSouDono(d) })
+    return () => { vivo = false }
+  }, [user, lerFundador])
   const plano: Plano | null = semConta ? null : assinatura?.efetivo ?? null
   assinaturaAtual = semConta ? null : assinatura
+  donoAtual = !semConta && souDono
+  fundadorAtual = !semConta && !!vagaFundador?.fundador
   const fil = useList<Filament, FilamentDraft>({ read: readFilaments, write: writeFilaments, user, api: cloud?.filaments ?? null,
     addLocal: addFilament, toDraft: ({ id: _id, ...d }) => d })
   const prn = useList<UserPrinter, UserPrinterDraft>({ read: readPrinters, write: writePrinters, user, api: cloud?.printers ?? null,
@@ -231,7 +250,8 @@ export default function App() {
       <main className="wrap">
         <Nav route="planos" account={account} />
         <Cabecalho titulo="Planos" />
-        <Planos assinatura={semConta ? null : assinatura} logado={!semConta} onEntrar={account?.signIn} />
+        <Planos assinatura={semConta ? null : assinatura} logado={!semConta} onEntrar={account?.signIn}
+          fundador={semConta ? null : vagaFundador} listaApi={user && cloud ? cloud.fundadores : null} onMudouLista={lerFundador} />
       </main>
     )
   }
@@ -405,7 +425,7 @@ export default function App() {
         <Nav route="qa" account={account} />
         <Cabecalho titulo="Teste guiado (QA)" />
         <p className="lead">Marque o que funcionou e escreva o que precisa mudar. As perguntas vêm do roteiro do projeto; com conta, o Claude lê suas respostas para saber o que corrigir.</p>
-        <TesteGuiado api={user && cloud ? cloud.qa : null} />
+        {souDono ? <TesteGuiado api={user && cloud ? cloud.qa : null} /> : <Aviso info="O teste guiado é só da conta do administrador." />}
       </main>
     )
   }
@@ -425,6 +445,8 @@ export default function App() {
 type Account = { user: string | null; signIn: () => void; signOut: () => void } | null
 // Plano da conta para o cabeçalho (aviso do teste). O App atualiza a cada renderização, antes de desenhar o Nav.
 let assinaturaAtual: Assinatura | null = null
+let donoAtual = false
+let fundadorAtual = false
 
 function Nav({ route, account }: { route: string; account?: Account }) {
   const assinatura = assinaturaAtual
@@ -466,14 +488,14 @@ function Nav({ route, account }: { route: string; account?: Account }) {
           <a href="#/estoque" aria-current={cur('estoque')} onClick={close}>Estoque de insumos</a>
           <a href="#/impressoras" aria-current={cur('impressoras')} onClick={close}>Impressoras</a>
           <a href="#/inicio" aria-current={cur('inicio')} onClick={close}>Início e preferências</a>
-          {account?.user && <a href="#/qa" aria-current={cur('qa')} onClick={close}>Teste guiado (QA)</a>}
+          {donoAtual && <a href="#/qa" aria-current={cur('qa')} onClick={close}>Teste guiado (QA)</a>}
         </div>
       </details>
       <span className="navtools">
         <TemaSeletor />
         {account && (account.user
           ? <MenuIcone icone={<span className="avatar" aria-hidden="true">{account.user.slice(0, 1).toUpperCase()}</span>} label={`Conta: ${account.user}`}>
-              {(fechar) => <><span className="who">{account.user}</span><a role="menuitem" href="#/planos" onClick={fechar}>Planos</a><button type="button" role="menuitem" onClick={() => { fechar(); account.signOut() }}>Sair</button></>}
+              {(fechar) => <><span className="who">{account.user}{fundadorAtual && <span className="tag selo">Fundador</span>}</span><a role="menuitem" href="#/planos" onClick={fechar}>Planos</a><button type="button" role="menuitem" onClick={() => { fechar(); account.signOut() }}>Sair</button></>}
             </MenuIcone>
           : <BotaoIcone icone={ICONES.usuario} label="Entrar com Google" onClick={account.signIn} />)}
       </span>

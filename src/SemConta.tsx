@@ -5,6 +5,7 @@ import { Tabela } from './Tabela'
 import { CANAIS_SUGERIDOS, precoParaMargem, recebeItem } from './domain/canais'
 import { money } from './format'
 import type { Assinatura, Situacao } from './domain/planos'
+import type { VagaFundador } from './domain/fundadores'
 
 /** Para testar a tela sem conta num ambiente sem login configurado (só vale quando não há Supabase). */
 export const simulandoSemConta = () => { try { return localStorage.getItem('makercusto:simular-sem-conta') === '1' } catch { return false } }
@@ -22,6 +23,17 @@ export function simulandoAssinatura(agora = Date.now()): Assinatura | null {
   if (v === 'vence') return pago(em(2), 'ativa')
   if (v === 'atrasada') return pago(em(-2), 'atrasada')
   if (v === 'cancelada') return pago(em(12), 'cancelada')
+  return null
+}
+
+/** Para ver os Fundadores sem login configurado: fundador, lista (na fila, posição 3) ou livre (restam 37). */
+export function simulandoFundador(): VagaFundador | null {
+  let v: string | null = null
+  try { v = localStorage.getItem('makercusto:simular-fundador') } catch { /* sem armazenamento */ }
+  const base: VagaFundador = { vagas: 100, ocupadas: 63, fundador: false, naLista: false, posicao: 1, pode: true, precoMensal: 1990, precoAnual: 19900 }
+  if (v === 'fundador') return { ...base, fundador: true, pode: false }
+  if (v === 'lista') return { ...base, ocupadas: 100, naLista: true, posicao: 3, pode: false }
+  if (v === 'livre') return base
   return null
 }
 

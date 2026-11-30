@@ -94,6 +94,8 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] No plano Grátis (sem teste): ao salvar o 11º produto diferente, aparece a mensagem do limite? Salvar uma nova versão de um produto que já existe continua funcionando?
 - [ ] No plano Grátis: Pedidos, Canais e Estoque mostram "Disponível no plano ..." com o link Ver planos? O Painel mostra só o Resumo?
 - [ ] No plano Grátis: o Produto mostra o aviso de que importar G-code é do Comunidade?
+- [ ] Planos mostra "Fundadores do Pro" com R$ 19,90 por mês, as vagas restantes e o botão da lista de espera?
+- [ ] Com a outra conta (jffrsnfcknr): entrar na lista mostra a posição; sair da lista volta ao normal? O menu dessa conta não mostra Teste guiado (QA)?
 - [ ] Tela Planos, na sua conta (Pro sem prazo): aparece "Sem prazo de validade" e nenhum aviso de cobrança no topo?
 
 ## 6. Painel

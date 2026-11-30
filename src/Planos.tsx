@@ -2,9 +2,15 @@ import { Aviso } from './Aviso'
 import { Tabela } from './Tabela'
 import { NOME_FORMA, PLANOS, PRECO_MENSAL, precoAnual, TABELA_PLANOS, avisoAssinatura, diasRestantes, emTeste, fimPago, nomePlano, renovaSozinho, type Assinatura, type Plano } from './domain/planos'
 import { diaBR, money } from './format'
+import { useState } from 'react'
+import { situacaoFundador, type VagaFundador } from './domain/fundadores'
 
 /** Tela Planos: o que cada plano libera e o plano da pessoa. A cobrança ainda não abriu (decisão do dono). */
-export function Planos({ assinatura, logado, onEntrar }: { assinatura: Assinatura | null; logado: boolean; onEntrar?: () => void }) {
+type ListaApi = { entrarNaLista: () => Promise<void>; sairDaLista: () => Promise<void> }
+export function Planos({ assinatura, logado, onEntrar, fundador = null, listaApi = null, onMudouLista }: {
+  assinatura: Assinatura | null; logado: boolean; onEntrar?: () => void
+  fundador?: VagaFundador | null; listaApi?: ListaApi | null; onMudouLista?: () => void
+}) {
   const atual: Plano | null = assinatura?.efetivo ?? null
   const teste = assinatura && emTeste(assinatura)
   return (
@@ -12,7 +18,7 @@ export function Planos({ assinatura, logado, onEntrar }: { assinatura: Assinatur
       {!logado && <Aviso info="Sem conta, você usa a calculadora para um cálculo rápido. Entre com Google para testar o plano Comunidade por 7 dias e depois seguir no Grátis ou assinar." />}
       {assinatura && (
         <section className="card2">
-          <h2>Seu plano: {nomePlano(assinatura.efetivo)}{teste ? ' (teste)' : ''}</h2>
+          <h2>Seu plano: {nomePlano(assinatura.efetivo)}{teste ? ' (teste)' : ''}{fundador?.fundador && <span className="tag selo">Fundador</span>}</h2>
           {teste && <p>Você está testando o Comunidade: G-code, produtos com partes, estoque, painel completo e canais. Pedidos, clientes e consignação são do Pro, só na assinatura. Faltam {diasRestantes(assinatura.testeAte)} dias (até {diaBR(assinatura.testeAte!.slice(0, 10))}). Depois a conta segue no Grátis, sem perder nada: o que passar do limite fica guardado e você continua vendo.</p>}
           {!teste && assinatura.efetivo !== 'gratis' && <MinhaAssinatura a={assinatura} />}
           {!teste && assinatura.efetivo === 'gratis' && <p>Calculadora completa e até 10 produtos guardados. Para importar G-code, ter estoque, painel completo e vender em vários canais, o Comunidade. Para pedidos e clientes, o Pro.</p>}
@@ -30,6 +36,7 @@ export function Planos({ assinatura, logado, onEntrar }: { assinatura: Assinatur
           </div>
         ))}
       </div>
+      <Fundadores v={fundador} logado={logado} api={listaApi} onMudou={onMudouLista} />
       <section className="card2">
         <h2>O que cada plano libera</h2>
         <Tabela chave={(x) => x.recurso} linhas={TABELA_PLANOS} colunas={[
@@ -38,6 +45,30 @@ export function Planos({ assinatura, logado, onEntrar }: { assinatura: Assinatur
       </section>
       {!logado && onEntrar && <p><button type="button" className="primary" onClick={onEntrar}>Entrar com Google e começar o teste</button></p>}
     </>
+  )
+}
+
+/** Fundadores do Pro: preço travado, vagas, lista de espera e selo. Assinar abre com a cobrança. */
+function Fundadores({ v, logado, api, onMudou }: { v: VagaFundador | null; logado: boolean; api: ListaApi | null; onMudou?: () => void }) {
+  const [ocupado, setOcupado] = useState(false)
+  const [erro, setErro] = useState('')
+  const mensal = v?.precoMensal ?? 1990, anual = v?.precoAnual ?? 19900
+  const agir = async (f: () => Promise<void>) => {
+    setOcupado(true); setErro('')
+    try { await f(); onMudou?.() } catch (e) { setErro(e instanceof Error ? e.message : 'Não deu certo. Tente de novo.') } finally { setOcupado(false) }
+  }
+  return (
+    <section className="card2 fundadores">
+      <h2>Fundadores do Pro <span className="tag selo">Fundador</span></h2>
+      <p>Os primeiros {v?.vagas ?? 100} assinantes do Pro pagam <strong>{money(mensal)} por mês</strong> (ou {money(anual)} por ano) para sempre, enquanto mantiverem a assinatura, e ganham o selo de Fundador. Se cancelar, a vaga vai para o próximo da lista de espera.</p>
+      {v && <p className="fundadores-situacao" role="status">{situacaoFundador(v)}</p>}
+      {v && !v.fundador && v.pode && <p className="note">Assinar como Fundador: em breve, quando a cobrança abrir.</p>}
+      {v && api && !v.fundador && (v.naLista
+        ? <button type="button" disabled={ocupado} onClick={() => void agir(api.sairDaLista)}>Sair da lista de espera</button>
+        : <button type="button" className="primary" disabled={ocupado} onClick={() => void agir(api.entrarNaLista)}>Entrar na lista de espera</button>)}
+      {!logado && <p className="note">Entre com Google para garantir seu lugar na lista de espera.</p>}
+      {erro && <Aviso erro={erro} />}
+    </section>
   )
 }
 
