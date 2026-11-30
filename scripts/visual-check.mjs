@@ -283,6 +283,16 @@ for (const s of sizes) {
   await page.screenshot({ path: `${OUT}/${s.n}-fluxo-17-planos.png`, fullPage: true })
   ok((await overflow()) <= 1, 'planos com rolagem horizontal')
   await page.evaluate(() => localStorage.removeItem('makercusto:simular-plano'))
+  // Avisos da cobrança (simulados): teste acabando, vence em 2 dias (Pix), atrasada e cancelada.
+  for (const [sim, esperado, n] of [['teste', 'faltam 5 dias', 18], ['vence', 'vence em 2 dias', 19], ['atrasada', 'Pagamento pendente', 20], ['cancelada', 'Assinatura cancelada', 21]]) {
+    await page.evaluate((v) => localStorage.setItem('makercusto:simular-cobranca', v), sim)
+    await page.goto(base + '#/planos'); await page.reload(); await page.waitForTimeout(250)
+    ok(new RegExp(esperado).test((await page.locator('.avisoplano').textContent().catch(() => '')) ?? ''), `cobrança ${sim}: aviso do topo não mostrou "${esperado}"`)
+    if (sim !== 'teste') ok(await page.locator('.minhaassinatura').count() === 1, `cobrança ${sim}: faltou Minha assinatura`)
+    await page.screenshot({ path: `${OUT}/${s.n}-fluxo-${n}-cobranca-${sim}.png`, fullPage: true })
+    ok((await overflow()) <= 1, `cobrança ${sim} com rolagem horizontal`)
+  }
+  await page.evaluate(() => localStorage.removeItem('makercusto:simular-cobranca'))
   await ctx.close()
 }
 await browser.close(); server.kill()

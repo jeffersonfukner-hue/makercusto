@@ -347,3 +347,9 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Tela Planos (#/planos, menu da conta) e aviso de dias de teste no topo. Assinar: "em breve" até a cobrança abrir.
 - Simulação na checagem visual: `makercusto:simular-plano` = gratis ou comunidade (só sem login configurado).
 - Depois: 3 vagas privadas do Comunidade junto com a biblioteca de fichas técnicas; cobrança (provedor e preço com o dono).
+
+## Base da cobrança sem provedor (29/11/2026)
+- O dono aprovou o fluxo (assinar na página do provedor, renovação automática no cartão e Pix Automático, cobrança por e-mail no Pix e boleto, avisos no app, tolerância, cancelar até o fim do período). A conta no Asaas fica para quando ele puder.
+- Pronto e testado: tolerância de 5 dias no banco (hipótese), situação e forma de pagamento, avisos do topo, "Minha assinatura" e a função `asaas-webhook` (não publicada). Detalhes e passos para ligar em `docs/PLANO_COBRANCA.md`, seção 7.
+- Migração `20261130110000_cobranca.sql`: aguarda aplicar no `makercusto-novo` (o conector do Supabase pediu confirmação e ficou sem resposta). Até lá, o app funciona como antes (sem tolerância no banco).
+- Simulação na checagem visual: `makercusto:simular-cobranca` = teste, vence, atrasada ou cancelada.

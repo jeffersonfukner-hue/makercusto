@@ -94,6 +94,7 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] No plano Grátis (sem teste): ao salvar o 11º produto diferente, aparece a mensagem do limite? Salvar uma nova versão de um produto que já existe continua funcionando?
 - [ ] No plano Grátis: Pedidos, Canais e Estoque mostram "Disponível no plano ..." com o link Ver planos? O Painel mostra só o Resumo?
 - [ ] No plano Grátis: o Produto mostra o aviso de que importar G-code é do Comunidade?
+- [ ] Tela Planos, na sua conta (Pro sem prazo): aparece "Sem prazo de validade" e nenhum aviso de cobrança no topo?
 
 ## 6. Painel
 - [ ] Aba Resumo: últimos cálculos e custo por peça. Abrir e excluir um trabalho funciona?

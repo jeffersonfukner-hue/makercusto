@@ -58,9 +58,9 @@ describe('planos', () => {
     await como(A)
     await db.exec(`insert into public.clientes (nome) values ('Ana')`)
   })
-  it('plano pago vencido volta ao Grátis', async () => {
+  it('plano pago vencido (mais de 5 dias) volta ao Grátis', async () => {
     await como(B); await db.query('select * from public.minha_assinatura()')
-    await admin(); await db.exec(`update public.assinaturas set plano = 'pro', valido_ate = now() - interval '1 day', teste_ate = null where user_id = '${B}'`)
+    await admin(); await db.exec(`update public.assinaturas set plano = 'pro', valido_ate = now() - interval '6 days', teste_ate = null where user_id = '${B}'`)
     await como(B)
     expect((await db.query<{ efetivo: string }>('select efetivo from public.minha_assinatura()')).rows[0].efetivo).toBe('gratis')
   })

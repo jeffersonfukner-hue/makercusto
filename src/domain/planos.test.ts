@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cabeProduto, contarProdutos, diasRestantes, emTeste, limite, pode, planoEfetivo, RECURSO_DA_ROTA } from './planos'
+import { avisoAssinatura, cabeProduto, contarProdutos, diasRestantes, emTeste, limite, pode, planoEfetivo, RECURSO_DA_ROTA, TOLERANCIA_DIAS, type Assinatura } from './planos'
 
 const agora = new Date('2026-11-30T12:00:00Z')
 describe('planos', () => {
@@ -28,5 +28,32 @@ describe('planos', () => {
     expect(cabeProduto('gratis', nomes, 'Novo')).toBe(false)
     expect(cabeProduto('gratis', nomes, 'CANECA')).toBe(true)
     expect(cabeProduto('comunidade', nomes, 'Novo')).toBe(true)
+  })
+})
+
+describe('cobrança', () => {
+  const pago = (x: Partial<Assinatura>): Assinatura => ({ plano: 'comunidade', efetivo: 'comunidade', testeAte: null, validoAte: '2026-12-10T12:00:00Z', situacao: 'ativa', forma: 'pix', ...x })
+  it('tolerância de 5 dias depois do vencimento; cancelada sem tolerância', () => {
+    expect(TOLERANCIA_DIAS).toBe(5)
+    expect(planoEfetivo(pago({ validoAte: '2026-11-27T12:00:00Z' }), agora)).toBe('comunidade') // venceu há 3 dias
+    expect(planoEfetivo(pago({ validoAte: '2026-11-24T12:00:00Z' }), agora)).toBe('gratis') // há 6 dias
+    expect(planoEfetivo(pago({ validoAte: '2026-11-29T12:00:00Z', situacao: 'cancelada' }), agora)).toBe('gratis')
+  })
+  it('avisos do teste', () => {
+    const t = (d: number): Assinatura => ({ plano: 'gratis', efetivo: 'pro', testeAte: new Date(agora.getTime() + d * 86_400_000).toISOString(), validoAte: null })
+    expect(avisoAssinatura(t(10), agora)?.nivel).toBe('info')
+    expect(avisoAssinatura(t(5), agora)?.texto).toContain('faltam 5 dias')
+    expect(avisoAssinatura(t(1), agora)?.texto).toContain('Último dia')
+    expect(avisoAssinatura(null, agora)).toBeNull()
+  })
+  it('avisos do plano pago', () => {
+    expect(avisoAssinatura(pago({}), agora)).toBeNull() // longe do vencimento
+    expect(avisoAssinatura(pago({ validoAte: '2026-12-02T12:00:00Z' }), agora)).toMatchObject({ acao: 'pagar', texto: 'Sua mensalidade vence em 2 dias.' })
+    expect(avisoAssinatura(pago({ validoAte: '2026-12-02T12:00:00Z', forma: 'cartao' }), agora)).toBeNull() // renova sozinho
+    expect(avisoAssinatura(pago({ validoAte: '2026-11-28T12:00:00Z', situacao: 'atrasada' }), agora)).toMatchObject({ acao: 'pagar', texto: 'Pagamento pendente. O plano continua até 03/12.' })
+    expect(avisoAssinatura(pago({ validoAte: '2026-11-28T12:00:00Z', situacao: 'atrasada', forma: 'cartao' }), agora)?.acao).toBe('cartao')
+    expect(avisoAssinatura(pago({ situacao: 'cancelada' }), agora)?.texto).toBe('Assinatura cancelada. O plano Comunidade segue até 10/12.')
+    expect(avisoAssinatura(pago({ validoAte: '2026-11-01T12:00:00Z' }), agora)).toBeNull() // já no Grátis
+    expect(avisoAssinatura({ plano: 'pro', efetivo: 'pro', testeAte: null, validoAte: null }, agora)).toBeNull() // conta do dono
   })
 })

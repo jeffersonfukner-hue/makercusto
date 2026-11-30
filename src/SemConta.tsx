@@ -4,12 +4,26 @@ import type { ReactNode } from 'react'
 import { Tabela } from './Tabela'
 import { CANAIS_SUGERIDOS, precoParaMargem, recebeItem } from './domain/canais'
 import { money } from './format'
+import type { Assinatura, Situacao } from './domain/planos'
 
 /** Para testar a tela sem conta num ambiente sem login configurado (só vale quando não há Supabase). */
 export const simulandoSemConta = () => { try { return localStorage.getItem('makercusto:simular-sem-conta') === '1' } catch { return false } }
 
 /** Para testar um plano sem login configurado (Grátis ou Comunidade). Só restringe: o padrão sem login é o Pro. */
 export const simulandoPlano = (): 'gratis' | 'comunidade' | null => { try { const v = localStorage.getItem('makercusto:simular-plano'); return v === 'gratis' || v === 'comunidade' ? v : null } catch { return null } }
+
+/** Para ver os avisos da cobrança sem login configurado: teste, vence, atrasada ou cancelada (plano Comunidade pago com Pix). */
+export function simulandoAssinatura(agora = Date.now()): Assinatura | null {
+  let v: string | null = null
+  try { v = localStorage.getItem('makercusto:simular-cobranca') } catch { /* sem armazenamento */ }
+  const em = (dias: number) => new Date(agora + dias * 86_400_000).toISOString()
+  if (v === 'teste') return { plano: 'gratis', efetivo: 'pro', testeAte: em(5), validoAte: null }
+  const pago = (validoAte: string, situacao: Situacao): Assinatura => ({ plano: 'comunidade', efetivo: 'comunidade', testeAte: null, validoAte, situacao, forma: 'pix' })
+  if (v === 'vence') return pago(em(2), 'ativa')
+  if (v === 'atrasada') return pago(em(-2), 'atrasada')
+  if (v === 'cancelada') return pago(em(12), 'cancelada')
+  return null
+}
 
 /** Telas que funcionam sem conta. */
 export const ROTAS_LIVRES = ['calculadora', 'dicas', 'planos'] as const

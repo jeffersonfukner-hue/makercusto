@@ -10,7 +10,7 @@ import { validarResposta, type RespostaQA } from './domain/qa'
 import { normalizarCliente, ordenarClientes, validarCliente, type Cliente, type ClienteDraft } from './domain/clientes'
 import { normalizarPedido, ordenarPedidos, parsePedidos, validarPedido, type Pedido, type PedidoDraft } from './domain/pedidos'
 import { normalizarCanal, parseCanais, parseImposto, validarCanal, type Canal, type CanalDraft, type Imposto } from './domain/canais'
-import { SEM_ASSINATURA, type Assinatura, type Plano } from './domain/planos'
+import { SEM_ASSINATURA, type Assinatura, type Forma, type Plano, type Situacao } from './domain/planos'
 import { normalizarConsig, parseConsig, validarConsig, type Consignacao, type ConsignacaoDraft } from './domain/consignacao'
 import { normalizarPronto, ordenarProntos, validarPronto, type Pronto, type ProntoDraft } from './domain/prontos'
 import { MAX_REGISTROS, parseRegistros, type Registro } from './domain/consumo'
@@ -327,7 +327,9 @@ export function createCloud(db: Db) {
         if (error) throw new Error('Não foi possível ler o seu plano.')
         const r = Array.isArray(data) ? data[0] : data
         const ok = (x: unknown): x is Plano => x === 'gratis' || x === 'comunidade' || x === 'pro'
-        return { plano: ok(r?.plano) ? r.plano : 'gratis', efetivo: ok(r?.efetivo) ? r.efetivo : 'gratis', testeAte: r?.teste_ate ?? null, validoAte: r?.valido_ate ?? null }
+        const sit: Situacao = r?.situacao === 'atrasada' || r?.situacao === 'cancelada' ? r.situacao : 'ativa'
+        const forma: Forma | null = ['cartao', 'pix_automatico', 'pix', 'boleto'].includes(r?.forma) ? r.forma : null
+        return { plano: ok(r?.plano) ? r.plano : 'gratis', efetivo: ok(r?.efetivo) ? r.efetivo : 'gratis', testeAte: r?.teste_ate ?? null, validoAte: r?.valido_ate ?? null, situacao: sit, forma }
       },
     },
     // Teste guiado (QA): uma linha por item, gravada por upsert. Lida também pelo agente, para saber o que corrigir.

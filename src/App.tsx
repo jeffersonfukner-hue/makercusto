@@ -10,7 +10,7 @@ import { calcParaProduto, produtoParaCalc, calculateCost, faltasCusto, type Cost
 import { BuscaCampo, Cabecalho } from './BuscaCampo'
 import { idCampo, ListaFaltas } from './Pendencias'
 import { useTabEntreCampos } from './Teclado'
-import { ChamadaConta, ROTAS_LIVRES, simulandoPlano, simulandoSemConta, TelaBloqueada } from './SemConta'
+import { ChamadaConta, ROTAS_LIVRES, simulandoAssinatura, simulandoPlano, simulandoSemConta, TelaBloqueada } from './SemConta'
 import { AvisoPlano, Planos } from './Planos'
 import { PLANO_MINIMO, RECURSO_DA_ROTA, cabeProduto, nomePlano, pode, type Assinatura, type Plano } from './domain/planos'
 import { TesteGuiado } from './TesteGuiado'
@@ -99,7 +99,7 @@ export default function App() {
   // Plano da conta (lido ao entrar). Sem login configurado (desenvolvimento), vale o Pro, salvo simulação para testar.
   const [assinatura, setAssinatura] = useState<Assinatura | null>(null)
   useEffect(() => {
-    if (!supabase) { const sim = simulandoPlano(); setAssinatura({ plano: sim ?? 'pro', efetivo: sim ?? 'pro', testeAte: null, validoAte: null }); return }
+    if (!supabase) { const sim = simulandoPlano(); setAssinatura(simulandoAssinatura() ?? { plano: sim ?? 'pro', efetivo: sim ?? 'pro', testeAte: null, validoAte: null }); return }
     if (!user || !cloud) { setAssinatura(null); return }
     let vivo = true
     void cloud.planos.minha().then((a) => { if (vivo) setAssinatura(a) }).catch(() => { if (vivo) setAssinatura({ plano: 'gratis', efetivo: 'gratis', testeAte: null, validoAte: null }) })
@@ -479,7 +479,7 @@ function Nav({ route, account }: { route: string; account?: Account }) {
       </span>
     </nav>
     {account && !account.user && <AvisoConta onEntrar={account.signIn} />}
-    {account?.user && <AvisoPlano assinatura={assinatura} />}
+    {(!account || account.user) && <AvisoPlano assinatura={assinatura} />}
     </>
   )
 }

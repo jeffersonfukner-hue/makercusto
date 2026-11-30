@@ -28,16 +28,63 @@ export const RECURSO_DA_ROTA: Record<string, Recurso | undefined> = {
   pedidos: 'pedidos', clientes: 'pedidos', consignacao: 'pedidos', estoque: 'estoque', prontos: 'estoque', canais: 'canais',
 }
 
-export interface Assinatura { plano: Plano; efetivo: Plano; testeAte: string | null; validoAte: string | null }
+/** Situação da cobrança (vem do aviso do provedor de pagamento). */
+export type Situacao = 'ativa' | 'atrasada' | 'cancelada'
+/** Forma de pagamento escolhida no provedor. Cartão e Pix Automático renovam sozinhos. */
+export type Forma = 'cartao' | 'pix_automatico' | 'pix' | 'boleto'
+export const NOME_FORMA: Record<Forma, string> = { cartao: 'Cartão de crédito', pix_automatico: 'Pix Automático', pix: 'Pix', boleto: 'Boleto' }
+export const renovaSozinho = (f: Forma | null) => f === 'cartao' || f === 'pix_automatico'
+/** Dias depois do vencimento em que o plano pago continua liberado (hipótese, docs/PLANO_COBRANCA.md). */
+export const TOLERANCIA_DIAS = 5
+
+export interface Assinatura {
+  plano: Plano; efetivo: Plano; testeAte: string | null; validoAte: string | null
+  situacao?: Situacao; forma?: Forma | null
+}
 export const SEM_ASSINATURA: Assinatura = { plano: 'gratis', efetivo: 'gratis', testeAte: null, validoAte: null }
-/** Plano em vigor: pago dentro da validade; senão, Pro durante o teste; senão, Grátis. Igual à função plano_efetivo do banco. */
-export function planoEfetivo(a: Pick<Assinatura, 'plano' | 'testeAte' | 'validoAte'>, agora = new Date()): Plano {
-  if (a.plano !== 'gratis' && (!a.validoAte || Date.parse(a.validoAte) > agora.getTime())) return a.plano
+const DIA = 86_400_000
+/** Fim do plano pago: validade mais a tolerância (cancelada não tem tolerância). Nulo = sem prazo. */
+export function fimPago(a: Pick<Assinatura, 'validoAte' | 'situacao'>): number | null {
+  if (!a.validoAte) return null
+  return Date.parse(a.validoAte) + (a.situacao === 'cancelada' ? 0 : TOLERANCIA_DIAS * DIA)
+}
+/** Plano em vigor: pago dentro da validade (com tolerância); senão, Pro durante o teste; senão, Grátis. Igual à função plano_efetivo do banco. */
+export function planoEfetivo(a: Pick<Assinatura, 'plano' | 'testeAte' | 'validoAte' | 'situacao'>, agora = new Date()): Plano {
+  const fim = fimPago(a)
+  if (a.plano !== 'gratis' && (fim === null || fim > agora.getTime())) return a.plano
   if (a.testeAte && Date.parse(a.testeAte) > agora.getTime()) return 'pro'
   return 'gratis'
 }
 export const emTeste = (a: Assinatura, agora = new Date()) => planoEfetivo({ ...a, testeAte: null }, agora) !== 'pro' && planoEfetivo(a, agora) === 'pro' && !!a.testeAte
 export const diasRestantes = (iso: string | null, agora = new Date()) => (iso ? Math.max(0, Math.ceil((Date.parse(iso) - agora.getTime()) / 86_400_000)) : 0)
+
+const dia = (ms: number) => new Date(ms).toISOString().slice(0, 10).split('-').reverse().slice(0, 2).join('/')
+const plural = (n: number, um: string, varios: string) => (n === 1 ? um : varios.replace('N', String(n)))
+/** O que fazer no aviso: assinar, pagar a cobrança em aberto ou trocar o cartão. */
+export type AcaoAviso = 'planos' | 'pagar' | 'cartao'
+export interface AvisoAssinatura { nivel: 'info' | 'alerta'; texto: string; acao: AcaoAviso }
+/** Aviso do topo sobre teste, vencimento, atraso e cancelamento. Nulo: nada a avisar. */
+export function avisoAssinatura(a: Assinatura | null, agora = new Date()): AvisoAssinatura | null {
+  if (!a) return null
+  const t = agora.getTime()
+  if (emTeste(a, agora)) {
+    const d = diasRestantes(a.testeAte, agora)
+    if (d <= 1) return { nivel: 'alerta', texto: 'Último dia do teste do plano Pro. Assine para continuar com tudo liberado.', acao: 'planos' }
+    if (d <= 7) return { nivel: 'alerta', texto: `Teste do plano Pro: ${plural(d, 'falta 1 dia', 'faltam N dias')}. Depois, a conta segue no Grátis.`, acao: 'planos' }
+    return { nivel: 'info', texto: `Teste do plano Pro: faltam ${d} dias.`, acao: 'planos' }
+  }
+  if (a.plano === 'gratis' || !a.validoAte) return null
+  const vence = Date.parse(a.validoAte), fim = fimPago(a)!
+  if (fim <= t) return null // já voltou ao Grátis
+  if (a.situacao === 'cancelada') return { nivel: 'info', texto: `Assinatura cancelada. O plano ${nomePlano(a.plano)} segue até ${dia(vence)}.`, acao: 'planos' }
+  if (a.situacao === 'atrasada' || vence <= t) {
+    if (a.forma === 'cartao') return { nivel: 'alerta', texto: `Não conseguimos cobrar seu cartão. O plano continua até ${dia(fim)}.`, acao: 'cartao' }
+    return { nivel: 'alerta', texto: `Pagamento pendente. O plano continua até ${dia(fim)}.`, acao: 'pagar' }
+  }
+  const d = Math.ceil((vence - t) / DIA)
+  if (!renovaSozinho(a.forma ?? null) && d <= 3) return { nivel: 'info', texto: `Sua mensalidade vence ${d <= 1 ? 'amanhã' : `em ${d} dias`}.`, acao: 'pagar' }
+  return null
+}
 
 /** Contagem de produtos como o banco faz: nomes diferentes (versões do mesmo nome contam uma vez). */
 export const contarProdutos = (nomes: string[]) => new Set(nomes.map((n) => n.trim().toLowerCase())).size
