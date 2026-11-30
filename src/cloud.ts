@@ -319,7 +319,7 @@ export function createCloud(db: Db) {
         if (error) throw new Error('Não foi possível excluir o produto pronto na nuvem.')
       },
     },
-    // Plano da conta: a função do banco cria a linha na primeira vez (14 dias de Pro) e devolve o plano em vigor.
+    // Plano da conta: a função do banco cria a linha na primeira vez (7 dias de Comunidade) e devolve o plano em vigor.
     planos: {
       async minha(): Promise<Assinatura> {
         if (!db.rpc) return { ...SEM_ASSINATURA, efetivo: 'pro' }

@@ -354,3 +354,13 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Migração `20261130110000_cobranca.sql` aplicada no `makercusto-novo` (30/11/2026, já sem boleto). Conta do dono segue Pro.
 - Decisões do dono (29/11/2026, noite): cartão, Pix Automático e Pix comum, sem boleto; plano anual com 12 meses pelo preço de 10; tolerância de 5 dias aprovada; nota fiscal automática aprovada.
 - Simulação na checagem visual: `makercusto:simular-cobranca` = teste, vence, atrasada ou cancelada.
+
+## Teste de 7 dias no Comunidade e preços (30/11/2026, decisão do dono)
+- Conta nova ganha 7 dias do Comunidade (antes: 14 dias de Pro). Pedidos, clientes e consignação só com o Pro pago. Motivo: quem quiser copiar o sistema tem que pagar.
+- Sem boleto pelo mesmo motivo (levaria dias para compensar com o acesso liberado).
+- Preços: Comunidade R$ 14,90/mês ou R$ 149,00/ano; Pro R$ 29,90/mês ou R$ 299,00/ano. Aparecem na tela Planos.
+- Migração `20261130120000_teste_comunidade.sql` aplicada no `makercusto-novo`; contas em teste passam a ter o Comunidade. Conta do dono segue Pro.
+
+## Depois: plano de fundadores (ideia do dono, 30/11/2026)
+- Os primeiros 100 assinantes do Pro como "Fundadores". A definir com o dono: preço travado para sempre e qual valor (ex.: R$ 19,90/mês ou R$ 199,00/ano enquanto mantiver a assinatura), selo de fundador no app, e se conta só quem pagar ou também quem entrar numa lista de espera.
+- Quando for fazer: contador de vagas no banco (só o servidor marca), vaga perdida se cancelar.

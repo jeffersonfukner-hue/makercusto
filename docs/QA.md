@@ -90,7 +90,7 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 
 ## 5f. Planos
 - [ ] Menu da conta > Planos mostra seu plano (Pro, a conta do dono) e a tabela do que cada plano libera, legível em 320 px?
-- [ ] Conta nova (outro Google): aparece no topo "Teste do plano Pro: faltam 14 dias"? O link abre Planos?
+- [ ] Conta nova (outro Google): aparece no topo "Teste do plano Comunidade: faltam 7 dias"? Pedidos e Clientes mostram "Disponível no plano Pro"? O link abre Planos?
 - [ ] No plano Grátis (sem teste): ao salvar o 11º produto diferente, aparece a mensagem do limite? Salvar uma nova versão de um produto que já existe continua funcionando?
 - [ ] No plano Grátis: Pedidos, Canais e Estoque mostram "Disponível no plano ..." com o link Ver planos? O Painel mostra só o Resumo?
 - [ ] No plano Grátis: o Produto mostra o aviso de que importar G-code é do Comunidade?

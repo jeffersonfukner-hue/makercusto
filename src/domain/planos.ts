@@ -1,5 +1,5 @@
 // Planos do MakerCusto (aprovados pelo dono em 29/11/2026; plano completo em docs/PLANO_COBRANCA.md).
-// Sem conta: só a calculadora. Com conta: Grátis, Comunidade ou Pro. Conta nova ganha 14 dias de Pro (teste).
+// Sem conta: só a calculadora. Com conta: Grátis, Comunidade ou Pro. Conta nova ganha 7 dias de Comunidade (teste); o Pro só pago (decisão do dono, 30/11/2026).
 // A mesma regra vale no banco (gatilhos em supabase/migrations/20261130100000_planos.sql): a tela só explica.
 export type Plano = 'gratis' | 'comunidade' | 'pro'
 export const PLANOS: { id: Plano; nome: string; resumo: string }[] = [
@@ -37,6 +37,8 @@ export const NOME_FORMA: Record<Forma, string> = { cartao: 'Cartão de crédito'
 /** Plano anual: 12 meses pelo preço de 10 (decisão do dono, 29/11/2026). */
 export const ANUAL_PAGA_MESES = 10
 export const precoAnual = (mensalCentavos: number) => mensalCentavos * ANUAL_PAGA_MESES
+/** Preço mensal em centavos (aprovado pelo dono em 30/11/2026). */
+export const PRECO_MENSAL: Record<Exclude<Plano, 'gratis'>, number> = { comunidade: 1490, pro: 2990 }
 export const renovaSozinho = (f: Forma | null) => f === 'cartao' || f === 'pix_automatico'
 /** Dias depois do vencimento em que o plano pago continua liberado (hipótese, docs/PLANO_COBRANCA.md). */
 export const TOLERANCIA_DIAS = 5
@@ -52,14 +54,18 @@ export function fimPago(a: Pick<Assinatura, 'validoAte' | 'situacao'>): number |
   if (!a.validoAte) return null
   return Date.parse(a.validoAte) + (a.situacao === 'cancelada' ? 0 : TOLERANCIA_DIAS * DIA)
 }
-/** Plano em vigor: pago dentro da validade (com tolerância); senão, Pro durante o teste; senão, Grátis. Igual à função plano_efetivo do banco. */
+/** Dias do teste da conta nova e o plano liberado nele. */
+export const TESTE_DIAS = 7
+export const PLANO_TESTE: Plano = 'comunidade'
+/** Plano em vigor: pago dentro da validade (com tolerância); senão, Comunidade durante o teste; senão, Grátis. Igual à função plano_efetivo do banco. */
 export function planoEfetivo(a: Pick<Assinatura, 'plano' | 'testeAte' | 'validoAte' | 'situacao'>, agora = new Date()): Plano {
   const fim = fimPago(a)
   if (a.plano !== 'gratis' && (fim === null || fim > agora.getTime())) return a.plano
-  if (a.testeAte && Date.parse(a.testeAte) > agora.getTime()) return 'pro'
+  if (a.testeAte && Date.parse(a.testeAte) > agora.getTime()) return PLANO_TESTE
   return 'gratis'
 }
-export const emTeste = (a: Assinatura, agora = new Date()) => planoEfetivo({ ...a, testeAte: null }, agora) !== 'pro' && planoEfetivo(a, agora) === 'pro' && !!a.testeAte
+/** Em teste: dentro do prazo do teste e sem plano pago valendo. */
+export const emTeste = (a: Assinatura, agora = new Date()) => !!a.testeAte && Date.parse(a.testeAte) > agora.getTime() && planoEfetivo({ ...a, testeAte: null }, agora) === 'gratis'
 export const diasRestantes = (iso: string | null, agora = new Date()) => (iso ? Math.max(0, Math.ceil((Date.parse(iso) - agora.getTime()) / 86_400_000)) : 0)
 
 const dia = (ms: number) => new Date(ms).toISOString().slice(0, 10).split('-').reverse().slice(0, 2).join('/')
@@ -73,9 +79,9 @@ export function avisoAssinatura(a: Assinatura | null, agora = new Date()): Aviso
   const t = agora.getTime()
   if (emTeste(a, agora)) {
     const d = diasRestantes(a.testeAte, agora)
-    if (d <= 1) return { nivel: 'alerta', texto: 'Último dia do teste do plano Pro. Assine para continuar com tudo liberado.', acao: 'planos' }
-    if (d <= 7) return { nivel: 'alerta', texto: `Teste do plano Pro: ${plural(d, 'falta 1 dia', 'faltam N dias')}. Depois, a conta segue no Grátis.`, acao: 'planos' }
-    return { nivel: 'info', texto: `Teste do plano Pro: faltam ${d} dias.`, acao: 'planos' }
+    if (d <= 1) return { nivel: 'alerta', texto: 'Último dia do teste do plano Comunidade. Assine para continuar com G-code, estoque e painel.', acao: 'planos' }
+    if (d <= 3) return { nivel: 'alerta', texto: `Teste do plano Comunidade: ${plural(d, 'falta 1 dia', 'faltam N dias')}. Depois, a conta segue no Grátis.`, acao: 'planos' }
+    return { nivel: 'info', texto: `Teste do plano Comunidade: faltam ${d} dias.`, acao: 'planos' }
   }
   if (a.plano === 'gratis' || !a.validoAte) return null
   const vence = Date.parse(a.validoAte), fim = fimPago(a)!

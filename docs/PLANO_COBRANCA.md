@@ -104,7 +104,11 @@ Decididos pelo dono em 29/11/2026 (noite):
 - Tolerância de 5 dias depois do vencimento: aprovada.
 - Nota fiscal automática pelo Asaas: aprovada (confirmar no Asaas se vale para MEI e o custo, ao criar a conta).
 
-Em aberto: preço (hipótese R$ 14,90 Comunidade e R$ 29,90 Pro) e a conta no Asaas (quando o dono puder).
+Decididos em 30/11/2026:
+- Teste da conta nova: 7 dias do plano Comunidade (não mais 14 dias de Pro). Pro só com pagamento: evita que alguém use tudo de graça para copiar o sistema.
+- Preço: Comunidade R$ 14,90 por mês (R$ 149,00 por ano); Pro R$ 29,90 por mês (R$ 299,00 por ano). Em `PRECO_MENSAL` (`domain/planos.ts`).
+
+Em aberto: conta no Asaas (quando o dono puder) e o plano de fundadores (ver `docs/DECISOES.md`, depois).
 
 ## Fontes
 - Freemium e teste reverso: resources.rework.com/pt/libraries/saas-growth/free-to-paid-conversion, payproglobal.com/pt_br/respostas/o-que-e-o-preco-freemium-do-saas, amplitude.com/blog/reverse-trial, userpilot.com/blog/freemium-saas, techcrunch.com/2023/02/02/optimizing-freemium-products-challenges-and-opportunities

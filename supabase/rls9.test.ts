@@ -1,4 +1,4 @@
-// Planos: teste de 14 dias, limites do Grátis e recursos por plano, em Postgres local (PGlite).
+// Planos: teste de 7 dias no Comunidade, limites do Grátis e recursos por plano, em Postgres local (PGlite).
 import { readFileSync, readdirSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
 import { beforeAll, describe, expect, it } from 'vitest'
@@ -27,10 +27,14 @@ beforeAll(async () => {
 })
 
 describe('planos', () => {
-  it('conta nova ganha 14 dias de Pro; a pessoa não muda o próprio plano', async () => {
+  it('conta nova ganha 7 dias de Comunidade (Pro só pago); a pessoa não muda o próprio plano', async () => {
     await como(A)
     const r = (await db.query<{ plano: string; efetivo: string }>('select plano, efetivo from public.minha_assinatura()')).rows[0]
-    expect(r).toEqual({ plano: 'gratis', efetivo: 'pro' })
+    expect(r).toEqual({ plano: 'gratis', efetivo: 'comunidade' })
+    const dias = (await db.query<{ d: number }>(`select round(extract(epoch from teste_ate - now()) / 86400)::int as d from public.minha_assinatura()`)).rows[0].d
+    expect(dias).toBe(7)
+    expect(await rejects(db.exec(`insert into public.clientes (nome) values ('Ana')`))).toBe(true) // Pro não entra no teste
+    await db.exec(`insert into public.insumos (nome, qtd, custo_centavos) values ('Argola', 1, 10)`) // Comunidade entra
     expect(await rejects(db.exec(`update public.assinaturas set plano = 'pro'`))).toBe(true)
     expect(await rejects(db.exec(`insert into public.assinaturas (user_id, plano) values ('${A}', 'pro')`))).toBe(true)
     expect(await rejects(db.query('select public.plano_efetivo($1)', [A]))).toBe(true)

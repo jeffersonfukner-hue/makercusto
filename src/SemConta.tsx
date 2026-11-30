@@ -17,7 +17,7 @@ export function simulandoAssinatura(agora = Date.now()): Assinatura | null {
   let v: string | null = null
   try { v = localStorage.getItem('makercusto:simular-cobranca') } catch { /* sem armazenamento */ }
   const em = (dias: number) => new Date(agora + dias * 86_400_000).toISOString()
-  if (v === 'teste') return { plano: 'gratis', efetivo: 'pro', testeAte: em(5), validoAte: null }
+  if (v === 'teste') return { plano: 'gratis', efetivo: 'comunidade', testeAte: em(3), validoAte: null }
   const pago = (validoAte: string, situacao: Situacao): Assinatura => ({ plano: 'comunidade', efetivo: 'comunidade', testeAte: null, validoAte, situacao, forma: 'pix' })
   if (v === 'vence') return pago(em(2), 'ativa')
   if (v === 'atrasada') return pago(em(-2), 'atrasada')

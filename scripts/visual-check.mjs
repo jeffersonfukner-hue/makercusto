@@ -284,7 +284,7 @@ for (const s of sizes) {
   ok((await overflow()) <= 1, 'planos com rolagem horizontal')
   await page.evaluate(() => localStorage.removeItem('makercusto:simular-plano'))
   // Avisos da cobrança (simulados): teste acabando, vence em 2 dias (Pix), atrasada e cancelada.
-  for (const [sim, esperado, n] of [['teste', 'faltam 5 dias', 18], ['vence', 'vence em 2 dias', 19], ['atrasada', 'Pagamento pendente', 20], ['cancelada', 'Assinatura cancelada', 21]]) {
+  for (const [sim, esperado, n] of [['teste', 'Comunidade: faltam 3 dias', 18], ['vence', 'vence em 2 dias', 19], ['atrasada', 'Pagamento pendente', 20], ['cancelada', 'Assinatura cancelada', 21]]) {
     await page.evaluate((v) => localStorage.setItem('makercusto:simular-cobranca', v), sim)
     await page.goto(base + '#/planos'); await page.reload(); await page.waitForTimeout(250)
     ok(new RegExp(esperado).test((await page.locator('.avisoplano').textContent().catch(() => '')) ?? ''), `cobrança ${sim}: aviso do topo não mostrou "${esperado}"`)

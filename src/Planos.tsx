@@ -1,7 +1,7 @@
 import { Aviso } from './Aviso'
 import { Tabela } from './Tabela'
-import { NOME_FORMA, PLANOS, TABELA_PLANOS, avisoAssinatura, diasRestantes, emTeste, fimPago, nomePlano, renovaSozinho, type Assinatura, type Plano } from './domain/planos'
-import { diaBR } from './format'
+import { NOME_FORMA, PLANOS, PRECO_MENSAL, precoAnual, TABELA_PLANOS, avisoAssinatura, diasRestantes, emTeste, fimPago, nomePlano, renovaSozinho, type Assinatura, type Plano } from './domain/planos'
+import { diaBR, money } from './format'
 
 /** Tela Planos: o que cada plano libera e o plano da pessoa. A cobrança ainda não abriu (decisão do dono). */
 export function Planos({ assinatura, logado, onEntrar }: { assinatura: Assinatura | null; logado: boolean; onEntrar?: () => void }) {
@@ -9,11 +9,11 @@ export function Planos({ assinatura, logado, onEntrar }: { assinatura: Assinatur
   const teste = assinatura && emTeste(assinatura)
   return (
     <>
-      {!logado && <Aviso info="Sem conta, você usa a calculadora para um cálculo rápido. Entre com Google para ganhar 14 dias do plano Pro e depois seguir no Grátis ou assinar." />}
+      {!logado && <Aviso info="Sem conta, você usa a calculadora para um cálculo rápido. Entre com Google para testar o plano Comunidade por 7 dias e depois seguir no Grátis ou assinar." />}
       {assinatura && (
         <section className="card2">
           <h2>Seu plano: {nomePlano(assinatura.efetivo)}{teste ? ' (teste)' : ''}</h2>
-          {teste && <p>Você está testando o Pro com tudo liberado. Faltam {diasRestantes(assinatura.testeAte)} dias (até {diaBR(assinatura.testeAte!.slice(0, 10))}). Depois a conta segue no Grátis, sem perder nada: o que passar do limite fica guardado e você continua vendo.</p>}
+          {teste && <p>Você está testando o Comunidade: G-code, produtos com partes, estoque, painel completo e canais. Pedidos, clientes e consignação são do Pro, só na assinatura. Faltam {diasRestantes(assinatura.testeAte)} dias (até {diaBR(assinatura.testeAte!.slice(0, 10))}). Depois a conta segue no Grátis, sem perder nada: o que passar do limite fica guardado e você continua vendo.</p>}
           {!teste && assinatura.efetivo !== 'gratis' && <MinhaAssinatura a={assinatura} />}
           {!teste && assinatura.efetivo === 'gratis' && <p>Calculadora completa e até 10 produtos guardados. Para importar G-code, ter estoque, painel completo e vender em vários canais, o Comunidade. Para pedidos e clientes, o Pro.</p>}
         </section>
@@ -23,7 +23,10 @@ export function Planos({ assinatura, logado, onEntrar }: { assinatura: Assinatur
           <div key={p.id} className={`card${atual === p.id ? ' plan-pro' : ''}`}>
             <h3>{p.nome}{atual === p.id && <span className="tag">seu plano</span>}</h3>
             <p>{p.resumo}</p>
-            {p.id === 'gratis' ? <p className="note">Grátis para sempre.</p> : <p className="note">Mensal ou anual (12 meses pelo preço de 10), no cartão ou Pix. Assinatura: em breve.</p>}
+            {p.id === 'gratis'
+              ? <p className="note">Grátis para sempre.</p>
+              : <><p className="preco"><strong>{money(PRECO_MENSAL[p.id])}</strong> por mês</p>
+                  <p className="note">Ou {money(precoAnual(PRECO_MENSAL[p.id]))} por ano (12 meses pelo preço de 10). Cartão ou Pix.{p.id === 'comunidade' ? ' Teste grátis de 7 dias ao criar a conta.' : ''} Assinatura: em breve.</p></>}
           </div>
         ))}
       </div>

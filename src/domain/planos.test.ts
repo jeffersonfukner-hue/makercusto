@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { avisoAssinatura, cabeProduto, contarProdutos, diasRestantes, emTeste, limite, pode, planoEfetivo, RECURSO_DA_ROTA, TOLERANCIA_DIAS, precoAnual, type Assinatura } from './planos'
+import { avisoAssinatura, cabeProduto, contarProdutos, diasRestantes, emTeste, limite, pode, planoEfetivo, RECURSO_DA_ROTA, TESTE_DIAS, TOLERANCIA_DIAS, precoAnual, PRECO_MENSAL, type Assinatura } from './planos'
 
 const agora = new Date('2026-11-30T12:00:00Z')
 describe('planos', () => {
@@ -10,17 +10,20 @@ describe('planos', () => {
     expect(RECURSO_DA_ROTA.clientes).toBe('pedidos'); expect(RECURSO_DA_ROTA.calculadora).toBeUndefined()
     expect(limite('gratis', 'produtos')).toBe(10); expect(limite('gratis', 'rolos')).toBe(5); expect(limite('pro', 'rolos')).toBe(Infinity)
   })
-  it('plano em vigor: pago na validade, teste de 14 dias, senão grátis', () => {
-    expect(planoEfetivo({ plano: 'gratis', testeAte: '2026-12-10T00:00:00Z', validoAte: null }, agora)).toBe('pro')
+  it('plano em vigor: pago na validade, teste de 7 dias no Comunidade, senão grátis', () => {
+    expect(TESTE_DIAS).toBe(7)
+    expect(planoEfetivo({ plano: 'gratis', testeAte: '2026-12-05T00:00:00Z', validoAte: null }, agora)).toBe('comunidade')
     expect(planoEfetivo({ plano: 'gratis', testeAte: '2026-11-29T00:00:00Z', validoAte: null }, agora)).toBe('gratis')
     expect(planoEfetivo({ plano: 'comunidade', testeAte: null, validoAte: '2026-12-30T00:00:00Z' }, agora)).toBe('comunidade')
     expect(planoEfetivo({ plano: 'comunidade', testeAte: null, validoAte: '2026-11-01T00:00:00Z' }, agora)).toBe('gratis')
     expect(planoEfetivo({ plano: 'pro', testeAte: null, validoAte: null }, agora)).toBe('pro') // sem prazo (conta do dono)
   })
   it('teste: dias restantes e só conta como teste se não for pago', () => {
-    const a = { plano: 'gratis' as const, efetivo: 'pro' as const, testeAte: '2026-12-10T12:00:00Z', validoAte: null }
-    expect(emTeste(a, agora)).toBe(true); expect(diasRestantes(a.testeAte, agora)).toBe(10)
-    expect(emTeste({ ...a, plano: 'pro' }, agora)).toBe(false)
+    const a = { plano: 'gratis' as const, efetivo: 'comunidade' as const, testeAte: '2026-12-05T12:00:00Z', validoAte: null }
+    expect(emTeste(a, agora)).toBe(true); expect(diasRestantes(a.testeAte, agora)).toBe(5)
+    expect(emTeste({ ...a, plano: 'pro' }, agora)).toBe(false) // pago sem prazo
+    expect(emTeste({ ...a, plano: 'comunidade', validoAte: '2027-01-01T00:00:00Z' }, agora)).toBe(false) // já assinou
+    expect(emTeste({ ...a, testeAte: '2026-11-29T00:00:00Z' }, agora)).toBe(false) // acabou
   })
   it('limite de produtos conta nomes diferentes; versão nova sempre cabe', () => {
     const nomes = ['Caneca', 'caneca ', ...Array.from({ length: 9 }, (_, i) => `P${i}`)]
@@ -32,7 +35,10 @@ describe('planos', () => {
 })
 
 describe('cobrança', () => {
-  it('anual: 12 meses pelo preço de 10', () => { expect(precoAnual(1490)).toBe(14900) })
+  it('preços: R$ 14,90 e R$ 29,90 por mês; anual 12 pelo preço de 10', () => {
+    expect(PRECO_MENSAL).toEqual({ comunidade: 1490, pro: 2990 })
+    expect(precoAnual(PRECO_MENSAL.comunidade)).toBe(14900); expect(precoAnual(PRECO_MENSAL.pro)).toBe(29900)
+  })
   const pago = (x: Partial<Assinatura>): Assinatura => ({ plano: 'comunidade', efetivo: 'comunidade', testeAte: null, validoAte: '2026-12-10T12:00:00Z', situacao: 'ativa', forma: 'pix', ...x })
   it('tolerância de 5 dias depois do vencimento; cancelada sem tolerância', () => {
     expect(TOLERANCIA_DIAS).toBe(5)
@@ -41,9 +47,9 @@ describe('cobrança', () => {
     expect(planoEfetivo(pago({ validoAte: '2026-11-29T12:00:00Z', situacao: 'cancelada' }), agora)).toBe('gratis')
   })
   it('avisos do teste', () => {
-    const t = (d: number): Assinatura => ({ plano: 'gratis', efetivo: 'pro', testeAte: new Date(agora.getTime() + d * 86_400_000).toISOString(), validoAte: null })
-    expect(avisoAssinatura(t(10), agora)?.nivel).toBe('info')
-    expect(avisoAssinatura(t(5), agora)?.texto).toContain('faltam 5 dias')
+    const t = (d: number): Assinatura => ({ plano: 'gratis', efetivo: 'comunidade', testeAte: new Date(agora.getTime() + d * 86_400_000).toISOString(), validoAte: null })
+    expect(avisoAssinatura(t(6), agora)).toMatchObject({ nivel: 'info', texto: 'Teste do plano Comunidade: faltam 6 dias.' })
+    expect(avisoAssinatura(t(3), agora)).toMatchObject({ nivel: 'alerta' })
     expect(avisoAssinatura(t(1), agora)?.texto).toContain('Último dia')
     expect(avisoAssinatura(null, agora)).toBeNull()
   })
