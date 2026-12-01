@@ -60,15 +60,15 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] Filamentos: coluna "Preço vale" mostra "Vale agora" no rolo que está sendo gasto em cada cor e "Vale depois" no próximo?
 - [ ] Na Calculadora e no Produto, o rolo que vale agora aparece com "· vale agora" na lista de filamentos?
 - [ ] Produto: importar .gcode usa o preço do rolo que vale agora (não o da compra mais recente)?
-- [ ] Fornecedores: digitar um CEP preenche rua, bairro, cidade e estado e leva o cursor ao Número? CEP inexistente avisa para preencher à mão?
-- [ ] Fornecedores: CNPJ com um número errado aparece em laranja ("CNPJ inválido")? Um CPF certo aceita e mostra "Pessoa física"?
-- [ ] Fornecedores: o ícone de lápis edita e salva? Fornecedor antigo mostra o contato de antes como Responsável?
+- [ ] CEP no fornecedor: digitar o CEP preenche rua, bairro, cidade e estado e leva o cursor ao Número? CEP inexistente avisa para preencher à mão?
+- [ ] CNPJ no fornecedor: com um número errado aparece em laranja ("CNPJ inválido")? Um CPF certo aceita e mostra "Pessoa física"?
+- [ ] Lápis do fornecedor: edita e salva? Fornecedor antigo mostra o contato de antes como Responsável?
 - [ ] O "+" de fornecedor no Filamento e no Estoque continua pedindo só o nome?
 
 ## 5c. Clientes, pedidos e produtos prontos
 - [ ] Clientes: cadastrar com WhatsApp. O botão WhatsApp abre a conversa certa? Editar troca os dados?
-- [ ] Clientes: CPF e endereço completo pelo CEP. A lista mostra o endereço numa linha e o ícone de mapa abre o lugar certo?
-- [ ] Cliente antigo (só com cidade): ao editar, a cidade aparece no endereço?
+- [ ] CPF e endereço do cliente pelo CEP. A lista mostra o endereço numa linha e o ícone de mapa abre o lugar certo?
+- [ ] Antigo cliente (só com cidade): ao editar, a cidade aparece no endereço?
 - [ ] O "+" de cliente no Pedido continua pedindo só o essencial?
 - [ ] Pedidos: novo pedido com cliente da lista e com o + (cliente novo). Escolher um produto salvo preenche preço e custo?
 - [ ] O total, o lucro e o a receber batem com a conta feita à mão (com desconto, frete e sinal)?
