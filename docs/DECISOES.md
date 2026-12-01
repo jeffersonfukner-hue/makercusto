@@ -440,3 +440,7 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 
 ## Correção do menu lateral (01/12/2026)
 - Com Cadastros aberto em tela baixa, os itens do menu pulavam para o lado da logo e ficavam cortados. Causa: regra antiga do cabeçalho (`flex-wrap: wrap`) valendo também no menu lateral. Agora a coluna não quebra e o menu rola. Conferido em 1024x600, 1280x700 e 1366x640.
+
+## Trabalho direto na main (01/12/2026, decisão do dono)
+- Enquanto o app está em testes (ninguém usa ainda), tudo vai direto para a `main`, para o dono mandar sempre o mesmo link para quem testa. A `feat/novo-makercusto` foi levada inteira para a `main` e fica só como histórico.
+- No lançamento, a `main` volta a ser protegida: mudanças em branch separada, entrando só correções e novidades liberadas.

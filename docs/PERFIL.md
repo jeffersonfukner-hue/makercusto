@@ -39,6 +39,7 @@ Este arquivo vale para qualquer ferramenta ou pessoa que trabalhe neste reposit�
 - Stack que costumo usar: React, Vite, TypeScript, Vitest, Supabase (login Google, RLS) e Cloudflare Pages.
 - Eu faço o deploy do preview manualmente e reporto os problemas que encontro.
 - Projetos ficam no meu GitHub. Branch de trabalho separada, `main` intocada até eu liberar.
+- Exceção no MakerCusto (01/12/2026): enquanto está em testes, tudo é feito direto na `main`. Depois do lançamento, a `main` volta a ser protegida (só correções e novidades liberadas).
 
 ## Visual
 - Refinado, premium e compacto.
