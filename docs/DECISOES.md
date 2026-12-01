@@ -437,3 +437,6 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 ## Controle financeiro (01/12/2026, onboarding com o dono)
 - Fase 1 pronta, plano Pro. Resultado do mês em dinheiro real, despesa no mês do pagamento, contas fixas com "Paguei", categorias sugeridas e editáveis, retirada separada. Detalhes e hipóteses em PLANO_FINANCEIRO.md.
 - Padrão novo: `paraCentavos` e `centavosTexto` em format.ts para campos em reais. As telas antigas ainda têm a própria cópia (Pedidos, Canais, Consignação, Impressoras): unificar quando mexer nelas.
+
+## Correção do menu lateral (01/12/2026)
+- Com Cadastros aberto em tela baixa, os itens do menu pulavam para o lado da logo e ficavam cortados. Causa: regra antiga do cabeçalho (`flex-wrap: wrap`) valendo também no menu lateral. Agora a coluna não quebra e o menu rola. Conferido em 1024x600, 1280x700 e 1366x640.
