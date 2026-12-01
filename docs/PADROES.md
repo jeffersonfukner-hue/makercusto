@@ -22,7 +22,7 @@ Regra do projeto: **cada coisa existe em um lugar só.** Mudou ali, muda em tudo
 | Ações de linha com ícone (editar, excluir, abrir, duplicar, mais, menos, mensagem, desfazer, caixa, dinheiro) | `Icones.tsx` (`ICONES`, `Acao`, `AcaoLink`); `BotaoConfirmar` com `icone`; `BotaoExcluir` já usa a lixeira | todas as listas, tabelas e cartões |
 | Tela travada (sem conta ou sem plano) | `SemConta.tsx` (`TelaBloqueada` com `plano`) | todas as áreas travadas |
 | Menu principal (barra embaixo no celular, lateral no computador) | `App.tsx` (`Nav`), ícones em `Icones.tsx`, estilo no bloco "Visual 2" de `styles.css` | todas as telas |
-| Temas (Normal, Neon) | `Temas.tsx` + blocos `:root[data-tema="..."]` em `styles.css` | o app inteiro |
+| Tema claro e escuro (botão lua/sol) | `Temas.tsx` + bloco `:root[data-tema="oficina"]` em `styles.css` | o app inteiro |
 
 ## Unificações feitas (lista antiga de repetições, conferida em 29/11/2026)
 - Janela e confirmação: `Janela.tsx` (`Modal`, `BotaoExcluir`, `BotaoConfirmar`). Nenhuma tela usa `confirm()` nem fundo de janela próprio.
@@ -35,7 +35,6 @@ Regra do projeto: **cada coisa existe em um lugar só.** Mudou ali, muda em tudo
 ## Como mudar um padrão
 Alterar o componente ou a variável de CSS. As telas não repetem estilo próprio. Se uma tela precisa de uma exceção, a exceção vira uma opção do componente, não uma cópia.
 
-## Como criar um tema novo
-1. Em `Temas.tsx`, incluir `{ id: 'x', label: 'X' }` em `TEMAS`.
-2. Em `styles.css`, copiar o bloco `:root[data-tema="neon"]` e trocar as variáveis (`--bg`, `--panel`, `--ink`, `--main`, `--hero-bg`...). Brilhos e gradientes extras ficam no mesmo bloco.
-3. Pronto: o tema vale para todas as telas, atuais e futuras. Regra: **nenhuma cor escrita direto em componente ou tela**, só variáveis.
+## Cores e tema escuro
+- O app tem só claro e escuro (decisão do dono). Para ajustar o escuro, trocar as variáveis no bloco `:root[data-tema="oficina"]` de `styles.css` (`--bg`, `--panel`, `--ink`, `--main`, `--hero-bg`...).
+- Regra: **nenhuma cor escrita direto em componente ou tela**, só variáveis. Assim os dois temas valem para todas as telas, atuais e futuras.

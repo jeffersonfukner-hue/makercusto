@@ -399,3 +399,7 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Pedidos: cartão como no quadro (número e cliente, etiqueta da etapa, uma linha com itens, canal e entrega, total, falta e lucro, uma ação em texto e o resto em ícones). A etapa se troca no Editar. O resumo do mês fica numa linha que abre o "por canal".
 - Calculadora: resultado com a linha de lucro e tempo; Importar G-code como botão grande tracejado; quadro do Avançado curto, depois do formulário.
 - Menu lateral com Canais e Planos à mostra e o nome e o plano no pé.
+
+## Só claro e escuro (30/11/2026, decisão do dono)
+- O seletor de temas virou um botão só (lua: vai para o escuro; sol: volta para o claro). Escuro = Oficina. Claro = o próprio Oficina com cores claras: mesma estrutura, mesmo verde-água (um pouco mais escuro para ler no branco), resultado em cartão claro com borda.
+- Temas Neon, Corporativo, Suave e Alto contraste removidos do app e do CSS. Quem tinha um deles guardado volta para o claro.

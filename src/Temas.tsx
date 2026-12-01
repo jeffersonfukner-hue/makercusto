@@ -1,15 +1,11 @@
 import { useEffect, useState } from 'react'
-import { ICONES, MenuIcone } from './Icones'
+import { BotaoIcone, ICONES } from './Icones'
 
-// Temas do app. Para criar um novo: 1) incluir aqui, 2) copiar o bloco :root[data-tema="..."] em styles.css e trocar as cores.
-// Todas as telas usam as mesmas variáveis de cor, então o tema vale para o app inteiro.
+// Dois temas, num botão só (decisão do dono, 30/11/2026): claro (o do quadro aprovado) e escuro (Oficina).
+// Todas as telas usam as mesmas variáveis de cor; o escuro só troca as variáveis no bloco :root[data-tema="oficina"] de styles.css.
 export const TEMAS = [
-  { id: 'normal', label: 'Minimalista' },
-  { id: 'neon', label: 'Neon' },
-  { id: 'corporativo', label: 'Corporativo' },
-  { id: 'suave', label: 'Suave' },
-  { id: 'contraste', label: 'Alto contraste' },
-  { id: 'oficina', label: 'Oficina (escuro)' },
+  { id: 'normal', label: 'Claro' },
+  { id: 'oficina', label: 'Escuro' },
 ] as const
 export type TemaId = (typeof TEMAS)[number]['id']
 const KEY = 'makercusto.tema'
@@ -45,15 +41,10 @@ export function useTema(): [TemaId, (t: TemaId) => void] {
   return [tema, setTema]
 }
 
+/** Botão claro/escuro: mostra o ícone do tema para onde vai (lua no claro, sol no escuro). */
 export function TemaSeletor() {
   const [tema, setTema] = useTema()
-  return (
-    <MenuIcone icone={ICONES.paleta} label="Tema visual">
-      {(fechar) => TEMAS.map((t) => (
-        <button type="button" role="menuitemradio" aria-checked={tema === t.id} key={t.id} onClick={() => { setTema(t.id); fechar() }}>
-          <span>{t.label}</span>{tema === t.id && ICONES.check}
-        </button>
-      ))}
-    </MenuIcone>
-  )
+  const escuro = tema === 'oficina'
+  const label = escuro ? 'Mudar para o tema claro' : 'Mudar para o tema escuro'
+  return <BotaoIcone icone={escuro ? ICONES.sol : ICONES.lua} label={label} onClick={() => setTema(escuro ? 'normal' : 'oficina')} />
 }
