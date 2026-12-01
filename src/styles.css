@@ -705,10 +705,22 @@ form .rowacts button.primary { min-height: 40px; padding-inline: 16px }
 
 /* Abas ligadas ao conteúdo (01/12/2026): o primeiro cartão logo abaixo das abas encosta na linha delas, como pasta de arquivo.
    A aba ativa (mesma cor do cartão) "abre" para dentro dele. */
-.tabs:has(+ :is(.card, .card2, .details)), .tabs:has(~ [role="tabpanel"]:not([hidden]) > :is(.card, .card2, .details):first-child) { margin-bottom: 0 }
-:is(.tabs + :is(.card, .card2, .details), .tabs ~ [role="tabpanel"]:not([hidden]) > :is(.card, .card2, .details):first-child) { margin-top: 0; border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; padding-top: 14px }
+.tabs:has(+ :is(.card, .card2, .details)), .tabs:has(+ div:not([hidden]) > :is(.card, .card2, .details):first-child), .tabs:has(~ [role="tabpanel"]:not([hidden]) > :is(.card, .card2, .details):first-child) { margin-bottom: 0 }
+:is(.tabs + :is(.card, .card2, .details), .tabs + div:not([hidden]) > :is(.card, .card2, .details):first-child, .tabs ~ [role="tabpanel"]:not([hidden]) > :is(.card, .card2, .details):first-child) { margin-top: 0; border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; padding-top: 14px }
 
-/* ===== Layout em teste "linhas" (botão ao lado do claro/escuro): sem borda nos cartões; seções separadas por uma linha,
-   como a linha das abas. A cor de fundo continua. Campos, quadros com título na linha e o plano atual não mudam. ===== */
-:root[data-layout="linhas"] :is(.card, .card2, .details):not(.plan-pro) { border: 0; border-bottom: 1px solid var(--line-strong); border-radius: 0; box-shadow: none }
-:root[data-layout="linhas"] :not(form, .cards, .three-cards, .plans, .vgcolunas, .dash) > :is(.card, .card2, .details, .hero, .mesnav, .aviso, .plans, .cards, .dash, .three-cards) + :is(.card, .card2, .details, .plans, .cards, .dash, .three-cards) { margin-top: 0 }
+/* ===== Layout "linhas" (aprovado pelo dono em 01/12/2026): página contínua. Cartões sem borda e sem espaço escuro entre eles;
+   seções separadas por uma linha fina embaixo, colunas por uma linha fina vertical. A cor de fundo continua.
+   Campos, quadros com título na linha (fieldset) e o plano atual não mudam. ===== */
+:is(.card, .card2, .details):not(.plan-pro) { border: 0; border-bottom: 1px solid var(--line-strong); border-radius: 0; box-shadow: none }
+:not(form, .cards, .three-cards, .plans, .vgcolunas, .dash) > :is(.card, .card2, .details, .hero, .mesnav, .aviso, .plans, .cards, .dash, .three-cards) + :is(.card, .card2, .details, .plans, .cards, .dash, .three-cards) { margin-top: 0 }
+/* Formulários feitos de seções: sem espaço entre as seções nem entre as abas e o conteúdo. */
+.form:has(> :is(.card, .card2, .tabs)), form:has(> :is(.card, .card2, .tabs)) { gap: 0 }
+:is(.card, .card2) + :is(.card, .card2) { margin-top: 0 }
+/* Grades de cartões (duas ou mais colunas): sem espaço; linha fina vertical entre as colunas.
+   O recorte esconde só a linha da primeira coluna (o resto, como listas que abrem, não é cortado). */
+:is(.cards, .dash, .vgcolunas, .three-cards, .plans):has(> :is(.card, .card2)) { gap: 0; align-items: stretch; clip-path: inset(-100vh -100vw -100vh 1px) }
+:is(.cards, .dash, .vgcolunas, .three-cards, .plans) > :is(.card, .card2) { border-left: 1px solid var(--line) }
+/* Abas encostam no conteúdo também quando o painel começa por uma grade ou formulário. Texto solto logo abaixo ganha um respiro. */
+.tabs { margin-bottom: 0 }
+.tabs ~ [role="tabpanel"] > :first-child:not(.card, .card2, .details, .cards, .dash, form, .form), .tabs + div > :first-child:not(.card, .card2, .details, .cards, .dash, form, .form) { margin-top: 12px }
+:is(.tabs ~ [role="tabpanel"], .tabs + div) > :is(.cards, .dash, form, .form):first-child > :is(.card, .card2):first-child { border-top: 0 }

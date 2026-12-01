@@ -49,22 +49,3 @@ export function TemaSeletor() {
   return <BotaoIcone icone={escuro ? ICONES.sol : ICONES.lua} label={label} onClick={() => setTema(escuro ? 'normal' : 'oficina')} />
 }
 
-// Layout em teste (01/12/2026, pedido do dono): "cartoes" (padrão, com borda) ou "linhas" (sem borda, seções separadas por linha).
-// Só neste aparelho, para comparar. O CSS fica no bloco :root[data-layout="linhas"] de styles.css.
-type LayoutId = 'cartoes' | 'linhas'
-const KEY_LAYOUT = 'makercusto.layout'
-function layoutLido(): LayoutId {
-  try { return localStorage.getItem(KEY_LAYOUT) === 'linhas' ? 'linhas' : 'cartoes' } catch { return 'cartoes' }
-}
-if (typeof document !== 'undefined') document.documentElement.dataset.layout = layoutLido()
-
-/** Botão para alternar o layout em teste: cartões com borda ou seções separadas por linhas. */
-export function LayoutSeletor() {
-  const [layout, setLayout] = useState<LayoutId>(layoutLido)
-  useEffect(() => {
-    document.documentElement.dataset.layout = layout
-    try { localStorage.setItem(KEY_LAYOUT, layout) } catch { /* sem armazenamento: vale só nesta visita */ }
-  }, [layout])
-  const linhas = layout === 'linhas'
-  return <BotaoIcone icone={linhas ? ICONES.layoutCartoes : ICONES.layoutLinhas} label={linhas ? 'Mudar para o layout com cartões' : 'Mudar para o layout com linhas'} onClick={() => setLayout(linhas ? 'cartoes' : 'linhas')} />
-}
