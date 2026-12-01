@@ -29,7 +29,7 @@ import { faltaEm } from './domain/faltas'
 import { aplicarTemaDaConta, registrarGuardarTema, TemaSeletor } from './Temas'
 import { BotaoIcone, ICONES, MenuIcone } from './Icones'
 import { addSaved, KINDS, summarize, type Kind, type SavedCalc } from './domain/saved'
-import { money, pct } from './format'
+import { money, numero, pct } from './format'
 import { fromHMS, toHMS } from './domain/time'
 import { addFilament, filamentLabel, pricePerKg, rolosDisponiveis, type Filament, type FilamentDraft } from './domain/filament'
 import { addPrinter, type UserPrinter, type UserPrinterDraft } from './domain/printers'
@@ -211,7 +211,7 @@ export default function App() {
   const partes = linhas.filter((l) => l.kind === 'parte')
   const rolos = rolosDisponiveis(fil.items)
   const [aberto, setAberto] = useState<SavedProduct | null>(null)
-  const [abaPainel, setAbaPainel] = useState<AbaPainel>('resumo')
+  const [abaPainel, setAbaPainel] = useState<AbaPainel>('geral')
   // Abrir um trabalho salvo: cada origem abre na tela que tem os campos dela (por enquanto).
   const abrirLinha = (l: Linha) => {
     if (l.origem === 'calculo') {
@@ -269,8 +269,7 @@ export default function App() {
     return (
       <main className="wrap" data-tab="pagina">
         <Nav route="filamentos" account={account} />
-        <Cabecalho titulo="Meus filamentos" />
-        <p className="lead">Cadastre cada rolo com o preço que você pagou. Na calculadora (modo Avançado) você escolhe o rolo e o custo já vem certo.</p>
+        <Cabecalho titulo="Meus filamentos" ajuda="Cadastre cada rolo com o preço que você pagou. Na calculadora (modo Avançado) você escolhe o rolo e o custo já vem certo." />
         <ImportBar count={fil.localCount} what="filamentos" onImport={fil.importLocal} />
         <Filamentos list={fil.items} onUpdate={fil.update} suppliers={sup.items} brands={brd.items} colors={col.items} onAdd={fil.add} onRemove={fil.remove}
           onAddSupplier={sup.add} onAddBrand={brd.add} onAddColor={col.add} msg={fil.msg} />
@@ -281,8 +280,7 @@ export default function App() {
     return (
       <main className="wrap" data-tab="pagina">
         <Nav route="fornecedores" account={account} />
-        <Cabecalho titulo="Fornecedores" />
-        <p className="lead">De onde vêm seus filamentos e insumos. Marcas e lojas diferentes têm preços e condições diferentes.</p>
+        <Cabecalho titulo="Fornecedores" ajuda="De onde vêm seus filamentos e insumos. Marcas e lojas diferentes têm preços e condições diferentes." />
         <ImportBar count={sup.localCount} what="fornecedores" onImport={sup.importLocal} />
         <Fornecedores list={sup.items} onAdd={sup.add} onRemove={sup.remove} msg={sup.msg} />
       </main>
@@ -292,8 +290,7 @@ export default function App() {
     return (
       <main className="wrap" data-tab="pagina">
         <Nav route="marcas" account={account} />
-        <Cabecalho titulo="Marcas" />
-        <p className="lead">Marcas de filamento além das sugestões, com site e as temperaturas que o fabricante recomenda.</p>
+        <Cabecalho titulo="Marcas" ajuda="Marcas de filamento além das sugestões, com site e as temperaturas que o fabricante recomenda." />
         <ImportBar count={brd.localCount} what="marcas" onImport={brd.importLocal} />
         <Marcas list={brd.items} onAdd={brd.add} onRemove={brd.remove} msg={brd.msg} />
       </main>
@@ -303,8 +300,7 @@ export default function App() {
     return (
       <main className="wrap" data-tab="pagina">
         <Nav route="cores" account={account} />
-        <Cabecalho titulo="Cores" />
-        <p className="lead">Cores além da lista de sugestões. Elas aparecem na busca ao cadastrar um filamento.</p>
+        <Cabecalho titulo="Cores" ajuda="Cores além da lista de sugestões. Elas aparecem na busca ao cadastrar um filamento." />
         <ImportBar count={col.localCount} what="cores" onImport={col.importLocal} />
         <Cores list={col.items} onAdd={col.add} onRemove={col.remove} msg={col.msg} />
       </main>
@@ -314,8 +310,7 @@ export default function App() {
     return (
       <main className="wrap" data-tab="pagina">
         <Nav route="estoque" account={account} />
-        <Cabecalho titulo="Estoque de insumos" />
-        <p className="lead">Chaveiros, copos de alumínio, LEDs, ímãs e tudo que você compra pronto. Esses itens também aparecem no produto com partes.</p>
+        <Cabecalho titulo="Estoque de insumos" ajuda="Chaveiros, copos de alumínio, LEDs, ímãs e tudo que você compra pronto. Esses itens também aparecem no produto com partes." />
         <ImportBar count={stock.localCount} what="itens de estoque" onImport={stock.importLocal} />
         <Estoque list={stock.items} suppliers={sup.items} onAdd={stock.add} onUpdate={stock.update} onRemove={stock.remove} onAddSupplier={sup.add} msg={stock.msg} />
       </main>
@@ -325,8 +320,7 @@ export default function App() {
     return (
       <main className="wrap" data-tab="pagina">
         <Nav route="clientes" account={account} />
-        <Cabecalho titulo="Clientes" />
-        <p className="lead">Quem compra de você, com o contato e o histórico de pedidos. Com telefone, aparece o botão de WhatsApp.</p>
+        <Cabecalho titulo="Clientes" ajuda="Quem compra de você, com o contato e o histórico de pedidos. Com telefone, aparece o botão de WhatsApp." />
         <ImportBar count={cli.localCount} what="clientes" onImport={cli.importLocal} />
         <Clientes list={cli.items} pedidos={ped.items} onAdd={cli.add} onUpdate={cli.update} onRemove={cli.remove} msg={cli.msg} />
       </main>
@@ -336,8 +330,7 @@ export default function App() {
     return (
       <main className="wrap">
         <Nav route="pedidos" account={account} />
-        <Cabecalho titulo="Pedidos" />
-        <p className="lead">Do orçamento à entrega: itens, prazo, quanto entra, quanto já foi pago e o lucro de cada pedido. Peças deixadas em loja ficam em <a href="#/consignacao">Consignação</a>.</p>
+        <Cabecalho titulo="Pedidos" ajuda="Do orçamento à entrega: itens, prazo, quanto entra, quanto já foi pago e o lucro de cada pedido. Peças deixadas em loja ficam em Consignação." />
         <ImportBar count={ped.localCount} what="pedidos" onImport={ped.importLocal} />
         <Pedidos list={ped.items} clientes={cli.items} produtos={linhas} prontos={pro.items} canais={canais} imposto={imposto} onAdd={ped.add} onUpdate={ped.update} onRemove={ped.remove}
           onAddCliente={cli.add} onProntos={pro.updateMany} msg={ped.msg || cli.msg || pro.msg} />
@@ -348,8 +341,7 @@ export default function App() {
     return (
       <main className="wrap">
         <Nav route="canais" account={account} />
-        <Cabecalho titulo="Canais de venda" />
-        <p className="lead">Onde você vende (venda direta, marketplaces e lojas), as taxas de cada um e o preço certo para cada canal.</p>
+        <Cabecalho titulo="Canais de venda" ajuda="Onde você vende (venda direta, marketplaces e lojas), as taxas de cada um e o preço certo para cada canal." />
         <ImportBar count={can.localCount} what="canais" onImport={can.importLocal} />
         <Canais list={can.items} sugeridos={canais} produtos={linhas} imposto={imposto} onImposto={setImposto} onAdd={addCanalMantendo} onAddSugerido={can.add} onUpdate={can.update} onRemove={can.remove} msg={can.msg} />
       </main>
@@ -359,8 +351,7 @@ export default function App() {
     return (
       <main className="wrap">
         <Nav route="consignacao" account={account} />
-        <Cabecalho titulo="Consignação" />
-        <p className="lead">Peças que você deixa em lojas: o que está em cada loja, quando é o acerto e quanto você recebe. As peças saem de Produtos prontos e voltam se não venderem.</p>
+        <Cabecalho titulo="Consignação" ajuda="Peças que você deixa em lojas: o que está em cada loja, quando é o acerto e quanto você recebe. As peças saem de Produtos prontos e voltam se não venderem." />
         <ImportBar count={con.localCount} what="remessas" onImport={con.importLocal} />
         <ConsignacaoTela list={con.items} lojas={canais.filter((c) => c.tipo === 'loja')} prontos={pro.items} pedidos={ped.items} imposto={imposto}
           onAdd={con.add} onUpdate={con.update} onRemove={con.remove} onProntos={pro.updateMany} onAddPronto={pro.add} onAddPedido={ped.add} onAddLoja={addCanalMantendo}
@@ -372,8 +363,7 @@ export default function App() {
     return (
       <main className="wrap" data-tab="pagina">
         <Nav route="prontos" account={account} />
-        <Cabecalho titulo="Produtos prontos" />
-        <p className="lead">Peças já impressas esperando venda. Separado do estoque de insumos, que é o que você compra para montar.</p>
+        <Cabecalho titulo="Produtos prontos" ajuda="Peças já impressas esperando venda. Separado do estoque de insumos, que é o que você compra para montar." />
         <ImportBar count={pro.localCount} what="produtos prontos" onImport={pro.importLocal} />
         <ProdutosProntos list={pro.items} produtos={linhas} onAdd={pro.add} onUpdate={pro.update} onRemove={pro.remove} msg={pro.msg} />
       </main>
@@ -383,8 +373,7 @@ export default function App() {
     return (
       <main className="wrap" data-tab="pagina">
         <Nav route="impressoras" account={account} />
-        <Cabecalho titulo="Impressoras" />
-        <p className="lead">Cadastre a sua impressora com o consumo, o preço e a vida útil. Na calculadora e no produto você escolhe e os campos já vêm preenchidos.</p>
+        <Cabecalho titulo="Impressoras" ajuda="Cadastre a sua impressora com o consumo, o preço e a vida útil. Na calculadora e no produto você escolhe e os campos já vêm preenchidos." />
         <ImportBar count={prn.localCount} what="impressoras" onImport={prn.importLocal} />
         <Impressoras list={prn.items} onAdd={prn.add} onRemove={prn.remove} msg={prn.msg} />
       </main>
@@ -394,8 +383,7 @@ export default function App() {
     return (
       <main className="wrap">
         <Nav route="produto" account={account} />
-        <h1>Produto com partes</h1>
-        <p className="lead">Para produtos feitos de várias impressões, com várias cores e itens comprados. Importe o G-code do fatiador ou copie o tempo e o peso de cada cor.</p>
+        <Cabecalho titulo="Produto com partes" semBusca ajuda="Para produtos feitos de várias impressões, com várias cores e itens comprados. Importe o G-code do fatiador ou copie o tempo e o peso de cada cor." />
         <ImportBar count={prod.localCount} what="produtos" onImport={prod.importLocal} />
         <Produto filaments={rolos} printers={prn.items} supplies={stock.items} linhas={linhas} msg={prod.msg}
           semGcode={!!plano && !pode(plano, 'gcode')}
@@ -413,14 +401,17 @@ export default function App() {
     return (
       <main className="wrap">
         <Nav route="painel" account={account} />
-        <Cabecalho titulo="Painel" abrirAba={(t) => { if (t === 'producao' || t === 'resumo' || t === 'margens') setAbaPainel(t) }} />
-        <p className="lead">
-          {user ? `Seus cálculos na nuvem, na conta ${user}. Os que você salvou antes de entrar continuam só neste navegador.`
-            : account ? 'Seus cálculos salvos neste navegador. Entre com Google para guardar na nuvem.' : 'Seus cálculos salvos neste navegador.'}
-        </p>
+        <Cabecalho titulo="Painel" abrirAba={(t) => { if (t === 'geral' || t === 'producao' || t === 'resumo' || t === 'margens') setAbaPainel(t) }}
+          sub={new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).replace(/^./, (c) => c.toUpperCase())}
+          ajuda={user ? `Números do mês, margem dos produtos e rolos em uso. Seus cálculos ficam na nuvem, na conta ${user}; os salvos antes de entrar continuam só neste navegador.`
+            : 'Números do mês, margem dos produtos e rolos em uso. Seus cálculos ficam salvos neste navegador.'}
+          acoes={<>
+            {(!plano || pode(plano, 'painel')) && <button type="button" onClick={() => setAbaPainel('producao')}>Registrar produção</button>}
+            {(!plano || pode(plano, 'pedidos')) && <a className="btnlink primary" href="#/pedidos" onClick={() => { try { sessionStorage.setItem('makercusto:novo-pedido', '1') } catch { /* sem armazenamento */ } }}>Novo pedido</a>}
+          </>} />
         <ImportBar count={localCalcs} what="cálculos" onImport={importCalcs} />
         <Aviso erro={cloudMsg} />
-        <Dashboard jobs={linhas} onOpen={abrirLinha} onDelete={apagarLinhas} aba={abaPainel} onAba={setAbaPainel} rolos={fil.items} onProduzir={fil.updateMany} historico={user && cloud ? cloud.producoes : null} soResumo={!!plano && !pode(plano, 'painel')}
+        <Dashboard jobs={linhas} onOpen={abrirLinha} onDelete={apagarLinhas} aba={abaPainel} onAba={setAbaPainel} rolos={fil.items} onProduzir={fil.updateMany} historico={user && cloud ? cloud.producoes : null} soResumo={!!plano && !pode(plano, 'painel')} pedidos={!plano || pode(plano, 'pedidos') ? ped.items : null}
           estoques={{ insumos: stock.items, onInsumos: stock.updateMany, prontos: pro.items, onProntos: pro.updateMany, onAddPronto: pro.add }} />
       </main>
     )
@@ -429,8 +420,7 @@ export default function App() {
     return (
       <main className="wrap">
         <Nav route="qa" account={account} />
-        <Cabecalho titulo="Teste guiado (QA)" />
-        <p className="lead">Marque o que funcionou e escreva o que precisa mudar. As perguntas vêm do roteiro do projeto; com conta, o Claude lê suas respostas para saber o que corrigir.</p>
+        <Cabecalho titulo="Teste guiado (QA)" ajuda="Marque o que funcionou e escreva o que precisa mudar. As perguntas vêm do roteiro do projeto; com conta, o Claude lê suas respostas para saber o que corrigir." />
         {souDono ? <TesteGuiado api={user && cloud ? cloud.qa : null} /> : <Aviso info="O teste guiado é só da conta do administrador." />}
       </main>
     )
@@ -439,8 +429,7 @@ export default function App() {
     return (
       <main className="wrap">
         <Nav route="dicas" account={account} />
-        <Cabecalho titulo="Dicas" />
-        <p className="lead">Configurações e truques que funcionaram nas suas impressões.</p>
+        <Cabecalho titulo="Dicas" ajuda="Configurações e truques que funcionaram nas suas impressões." />
         <Dicas />
       </main>
     )
@@ -472,7 +461,7 @@ function Nav({ route, account }: { route: string; account?: Account }) {
   }, [])
   const cur = (r: string) => (route === r ? 'page' : undefined)
   const close = (e: { currentTarget: Element }) => e.currentTarget.closest('details')?.removeAttribute('open')
-  const registers = ['filamentos', 'marcas', 'cores', 'fornecedores', 'estoque', 'impressoras', 'clientes', 'prontos', 'canais', 'consignacao']
+  const registers = ['filamentos', 'marcas', 'cores', 'fornecedores', 'estoque', 'impressoras', 'clientes', 'prontos', 'consignacao']
   return (
     <>
     <nav className="nav" ref={ref} aria-label="Menu principal">
@@ -482,13 +471,14 @@ function Nav({ route, account }: { route: string; account?: Account }) {
       <a className="navitem" href="#/produto" aria-current={cur('produto')}>{ICONES.produtos}<span>Produto</span></a>
       <a className="navitem" href="#/pedidos" aria-current={cur('pedidos')}>{ICONES.pedidos}<span>Pedidos</span></a>
       <a className="navitem" href="#/painel" aria-current={cur('painel')}>{ICONES.painel}<span>Painel</span></a>
+      <a className="navitem sodesktop" href="#/canais" aria-current={cur('canais')}>{ICONES.canais}<span>Canais</span></a>
       <a className="navitem sodesktop" href="#/dicas" aria-current={cur('dicas')}>{ICONES.dicas}<span>Dicas</span></a>
       <details className="more">
         <summary className="navitem" aria-current={registers.includes(route) ? 'page' : undefined}>{ICONES.cadastros}<span><span className="curto">Mais</span><span className="longo">Cadastros</span></span></summary>
         <div className="menu">
           <a className="somobile" href="#/dicas" aria-current={cur('dicas')} onClick={close}>Dicas</a>
           <a href="#/clientes" aria-current={cur('clientes')} onClick={close}>Clientes</a>
-          <a href="#/canais" aria-current={cur('canais')} onClick={close}>Canais de venda</a>
+          <a className="somobile" href="#/canais" aria-current={cur('canais')} onClick={close}>Canais de venda</a>
           <a href="#/consignacao" aria-current={cur('consignacao')} onClick={close}>Consignação</a>
           <a href="#/prontos" aria-current={cur('prontos')} onClick={close}>Produtos prontos</a>
           <a href="#/filamentos" aria-current={cur('filamentos')} onClick={close}>Filamentos</a>
@@ -499,8 +489,10 @@ function Nav({ route, account }: { route: string; account?: Account }) {
           <a href="#/impressoras" aria-current={cur('impressoras')} onClick={close}>Impressoras</a>
           <a href="#/inicio" aria-current={cur('inicio')} onClick={close}>Início e preferências</a>
           {donoAtual && <a href="#/qa" aria-current={cur('qa')} onClick={close}>Teste guiado (QA)</a>}
+          <a className="somobile" href="#/planos" aria-current={cur('planos')} onClick={close}>Planos</a>
         </div>
       </details>
+      <a className="navitem sodesktop" href="#/planos" aria-current={cur('planos')}>{ICONES.planos}<span>Planos</span></a>
       </div>
       <span className="navtools">
         <TemaSeletor />
@@ -511,6 +503,8 @@ function Nav({ route, account }: { route: string; account?: Account }) {
               {(fechar) => <><span className="who">{account.perfil?.nome && <strong>{account.perfil.nome}</strong>}<span>{account.user}</span>{fundadorAtual && <span className="tag selo">Fundador</span>}</span><a role="menuitem" href="#/planos" onClick={fechar}>Planos</a><button type="button" role="menuitem" onClick={() => { fechar(); account.signOut() }}>Sair</button></>}
             </MenuIcone>
           : <BotaoIcone icone={ICONES.usuario} label="Entrar com Google" onClick={account.signIn} />)}
+        {account?.user && <span className="quem"><strong>{account.perfil?.nome?.split(' ')[0] || account.user.split('@')[0]}</strong>
+          <small>{assinatura ? nomePlano(assinatura.efetivo) : ''}{fundadorAtual ? ' · Fundador' : ''}</small></span>}
       </span>
     </nav>
     {account && !account.user && !carregandoAtual && <AvisoConta onEntrar={account.signIn} />}
@@ -693,19 +687,16 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
       <Nav route="calculadora" account={account} />
       {!user && !carregando && <LandingHero />}
       <header className="top">
-        {user ? <h1>Calculadora</h1> : <h2>Calculadora</h2>}
+        {(() => { const t = <>Calculadora<Info label="Calculadora" text={`${basic ? 'O essencial para chegar a um preço.' : 'Todos os custos, o preço que você cobra e o lucro real.'} Os valores já preenchidos são exemplos: troque pelos seus. Sem o G-code, preencha à mão.`} /></>; return user ? <h1>{t}</h1> : <h2 className="h1">{t}</h2> })()}
         <BuscaCampo />
         <div className="modes" role="group" aria-label="Modo da calculadora">
           <button type="button" aria-pressed={basic} onClick={() => setMode('basico')}>Básico</button>
           <button type="button" aria-pressed={!basic} onClick={() => setMode('avancado')}>Avançado<span className="tag mais">lucro real</span></button>
         </div>
       </header>
-      <p className="lead">
-        {basic ? 'O essencial para chegar a um preço.' : 'Todos os custos, o preço que você cobra e o lucro real.'} Os valores são exemplos. Troque pelos seus.
-      </p>
       <div className="layout compact">
         <div className="result" aria-live="polite">
-          {result ? <Hero r={result} margin={input.marginPct} /> : (
+          {result ? <Hero r={result} margin={input.marginPct} horas={input.hours} /> : (
             <div className="hero errors"><strong>Corrija para ver o resultado:</strong>
               <ListaFaltas faltas={faltas} prefixo="calc" titulo="" /></div>
           )}
@@ -722,8 +713,7 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
               <p className="travado">Importar o G-code do fatiador, salvar os cálculos e usar seus rolos e impressoras cadastrados ficam na conta. <button type="button" className="linkish" onClick={onEntrar}>Entrar com Google</button></p>
             </section>
           ) : (
-            <section className="card2 start"><h2>Comece aqui</h2>
-              <p className="note">Tem o G-code do fatiador? Importe e o peso, o tempo e as peças se preenchem sozinhos. Sem arquivo, preencha à mão.</p>
+            <section className="card2 start">
               {semGcode ? <p className="travado">Importar o G-code do fatiador faz parte do plano Comunidade. <a href="#/planos">Ver planos</a></p> : <ImportGcode uma label="Importar G-code" onResults={([r], extra) => {
                 if (!r) { if (extra.projectName && !work.name.trim()) setWork({ ...work, name: extra.projectName }); return }
                 const { h, m, s: sec } = toHMS(r.hours)
@@ -787,11 +777,13 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
   )
 }
 
-function Hero({ r, margin }: { r: CostResult; margin: number }) {
+function Hero({ r, margin, horas }: { r: CostResult; margin: number; horas?: number }) {
+  const h = horas === undefined ? '' : ` · ${horas >= 1 ? `${numero(horas, horas % 1 ? 1 : 0)} h` : `${Math.round(horas * 60)} min`} de impressão`
   return (
     <div className="hero">
       <div><small>Custo por peça</small><strong>{money(r.unit)}</strong></div>
-      <div className="sug"><small>Preço sugerido ({pct(margin / 100)} de margem)</small><strong>{money(r.suggestedPrice)}</strong></div>
+      <div className="sug"><small>Preço sugerido · margem {pct(margin / 100)}</small><strong>{money(r.suggestedPrice)}</strong></div>
+      <p className="herolinha">{r.profitPerUnit >= 0 ? `Lucro de ${money(r.profitPerUnit)} por peça` : `Prejuízo de ${money(-r.profitPerUnit)} por peça`}{h}</p>
     </div>
   )
 }
@@ -825,13 +817,9 @@ function Details({ r, basic, onSave, work, setWork, salvar }: { r: CostResult; b
 function ChamadaAvancado({ onUsar }: { onUsar: () => void }) {
   return (
     <section className="card2 chamadaavancado">
-      <h2>No Avançado você vê também</h2>
-      <ul>
-        <li><strong>Lucro real</strong>: digite o preço que você cobra e veja quanto sobra por peça.</li>
-        <li><strong>Para onde vai o custo</strong>: material, energia, desgaste da impressora, seu tempo e falhas, separados.</li>
-        <li><strong>Sua impressora e seus rolos</strong>: energia, desgaste e preço do filamento já certos.</li>
-      </ul>
-      <button type="button" className="primary" onClick={onUsar}>Usar o Avançado</button>
+      <p><strong>No Avançado:</strong> lucro real com o preço que você cobra e para onde vai cada real do custo.
+        <Info label="Modo Avançado" text="Lucro real: digite o preço que você cobra e veja quanto sobra por peça. Para onde vai o custo: material, energia, desgaste da impressora, seu tempo e falhas, separados. Sua impressora e seus rolos cadastrados deixam energia, desgaste e preço do filamento certos." /></p>
+      <button type="button" className="avancar" onClick={onUsar}>Usar o Avançado</button>
     </section>
   )
 }

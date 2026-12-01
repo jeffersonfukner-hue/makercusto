@@ -141,7 +141,7 @@ for (const s of sizes) {
   ok(await page.locator('[role=tooltip]').count() === 1, 'Option/Alt+I não abriu a ajuda do campo')
   await page.keyboard.press('Alt+KeyI'); await page.waitForTimeout(150)
   ok(await page.locator('[role=tooltip]').count() === 0, 'Option/Alt+I de novo não fechou a ajuda')
-  ok(await page.locator('.start .importg button.primary').count() === 1, 'botão Importar G-code não está no topo da Calculadora')
+  ok(await page.locator('.start .importg button.importgrande').count() === 1, 'botão Importar G-code não está no topo da Calculadora')
   // Cadastro rápido em janela: salvar vazio mostra o que falta e leva ao campo.
   await page.click('button[aria-label="Cadastrar novo filamento"]'); await page.waitForSelector('[role=dialog]')
   await page.click('[role=dialog] button[type=submit]'); await page.waitForTimeout(600)
@@ -185,13 +185,13 @@ for (const s of sizes) {
   await page.screenshot({ path: `${OUT}/${s.n}-fluxo-8-pedido-form.png`, fullPage: true })
   await page.click('button:has-text("Salvar pedido")'); await page.waitForTimeout(300)
   ok(await page.locator('.pedido').count() === 1, 'pedido salvo não apareceu na lista')
-  ok(/120,00/.test(await page.locator('.pedido .pedvalores').first().textContent()), 'total do pedido errado (8 × 15)')
-  ok(/70,00/.test(await page.locator('.pedido .pedvalores').first().textContent()), 'a receber errado (120 - 50)')
-  for (let i = 0; i < 4; i++) { const b = page.locator('.pedido button:has-text("Avançar para")'); if (await b.count()) { await b.first().click(); await page.waitForTimeout(250) } }
+  ok(/120,00/.test(await page.locator('.pedido .pedvalor').first().textContent()), 'total do pedido errado (8 × 15)')
+  ok(/70,00/.test(await page.locator('.pedido .pedvalor').first().textContent()), 'a receber errado (120 - 50)')
+  for (let i = 0; i < 4; i++) { const b = page.locator(".pedido button.avancar"); if (await b.count()) { await b.first().click(); await page.waitForTimeout(250) } }
   ok(await page.locator('[role=dialog]').count() === 1, 'ao entregar, não ofereceu tirar do estoque de prontos')
   if (await page.locator('[role=dialog]').count()) { await page.click('[role=dialog] button:has-text("Tirar do estoque")'); await page.waitForTimeout(300) }
   await page.click('.qafiltro button:has-text("Entregues")'); await page.waitForTimeout(150)
-  ok(/5 Chaveiro Azul/.test(await page.locator('.pedido').first().textContent()), 'baixa do estoque de prontos não ficou registrada no pedido')
+  ok(/5 Chaveiro Azul/.test((await page.locator('.pedido .pedvalor .chip').first().getAttribute('title')) ?? ''), 'baixa do estoque de prontos não ficou registrada no pedido')
   await page.screenshot({ path: `${OUT}/${s.n}-fluxo-9-pedido-entregue.png`, fullPage: true })
   await page.goto(base + '#/prontos'); await page.waitForTimeout(200)
   ok(await page.evaluate(() => JSON.parse(localStorage.getItem('makercusto:prontos') ?? '[]').find((p) => p.nome === 'Chaveiro Azul')?.qtd) === 0, 'estoque de prontos não baixou para 0')

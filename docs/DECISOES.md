@@ -392,3 +392,10 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Tema novo "Oficina (escuro)": grafite com verde-água e dourado. O banco aceita o tema na conta (`20261130150000_tema_oficina.sql`, aplicada).
 - Tema de quem ainda não escolheu passou a ser o Minimalista (verde), que é o do quadro aprovado.
 - Tudo num bloco "Visual 2" no fim de `styles.css`, só com as variáveis de cor: vale para os 6 temas.
+
+## Telas do quadro no app (30/11/2026)
+- Painel abre na aba Geral: 4 números do mês (vendido, lucro sem taxas, a receber com atrasados, lucro por hora de máquina), Margem dos produtos (barras) e Rolos em uso (quanto resta, aviso de rolo acabando). Botões no topo: Registrar produção e Novo pedido. Regras em `domain/visaoGeral.ts` (com testes); tela em `VisaoGeral.tsx`. Sem o plano Pro, os números de venda mostram onde liberar.
+- Explicações saem da tela e vão para o "i" ao lado do título (`Cabecalho` com `ajuda`). Vale para todas as telas.
+- Pedidos: cartão como no quadro (número e cliente, etiqueta da etapa, uma linha com itens, canal e entrega, total, falta e lucro, uma ação em texto e o resto em ícones). A etapa se troca no Editar. O resumo do mês fica numa linha que abre o "por canal".
+- Calculadora: resultado com a linha de lucro e tempo; Importar G-code como botão grande tracejado; quadro do Avançado curto, depois do formulário.
+- Menu lateral com Canais e Planos à mostra e o nome e o plano no pé.

@@ -2,7 +2,7 @@ import { Acao, AcaoLink } from './Icones'
 import { useEffect, useMemo, useState } from 'react'
 import { Abas } from './Abas'
 import { Aviso } from './Aviso'
-import { Combo, Fld, Label, QuickForm } from './Campos'
+import { Combo, Fld, Info, Label, QuickForm } from './Campos'
 import { BotaoConfirmar, BotaoExcluir, Modal } from './Janela'
 import { Numeros } from './Numeros'
 import { ListaFaltas, useConferir } from './Pendencias'
@@ -45,6 +45,8 @@ const paraDraft = (f: Form, numero: number, baixas: Pedido['baixas'], canal: Can
     canalId: canal?.id ?? '', canalNome: canal?.nome ?? '', origem: canal?.tipo === 'direta' ? f.origem : '', taxaCents: tx.taxa, impostoCents: tx.imposto,
   }
 }
+/** Botão da próxima etapa, como verbo curto (quadro aprovado: "Entregar", "Marcar pronto"). */
+const VERBO: Record<StatusPedido, string> = { orcamento: 'Orçamento', confirmado: 'Confirmar', producao: 'Começar a produzir', pronto: 'Marcar pronto', entregue: 'Entregar', cancelado: 'Cancelar' }
 const textoEntrega = (p: Pedido, hoje: string) => {
   const d = diasParaEntrega(p, hoje)
   if (d === null) return 'Sem data de entrega'
@@ -116,6 +118,8 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, on
   }
   const editar = (p: Pedido) => { setF(doPedido(p)); setEditando(p); setNota(''); c.limpar(); setAba('novo') }
   const novo = () => { setF(vazio(canalPadrao)); setEditando(null); setNota(''); c.limpar(); setAba('novo') }
+  // Veio do botão "Novo pedido" do Painel: já abre o formulário.
+  useEffect(() => { try { if (sessionStorage.getItem('makercusto:novo-pedido')) { sessionStorage.removeItem('makercusto:novo-pedido'); novo() } } catch { /* sem armazenamento */ } }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Mudar de etapa. Cancelado devolve ao estoque o que tinha saído; Entregue oferece tirar do estoque de prontos.
   const mudarStatus = async (p: Pedido, s: StatusPedido) => {
@@ -150,14 +154,12 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, on
         { valor: r.abertos, rotulo: 'em aberto' }, { valor: money(r.aReceber), rotulo: 'a receber' },
         { valor: r.atrasados, rotulo: 'atrasados', ruim: r.atrasados > 0 }, { valor: r.semana, rotulo: 'para entregar em 7 dias' },
       ]} />
-      <p className="note">Entregues neste mês: {money(r.vendidoMes)} vendidos, {money(r.lucroMes)} de lucro (sem frete).</p>
-      {porCanal.length > 0 && (
+      {(porCanal.length > 0 || r.vendidoMes > 0) && (
         <details className="adj">
-          <summary>Por canal neste mês</summary>
+          <summary>Neste mês: {money(r.vendidoMes)} vendidos, {money(r.lucroMes)} de lucro<Info label="Neste mês" text="Pedidos entregues neste mês, sem o frete. Abra para ver por canal (pedidos não cancelados, pela data do pedido)." /></summary>
           <Tabela chave={(x) => x.canal} linhas={porCanal} colunas={[
             { titulo: 'Canal', cel: (x) => x.canal }, { titulo: 'Pedidos', cel: (x) => x.pedidos }, { titulo: 'Vendido', cel: (x) => money(x.vendido) },
             { titulo: 'Taxas e imposto', cel: (x) => money(x.taxas) }, { titulo: 'Lucro', cel: (x) => <strong className={x.lucro < 0 ? 'loss' : ''}>{money(x.lucro)}</strong> }]} />
-          <p className="note">Pedidos não cancelados, pela data do pedido. Vendido sem frete.</p>
         </details>
       )}
       <Abas rotulo="Pedidos" ativa={aba} onChange={(k) => (k === 'novo' && aba !== 'novo' ? novo() : setAba(k))}
@@ -185,21 +187,18 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, on
                 <li key={p.id} className={`pedido st-${p.status}${atrasado(p, hoje) ? ' atrasado' : ''}`}>
                   <div className="pedtopo">
                     <strong>#{p.numero} · {p.clienteNome}</strong>
-                    <span className="chip">{rotuloStatus(p.status)}</span>
-                    {p.canalNome && <span className="chip canalchip">{p.canalNome}{p.origem ? ` · ${p.origem}` : ''}</span>}
-                    <small className={atrasado(p, hoje) ? 'loss' : ''}>{textoEntrega(p, hoje)}</small>
+                    <span className={`pill st-${atrasado(p, hoje) ? 'atrasado' : p.status}`}>{atrasado(p, hoje) ? 'Atrasado' : rotuloStatus(p.status)}</span>
                   </div>
-                  <p className="peditens">{p.itens.map((i) => `${i.qtd} × ${i.nome}`).join(' · ')}</p>
-                  <dl className="pedvalores">
-                    <div><dt>Total</dt><dd>{money(tt.total)}</dd></div>
-                    <div><dt>A receber{tt.pagamento === 'parcial' ? ' (pago em parte)' : ''}</dt><dd className={tt.aReceber > 0 ? 'loss' : ''}>{tt.aReceber > 0 ? money(tt.aReceber) : 'Tudo pago'}</dd></div>
-                    <div><dt>Lucro</dt><dd>{money(tt.lucro)} <small>({pct(tt.margem)})</small></dd></div>
-                  </dl>
-                  {p.baixas.length > 0 && <p className="note">Saiu do estoque de prontos: {p.baixas.map((b) => `${b.qtd} ${b.nome}`).join(', ')}.</p>}
-                  <div className="rowacts pedacoes">
-                    {prox && <button type="button" className="primary" onClick={() => void mudarStatus(p, prox)}>Avançar para {rotuloStatus(prox)}</button>}
-                    <span className="input statuspick"><select aria-label={`Etapa do pedido ${p.numero}`} value={p.status} onChange={(e) => void mudarStatus(p, e.target.value as StatusPedido)}>
-                      {STATUS_PEDIDO.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select></span>
+                  <p className="pedmeta">{[p.itens.map((i) => `${i.qtd} × ${i.nome}`).join(', '), [p.canalNome, p.origem].filter(Boolean).join(' · '), textoEntrega(p, hoje).toLowerCase()].filter(Boolean).join(' · ')}</p>
+                  <div className="pedvalor">
+                    <strong>{money(tt.total)}</strong>
+                    {p.status !== 'cancelado' && (tt.aReceber > 0 ? <span className="loss">falta {money(tt.aReceber)}</span> : <span>pago</span>)}
+                    <span title={`Margem de ${pct(tt.margem)}, já sem taxas e imposto`}>lucro {money(tt.lucro)}</span>
+                    {p.baixas.length > 0 && <span className="chip" title={`Saiu do estoque de prontos: ${p.baixas.map((b) => `${b.qtd} ${b.nome}`).join(', ')}`}>saiu do estoque</span>}
+                  </div>
+                  <div className="pedacoes">
+                    {prox && <button type="button" className="avancar" onClick={() => void mudarStatus(p, prox)}>{VERBO[prox]}</button>}
+                    <span className="espaco" />
                     {tt.aReceber > 0 && p.status !== 'cancelado' && <Acao icone="dinheiro" label={`Recebi tudo do pedido ${p.numero}`} onClick={() => void onUpdate({ ...p, recebidoCents: tt.total })} />}
                     {podeBaixar && <Acao icone="caixa" label="Tirar do estoque de prontos" onClick={() => setBaixa(p)} />}
                     {p.baixas.length > 0 && <BotaoConfirmar label="Devolver ao estoque de prontos" icone="desfazer" titulo="Devolver as peças ao estoque?" texto="As peças que saíram para este pedido voltam para o estoque de produtos prontos." acao="Devolver" perigoso={false} onConfirm={() => void devolver(p)} />}

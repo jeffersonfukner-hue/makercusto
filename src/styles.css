@@ -568,7 +568,6 @@ button.acao.txt { width: auto; padding: 0 8px; font-size: .82rem; font-weight: 6
 /* Modo Avançado: o que ele traz a mais (Calculadora). */
 .tag.mais { margin-left: 6px; background: var(--amber-soft); color: var(--amber-ink); font-size: .68rem; vertical-align: middle }
 .modes button .tag.mais { font-weight: 600 }
-.chamadaavancado { border-left: 4px solid var(--amber); margin-top: 12px }
 .chamadaavancado ul { margin: 6px 0 12px; padding-left: 18px; display: grid; gap: 4px }
 .iconmenu .who { display: grid; gap: 2px } .iconmenu .who strong { color: var(--ink); font-size: .9rem }
 img.avatar { object-fit: cover; padding: 0 }
@@ -647,3 +646,85 @@ button.primary, .save > button { min-height: 44px; padding-inline: 18px }
 :root[data-tema="oficina"] .modes button[aria-pressed="true"] { background: var(--main); color: var(--on-main) }
 .form { display: flex; flex-direction: column; gap: 14px } .form > .cards { margin: 0 }
 .result > * + * { margin-top: 14px }
+/* Telas largas com menu lateral: o conteúdo começa junto do menu (sem faixa vazia à esquerda) e usa mais largura. */
+@media (min-width: 900px) {
+  .wrap { margin-left: 0; margin-right: auto; max-width: calc(1240px + var(--lateral) + 40px); padding-left: calc(var(--lateral) + 40px); padding-right: 40px }
+}
+@media (min-width: 860px) and (max-width: 1279px) { .dash { grid-template-columns: minmax(0, 1fr) } }
+
+/* ===== Visual 2, telas do quadro (30/11/2026) ===== */
+/* Cabeçalho das telas: título com "i", subtítulo curto, ações à direita. */
+.cabecalho { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-bottom: 18px }
+.cabecalho .titulo { display: flex; flex-direction: column; gap: 2px; margin-right: auto; min-width: 0 }
+.cabecalho h1, h2.h1 { display: inline-flex; align-items: center; gap: 8px }
+h2.h1 { font-family: var(--display); font-size: 1.9rem; font-weight: 700; color: var(--ink); margin: 0; letter-spacing: -.02em }
+.cabecalho .sub { color: var(--mute); font-size: .9rem }
+.acoestopo { display: flex; gap: 8px; flex-wrap: wrap }
+.acoestopo button, .acoestopo .btnlink { min-height: 44px; padding: 0 16px; font-weight: 500; display: inline-flex; align-items: center }
+.btnlink.primary { background: var(--main); border-color: var(--main); color: var(--on-main); font-weight: 600 }
+
+/* Resultado da calculadora: linha de lucro embaixo. */
+.hero .herolinha { grid-column: 1 / -1; margin: 4px 0 0; padding-top: 8px; border-top: 1px solid #ffffff1f; color: var(--on-dark-mute); font-size: .8rem }
+/* Importar G-code: botão grande tracejado. */
+.importrow { display: flex; align-items: center; gap: 8px }
+button.importgrande { flex: 1; display: flex; align-items: center; gap: 12px; text-align: left; min-height: 60px; padding: 12px 16px; border: 1.5px dashed var(--main); background: var(--soft); color: var(--main); border-radius: 16px; font-weight: 600; font-size: 1rem }
+button.importgrande:hover { background: var(--soft); filter: brightness(.97) }
+button.importgrande span { display: flex; flex-direction: column; gap: 2px } button.importgrande small { font-weight: 400; color: var(--mute); font-size: .78rem }
+
+/* Painel, Visão geral: 4 números e duas colunas. */
+.visaogeral { display: flex; flex-direction: column; gap: 18px }
+.kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px }
+@media (min-width: 1000px) { .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)) } }
+.kpi { background: var(--panel); border: 1px solid var(--line); border-radius: var(--raio); padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; box-shadow: var(--sombra); min-width: 0 }
+.kpi > span { color: var(--mute); font-size: .82rem }
+.kpi strong { font-family: var(--display); font-size: clamp(1.35rem, 2.4vw, 1.8rem); letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--ink) }
+.kpi strong.bom { color: var(--main) } .kpi strong.ruim { color: var(--warn) } .kpi small { color: var(--mute) }
+.vgcolunas { display: flex; flex-wrap: wrap; gap: 18px } .vgmargens { flex: 3 1 420px; min-width: 0 } .vgrolos { flex: 2 1 280px; min-width: 0 }
+.vgcolunas h2 { color: var(--ink); font-weight: 600; font-size: 1rem; margin-bottom: 12px }
+.tabelarolagem { overflow-x: auto }
+.tmargens { width: 100%; border-collapse: collapse; font-size: .9rem; min-width: 380px }
+.tmargens th { text-align: left; font-weight: 500; font-size: .75rem; color: var(--mute); padding: 0 0 8px } .tmargens .num { text-align: right; font-variant-numeric: tabular-nums }
+.tmargens td { padding: 10px 0; border-top: 1px solid var(--line) } .tmargens td:first-child { font-weight: 500 } .tmargens td + td { padding-left: 12px }
+.tmargens .suave { color: var(--mute) }
+.tmargens .mg { width: 34% } .mgcel { display: flex; align-items: center; gap: 10px } .mgcel strong { width: 38px; text-align: right; font-size: .85rem }
+.barra { flex: 1; display: block; height: 7px; border-radius: 99px; background: var(--chip); overflow: hidden } .barra i { display: block; height: 100%; border-radius: 99px; background: var(--main) }
+.vgrolos ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px }
+.vgrolos li { display: flex; align-items: center; gap: 12px } .bolinha { width: 28px; height: 28px; border-radius: 50%; flex: none; border: 3px solid var(--chip) }
+.vgrolos .rolo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px } .vgrolos .rolo > span:first-child { display: flex; justify-content: space-between; gap: 8px; font-size: .85rem }
+.vgrolos em { font-style: normal; color: var(--mute); font-weight: 600 } .vgrolos li.acabando em { color: var(--warn) } .vgrolos li.acabando .barra i { background: var(--warn) }
+
+/* Pedidos: cartão do quadro. */
+.pedidos .pedido { border-radius: var(--raio); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px }
+.pedido .pedtopo { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap } .pedido .pedtopo strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.pill { margin-left: auto; flex: none; font-size: .72rem; font-weight: 600; border-radius: 999px; padding: 3px 10px; background: var(--chip); color: var(--ink) }
+.pill.st-pronto { background: var(--amber-soft); color: var(--amber-ink) } .pill.st-producao, .pill.st-confirmado { background: var(--soft); color: var(--main) }
+.pill.st-entregue { background: var(--soft); color: var(--main) } .pill.st-atrasado { background: var(--warn); color: #fff } .pill.st-cancelado { background: var(--chip); color: var(--mute) }
+.pedido.atrasado { border-color: var(--warn) }
+.pedmeta { margin: 0; color: var(--mute); font-size: .85rem }
+.pedvalor { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: .85rem; color: var(--mute) }
+.pedvalor > strong { font-family: var(--display); font-size: 1.3rem; color: var(--ink); letter-spacing: -.01em } .pedvalor .loss { font-weight: 600 }
+.pedacoes { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 10px; margin-top: 2px }
+.pedacoes .espaco { flex: 1 }
+button.avancar { background: var(--soft); color: var(--main); border: 0; font-weight: 600; min-height: 40px; padding: 0 14px }
+button.avancar:hover { filter: brightness(.96); background: var(--soft) }
+
+/* Pé do menu lateral: nome e plano. */
+.navtools .quem { display: none }
+@media (min-width: 900px) { .navtools .quem { display: flex; flex-direction: column; line-height: 1.2; font-size: .85rem; min-width: 0 } .navtools .quem small { color: var(--mute); font-size: .75rem } }
+.pedidos .pedido, .pedidos .pedido.st-confirmado, .pedidos .pedido.st-producao, .pedidos .pedido.st-pronto { border: 1px solid var(--line); box-shadow: var(--sombra) }
+.pedidos .pedido.atrasado { border-color: var(--warn) } .pedidos .pedido.st-entregue, .pedidos .pedido.st-cancelado { opacity: 1 }
+.tmargens { min-width: 0 } @media (max-width: 520px) { .tmargens .custo { display: none } }
+
+/* Cabeçalho no celular: título e busca na mesma linha; ações embaixo, dividindo a largura. */
+@media (max-width: 599px) {
+  .cabecalho .titulo { flex: 1 } .cabecalho .topact { order: 2 }
+  .acoestopo { order: 3; width: 100% } .acoestopo > * { flex: 1; justify-content: center }
+}
+.vgrolos .rolo .barra { flex: none }
+.cabecalho { justify-content: flex-start }
+.tmargens td:first-child { width: 42%; max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.tmargens { table-layout: auto }
+.cabecalho .topact { margin-left: 0 } .tmargens th + th { padding-left: 12px }
+
+.chamadaavancado { order: 3; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; border-left: 1px solid var(--line) }
+.chamadaavancado p { margin: 0; flex: 1 1 220px; font-size: .9rem; color: var(--mute) } .chamadaavancado p strong { color: var(--ink) }

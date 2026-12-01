@@ -13,6 +13,8 @@ export const ICONES = {
   pedidos: <svg {...P} width={22} height={22}><path d="M6 3h9l4 4v14H6z" /><path d="M9 11h7M9 15h7M9 7h3" /></svg>,
   painel: <svg {...P} width={22} height={22}><path d="M4 20V10M10 20V4M16 20v-7M21 20H3" /></svg>,
   dicas: <svg {...P} width={22} height={22}><path d="M9 18h6M10 21h4" /><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>,
+  canais: <svg {...P} width={22} height={22}><path d="M4 8h16l-1.5 12h-13z" /><path d="M9 8a3 3 0 0 1 6 0" /></svg>,
+  planos: <svg {...P} width={22} height={22}><path d="M12 3.5l2.5 5.3 5.8.7-4.3 4 1.1 5.8L12 16.5l-5.1 2.8 1.1-5.8-4.3-4 5.8-.7z" /></svg>,
   cadastros: <svg {...P} width={22} height={22}><path d="M4 6h16M4 12h16M4 18h10" /></svg>,
   reticencias: <svg {...P} width={22} height={22}><circle cx="5" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="19" cy="12" r="1.2" /></svg>,
   // Ações de linha (lista, tabela, cartão). Um ícone por ação, o mesmo em todas as telas.

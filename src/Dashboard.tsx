@@ -11,15 +11,18 @@ import type { Linha } from './domain/trabalhos'
 import { money, numero, pct } from './format'
 import { groupVersions } from './domain/versions'
 import { ListaTrabalhos } from './ListaTrabalhos'
+import { VisaoGeral } from './VisaoGeral'
+import type { Pedido } from './domain/pedidos'
 
 
-export type AbaPainel = 'resumo' | 'producao' | 'margens'
+export type AbaPainel = 'geral' | 'resumo' | 'producao' | 'margens'
 
-export function Dashboard({ jobs: all, onOpen, onDelete, aba, onAba, rolos, onProduzir, historico, estoques, soResumo }: { soResumo?: boolean; estoques?: EstoquesProducao; historico?: ApiRegistros; rolos?: Filament[]; onProduzir?: (a: Filament[]) => Promise<void>; jobs: Linha[]; onOpen: (j: Linha) => void; onDelete: (js: Linha[]) => void; aba: AbaPainel; onAba: (a: AbaPainel) => void }) {
+export function Dashboard({ jobs: all, onOpen, onDelete, aba, onAba, rolos, onProduzir, historico, estoques, soResumo, pedidos }: { pedidos?: Pedido[] | null; soResumo?: boolean; estoques?: EstoquesProducao; historico?: ApiRegistros; rolos?: Filament[]; onProduzir?: (a: Filament[]) => Promise<void>; jobs: Linha[]; onOpen: (j: Linha) => void; onDelete: (js: Linha[]) => void; aba: AbaPainel; onAba: (a: AbaPainel) => void }) {
   const [sel, setSel] = useState<string | null>(null)
   const groups = groupVersions(all)
   const jobs = groups.map((g) => g.latest)
-  if (!jobs.length) return (
+  const geral = <VisaoGeral pedidos={pedidos ?? null} linhas={jobs} rolos={rolos ?? []} />
+  if (!jobs.length) return aba === 'geral' ? geral : (
     <section className="card">
       <p><strong>Nenhum cálculo salvo ainda.</strong></p>
       <p>Faça um cálculo e clique em Salvar cálculo. Ele aparece aqui. Os dados ficam só neste navegador.</p>
@@ -33,11 +36,12 @@ export function Dashboard({ jobs: all, onOpen, onDelete, aba, onAba, rolos, onPr
   const prejuizo = jobs.filter((j) => j.gross < 0).length
   // Plano Grátis: só o Resumo; Produção e Margens mostram o que liberam (plano Comunidade).
   const painel = (k: AbaPainel, children: React.ReactNode) => <div role="tabpanel" id={`painel-${k}`} aria-labelledby={`tab-${k}`} hidden={aba !== k}>
-    {soResumo && k !== 'resumo' ? <TelaBloqueada rota="painel" plano="Comunidade" /> : children}</div>
+    {soResumo && k !== 'resumo' && k !== 'geral' ? <TelaBloqueada rota="painel" plano="Comunidade" /> : children}</div>
   return (
     <>
       <Abas rotulo="Seções do painel" ativa={aba} onChange={onAba} abas={[
-        { chave: 'resumo', titulo: 'Resumo', contagem: all.length }, { chave: 'producao', titulo: 'Produção' }, { chave: 'margens', titulo: 'Margens' }]} />
+        { chave: 'geral', titulo: 'Geral' }, { chave: 'resumo', titulo: 'Cálculos', contagem: all.length }, { chave: 'producao', titulo: 'Produção' }, { chave: 'margens', titulo: 'Margens' }]} />
+      {painel('geral', geral)}
       {painel('resumo', (
         <div className="dash">
           <section className="card">

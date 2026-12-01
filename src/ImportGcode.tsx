@@ -71,7 +71,11 @@ export function ImportGcode({ multiple, onResults, label, uma }: { multiple?: bo
     <div className="importg">
       <input id={id} ref={input} type="file" accept=".gcode,.txt,.3mf" multiple={multiple} hidden onChange={(e) => void run(e.target.files)} />
       <span className="importrow">
-        <button type="button" className="primary" onClick={() => input.current?.click()} disabled={busy}>{busy ? 'Lendo...' : label}</button>
+        {/* Botão grande tracejado (quadro aprovado): ícone, rótulo e o que acontece, numa linha só de toque. */}
+        <button type="button" className="importgrande" onClick={() => input.current?.click()} disabled={busy}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11" /><path d="M7 10l5 5 5-5" /><path d="M5 20h14" /></svg>
+          <span>{busy ? 'Lendo...' : label}<small>Peso, tempo e peças se preenchem sozinhos</small></span>
+        </button>
         <Info label="O que é G-code" text={AJUDA.importar} />
       </span>
       {msg && <small role="status">{msg}</small>}
