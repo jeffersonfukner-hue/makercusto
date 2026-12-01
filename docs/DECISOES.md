@@ -429,3 +429,7 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Fornecedor agora pode ser editado. O antigo "Contato" (texto livre) virou o Responsável.
 - Nuvem: `clientes.endereco` e `clientes.documento`, `fornecedores.dados`, `canais.dados` (JSON com formato e tamanho conferidos). Migração 20261201100000.
 - Depois: cadastro único de pessoas e empresas (a mesma pessoa como cliente e fornecedor). Mexe em pedidos, filamentos, estoque e consignação; fica para quando houver necessidade real.
+
+## Prioridades (01/12/2026, decisão do dono)
+- Biblioteca de fichas pausada (plano em PLANO_BIBLIOTECA.md, com 7 decisões em aberto).
+- Agora: validar Calculadora e cadastros (teste guiado) e planejar o controle financeiro.

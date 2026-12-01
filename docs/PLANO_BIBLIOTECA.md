@@ -1,6 +1,6 @@
 # Plano: biblioteca de fichas técnicas
 
-Status: proposta de 30/11/2026, aguardando o dono. Base: decisões de 29/11/2026 em `docs/PLANO_COBRANCA.md` (seção 4) e `docs/DECISOES.md`.
+Status: pausada em 01/12/2026 (prioridade: validar Calculadora e cadastros, depois controle financeiro). Proposta de 30/11/2026. Base: decisões de 29/11/2026 em `docs/PLANO_COBRANCA.md` (seção 4) e `docs/DECISOES.md`.
 
 ## O que é
 Uma lista de produtos que outros makers já calcularam (caneca, chaveiro, suporte...). Você abre a ficha de um, toca em **Usar como base** e ele vira um produto seu, já com partes, cores, gramas e tempos, faltando só os **seus** preços (filamento, energia, sua hora, margem).
