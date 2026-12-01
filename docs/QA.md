@@ -15,11 +15,11 @@ Cada item tem a pergunta e o resultado esperado. Rodar uma vez sem conta e outra
 
 ## 2. Conta e tema
 - [ ] Entrar com Google. O nome aparece no menu da conta?
-- [ ] No iPad: trocar o tema (Minimalista, Neon, Corporativo, Suave, Alto contraste). Muda na hora?
-- [ ] Alto contraste fica legível no sol? Suave fica confortável por muito tempo?
+- [ ] No iPad: o botão lua/sol troca entre claro e escuro na hora?
+- [ ] O escuro fica confortável por muito tempo? O claro fica legível no sol?
 - [ ] No iPad: Sair da conta. Sai de fato?
 - [ ] Trocar o tema no computador. No iPad, ao recarregar, o tema acompanha a conta?
-- [ ] Os três temas estão legíveis em Painel, Dicas e Cadastros?
+- [ ] Os dois temas estão legíveis em Painel, Dicas e Cadastros?
 
 ## 3. Cadastros
 Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
@@ -60,9 +60,16 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] Filamentos: coluna "Preço vale" mostra "Vale agora" no rolo que está sendo gasto em cada cor e "Vale depois" no próximo?
 - [ ] Na Calculadora e no Produto, o rolo que vale agora aparece com "· vale agora" na lista de filamentos?
 - [ ] Produto: importar .gcode usa o preço do rolo que vale agora (não o da compra mais recente)?
+- [ ] Fornecedores: digitar um CEP preenche rua, bairro, cidade e estado e leva o cursor ao Número? CEP inexistente avisa para preencher à mão?
+- [ ] Fornecedores: CNPJ com um número errado aparece em laranja ("CNPJ inválido")? Um CPF certo aceita e mostra "Pessoa física"?
+- [ ] Fornecedores: o ícone de lápis edita e salva? Fornecedor antigo mostra o contato de antes como Responsável?
+- [ ] O "+" de fornecedor no Filamento e no Estoque continua pedindo só o nome?
 
 ## 5c. Clientes, pedidos e produtos prontos
 - [ ] Clientes: cadastrar com WhatsApp. O botão WhatsApp abre a conversa certa? Editar troca os dados?
+- [ ] Clientes: CPF e endereço completo pelo CEP. A lista mostra o endereço numa linha e o ícone de mapa abre o lugar certo?
+- [ ] Cliente antigo (só com cidade): ao editar, a cidade aparece no endereço?
+- [ ] O "+" de cliente no Pedido continua pedindo só o essencial?
 - [ ] Pedidos: novo pedido com cliente da lista e com o + (cliente novo). Escolher um produto salvo preenche preço e custo?
 - [ ] O total, o lucro e o a receber batem com a conta feita à mão (com desconto, frete e sinal)?
 - [ ] "Avançar para..." passa pelas etapas até Entregue. Ao entregar, oferece tirar do estoque de prontos?
@@ -79,6 +86,7 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] Pedido na Shopee: as taxas aparecem no resumo e saem do lucro? Com produto salvo, o preço já vem ajustado ao canal?
 - [ ] Venda direta: escolher a origem (WhatsApp, Instagram). Aparece no cartão do pedido?
 - [ ] "Por canal neste mês" mostra vendido, taxas e lucro por canal?
+- [ ] Meus canais: editar a loja de consignação (tipo Loja física). Aparecem CNPJ, responsável, contato e endereço? Em Marketplace eles não aparecem?
 - [ ] Imposto: trocar para ME (Simples) com 6%. O imposto entra no lucro dos pedidos novos?
 
 ## 5e. Consignação
