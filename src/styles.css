@@ -650,3 +650,9 @@ button.avancar:hover { filter: brightness(.96); background: var(--soft) }
 /* Ícones soltos sem caixa e resultado com a sombra leve, como no Oficina (no escuro a borda e a sombra não apareciam). */
 button.iconbtn, summary.iconbtn { border: 0; background: transparent; box-shadow: none }
 .hero { box-shadow: var(--sombra) }
+
+/* Marca no menu: ícone no celular, logo completo no menu lateral. */
+.nav .brand { display: inline-flex; align-items: center; line-height: 0 } .nav .brand svg { display: block }
+.brandcompleto { display: none }
+@media (min-width: 900px) { .brandcompleto { display: block } .brandicone { display: none } .nav .brand { padding: 0 8px; margin-bottom: 22px } }
+@media (max-width: 899px) { .nav .brand { margin: -6px 0 -6px -8px } }

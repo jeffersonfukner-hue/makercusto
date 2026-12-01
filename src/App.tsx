@@ -26,6 +26,7 @@ import { addCliente, type Cliente, type ClienteDraft } from './domain/clientes'
 import { addPedido, type Pedido, type PedidoDraft } from './domain/pedidos'
 import { addPronto, type Pronto, type ProntoDraft } from './domain/prontos'
 import { faltaEm } from './domain/faltas'
+import { IconeMarca, Logo } from './Logo'
 import { aplicarTemaDaConta, registrarGuardarTema, TemaSeletor } from './Temas'
 import { BotaoIcone, ICONES, MenuIcone } from './Icones'
 import { addSaved, KINDS, summarize, type Kind, type SavedCalc } from './domain/saved'
@@ -465,7 +466,7 @@ function Nav({ route, account }: { route: string; account?: Account }) {
   return (
     <>
     <nav className="nav" ref={ref} aria-label="Menu principal">
-      <a className="brand" href="#/">Maker<span>Custo</span></a>
+      <a className="brand" href="#/" aria-label="MakerCusto, início"><span className="brandcompleto"><Logo largura={150} /></span><span className="brandicone"><IconeMarca tamanho={48} /></span></a>
       <div className="navlinks">
       <a className="navitem" href="#/calculadora" aria-current={cur('calculadora')}>{ICONES.calculadora}<span><span className="curto">Calcular</span><span className="longo">Calculadora</span></span></a>
       <a className="navitem" href="#/produto" aria-current={cur('produto')}>{ICONES.produtos}<span>Produto</span></a>

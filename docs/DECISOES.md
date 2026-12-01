@@ -406,5 +406,12 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 
 ## Nome e logo (30/11/2026)
 - Nome MakerCusto mantido. Checado em 30/11/2026: makercusto.com.br livre no Registro.br e nenhum app ou empresa com o nome encontrado na web. Falta (dono): registrar o domínio, consultar a marca no INPI (classes 9 e 42) e conferir o @ nas redes.
-- Logo: os conceitos de hexágono e cubo com M foram descartados por parecerem genéricos. Quatro ideias próprias no quadro de design (caminho do bico, etiqueta de camadas, moeda impressa, C em camadas), aguardando a escolha do dono.
+- Logo: os conceitos de hexágono e cubo com M foram descartados por parecerem genéricos. Depois de várias rodadas no quadro de design, o dono escolheu (30/11/2026) a versão "justa 1B".
 - Slogan guardado: "Saiba o seu custo real. Precifique com confiança."
+
+## Logo aprovado (30/11/2026)
+- "maker" em cima (Poppins 500, minúsculas, mesmo comprimento do retângulo, k na altura das outras letras) com uma linha verde em cima; "custo" embaixo (Poppins 700, branco) num retângulo verde de cantos quase retos, justo, com o t e seu tracinho.
+- Ícone: a mesma ideia em pequeno, linha do comprimento do retângulo, "m" e o "c" no retângulo.
+- No app: `src/Logo.tsx` (`Logo` e `IconeMarca`, cores pelo tema), logo completo no menu lateral e ícone no cabeçalho do celular; aba do navegador (`public/favicon.svg`), ícone do celular (`public/apple-touch-icon.png`) e arquivos para uso em `public/marca/`.
+- Letras em curvas (não dependem de fonte instalada). Poppins é licença OFL. Como gerar de novo: `scripts/logo.py`.
+- Variação com contorno (a "2" do quadro) guardada como opção para chaveiro e etiqueta de produto; falta o dono confirmar.
