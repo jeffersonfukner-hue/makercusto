@@ -403,3 +403,8 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 ## Só claro e escuro (30/11/2026, decisão do dono)
 - O seletor de temas virou um botão só (lua: vai para o escuro; sol: volta para o claro). Escuro = Oficina. Claro = o próprio Oficina com cores claras: mesma estrutura, mesmo verde-água (um pouco mais escuro para ler no branco), resultado em cartão claro com borda.
 - Temas Neon, Corporativo, Suave e Alto contraste removidos do app e do CSS. Quem tinha um deles guardado volta para o claro.
+
+## Nome e logo (30/11/2026)
+- Nome MakerCusto mantido. Checado em 30/11/2026: makercusto.com.br livre no Registro.br e nenhum app ou empresa com o nome encontrado na web. Falta (dono): registrar o domínio, consultar a marca no INPI (classes 9 e 42) e conferir o @ nas redes.
+- Logo: os conceitos de hexágono e cubo com M foram descartados por parecerem genéricos. Quatro ideias próprias no quadro de design (caminho do bico, etiqueta de camadas, moeda impressa, C em camadas), aguardando a escolha do dono.
+- Slogan guardado: "Saiba o seu custo real. Precifique com confiança."
