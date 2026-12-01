@@ -679,3 +679,15 @@ label.check { display: flex; gap: 8px; align-items: center; margin: 12px 0 0; fo
 .extrato { margin: 8px 0 0 } .extrato > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line) }
 .extrato dt { color: var(--ink) } .extrato dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap }
 .extrato .total { font-weight: 700 } .extrato .total + div:not(.total) { padding-top: 12px }
+
+/* ===== Acabamento compacto (01/12/2026, pedido do dono). Vale para todas as telas.
+   Cantos menos arredondados; um respiro pequeno entre blocos que ficavam grudados; botão de salvar compacto.
+   As abas (estilo pasta de arquivo) não mudam. ===== */
+:root { --raio: 10px; --raio-campo: 8px }
+.hero { border-radius: 12px }
+fieldset, .card, .card2 { border-radius: var(--raio) }
+/* Só em blocos empilhados; grades e formulários já têm o próprio espaço (gap). */
+:not(form, .cards, .three-cards, .plans, .vgcolunas, .dash) > :is(.card, .card2, .details, .hero, .mesnav, .aviso) + :is(.card, .card2, .details, .tabs) { margin-top: 12px }
+form .rowacts, form > .save { margin-top: 10px } form p.rowacts:last-child, form > p.rowacts { margin-bottom: 0 }
+form .rowacts button.primary { min-height: 40px; padding-inline: 16px }
+.startpref { margin: 4px 0 8px }

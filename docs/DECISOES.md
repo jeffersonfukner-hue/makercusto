@@ -444,3 +444,9 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 ## Trabalho direto na main (01/12/2026, decisão do dono)
 - Enquanto o app está em testes (ninguém usa ainda), tudo vai direto para a `main`, para o dono mandar sempre o mesmo link para quem testa. A `feat/novo-makercusto` foi levada inteira para a `main` e fica só como histórico.
 - No lançamento, a `main` volta a ser protegida: mudanças em branch separada, entrando só correções e novidades liberadas.
+
+## Acabamento compacto (01/12/2026, pedido do dono)
+- Cantos menos arredondados em todo o app: cartões 10 px, campos e botões 8 px. Abas (estilo pasta de arquivo) não mudam.
+- Respiro de 12 px entre blocos empilhados que ficavam grudados (resumo e abas, cartão e cartão). Grades e formulários continuam com o próprio espaço.
+- Botão de salvar dos formulários mais baixo e sem sobra de espaço embaixo.
+- Em espera (o dono vai ver o resultado antes): trocar a borda dos cartões por linhas separando as seções, como a linha das abas, mantendo a cor de fundo.
