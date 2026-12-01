@@ -37,6 +37,9 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] Tocar no item da lista leva ao campo (abre "Ajustes da oficina" no Básico, rola e seleciona)? No celular a lista aparece logo abaixo do nome e tipo?
 - [ ] Salvar como Parte e como Produto final. Aparecem no Painel e no catálogo?
 - [ ] Abrir um cálculo salvo. Os campos voltam como estavam?
+- [ ] O resultado mostra custo, preço sugerido e, embaixo, a linha de lucro e o tempo de impressão? Os números batem com a sua conta?
+- [ ] "Importar G-code" aparece como botão grande tracejado no topo, e o quadro do Avançado vem curto, depois do formulário?
+- [ ] O "i" ao lado do título explica a tela, sem texto solto ocupando espaço?
 
 ## 5. Produto
 - [ ] Criar produto com 2 partes e 2 cores. Importar um .gcode/.3mf preenche os pesos?
@@ -120,6 +123,9 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] Conta Comunidade: a tela Financeiro mostra o aviso de plano Pro?
 
 ## 6. Painel
+- [ ] O Painel abre na aba Geral com 4 números do mês (vendido, lucro sem taxas, a receber com atrasados, lucro por hora de máquina)? Eles batem com os seus pedidos?
+- [ ] Margem dos produtos (barras) e Rolos em uso (quanto resta e aviso de rolo acabando) fazem sentido?
+- [ ] Os botões Registrar produção e Novo pedido, no topo, abrem a tela certa?
 - [ ] Aba Resumo: últimos cálculos e custo por peça. Abrir e excluir um trabalho funciona?
 - [ ] Aba Produção: mudar quantidade, prazo, horas por dia e impressoras. As 8 respostas se atualizam?
 - [ ] O campo "Entrega até" muda o prazo em dias, e o prazo muda a data?
@@ -144,6 +150,8 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] Option+I (Mac) ou Alt+I num campo abre e fecha a ajuda dele?
 - [ ] Tab num campo vai direto ao próximo campo (sem parar no "i" e no "+"), e depois do último chega ao Salvar? Shift+Tab volta?
 - [ ] Nenhuma tela com rolagem horizontal em 320 px.
+- [ ] Computador com tela baixa: abrir Cadastros no menu lateral. A lista fica embaixo, na mesma coluna, e o menu rola (nada pula para o lado da logo nem fica cortado)?
+- [ ] Logo: aparece inteiro no menu lateral e o ícone no cabeçalho do celular, na aba do navegador e ao adicionar à tela inicial do iPad?
 - [ ] Textos em linguagem simples, sem termo técnico solto.
 - [ ] Com conta: criar dados no iPad e abrir no computador. Os mesmos dados aparecem?
 
