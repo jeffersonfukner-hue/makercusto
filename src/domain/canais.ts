@@ -3,6 +3,7 @@
 // com a data em que foram conferidas (regra 5 do AGENTS.md). Plano em docs/PLANO_CANAIS.md.
 import { checar, mensagens, type Falta } from './faltas'
 import { titleCase } from './texto'
+import { faltasDados, lerDados, normalizarDados, type DadosEmpresa } from './cadastro'
 
 export type TipoCanal = 'direta' | 'marketplace' | 'loja'
 export const TIPOS_CANAL: { value: TipoCanal; label: string }[] = [
@@ -17,6 +18,7 @@ export interface Canal {
   pagamentoPct: number // meio de pagamento sobre o total cobrado (cartão, link). Pix: 0
   conferidoEm: string // AAAA-MM-DD
   obs: string
+  dados?: DadosEmpresa // loja física: documento, responsável, contato e endereço
 }
 export type CanalDraft = Omit<Canal, 'id'>
 export const MAX_CANAIS = 30
@@ -58,10 +60,10 @@ export function faltasCanal(d: CanalDraft): Falta[] {
   e('programaTeto', !cOk(d.programaTetoCents), 'Teto do programa de frete, zero ou mais.')
   e('pagamentoPct', !pctOk(d.pagamentoPct), 'Taxa do pagamento entre 0 e 99%.')
   e('obs', d.obs.length > 400, 'Observações com até 400 letras.')
-  return l
+  return d.dados ? [...l, ...faltasDados(d.dados)] : l
 }
 export const validarCanal = (d: CanalDraft) => mensagens(faltasCanal(d))
-export const normalizarCanal = (d: CanalDraft): CanalDraft => ({ ...d, nome: titleCase(d.nome.trim()), obs: d.obs.trim() })
+export const normalizarCanal = (d: CanalDraft): CanalDraft => ({ ...d, nome: titleCase(d.nome.trim()), obs: d.obs.trim(), ...(d.dados ? { dados: normalizarDados(d.dados) } : {}) })
 export const ordenarCanais = (l: Canal[]) => [...l].sort((a, b) => TIPOS_CANAL.findIndex((t) => t.value === a.tipo) - TIPOS_CANAL.findIndex((t) => t.value === b.tipo) || a.nome.localeCompare(b.nome, 'pt-BR'))
 export function addCanal(l: Canal[], d: CanalDraft, id: string): Canal[] {
   const e = validarCanal(d)
@@ -71,7 +73,7 @@ export function addCanal(l: Canal[], d: CanalDraft, id: string): Canal[] {
 }
 const ehCanal = (x: any): x is Canal => !!x && typeof x.id === 'string' && typeof x.nome === 'string' && Array.isArray(x.faixas) && typeof x.conferidoEm === 'string' && validarCanal(x).length === 0
 export function parseCanais(raw: string | null): Canal[] {
-  try { const d = JSON.parse(raw ?? '[]'); return Array.isArray(d) ? ordenarCanais(d.filter(ehCanal)).slice(0, MAX_CANAIS) : [] } catch { return [] }
+  try { const d = JSON.parse(raw ?? '[]'); return Array.isArray(d) ? ordenarCanais(d.map((x: any) => (x && x.dados ? { ...x, dados: lerDados(x.dados) } : x)).filter(ehCanal)).slice(0, MAX_CANAIS) : [] } catch { return [] }
 }
 /** Taxas conferidas há mais de 90 dias merecem nova conferência. */
 export const taxaVelha = (c: Pick<Canal, 'conferidoEm'>, hoje = new Date()) => (hoje.getTime() - Date.parse(c.conferidoEm)) / 86_400_000 > 90

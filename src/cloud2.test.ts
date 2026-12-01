@@ -1,3 +1,4 @@
+import { supplierVazio } from './domain/supplier'
 import { describe, expect, it, vi } from 'vitest'
 import { createCloud } from './cloud'
 import { emptyPart } from './domain/product'
@@ -74,11 +75,11 @@ describe('nuvem: fornecedores, estoque e lista de espera', () => {
   it('fornecedores: salva com colunas em português e lista', async () => {
     const f = fake({ data: [{ id: 'a', nome: 'Masterprint', contato: '', site: '', obs: '' }, { id: 'b', nome: '', contato: '', site: '', obs: '' }] })
     const c = createCloud(f.db).suppliers
-    await c.save({ name: ' Masterprint ', contact: '', site: '', notes: '' })
+    await c.save({ ...supplierVazio(), name: ' Masterprint ' })
     expect(f.from).toHaveBeenCalledWith('fornecedores')
-    expect(f.insert).toHaveBeenCalledWith({ nome: 'Masterprint', contato: '', site: '', obs: '' })
+    expect(f.insert).toHaveBeenCalledWith({ nome: 'Masterprint', contato: '', site: '', obs: '', dados: supplierVazio().dados })
     expect((await c.list()).map((x) => x.id)).toEqual(['a'])
-    await expect(c.save({ name: '', contact: '', site: '', notes: '' })).rejects.toThrow('nome')
+    await expect(c.save(supplierVazio())).rejects.toThrow('nome')
   })
   it('estoque: salva, lista e atualiza a quantidade', async () => {
     const update = vi.fn(() => ({ eq: vi.fn(async () => ({ error: null })) }))

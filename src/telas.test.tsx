@@ -56,12 +56,13 @@ import { Fornecedores } from './Fornecedores'
 import { LandingHero, LandingSections } from './Landing'
 import { addSupplier } from './domain/supplier'
 import { addSupply } from './domain/supply'
+import { supplierVazio } from './domain/supplier'
 
 describe('telas: fornecedores, estoque e landing', () => {
   it('fornecedores: vazio e com itens', () => {
-    expect(renderToString(<Fornecedores list={[]} onAdd={asyncNoop} onRemove={noop} msg="" />)).toContain('Nenhum fornecedor cadastrado')
-    const l = addSupplier([], { name: 'Masterprint', contact: '(43) 9', site: 'exemplo.com', notes: '' }, 'a')
-    const html = renderToString(<Fornecedores list={l} onAdd={asyncNoop} onRemove={noop} msg="" />)
+    expect(renderToString(<Fornecedores list={[]} onAdd={asyncNoop} onUpdate={asyncNoop} onRemove={noop} msg="" />)).toContain('Nenhum fornecedor cadastrado')
+    const l = addSupplier([], { ...supplierVazio(), name: 'Masterprint', site: 'exemplo.com' }, 'a')
+    const html = renderToString(<Fornecedores list={l} onAdd={asyncNoop} onUpdate={asyncNoop} onRemove={noop} msg="" />)
     expect(html).toContain('Masterprint'); expect(html).toContain('https://exemplo.com')
   })
   it('estoque: valor parado, aviso de baixo e botões de entrada e saída', () => {

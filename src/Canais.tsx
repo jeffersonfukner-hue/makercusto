@@ -1,4 +1,4 @@
-import { Acao } from './Icones'
+import { Acao, AcaoLink } from './Icones'
 import { useMemo, useState } from 'react'
 import { Abas } from './Abas'
 import { Aviso } from './Aviso'
@@ -13,6 +13,10 @@ import {
 } from './domain/canais'
 import { foldText } from './domain/texto'
 import type { Linha } from './domain/trabalhos'
+import { CamposEmpresa } from './CamposCadastro'
+import { dadosVazios, temDados, type DadosEmpresa } from './domain/cadastro'
+import { linkMapa, resumoEndereco } from './domain/endereco'
+import { linkWhatsApp } from './domain/clientes'
 import { groupVersions } from './domain/versions'
 import { diaBR, money, numero } from './format'
 
@@ -20,14 +24,16 @@ const t = (c: number) => (c / 100).toFixed(2).replace('.', ',')
 const n = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(',', '.')))
 const cents = (s: string) => (s.trim() === '' ? 0 : Math.round(n(s) * 100))
 type FaixaF = { ate: string; pct: string; fixa: string; frete: string }
-type Form = { nome: string; tipo: TipoCanal; faixas: FaixaF[]; programaPct: string; programaTeto: string; pagamentoPct: string; conferidoEm: string; obs: string }
+type Form = { nome: string; tipo: TipoCanal; faixas: FaixaF[]; programaPct: string; programaTeto: string; pagamentoPct: string; conferidoEm: string; obs: string; dados: DadosEmpresa }
 const hoje = () => new Date().toISOString().slice(0, 10)
-const vazio = (): Form => ({ nome: '', tipo: 'marketplace', faixas: [{ ate: '', pct: '', fixa: '', frete: '' }], programaPct: '0', programaTeto: '0', pagamentoPct: '0', conferidoEm: hoje(), obs: '' })
+const vazio = (): Form => ({ nome: '', tipo: 'marketplace', faixas: [{ ate: '', pct: '', fixa: '', frete: '' }], programaPct: '0', programaTeto: '0', pagamentoPct: '0', conferidoEm: hoje(), obs: '', dados: dadosVazios() })
 const doCanal = (c: Canal): Form => ({
-  nome: c.nome, tipo: c.tipo, conferidoEm: c.conferidoEm, obs: c.obs, programaPct: String(c.programaPct).replace('.', ','), programaTeto: t(c.programaTetoCents), pagamentoPct: String(c.pagamentoPct).replace('.', ','),
+  nome: c.nome, tipo: c.tipo, conferidoEm: c.conferidoEm, obs: c.obs, dados: c.dados ?? dadosVazios(), programaPct: String(c.programaPct).replace('.', ','), programaTeto: t(c.programaTetoCents), pagamentoPct: String(c.pagamentoPct).replace('.', ','),
   faixas: c.faixas.map((x) => ({ ate: x.ateCents === null ? '' : t(x.ateCents), pct: String(x.pct).replace('.', ','), fixa: t(x.fixaCents), frete: t(x.freteCents) })),
 })
+// Os dados de cadastro (documento, contato, endereço) só valem para loja física.
 const paraDraft = (f: Form): CanalDraft => ({
+  ...(f.tipo === 'loja' && temDados(f.dados) ? { dados: f.dados } : {}),
   nome: f.nome, tipo: f.tipo, conferidoEm: f.conferidoEm, obs: f.obs, programaPct: n(f.programaPct || '0'), programaTetoCents: cents(f.programaTeto), pagamentoPct: n(f.pagamentoPct || '0'),
   faixas: f.faixas.map((x, i): Faixa => ({ ateCents: i === f.faixas.length - 1 ? null : x.ate.trim() === '' ? NaN : cents(x.ate), pct: n(x.pct || '0'), fixaCents: cents(x.fixa), freteCents: cents(x.frete) })),
 })
@@ -106,6 +112,7 @@ export function Canais({ list, sugeridos, produtos, imposto, onImposto, onAdd, o
               <Fld label="Taxas conferidas em" info={AJUDA.conferidoCanal}><input type="date" value={f.conferidoEm} onChange={(e) => setF({ ...f, conferidoEm: e.target.value })} /></Fld>
               <Fld id={c.id('obs')} missing={c.falta('obs')} label="Observações (opcional)" info={AJUDA.obsCanal} mode="text" value={f.obs} onChange={(v) => setF({ ...f, obs: v })} maxLength={400} />
             </div>
+            {f.tipo === 'loja' && <CamposEmpresa valor={f.dados} onChange={(d) => setF({ ...f, dados: d })} conf={c} />}
             <ListaFaltas faltas={c.mostrar} prefixo="canal" />
             <p className="rowacts"><button type="submit" className="primary">Salvar canal</button><button type="button" onClick={() => { setF(null); setEditando(null); c.limpar() }}>Cancelar</button></p>
           </form>
@@ -117,9 +124,12 @@ export function Canais({ list, sugeridos, produtos, imposto, onImposto, onAdd, o
               <div className="pedtopo"><strong>{x.nome}</strong><span className="chip">{TIPOS_CANAL.find((y) => y.value === x.tipo)?.label}</span>
                 <small className={taxaVelha(x) ? 'loss' : ''}>Taxas conferidas em {diaBR(x.conferidoEm)}{taxaVelha(x) ? ': confira de novo' : ''}</small></div>
               <p className="peditens">{resumoRegra(x)}</p>
+              {x.dados && temDados(x.dados) && <p className="note">{[x.dados.documento, x.dados.responsavel, x.dados.telefone, x.dados.email, resumoEndereco(x.dados.endereco)].filter(Boolean).join(' · ')}</p>}
               {x.obs && <p className="note">{x.obs}</p>}
               {zonasMortas(x, imposto).length > 0 && <p className="note">Evite estes preços (você recebe menos que um pouco abaixo): {zonasMortas(x, imposto).map(([a, b]) => `${money(a)} a ${money(b)}`).join(', ')}.</p>}
               <div className="rowacts pedacoes">
+                {x.dados && linkWhatsApp(x.dados.telefone) && <AcaoLink icone="mensagem" label={`WhatsApp de ${x.nome}`} href={linkWhatsApp(x.dados.telefone)!} />}
+                {x.dados && linkMapa(x.dados.endereco) && <AcaoLink icone="mapa" label={`Endereço de ${x.nome} no mapa`} href={linkMapa(x.dados.endereco)!} />}
                 <Acao icone="editar" label={`Editar ${x.nome}`} onClick={() => { setF(doCanal(x)); setEditando(x.id); setNota(''); c.limpar(); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
                 <BotaoExcluir nome={x.nome} onConfirm={() => onRemove(x.id)} />
               </div>

@@ -150,7 +150,7 @@ for (const s of sizes) {
   await page.screenshot({ path: `${OUT}/${s.n}-fluxo-5-janela-falta.png` })
   await page.keyboard.press('Escape')
   await page.goto(base + '#/fornecedores'); await page.waitForTimeout(200)
-  await page.locator('#forn-notes').focus(); await page.keyboard.press('Tab')
+  await page.locator('#forn-end-cidade').focus(); await page.keyboard.press('Tab')
   ok(await page.evaluate(() => document.activeElement?.textContent) === 'Salvar fornecedor', 'Tab do último campo não chegou ao Salvar')
   ok((await overflow()) <= 1, 'lista do que falta causou rolagem horizontal')
   // Teste guiado (QA): marcar, escrever observação, salvar e continuar lá depois de recarregar (sem conta: neste navegador).

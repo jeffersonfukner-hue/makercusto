@@ -420,3 +420,12 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Cabeçalho com o "i" e o botão Novo produto em destaque (saiu de dentro da lista). Explicações da tela foram para o "i".
 - Resultado como na Calculadora: custo, preço sugerido e a linha de lucro e horas de impressão. Sem resultado ainda, o cartão "Falta pouco para ver o custo" com o botão Ver o que falta (no celular avisa a barra de baixo).
 - Aba Partes começa direto no botão grande de Importar G-code.
+
+## Cadastros completos (01/12/2026)
+- Clientes, fornecedores e lojas ganharam endereço completo (CEP, rua, número, complemento, bairro, cidade, UF) e CPF ou CNPJ. Tudo opcional, mas conferido: CEP com 8 números, dígitos do CPF/CNPJ, telefone e e-mail.
+- CPF ou CNPJ nos três: o app reconhece pela quantidade de números e mostra "Pessoa física" ou "Pessoa jurídica" (fornecedor e loja também podem ser pessoa física).
+- CEP preenche rua, bairro, cidade e UF pelo ViaCEP (grátis, sem chave) e leva ao número. Sem conexão ou CEP inexistente: preenche à mão.
+- Cadastro completo só na área de Cadastros (Clientes, Fornecedores, Canais de venda com tipo Loja física). No "+" das outras telas continua só o essencial.
+- Fornecedor agora pode ser editado. O antigo "Contato" (texto livre) virou o Responsável.
+- Nuvem: `clientes.endereco` e `clientes.documento`, `fornecedores.dados`, `canais.dados` (JSON com formato e tamanho conferidos). Migração 20261201100000.
+- Depois: cadastro único de pessoas e empresas (a mesma pessoa como cliente e fornecedor). Mexe em pedidos, filamentos, estoque e consignação; fica para quando houver necessidade real.

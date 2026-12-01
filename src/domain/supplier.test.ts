@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { addSupplier, MAX_SUPPLIERS, parseSuppliers, validateSupplier } from './supplier'
+import { addSupplier, MAX_SUPPLIERS, parseSuppliers, supplierVazio, validateSupplier } from './supplier'
 
-const d = { name: 'Masterprint', contact: '(43) 99999-0000', site: 'https://exemplo.com', notes: '' }
+const d = { ...supplierVazio(), name: 'Masterprint', site: 'https://exemplo.com' }
 
 describe('fornecedores', () => {
   it('cadastra em ordem alfabética e recusa nome repetido', () => {
@@ -19,5 +19,15 @@ describe('fornecedores', () => {
   it('lê do armazenamento ignorando lixo', () => {
     expect(parseSuppliers(JSON.stringify([...addSupplier([], d, 'a'), { id: 1 }]))).toHaveLength(1)
     expect(parseSuppliers('x')).toEqual([])
+  })
+  it('dado antigo: o contato em texto livre vira o responsável', () => {
+    const [s] = parseSuppliers(JSON.stringify([{ id: 'a', name: 'Voolt', contact: 'João', site: '', notes: '' }]))
+    expect(s.dados.responsavel).toBe('João'); expect(s.dados.endereco.cep).toBe('')
+  })
+  it('CPF ou CNPJ conferido e normalizado', () => {
+    expect(validateSupplier({ ...d, dados: { ...d.dados, documento: '11222333000182' } })).toEqual(['CNPJ inválido: confira os números.'])
+    const [s] = addSupplier([], { ...d, dados: { ...d.dados, documento: '11222333000181', email: 'VENDAS@X.COM ' } }, 'a')
+    expect(s.dados).toMatchObject({ documento: '11.222.333/0001-81', email: 'vendas@x.com' })
+    expect(validateSupplier({ ...d, dados: { ...d.dados, documento: '52998224725' } })).toEqual([])
   })
 })

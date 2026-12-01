@@ -6,7 +6,7 @@ import { AJUDA } from './ajuda'
 import { useMemo, useState } from 'react'
 import { Combo, Fld, Label, QuickAdd } from './Campos'
 import { canonical } from './domain/catalogo'
-import type { Supplier, SupplierDraft } from './domain/supplier'
+import { supplierVazio, type Supplier, type SupplierDraft } from './domain/supplier'
 import { foldText, titleCase } from './domain/texto'
 import { faltasSupply, isLow, stockValueCents, withQty, type Supply, type SupplyDraft } from './domain/supply'
 import { money } from './format'
@@ -86,7 +86,7 @@ export function Estoque({ list, suppliers, onAdd, onUpdate, onRemove, onAddSuppl
       {modal !== null && onAddSupplier && <QuickAdd title="Novo fornecedor" label="Nome do fornecedor" placeholder="Ex.: Masterprint" initial={modal}
         onSave={async (n) => {
           const existing = supplierOpts.find((o) => foldText(o) === foldText(n))
-          if (!existing) await onAddSupplier({ name: titleCase(n), contact: '', site: '', notes: '' })
+          if (!existing) await onAddSupplier({ ...supplierVazio(), name: titleCase(n) })
           setF({ ...f, supplier: existing ?? titleCase(n) })
         }} onClose={() => setModal(null)} />}
     </div>

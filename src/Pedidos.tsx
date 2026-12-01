@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Abas } from './Abas'
 import { Aviso } from './Aviso'
 import { Combo, Fld, Info, Label, QuickForm } from './Campos'
+import { enderecoVazio } from './domain/endereco'
 import { BotaoConfirmar, BotaoExcluir, Modal } from './Janela'
 import { Numeros } from './Numeros'
 import { ListaFaltas, useConferir } from './Pendencias'
@@ -320,7 +321,7 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, on
         <QuickForm title="Novo cliente" onClose={() => setRapido(null)} note="Só o essencial. E-mail, cidade e observações você completa em Clientes."
           validar={(v) => (v.nome.trim() ? [] : [{ campo: 'nome', msg: 'Dê o nome do cliente.' }])}
           fields={[{ key: 'nome', label: 'Nome', info: AJUDA.nomeCliente, initial: rapido }, { key: 'telefone', label: 'WhatsApp ou telefone (opcional)', info: AJUDA.telefoneCliente }]}
-          onSave={async (v) => { const nome = titleCase(v.nome.trim()); await onAddCliente({ nome, telefone: v.telefone, email: '', cidade: '', obs: '' }); setF((g) => ({ ...g, clienteNome: nome })); setPendente(nome) }} />
+          onSave={async (v) => { const nome = titleCase(v.nome.trim()); await onAddCliente({ nome, telefone: v.telefone, email: '', documento: '', endereco: enderecoVazio(), obs: '' }); setF((g) => ({ ...g, clienteNome: nome })); setPendente(nome) }} />
       )}
     </>
   )

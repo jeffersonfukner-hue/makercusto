@@ -1,4 +1,6 @@
 import { Acao, AcaoLink } from './Icones'
+import { CampoDocumento, CamposContato, CamposEndereco } from './CamposCadastro'
+import { linkMapa, resumoEndereco } from './domain/endereco'
 import { useState } from 'react'
 import { Aviso } from './Aviso'
 import { Fld } from './Campos'
@@ -9,7 +11,7 @@ import { clienteVazio, faltasCliente, linkWhatsApp, type Cliente, type ClienteDr
 import { historicoCliente, type Pedido } from './domain/pedidos'
 import { diaBR, money } from './format'
 
-/** Clientes: cadastro simples (nome e contato) com o histórico de pedidos de cada um. Editar troca os dados no lugar. */
+/** Clientes: cadastro completo (contato, CPF ou CNPJ e endereço) com o histórico de pedidos de cada um. Editar troca os dados no lugar. */
 export function Clientes({ list, pedidos, onAdd, onUpdate, onRemove, msg }: {
   list: Cliente[]; pedidos: Pedido[]; onAdd: (d: ClienteDraft) => Promise<void>; onUpdate: (c: Cliente) => Promise<void>; onRemove: (id: string) => void; msg: string
 }) {
@@ -29,7 +31,7 @@ export function Clientes({ list, pedidos, onAdd, onUpdate, onRemove, msg }: {
     setF(d); setEditando(id); setNota(''); c.limpar()
     window.setTimeout(() => document.getElementById(c.id('nome'))?.focus(), 50)
   }
-  const fld = (k: keyof ClienteDraft, label: string, info: string, placeholder?: string) => (
+  const fld = (k: 'nome' | 'obs', label: string, info: string, placeholder?: string) => (
     <Fld id={c.id(k)} missing={c.falta(k)} label={label} info={info} mode="text" value={f[k]} onChange={(v) => setF({ ...f, [k]: v })} placeholder={placeholder} />
   )
   return (
@@ -37,15 +39,13 @@ export function Clientes({ list, pedidos, onAdd, onUpdate, onRemove, msg }: {
       <section className="card">
         <h2>{editando ? 'Editar cliente' : 'Novo cliente'}</h2>
         <form onSubmit={(e) => { e.preventDefault(); void salvar() }} noValidate>
-          {fld('nome', 'Nome', AJUDA.nomeCliente, 'Ex.: Ana Souza')}
           <div className="pair">
-            {fld('telefone', 'WhatsApp ou telefone (opcional)', AJUDA.telefoneCliente, '(43) 99999-0000')}
-            {fld('email', 'E-mail (opcional)', AJUDA.emailCliente, 'ana@exemplo.com')}
+            {fld('nome', 'Nome', AJUDA.nomeCliente, 'Ex.: Ana Souza')}
+            <CampoDocumento valor={f.documento} onChange={(v) => setF({ ...f, documento: v })} conf={c} />
           </div>
-          <div className="pair">
-            {fld('cidade', 'Cidade (opcional)', AJUDA.cidadeCliente, 'Ex.: Jacarezinho')}
-            {fld('obs', 'Observações (opcional)', AJUDA.obsCliente, 'Ex.: retira na loja')}
-          </div>
+          <CamposContato telefone={f.telefone} email={f.email} onChange={(k, v) => setF({ ...f, [k]: v })} conf={c} />
+          {fld('obs', 'Observações (opcional)', AJUDA.obsCliente, 'Ex.: retira na loja')}
+          <CamposEndereco valor={f.endereco} onChange={(e) => setF({ ...f, endereco: e })} conf={c} />
           <ListaFaltas faltas={c.mostrar} prefixo="cli" />
           <p className="rowacts">
             <button type="submit" className="primary">{editando ? 'Salvar alterações' : 'Salvar cliente'}</button>
@@ -59,11 +59,12 @@ export function Clientes({ list, pedidos, onAdd, onUpdate, onRemove, msg }: {
         acoes={(id) => {
           const x = list.find((y) => y.id === id)!
           const wa = linkWhatsApp(x.telefone)
-          return <>{wa && <AcaoLink icone="mensagem" label={`WhatsApp de ${x.nome}`} href={wa} />}<Acao icone="editar" label={`Editar ${x.nome}`} onClick={() => editar(x)} /></>
+          const mapa = linkMapa(x.endereco)
+          return <>{wa && <AcaoLink icone="mensagem" label={`WhatsApp de ${x.nome}`} href={wa} />}{mapa && <AcaoLink icone="mapa" label={`Endereço de ${x.nome} no mapa`} href={mapa} />}<Acao icone="editar" label={`Editar ${x.nome}`} onClick={() => editar(x)} /></>
         }}
         itens={list.map((x) => {
           const h = historicoCliente(pedidos, x.id, x.nome)
-          const contato = [x.telefone, x.email, x.cidade].filter(Boolean).join(' · ')
+          const contato = [x.telefone, x.email, resumoEndereco(x.endereco)].filter(Boolean).join(' · ')
           return { id: x.id, nome: x.nome, detalhe: <>{contato || 'sem contato'}{h.pedidos > 0 ? ` · ${h.pedidos} ${h.pedidos === 1 ? 'pedido' : 'pedidos'}, ${money(h.comprado)} comprados, último em ${diaBR(h.ultimo)}` : ' · sem pedidos'}</> }
         })} />
     </div>

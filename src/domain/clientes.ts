@@ -1,28 +1,28 @@
-// Clientes: quem compra. Só o necessário para atender e entregar (nome e contato), sem dado sensível.
+// Clientes: quem compra. Só o necessário para atender e entregar (nome, contato e endereço), sem dado sensível.
 import { checar, mensagens, type Falta } from './faltas'
+import { enderecoVazio, faltasEndereco, lerEndereco, normalizarEndereco, type Endereco } from './endereco'
 import { foldText, titleCase } from './texto'
+import { erroDocumento, formatarDocumento, soDigitos } from './documento'
+import { faltasContato } from './cadastro'
 
-export interface Cliente { id: string; nome: string; telefone: string; email: string; cidade: string; obs: string }
+export interface Cliente { id: string; nome: string; telefone: string; email: string; documento: string; endereco: Endereco; obs: string }
 export type ClienteDraft = Omit<Cliente, 'id'>
 export const MAX_CLIENTES = 500
-export const clienteVazio = (): ClienteDraft => ({ nome: '', telefone: '', email: '', cidade: '', obs: '' })
+export const clienteVazio = (): ClienteDraft => ({ nome: '', telefone: '', email: '', documento: '', endereco: enderecoVazio(), obs: '' })
 
-const emailOk = (s: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s)
 export function faltasCliente(d: ClienteDraft): Falta[] {
   const l: Falta[] = []; const e = checar(l)
   e('nome', !d.nome.trim(), 'Dê o nome do cliente.')
   e('nome', d.nome.trim().length > 60, 'Nome com até 60 letras.')
-  e('telefone', d.telefone.trim().length > 30, 'Telefone com até 30 caracteres.')
-  e('telefone', !!d.telefone.trim() && digitos(d.telefone).length < 8, 'Telefone incompleto: confira o número.')
-  e('email', d.email.trim().length > 120 || (!!d.email.trim() && !emailOk(d.email.trim())), 'E-mail inválido.')
-  e('cidade', d.cidade.trim().length > 60, 'Cidade com até 60 letras.')
+  const doc = erroDocumento(d.documento, 'cpf-cnpj')
+  e('documento', !!doc, doc ?? '')
   e('obs', d.obs.length > 300, 'Observações com até 300 letras.')
-  return l
+  return [...l, ...faltasContato(d.telefone, d.email), ...faltasEndereco(d.endereco)]
 }
 export const validarCliente = (d: ClienteDraft) => mensagens(faltasCliente(d))
 
 export const normalizarCliente = (d: ClienteDraft): ClienteDraft => ({
-  nome: titleCase(d.nome.trim()), telefone: d.telefone.trim(), email: d.email.trim().toLowerCase(), cidade: titleCase(d.cidade.trim()), obs: d.obs.trim(),
+  nome: titleCase(d.nome.trim()), telefone: d.telefone.trim(), email: d.email.trim().toLowerCase(), documento: soDigitos(d.documento) ? formatarDocumento(d.documento) : '', endereco: normalizarEndereco(d.endereco), obs: d.obs.trim(),
 })
 
 export const ordenarClientes = (l: Cliente[]) => [...l].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
@@ -45,7 +45,13 @@ export function linkWhatsApp(tel: string): string | null {
   return `https://wa.me/${d}`
 }
 
-const ehCliente = (x: any): x is Cliente => !!x && typeof x.id === 'string' && ['nome', 'telefone', 'email', 'cidade', 'obs'].every((k) => typeof x[k] === 'string') && validarCliente(x).length === 0
+/** Cliente vindo do aparelho ou da nuvem. Dado antigo, com só a cidade, ganha o endereço com a cidade. */
+export function lerCliente(x: any): Cliente | null {
+  if (!x || typeof x.id !== 'string' || !['nome', 'telefone', 'email', 'obs'].every((k) => typeof x[k] === 'string')) return null
+  const endereco = x.endereco ? lerEndereco(x.endereco) : { ...enderecoVazio(), cidade: typeof x.cidade === 'string' ? x.cidade : '' }
+  const c: Cliente = { id: x.id, nome: x.nome, telefone: x.telefone, email: x.email, documento: typeof x.documento === 'string' ? x.documento : '', endereco, obs: x.obs }
+  return validarCliente(c).length === 0 ? c : null
+}
 export function parseClientes(raw: string | null): Cliente[] {
-  try { const d = JSON.parse(raw ?? '[]'); return Array.isArray(d) ? ordenarClientes(d.filter(ehCliente)).slice(0, MAX_CLIENTES) : [] } catch { return [] }
+  try { const d = JSON.parse(raw ?? '[]'); return Array.isArray(d) ? ordenarClientes(d.map(lerCliente).filter((c): c is Cliente => !!c)).slice(0, MAX_CLIENTES) : [] } catch { return [] }
 }

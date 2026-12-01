@@ -4,10 +4,10 @@ import { normalizeFilament, parseFilaments, validateFilament, type Filament, typ
 import { normalizeBrand, parseBrands, parseColors, validateBrand, validateColor, type Brand, type BrandDraft, type Color, type ColorDraft } from './domain/marca'
 import { titleCase } from './domain/texto'
 import { validatePrinter, type UserPrinter, type UserPrinterDraft } from './domain/printers'
-import { validateSupplier, type Supplier, type SupplierDraft } from './domain/supplier'
+import { lerSupplier, normalizarSupplier, ordenarSuppliers, validateSupplier, type Supplier, type SupplierDraft } from './domain/supplier'
 import { normalizeSupply, validateSupply, type Supply, type SupplyDraft } from './domain/supply'
 import { validarResposta, type RespostaQA } from './domain/qa'
-import { normalizarCliente, ordenarClientes, validarCliente, type Cliente, type ClienteDraft } from './domain/clientes'
+import { lerCliente, normalizarCliente, ordenarClientes, validarCliente, type Cliente, type ClienteDraft } from './domain/clientes'
 import { normalizarPedido, ordenarPedidos, parsePedidos, validarPedido, type Pedido, type PedidoDraft } from './domain/pedidos'
 import { normalizarCanal, parseCanais, parseImposto, validarCanal, type Canal, type CanalDraft, type Imposto } from './domain/canais'
 import type { VagaFundador } from './domain/fundadores'
@@ -34,11 +34,16 @@ const pedidoParaLinha = (p: PedidoDraft) => ({
   canal_id: p.canalId, canal_nome: p.canalNome, origem: p.origem, taxa_centavos: p.taxaCents, imposto_centavos: p.impostoCents,
 })
 
-const canalParaLinha = (c: CanalDraft) => ({ nome: c.nome, tipo: c.tipo, conferido_em: c.conferidoEm, obs: c.obs,
+const canalParaLinha = (c: CanalDraft) => ({ nome: c.nome, tipo: c.tipo, conferido_em: c.conferidoEm, obs: c.obs, dados: c.dados ?? null,
   regra: { faixas: c.faixas, programaPct: c.programaPct, programaTetoCents: c.programaTetoCents, pagamentoPct: c.pagamentoPct } })
 
 const consigParaLinha = (c: ConsignacaoDraft) => ({ numero: c.numero, canal_id: c.canalId, canal_nome: c.canalNome, data: c.data, acerto_em: c.acertoEm,
   status: c.status, itens: c.itens, acertos: c.acertos, obs: c.obs })
+
+// Cliente para a tabela: o endereço vai inteiro na coluna endereco; a cidade também na coluna cidade (busca e dado antigo).
+const clienteParaLinha = (c: ClienteDraft) => ({ nome: c.nome, telefone: c.telefone, email: c.email, documento: c.documento, obs: c.obs, endereco: c.endereco, cidade: c.endereco.cidade })
+// Fornecedor: dados da empresa em JSON; o responsável também na coluna contato (dado antigo).
+const fornecedorParaLinha = (d: SupplierDraft) => ({ nome: d.name, site: d.site, obs: d.notes, dados: d.dados, contato: d.dados.responsavel })
 
 export function createCloud(db: Db) {
   return {
@@ -91,16 +96,23 @@ export function createCloud(db: Db) {
     },
     suppliers: {
       async list(): Promise<Supplier[]> {
-        const { data, error } = await db.from('fornecedores').select('id, nome, contato, site, obs').order('nome', { ascending: true })
+        const { data, error } = await db.from('fornecedores').select('id, nome, contato, site, obs, dados').order('nome', { ascending: true })
         if (error) throw new Error('Não foi possível carregar os fornecedores da nuvem.')
-        return (data ?? []).map((r: any) => ({ id: r.id, name: r.nome, contact: r.contato, site: r.site, notes: r.obs }))
-          .filter((x: Supplier) => validateSupplier(x).length === 0)
+        return ordenarSuppliers((data ?? []).map((r: any) => lerSupplier({ id: r.id, name: r.nome, contact: r.contato, site: r.site, notes: r.obs, dados: r.dados }))
+          .filter((x: Supplier | null): x is Supplier => !!x))
       },
       async save(d: SupplierDraft): Promise<void> {
         const e = validateSupplier(d)
         if (e.length) throw new Error(e[0])
-        const { error } = await db.from('fornecedores').insert({ nome: titleCase(d.name), contato: d.contact.trim(), site: d.site.trim(), obs: d.notes.trim() })
+        const { error } = await db.from('fornecedores').insert(fornecedorParaLinha(normalizarSupplier(d)))
         if (error) throw new Error(limitMsg('fornecedores', 50, error, 'Não foi possível salvar o fornecedor na nuvem.'))
+      },
+      async update(id: string, x: Supplier): Promise<void> {
+        const e = validateSupplier(x)
+        if (e.length) throw new Error(e[0])
+        const { id: _id, ...resto } = x
+        const { error } = await db.from('fornecedores').update(fornecedorParaLinha(normalizarSupplier(resto))).eq('id', id)
+        if (error) throw new Error('Não foi possível atualizar o fornecedor na nuvem.')
       },
       async remove(id: string): Promise<void> {
         const { error } = await db.from('fornecedores').delete().eq('id', id)
@@ -194,20 +206,21 @@ export function createCloud(db: Db) {
     },
     clientes: {
       async list(): Promise<Cliente[]> {
-        const { data, error } = await db.from('clientes').select('id, nome, telefone, email, cidade, obs')
+        const { data, error } = await db.from('clientes').select('id, nome, telefone, email, documento, cidade, endereco, obs')
         if (error) throw new Error('Não foi possível carregar os clientes da nuvem.')
-        return ordenarClientes((data ?? []).filter((c: Cliente) => validarCliente(c).length === 0))
+        return ordenarClientes((data ?? []).map(lerCliente).filter((c: Cliente | null): c is Cliente => !!c))
       },
       async save(d: ClienteDraft): Promise<void> {
         const e = validarCliente(d)
         if (e.length) throw new Error(e[0])
-        const { error } = await db.from('clientes').insert(normalizarCliente(d))
+        const { error } = await db.from('clientes').insert(clienteParaLinha(normalizarCliente(d)))
         if (error) throw new Error(limitMsg('clientes', 500, error, 'Não foi possível salvar o cliente na nuvem.'))
       },
       async update(id: string, c: Cliente): Promise<void> {
         const e = validarCliente(c)
         if (e.length) throw new Error(e[0])
-        const { error } = await db.from('clientes').update(normalizarCliente(c)).eq('id', id)
+        const { id: _id, ...resto } = c
+        const { error } = await db.from('clientes').update(clienteParaLinha(normalizarCliente(resto))).eq('id', id)
         if (error) throw new Error('Não foi possível atualizar o cliente na nuvem.')
       },
       async remove(id: string): Promise<void> {
@@ -246,9 +259,9 @@ export function createCloud(db: Db) {
     // Canais de venda: a regra de taxa (faixas, programa de frete, pagamento) vai em JSON.
     canais: {
       async list(): Promise<Canal[]> {
-        const { data, error } = await db.from('canais').select('id, nome, tipo, regra, conferido_em, obs')
+        const { data, error } = await db.from('canais').select('id, nome, tipo, regra, conferido_em, obs, dados')
         if (error) throw new Error('Não foi possível carregar os canais de venda da nuvem.')
-        return parseCanais(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, nome: r.nome, tipo: r.tipo, conferidoEm: r.conferido_em, obs: r.obs, ...(r.regra ?? {}) }))))
+        return parseCanais(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, nome: r.nome, tipo: r.tipo, conferidoEm: r.conferido_em, obs: r.obs, ...(r.regra ?? {}), ...(r.dados ? { dados: r.dados } : {}) }))))
       },
       async save(d: CanalDraft): Promise<void> {
         const e = validarCanal(d)

@@ -660,3 +660,7 @@ button.iconbtn, summary.iconbtn { border: 0; background: transparent; box-shadow
 .faltapouco h2 { color: var(--ink); font-weight: 600; font-size: 1rem } .faltapouco ul { margin: 6px 0 12px; padding-left: 18px; color: var(--mute); font-size: .9rem; display: grid; gap: 4px }
 @media (max-width: 859px) { .result .faltapouco { display: none } }
 @media (min-width: 900px) { .nav .brand { align-self: center; justify-content: center; padding: 4px 0 0 } }
+
+/* Cadastros completos: título de cada bloco (dados, endereço) e aviso da busca do CEP. */
+h3.bloco { font-size: .85rem; margin: 18px 0 0; color: var(--label); font-weight: 600 }
+.hint { margin: 6px 0 0; font-size: .82rem; color: var(--mute) }

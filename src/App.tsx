@@ -35,7 +35,7 @@ import { fromHMS, toHMS } from './domain/time'
 import { addFilament, filamentLabel, pricePerKg, rolosDisponiveis, type Filament, type FilamentDraft } from './domain/filament'
 import { addPrinter, type UserPrinter, type UserPrinterDraft } from './domain/printers'
 import { addSavedProduct, type ProductInput, type SavedProduct } from './domain/product'
-import { addSupplier, type Supplier, type SupplierDraft } from './domain/supplier'
+import { addSupplier, normalizarSupplier, type Supplier, type SupplierDraft } from './domain/supplier'
 import { addBrand, addColor, type Brand, type BrandDraft, type Color, type ColorDraft } from './domain/marca'
 import { addSupply, type Supply, type SupplyDraft } from './domain/supply'
 import { AJUDA } from './ajuda'
@@ -283,7 +283,7 @@ export default function App() {
         <Nav route="fornecedores" account={account} />
         <Cabecalho titulo="Fornecedores" ajuda="De onde vêm seus filamentos e insumos. Marcas e lojas diferentes têm preços e condições diferentes." />
         <ImportBar count={sup.localCount} what="fornecedores" onImport={sup.importLocal} />
-        <Fornecedores list={sup.items} onAdd={sup.add} onRemove={sup.remove} msg={sup.msg} />
+        <Fornecedores list={sup.items} onAdd={sup.add} onUpdate={(s) => sup.update({ id: s.id, ...normalizarSupplier(s) })} onRemove={sup.remove} msg={sup.msg} />
       </main>
     )
   }

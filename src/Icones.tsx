@@ -27,6 +27,7 @@ export const ICONES = {
   mais: <svg {...P}><path d="M12 5v14M5 12h14" /></svg>,
   menos: <svg {...P}><path d="M5 12h14" /></svg>,
   mensagem: <svg {...P}><path d="M4.5 19.5l1.2-3.6A7.5 7.5 0 1 1 8.3 18.4z" /><path d="M9 11h.01M12 11h.01M15 11h.01" /></svg>,
+  mapa: <svg {...P}><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.4" /></svg>,
   desfazer: <svg {...P}><path d="M9 14L4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>,
   caixa: <svg {...P}><path d="M3.5 8L12 4l8.5 4L12 12 3.5 8z" /><path d="M3.5 8v8L12 20l8.5-4V8" /><path d="M12 12v8" /></svg>,
   dinheiro: <svg {...P}><rect x="3" y="6" width="18" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6.5 9.5v.01M17.5 14.5v.01" /></svg>,

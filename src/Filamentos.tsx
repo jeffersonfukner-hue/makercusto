@@ -8,7 +8,7 @@ import { AJUDA } from './ajuda'
 import { BRANDS, COLORS, canonical, mergeOptions } from './domain/catalogo'
 import { MATERIALS, STATUS_ROLO, faltasFilament, generateName, lastPurchase, lastTemps, pricePerKg, statusDe, type Filament, type FilamentDraft, type StatusRolo } from './domain/filament'
 import type { Brand, BrandDraft, Color, ColorDraft } from './domain/marca'
-import type { Supplier, SupplierDraft } from './domain/supplier'
+import { supplierVazio, type Supplier, type SupplierDraft } from './domain/supplier'
 import { foldText, titleCase } from './domain/texto'
 import { diaBR, money, numero, reais } from './format'
 import { restanteG, vigencias, VIGENCIA_LABEL } from './domain/consumo'
@@ -94,7 +94,7 @@ export function Filamentos({ list, suppliers = [], brands = [], colors = [], onA
     const existing = opts.find((o) => foldText(o) === foldText(typed))
     if (existing) { change({ [kind]: existing } as Partial<Form>); return }
     const nm = titleCase(typed)
-    if (kind === 'supplier') await onAddSupplier?.({ name: nm, contact: '', site: '', notes: '' })
+    if (kind === 'supplier') await onAddSupplier?.({ ...supplierVazio(), name: nm })
     else if (kind === 'brand') await onAddBrand?.({ name: nm, site: '' })
     else await onAddColor?.({ name: nm })
     change({ [kind]: nm } as Partial<Form>)
