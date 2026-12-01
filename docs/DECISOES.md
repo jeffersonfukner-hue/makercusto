@@ -450,3 +450,4 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Respiro de 12 px entre blocos empilhados que ficavam grudados (resumo e abas, cartão e cartão). Grades e formulários continuam com o próprio espaço.
 - Botão de salvar dos formulários mais baixo e sem sobra de espaço embaixo.
 - Em espera (o dono vai ver o resultado antes): trocar a borda dos cartões por linhas separando as seções, como a linha das abas, mantendo a cor de fundo.
+- Barra de resumo do Produto ("Faltam X itens para salvar") fica sempre fixa embaixo: no computador, da borda do menu até a direita; no celular, logo acima da barra de botões. O conteúdo ganhou espaço embaixo para não ficar escondido.

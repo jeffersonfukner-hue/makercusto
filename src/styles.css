@@ -691,3 +691,14 @@ fieldset, .card, .card2 { border-radius: var(--raio) }
 form .rowacts, form > .save { margin-top: 10px } form p.rowacts:last-child, form > p.rowacts { margin-bottom: 0 }
 form .rowacts button.primary { min-height: 40px; padding-inline: 16px }
 .startpref { margin: 4px 0 8px }
+
+/* Barra de resumo do Produto sempre fixa embaixo (01/12/2026, pedido do dono): antes ela subia no fim da página. */
+.sumbar { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; z-index: 25 }
+.wrap:has(.sumbar) { padding-bottom: 150px }
+@media (max-width: 899px) {
+  .sumbar { left: 8px; right: 8px; bottom: calc(var(--barra) + 8px + env(safe-area-inset-bottom, 0px)) }
+  .wrap:has(.sumbar) { padding-bottom: calc(var(--barra) + 190px + env(safe-area-inset-bottom, 0px)) }
+}
+@media (min-width: 900px) {
+  .sumbar { left: var(--lateral); border-radius: 0; padding-inline: 40px }
+}
