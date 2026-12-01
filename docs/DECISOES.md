@@ -415,3 +415,8 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - No app: `src/Logo.tsx` (`Logo` e `IconeMarca`, cores pelo tema), logo completo no menu lateral e ícone no cabeçalho do celular; aba do navegador (`public/favicon.svg`), ícone do celular (`public/apple-touch-icon.png`) e arquivos para uso em `public/marca/`.
 - Letras em curvas (não dependem de fonte instalada). Poppins é licença OFL. Como gerar de novo: `scripts/logo.py`.
 - Variação com contorno (a "2" do quadro) guardada como opção para chaveiro e etiqueta de produto; falta o dono confirmar.
+
+## Produto no padrão novo (30/11/2026)
+- Cabeçalho com o "i" e o botão Novo produto em destaque (saiu de dentro da lista). Explicações da tela foram para o "i".
+- Resultado como na Calculadora: custo, preço sugerido e a linha de lucro e horas de impressão. Sem resultado ainda, o cartão "Falta pouco para ver o custo" com o botão Ver o que falta (no celular avisa a barra de baixo).
+- Aba Partes começa direto no botão grande de Importar G-code.

@@ -33,7 +33,7 @@ describe('telas novas', () => {
   })
   it('produto: estado inicial pede correção; estado preenchido mostra o custo', () => {
     const html = renderToString(<Produto filaments={[]} printers={[]} linhas={[]} msg="" onSave={asyncNoop} onAbrir={noop} onApagar={noop} />)
-    expect(html).toContain('Corrija para ver o resultado')
+    expect(html).toContain('Falta pouco para ver o custo')
     expect(html).toContain('Adicionar parte'); expect(html).toContain('Itens comprados')
   })
   it('produto: formulário e entrada convertem ida e volta sem perder dados', () => {

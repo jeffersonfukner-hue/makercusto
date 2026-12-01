@@ -384,7 +384,6 @@ export default function App() {
     return (
       <main className="wrap">
         <Nav route="produto" account={account} />
-        <Cabecalho titulo="Produto com partes" semBusca ajuda="Para produtos feitos de várias impressões, com várias cores e itens comprados. Importe o G-code do fatiador ou copie o tempo e o peso de cada cor." />
         <ImportBar count={prod.localCount} what="produtos" onImport={prod.importLocal} />
         <Produto filaments={rolos} printers={prn.items} supplies={stock.items} linhas={linhas} msg={prod.msg}
           semGcode={!!plano && !pode(plano, 'gcode')}

@@ -37,13 +37,13 @@ export function Modal({ titulo, onClose, children, className = '', foco }: {
 
 // Botão que pede confirmação na mesma janela do app, no lugar do confirm() do navegador.
 // Com `icone`, o botão vira uma ação de linha só com ícone (o `label` vai para o leitor de tela).
-export function BotaoConfirmar({ label, titulo, texto, acao = label, perigoso = true, icone, onConfirm }: {
-  label: string; titulo: string; texto?: string; acao?: string; perigoso?: boolean; icone?: IconeId; onConfirm: () => void
+export function BotaoConfirmar({ label, titulo, texto, acao = label, perigoso = true, icone, classe, onConfirm }: {
+  label: string; titulo: string; texto?: string; acao?: string; perigoso?: boolean; icone?: IconeId; classe?: string; onConfirm: () => void
 }) {
   const [aberto, setAberto] = useState(false)
   return (
     <>
-      {icone ? <Acao icone={icone} label={label} perigo={perigoso} onClick={() => setAberto(true)} /> : <button type="button" onClick={() => setAberto(true)}>{label}</button>}
+      {icone ? <Acao icone={icone} label={label} perigo={perigoso} onClick={() => setAberto(true)} /> : <button type="button" className={classe} onClick={() => setAberto(true)}>{label}</button>}
       {aberto && (
         <Modal titulo={titulo} onClose={() => setAberto(false)} foco="button.go">
           {texto && <p>{texto}</p>}

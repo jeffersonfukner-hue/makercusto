@@ -3,6 +3,7 @@ import { Aviso } from './Aviso'
 import { EscolherFilamento, EscolherImpressora } from './Escolher'
 import { Tabela } from './Tabela'
 import { BotaoExcluir, BotaoConfirmar } from './Janela'
+import { Cabecalho } from './BuscaCampo'
 import { useEffect, useRef, useState } from 'react'
 import { calculateProduct, lineGrams, validateProduct, type ProductInput, type ProductResult, type SavedProduct } from './domain/product'
 import { filamentLabel, pricePerKg as kgPrice, type Filament } from './domain/filament'
@@ -189,14 +190,17 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filaments, printers, supplies])
 
+  const novoProduto = <BotaoConfirmar label="Novo produto" classe="primary" titulo="Começar um produto novo?" texto="Limpa as partes, os itens e os valores desta tela. Os produtos já salvos continuam na lista." acao="Começar" perigoso={false} onConfirm={() => { setS(initial()); setName(''); setTab('partes') }} />
   return (
     <>
+    <Cabecalho titulo="Produto com partes" semBusca acoes={novoProduto}
+      ajuda="Para produtos feitos de várias impressões, com várias cores e itens comprados. Importe o G-code do fatiador ou copie o tempo e o peso de cada cor. O botão Salvar produto aparece quando não faltar nada." />
     <div className="layout compact">
       <div className="result" aria-live="polite">
         {r ? <Result r={r} input={input} name={name} setName={setName} save={doSave} msg={saveMsg} kind={kind} setKind={setKind} /> : (
-          <div className="hero errors"><strong>Corrija para ver o resultado:</strong>
-            <ul>{[...new Set(errors)].slice(0, 8).map((e) => <li key={e}>{e}</li>)}</ul>
-            <p className="note">O botão Salvar produto aparece aqui, no lugar deste aviso, quando não houver mais nada para corrigir.</p></div>
+          <div className="card2 faltapouco"><h2>Falta pouco para ver o custo</h2>
+            <ul>{[...new Set(errors)].slice(0, 6).map((e) => <li key={e}>{e}</li>)}</ul>
+            <button type="button" onClick={() => setPend('faltam')}>Ver o que falta</button></div>
         )}
       </div>
 
@@ -206,8 +210,7 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
           extra={<span className="tabsearch"><BotaoIcone icone={ICONES.lupa} label="Buscar campo (Ctrl+K)" onClick={() => setPend('busca')} /></span>} />
         <div role="tabpanel" id="painel-produtos" aria-labelledby="tab-produtos" data-tab="produtos" hidden={tab !== 'produtos'}>
         <section className="card2">
-          <div className="listhead"><h2>Meus produtos</h2>
-            <BotaoConfirmar label="Novo produto" titulo="Começar um produto novo?" texto="Limpa as partes, os itens e os valores desta tela. Os produtos já salvos continuam na lista." acao="Começar" perigoso={false} onConfirm={() => { setS(initial()); setName(''); setTab('partes') }} /></div>
+          <h2>Meus produtos</h2>
           <Aviso erro={msg} />
           {!linhas.length ? <p className="note">Nenhum produto salvo ainda.</p> : <ListaTrabalhos linhas={linhas} onOpen={(l) => { onAbrir(l); setTab('partes') }} onDelete={onApagar} />}
         </section>
@@ -215,8 +218,6 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
 
         <div role="tabpanel" id="painel-partes" aria-labelledby="tab-partes" data-tab="partes" hidden={tab !== 'partes'}>
         <section className="card2 start">
-          <h2>Comece pelo arquivo do fatiador</h2>
-          <p className="note">Importe o G-code e as partes se preenchem sozinhas: tempo, peças e gramas por cor. Sem arquivo, preencha à mão abaixo.</p>
           {semGcode ? <p className="travado">Importar o G-code do fatiador faz parte do plano Comunidade. <a href="#/planos">Ver planos</a></p>
             : <ImportGcode multiple label="Importar G-code" onResults={importParts} />}
         </section>
@@ -256,7 +257,6 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
         <div className="addrow">
           <button type="button" className="primary" onClick={() => setS({ ...s, parts: [...s.parts, newPart()] })}>Adicionar parte</button>
         </div>
-        <p className="note">Importou? Confira o preço do filamento de cada cor na aba Filamentos.</p>
         </div>
 
         <div role="tabpanel" id="painel-filamentos" aria-labelledby="tab-filamentos" data-tab="filamentos" hidden={tab !== 'filamentos'}>
@@ -337,7 +337,8 @@ function Result({ r, input, name, setName, save, msg, kind, setKind }: { kind: K
     <>
       <div className="hero">
         <div><small>Custo do produto</small><strong>{money(r.total)}</strong></div>
-        <div className="sug"><small>Preço sugerido ({pct(input.marginPct / 100)} de margem)</small><strong>{money(r.suggestedPrice)}</strong></div>
+        <div className="sug"><small>Preço sugerido · margem {pct(input.marginPct / 100)}</small><strong>{money(r.suggestedPrice)}</strong></div>
+        <p className="herolinha">{r.priceIsSuggested ? `Lucro de ${money(r.suggestedPrice - r.total)} por produto no preço sugerido` : `${r.profit >= 0 ? 'Lucro' : 'Prejuízo'} de ${money(Math.abs(r.profit))} por produto no seu preço`}{r.machineHours > 0 ? ` · ${numero(r.machineHours, 1)} h de impressão` : ''}</p>
       </div>
       <div className="details">
         <h2>Para onde vai o custo</h2>
@@ -353,7 +354,7 @@ function Result({ r, input, name, setName, save, msg, kind, setKind }: { kind: K
         {r.grams.waste > 0 && (
           <p className="note"><strong>{pct(r.wastePct)} do filamento vira purga e torre</strong> ({g(r.grams.waste)} g de {g(r.grams.model + r.grams.waste)} g por produto). Trocar menos de cor ou reduzir a purga no fatiador baixa o custo.</p>
         )}
-        {r.priceIsSuggested ? <p className="note">Informe o preço que você cobra para ver o lucro real.</p> : (
+        {r.priceIsSuggested ? <p className="note">Informe o preço que você cobra (aba Venda) para ver o lucro real.</p> : (
           <div className="price"><small>Com o preço que você cobra ({money(r.price)})</small>
             <strong className={r.profit < 0 ? 'loss' : ''}>Lucro {money(r.profit)} por produto</strong>
             <span>Margem {pct(r.margin)} · Markup {pct(r.markup)} · {money(r.profitPerHour)} por hora de máquina</span>
