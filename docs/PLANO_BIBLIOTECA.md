@@ -46,8 +46,23 @@ Fica **sempre privado**: preço do filamento e do kg, energia, preço e vida da 
 2. Foto.
 3. Denúncia e tela do dono.
 
+## O que aproveitar do MakerWorld (estudo de 01/12/2026)
+O MakerWorld responde "como imprimir"; a biblioteca responde "quanto custa", sem preços. Lá, cada modelo 3D tem vários perfis de impressão (de autores diferentes), com tempo, placas e impressoras; foto real da peça é obrigatória para publicar perfil; avaliação depois de imprimir; remix avisa o autor; lista de materiais; pontos e Boost viram prêmios.
+Proposta para o MakerCusto:
+- **Link do modelo original** (MakerWorld, Printables...) na ficha, em vez de guardar o arquivo 3D. Um mesmo link pode ter várias fichas (impressora, cores, bico diferentes), como os perfis de lá.
+- **Impressora e bico** na ficha, com filtro por impressora.
+- **Foto real** da peça impressa: ficha sem foto entra na busca, mas só a com foto aparece na vitrine da biblioteca.
+- **"Os números bateram?"**: quem usou a ficha e produziu diz se gramas e tempo conferem. Mostra "usada 12 vezes, 90% conferem". É a nossa avaliação.
+- **Crédito em cadeia** (o remix de lá): produto feito a partir de uma ficha mostra "baseado na ficha de X"; se republicado, mantém o crédito.
+- **Itens comprados** já fazem o papel da lista de materiais.
+- **Depois:** coleções e favoritos; pontos ou desconto para autores de fichas muito usadas (precisa de regra antifraude, como o MakerWorld teve que criar).
+- **Não copiar:** fatiamento na nuvem e arquivos 3MF (fora do propósito e caro).
+
 ## Decisões para o dono
 1. Comunidade publica **automático** (com as 3 vagas privadas) ou pergunta a cada produto salvo? Recomendo automático com aviso, como aprovado em 29/11.
 2. Grátis pode **ver** a biblioteca (sem usar como base)? Recomendo sim: é a vitrine que mostra o valor do Comunidade.
 3. Apelido: livre (com filtro de palavrão) ou sugerido a partir do nome (ex.: "Jefferson F.")? Recomendo sugerido, editável.
 4. Foto na fase 2 com Supabase Storage (grátis até 1 GB)? Recomendo sim.
+5. Link do modelo original: obrigatório, opcional ou fora? Recomendo opcional na fase 1 (muitos produtos são desenho próprio).
+6. Vitrine só com foto (sem foto, só na busca)? Recomendo sim, junto com a fase 2.
+7. "Os números bateram?" e crédito "baseado na ficha de X": fase 1 ou depois? Recomendo crédito na fase 1 e "bateram?" na fase 3, junto da denúncia.
