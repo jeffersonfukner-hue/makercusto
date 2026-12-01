@@ -29,7 +29,7 @@ import { addPedido, type Pedido, type PedidoDraft } from './domain/pedidos'
 import { addPronto, type Pronto, type ProntoDraft } from './domain/prontos'
 import { faltaEm } from './domain/faltas'
 import { IconeMarca, Logo } from './Logo'
-import { aplicarTemaDaConta, registrarGuardarTema, TemaSeletor } from './Temas'
+import { aplicarTemaDaConta, LayoutSeletor, registrarGuardarTema, TemaSeletor } from './Temas'
 import { BotaoIcone, ICONES, MenuIcone } from './Icones'
 import { addSaved, KINDS, summarize, type Kind, type SavedCalc } from './domain/saved'
 import { money, numero, pct } from './format'
@@ -516,6 +516,7 @@ function Nav({ route, account }: { route: string; account?: Account }) {
       </div>
       <span className="navtools">
         <TemaSeletor />
+        <LayoutSeletor />
         {account && (account.user
           ? <MenuIcone icone={account.perfil?.foto
                 ? <img className="avatar" src={account.perfil.foto} alt="" referrerPolicy="no-referrer" />

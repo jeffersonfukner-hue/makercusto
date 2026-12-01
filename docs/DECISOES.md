@@ -451,3 +451,6 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Botão de salvar dos formulários mais baixo e sem sobra de espaço embaixo.
 - Em espera (o dono vai ver o resultado antes): trocar a borda dos cartões por linhas separando as seções, como a linha das abas, mantendo a cor de fundo.
 - Barra de resumo do Produto ("Faltam X itens para salvar") fica sempre fixa embaixo: no computador, da borda do menu até a direita; no celular, logo acima da barra de botões. O conteúdo ganhou espaço embaixo para não ficar escondido.
+- Abas ligadas ao conteúdo: o primeiro cartão abaixo das abas encosta na linha delas, sem a borda de cima, e a aba ativa "abre" para dentro dele (pasta de arquivo). Vale para todas as telas com abas.
+- Respiro também em Planos (plano atual, os 3 planos, Fundadores e a tabela).
+- Layout em teste "linhas": botão ao lado do claro/escuro (só neste aparelho). Cartões sem borda, separados por uma linha, mesma cor de fundo. O dono vai comparar e decidir qual fica.

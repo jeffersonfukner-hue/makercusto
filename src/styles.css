@@ -687,7 +687,7 @@ label.check { display: flex; gap: 8px; align-items: center; margin: 12px 0 0; fo
 .hero { border-radius: 12px }
 fieldset, .card, .card2 { border-radius: var(--raio) }
 /* Só em blocos empilhados; grades e formulários já têm o próprio espaço (gap). */
-:not(form, .cards, .three-cards, .plans, .vgcolunas, .dash) > :is(.card, .card2, .details, .hero, .mesnav, .aviso) + :is(.card, .card2, .details, .tabs) { margin-top: 12px }
+:not(form, .cards, .three-cards, .plans, .vgcolunas, .dash) > :is(.card, .card2, .details, .hero, .mesnav, .aviso, .plans, .cards, .dash, .three-cards) + :is(.card, .card2, .details, .tabs, .plans, .cards, .dash, .three-cards) { margin-top: 12px }
 form .rowacts, form > .save { margin-top: 10px } form p.rowacts:last-child, form > p.rowacts { margin-bottom: 0 }
 form .rowacts button.primary { min-height: 40px; padding-inline: 16px }
 .startpref { margin: 4px 0 8px }
@@ -702,3 +702,13 @@ form .rowacts button.primary { min-height: 40px; padding-inline: 16px }
 @media (min-width: 900px) {
   .sumbar { left: var(--lateral); border-radius: 0; padding-inline: 40px }
 }
+
+/* Abas ligadas ao conteúdo (01/12/2026): o primeiro cartão logo abaixo das abas encosta na linha delas, como pasta de arquivo.
+   A aba ativa (mesma cor do cartão) "abre" para dentro dele. */
+.tabs:has(+ :is(.card, .card2, .details)), .tabs:has(~ [role="tabpanel"]:not([hidden]) > :is(.card, .card2, .details):first-child) { margin-bottom: 0 }
+:is(.tabs + :is(.card, .card2, .details), .tabs ~ [role="tabpanel"]:not([hidden]) > :is(.card, .card2, .details):first-child) { margin-top: 0; border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; padding-top: 14px }
+
+/* ===== Layout em teste "linhas" (botão ao lado do claro/escuro): sem borda nos cartões; seções separadas por uma linha,
+   como a linha das abas. A cor de fundo continua. Campos, quadros com título na linha e o plano atual não mudam. ===== */
+:root[data-layout="linhas"] :is(.card, .card2, .details):not(.plan-pro) { border: 0; border-bottom: 1px solid var(--line-strong); border-radius: 0; box-shadow: none }
+:root[data-layout="linhas"] :not(form, .cards, .three-cards, .plans, .vgcolunas, .dash) > :is(.card, .card2, .details, .hero, .mesnav, .aviso, .plans, .cards, .dash, .three-cards) + :is(.card, .card2, .details, .plans, .cards, .dash, .three-cards) { margin-top: 0 }
