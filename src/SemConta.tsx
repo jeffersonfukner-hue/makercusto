@@ -92,6 +92,8 @@ const CONTEUDO: Record<string, Conteudo> = {
     itens: ['Acerto com vendidas e devolvidas', 'Aviso de acerto vencido e de peça parada', 'O que vendeu entra nos seus pedidos'] },
   painel: { titulo: 'Painel', resumo: 'Respostas de produção: quantas peças em N dias, quantas impressoras precisa, quanto filamento comprar, quando a impressora se paga.',
     itens: ['Margem e lucro por hora de máquina de cada produto', 'Registro de produção que desconta o filamento dos rolos', 'Histórico de produções'] },
+  financeiro: { titulo: 'Financeiro', resumo: 'O dinheiro real do mês: o que entrou dos pedidos, o que saiu e quanto sobrou para você.',
+    itens: ['Compras de filamento entram sozinhas', 'Contas fixas do mês com aviso de atrasada', 'Retirada (pró-labore) separada das despesas'] },
   filamentos: CADASTROS, marcas: CADASTROS, cores: CADASTROS, fornecedores: CADASTROS, estoque: CADASTROS, impressoras: CADASTROS, clientes: CADASTROS, prontos: CADASTROS,
 }
 const PADRAO: Conteudo = { titulo: 'Disponível com conta', resumo: 'Esta área guarda os seus dados, então precisa de uma conta.', itens: [] }

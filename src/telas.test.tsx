@@ -106,3 +106,18 @@ describe('sem conta', () => {
     expect(html).toContain('Caneca Flamengo'); expect(html).toContain('Só para demonstração')
   })
 })
+
+import { Financeiro } from './Financeiro'
+describe('telas: financeiro', () => {
+  const f = { onAddLanc: asyncNoop, onUpdateLanc: asyncNoop, onRemoveLanc: noop, onAddConta: asyncNoop, onUpdateConta: asyncNoop, onRemoveConta: noop, msg: '' }
+  it('vazio: zero no mês e convite para lançar', () => {
+    const html = renderToString(<Financeiro pedidos={[]} filamentos={[]} lancs={[]} contas={[]} {...f} hoje="2026-12-15" />)
+    expect(html).toContain('dezembro de 2026'); expect(html).toContain('Nada lançado neste mês'); expect(html).toContain('Nenhuma conta fixa')
+  })
+  it('com conta atrasada e despesa: extrato e situação', () => {
+    const html = renderToString(<Financeiro pedidos={[]} filamentos={[]} {...f} hoje="2026-12-15"
+      lancs={[{ id: 'l', data: '2026-12-03', descricao: 'Caixas', categoria: 'Embalagem', valorCents: 4590, tipo: 'despesa', contaId: '', referente: '' }]}
+      contas={[{ id: 'c', nome: 'Luz', categoria: 'Energia', valorCents: 18000, dia: 10, ativa: true, desde: '2026-12' }]} />)
+    expect(html).toContain('Embalagem'); expect(html).toContain('Atrasada'); expect(html).toContain('Paguei Luz')
+  })
+})

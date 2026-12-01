@@ -8,7 +8,7 @@ const CHROME = process.env.CHROME_PATH || '/usr/bin/google-chrome'
 const OUT = process.env.SHOTS_DIR || 'visual-out'
 const PORT = 4173
 const sizes = [{ n: 'celular-360', w: 360, h: 780 }, { n: 'tablet-768', w: 768, h: 900 }, { n: 'desktop-1280', w: 1280, h: 900 }]
-const routes = ['#/', '#/calculadora', '#/painel', '#/filamentos', '#/calculadora?avancado', '#/produto', '#/impressoras', '#/fornecedores', '#/marcas', '#/cores', '#/estoque', '#/inicio', '#/dicas', '#/qa', '#/clientes', '#/pedidos', '#/prontos', '#/canais', '#/consignacao', '#/planos']
+const routes = ['#/', '#/calculadora', '#/painel', '#/filamentos', '#/calculadora?avancado', '#/produto', '#/impressoras', '#/fornecedores', '#/marcas', '#/cores', '#/estoque', '#/inicio', '#/dicas', '#/qa', '#/clientes', '#/pedidos', '#/prontos', '#/canais', '#/consignacao', '#/planos', '#/financeiro']
 const sample = { grams: 50, pricePerKg: 100, hours: 3, watts: 150, tariff: 1.03, printerPrice: 3500, lifetimeHours: 3000,
   laborMinutes: 10, laborRate: 20, failurePct: 10, quantity: 1, marginPct: 50 }
 const seed = JSON.stringify([
@@ -52,6 +52,13 @@ const browser = await chromium.launch({ executablePath: CHROME, args: ['--no-san
 const problems = []
 for (const s of sizes) {
   const ctx = await browser.newContext({ viewport: { width: s.w, height: s.h }, locale: 'pt-BR' })
+  const mesAtual = new Date().toISOString().slice(0, 7)
+  await ctx.addInitScript(([l, c]) => { try { localStorage.setItem('makercusto:lancamentos', l); localStorage.setItem('makercusto:contas-fixas', c) } catch {} }, [
+    JSON.stringify([{ id: 'l1', data: `${mesAtual}-03`, descricao: 'Caixas para envio com nome bem comprido', categoria: 'Embalagem', valorCents: 4590, tipo: 'despesa', contaId: '', referente: '' },
+      { id: 'l2', data: `${mesAtual}-05`, descricao: 'Pró-labore', categoria: 'Retirada', valorCents: 50000, tipo: 'retirada', contaId: '', referente: '' }]),
+    JSON.stringify([{ id: 'c1', nome: 'Conta de luz', categoria: 'Energia', valorCents: 18000, dia: 1, ativa: true, desde: mesAtual },
+      { id: 'c2', nome: 'Internet', categoria: 'Internet e telefone', valorCents: 9990, dia: 28, ativa: true, desde: mesAtual }]),
+  ])
   await ctx.addInitScript(([v, f, d, p, su, st, br, co]) => { try { localStorage.setItem('makercusto:marcas', br); localStorage.setItem('makercusto:cores', co); localStorage.setItem('makercusto:calculos', v); localStorage.setItem('makercusto:filamentos', f); localStorage.setItem('makercusto:rascunho-produto', d); localStorage.setItem('makercusto:impressoras', p); localStorage.setItem('makercusto:fornecedores', su); localStorage.setItem('makercusto:insumos', st) } catch {} }, [seed, fil, draft, prns, sups2, stock, brandsSeed, colorsSeed])
   const page = await ctx.newPage()
   // Fontes externas e favicon não contam: a rede de teste pode bloqueá-los.

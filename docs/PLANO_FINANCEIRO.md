@@ -1,0 +1,31 @@
+# Controle financeiro
+
+Status: fase 1 pronta em 01/12/2026 (plano Pro). Decisões do dono no onboarding de 01/12/2026.
+
+## O que é
+O dinheiro real do mês: o que entrou dos pedidos, o que saiu e quanto sobrou. Tela Financeiro (menu lateral no computador; Mais no celular), com o mês escolhido nas setas.
+
+## Decisões do dono (01/12/2026)
+- Entra: despesas avulsas, contas fixas do mês, compras automáticas e retirada (pró-labore).
+- Visão: resultado do mês (não fluxo de caixa dia a dia). Sem saldo de banco ou caixa.
+- Resultado em dinheiro real: recebido dos pedidos menos tudo o que foi pago. O lucro estimado dos pedidos aparece à parte, para comparar (evita contar o filamento duas vezes).
+- Despesa conta no mês em que foi paga.
+- Contas fixas: lista do mês com vencimento e "Paguei" (ajusta o valor do mês); atrasada em vermelho.
+- Categorias sugeridas e editáveis (a pessoa digita novas).
+- Plano Pro.
+
+## Como a conta é feita
+- **Entrou** = recebido dos pedidos do mês (pela data do pedido, sem cancelados) menos as taxas do canal na proporção do que foi recebido. O imposto não sai daqui: ele é pago no DAS (lance como conta fixa).
+- **Saiu** = compras de filamento do mês (data da compra no cadastro de filamentos) + despesas pagas no mês (avulsas e contas fixas), por categoria.
+- **Sobrou** = Entrou - Saiu. **Ficou no negócio** = Sobrou - Retiradas.
+- À parte: lucro estimado dos pedidos entregues no mês (o mesmo do Painel), quanto falta receber e contas fixas do mês ainda sem pagamento.
+
+## Hipóteses (conferir no uso)
+- Recebido conta no mês da data do pedido. Sinal e restante pagos em meses diferentes caem no mesmo mês. Melhoria: guardar a data de cada recebimento (fase 2).
+- Compras de insumos (estoque) ainda não entram sozinhas: lance como despesa. Melhoria: a entrada no estoque perguntar o valor pago (fase 2).
+
+## Nuvem
+Tabelas `lancamentos` e `contas_fixas` (migração 20261201110000), com RLS, limite por pessoa (5000 e 50) e plano Pro conferido no banco.
+
+## Depois
+- Datas de recebimento por pedido; compras de insumos automáticas; aviso no Painel de conta vencendo; gráfico dos últimos 12 meses; exportar para planilha.

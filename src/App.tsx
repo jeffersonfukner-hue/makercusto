@@ -1,3 +1,5 @@
+import { Financeiro } from './Financeiro'
+import { addConta, addLancamento, normalizarConta, normalizarLancamento, type ContaFixa, type ContaFixaDraft, type Lancamento, type LancamentoDraft } from './domain/financeiro'
 import { AvisoConta, REABRIR } from './AvisoConta'
 import { Aviso } from './Aviso'
 import { EscolherFilamento, EscolherImpressora } from './Escolher'
@@ -55,7 +57,7 @@ import { SecaoItens, itensDoInput, itensParaInput, type ItemF } from './Itens'
 import { useList } from './useList'
 import { ESSENTIAL, inputForMode, type Mode } from './modes'
 import { cloud, onUser, signInWithGoogle, signOut, supabase, type Perfil } from './supabase'
-import { readBrands, readColors, writeBrands, writeColors, readFilaments, readMode, readPrinters, readProducts, readSaved, readStartPage, readSuppliers, readSupplies, readClientes, writeClientes, readPedidos, writePedidos, readProntos, writeProntos, readCanais, writeCanais, readImposto, writeImposto, readConsig, writeConsig, writeFilaments, writeMode, writePrinters, writeProducts, writeSaved, writeStartPage, writeSuppliers, writeSupplies } from './storage'
+import { readBrands, readColors, writeBrands, writeColors, readFilaments, readMode, readPrinters, readProducts, readSaved, readStartPage, readSuppliers, readSupplies, readClientes, writeClientes, readPedidos, writePedidos, readProntos, writeProntos, readCanais, writeCanais, readImposto, writeImposto, readConsig, writeConsig, readLancamentos, writeLancamentos, readContas, writeContas, writeFilaments, writeMode, writePrinters, writeProducts, writeSaved, writeStartPage, writeSuppliers, writeSupplies } from './storage'
 
 const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(',', '.')))
 
@@ -67,7 +69,7 @@ function useRoute() {
     return () => removeEventListener('hashchange', on)
   }, [])
   const r = hash.replace(/^#\/?/, '')
-  return (['painel', 'filamentos', 'produto', 'impressoras', 'fornecedores', 'marcas', 'cores', 'estoque', 'inicio', 'dicas', 'qa', 'clientes', 'pedidos', 'prontos', 'canais', 'consignacao', 'planos'] as const).find((x) => x === r) ?? 'calculadora'
+  return (['painel', 'filamentos', 'produto', 'impressoras', 'fornecedores', 'marcas', 'cores', 'estoque', 'inicio', 'dicas', 'qa', 'clientes', 'pedidos', 'prontos', 'canais', 'consignacao', 'planos', 'financeiro'] as const).find((x) => x === r) ?? 'calculadora'
 }
 
 type Work = { name: string; kind: Kind }
@@ -157,6 +159,10 @@ export default function App() {
     addLocal: addCanal, toDraft: ({ id: _id, ...d }) => d })
   // Sem canal salvo (conta nova), os sugeridos valem para os pedidos até a pessoa salvar os dela.
   const canais = can.items.length ? can.items : CANAIS_SUGERIDOS.map((c, i) => ({ id: `sug-${i}`, ...c }))
+  const lan = useList<Lancamento, LancamentoDraft>({ read: readLancamentos, write: writeLancamentos, user, api: cloud?.lancamentos ?? null,
+    addLocal: addLancamento, toDraft: ({ id: _id, ...d }) => d })
+  const cfx = useList<ContaFixa, ContaFixaDraft>({ read: readContas, write: writeContas, user, api: cloud?.contasFixas ?? null,
+    addLocal: addConta, toDraft: ({ id: _id, ...d }) => d })
   const con = useList<Consignacao, ConsignacaoDraft>({ read: readConsig, write: writeConsig, user, api: cloud?.consignacoes ?? null,
     addLocal: addConsig, toDraft: ({ id: _id, ...d }) => d })
   // Canal novo quando a pessoa ainda usa os sugeridos: grava os sugeridos antes, para eles não sumirem dos pedidos.
@@ -327,6 +333,18 @@ export default function App() {
       </main>
     )
   }
+  if (route === 'financeiro') {
+    return (
+      <main className="wrap">
+        <Nav route="financeiro" account={account} />
+        <Cabecalho titulo="Financeiro" ajuda="O dinheiro real do mês: o que entrou dos pedidos, o que saiu (compras, contas e despesas) e quanto sobrou. Compras de filamento entram sozinhas; contas fixas aparecem todo mês para marcar como pagas." />
+        <ImportBar count={lan.localCount + cfx.localCount} what="lançamentos e contas" onImport={async () => { await cfx.importLocal(); await lan.importLocal() }} />
+        <Financeiro pedidos={ped.items} filamentos={fil.items} lancs={lan.items} contas={cfx.items}
+          onAddLanc={lan.add} onUpdateLanc={(l) => lan.update({ id: l.id, ...normalizarLancamento(l) })} onRemoveLanc={lan.remove}
+          onAddConta={cfx.add} onUpdateConta={(c) => cfx.update({ id: c.id, ...normalizarConta(c) })} onRemoveConta={cfx.remove} msg={lan.msg || cfx.msg} />
+      </main>
+    )
+  }
   if (route === 'pedidos') {
     return (
       <main className="wrap">
@@ -471,12 +489,14 @@ function Nav({ route, account }: { route: string; account?: Account }) {
       <a className="navitem" href="#/produto" aria-current={cur('produto')}>{ICONES.produtos}<span>Produto</span></a>
       <a className="navitem" href="#/pedidos" aria-current={cur('pedidos')}>{ICONES.pedidos}<span>Pedidos</span></a>
       <a className="navitem" href="#/painel" aria-current={cur('painel')}>{ICONES.painel}<span>Painel</span></a>
+      <a className="navitem sodesktop" href="#/financeiro" aria-current={cur('financeiro')}>{ICONES.dinheiro}<span>Financeiro</span></a>
       <a className="navitem sodesktop" href="#/canais" aria-current={cur('canais')}>{ICONES.canais}<span>Canais</span></a>
       <a className="navitem sodesktop" href="#/dicas" aria-current={cur('dicas')}>{ICONES.dicas}<span>Dicas</span></a>
       <details className="more">
         <summary className="navitem" aria-current={registers.includes(route) ? 'page' : undefined}>{ICONES.cadastros}<span><span className="curto">Mais</span><span className="longo">Cadastros</span></span></summary>
         <div className="menu">
           <a className="somobile" href="#/dicas" aria-current={cur('dicas')} onClick={close}>Dicas</a>
+          <a className="somobile" href="#/financeiro" aria-current={cur('financeiro')} onClick={close}>Financeiro</a>
           <a href="#/clientes" aria-current={cur('clientes')} onClick={close}>Clientes</a>
           <a className="somobile" href="#/canais" aria-current={cur('canais')} onClick={close}>Canais de venda</a>
           <a href="#/consignacao" aria-current={cur('consignacao')} onClick={close}>Consignação</a>

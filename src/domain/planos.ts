@@ -5,14 +5,14 @@ export type Plano = 'gratis' | 'comunidade' | 'pro'
 export const PLANOS: { id: Plano; nome: string; resumo: string }[] = [
   { id: 'gratis', nome: 'Grátis', resumo: 'Calculadora completa e até 10 produtos guardados.' },
   { id: 'comunidade', nome: 'Comunidade', resumo: 'Tudo para produzir: G-code, produtos com partes, estoque, painel e onde vender. Seus produtos entram na biblioteca de fichas técnicas.' },
-  { id: 'pro', nome: 'Pro', resumo: 'Tudo, mais pedidos, clientes, consignação e lucro por canal. Seus produtos ficam privados.' },
+  { id: 'pro', nome: 'Pro', resumo: 'Tudo, mais pedidos, clientes, consignação, lucro por canal e controle financeiro. Seus produtos ficam privados.' },
 ]
 export const nomePlano = (p: Plano) => PLANOS.find((x) => x.id === p)!.nome
 const ORDEM: Record<Plano, number> = { gratis: 0, comunidade: 1, pro: 2 }
 
-export type Recurso = 'gcode' | 'estoque' | 'canais' | 'painel' | 'pedidos'
+export type Recurso = 'gcode' | 'estoque' | 'canais' | 'painel' | 'pedidos' | 'financeiro'
 /** Plano mínimo de cada recurso. */
-export const PLANO_MINIMO: Record<Recurso, Plano> = { gcode: 'comunidade', estoque: 'comunidade', canais: 'comunidade', painel: 'comunidade', pedidos: 'pro' }
+export const PLANO_MINIMO: Record<Recurso, Plano> = { gcode: 'comunidade', estoque: 'comunidade', canais: 'comunidade', painel: 'comunidade', pedidos: 'pro', financeiro: 'pro' }
 export const pode = (p: Plano, r: Recurso) => ORDEM[p] >= ORDEM[PLANO_MINIMO[r]]
 
 export type Limite = 'produtos' | 'rolos' | 'impressoras' | 'produtosComPartes'
@@ -25,7 +25,7 @@ export const limite = (p: Plano, l: Limite) => LIMITES[p][l]
 
 /** Tela de cada rota e o recurso que ela exige (sem recurso: qualquer conta). */
 export const RECURSO_DA_ROTA: Record<string, Recurso | undefined> = {
-  pedidos: 'pedidos', clientes: 'pedidos', consignacao: 'pedidos', estoque: 'estoque', prontos: 'estoque', canais: 'canais',
+  pedidos: 'pedidos', clientes: 'pedidos', consignacao: 'pedidos', estoque: 'estoque', prontos: 'estoque', canais: 'canais', financeiro: 'financeiro',
 }
 
 /** Situação da cobrança (vem do aviso do provedor de pagamento). */
@@ -115,5 +115,6 @@ export const TABELA_PLANOS: { recurso: string; gratis: string; comunidade: strin
   { recurso: 'Estoque de insumos e produtos prontos', gratis: 'Não', comunidade: 'Sim', pro: 'Sim' },
   { recurso: 'Canais de venda e onde vender', gratis: 'Não', comunidade: 'Sim', pro: 'Sim' },
   { recurso: 'Pedidos, clientes e consignação', gratis: 'Não', comunidade: 'Não', pro: 'Sim' },
+  { recurso: 'Controle financeiro: despesas, contas fixas e resultado do mês', gratis: 'Não', comunidade: 'Não', pro: 'Sim' },
   { recurso: 'Seus produtos na biblioteca de fichas técnicas (em breve)', gratis: '-', comunidade: 'Sim, só a parte técnica (3 privados)', pro: 'Só os que você publicar' },
 ]

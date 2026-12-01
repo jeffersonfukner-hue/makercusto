@@ -7,6 +7,7 @@ import { validatePrinter, type UserPrinter, type UserPrinterDraft } from './doma
 import { lerSupplier, normalizarSupplier, ordenarSuppliers, validateSupplier, type Supplier, type SupplierDraft } from './domain/supplier'
 import { normalizeSupply, validateSupply, type Supply, type SupplyDraft } from './domain/supply'
 import { validarResposta, type RespostaQA } from './domain/qa'
+import { normalizarConta, normalizarLancamento, parseContas, parseLancamentos, validarConta, validarLancamento, type ContaFixa, type ContaFixaDraft, type Lancamento, type LancamentoDraft } from './domain/financeiro'
 import { lerCliente, normalizarCliente, ordenarClientes, validarCliente, type Cliente, type ClienteDraft } from './domain/clientes'
 import { normalizarPedido, ordenarPedidos, parsePedidos, validarPedido, type Pedido, type PedidoDraft } from './domain/pedidos'
 import { normalizarCanal, parseCanais, parseImposto, validarCanal, type Canal, type CanalDraft, type Imposto } from './domain/canais'
@@ -44,6 +45,9 @@ const consigParaLinha = (c: ConsignacaoDraft) => ({ numero: c.numero, canal_id: 
 const clienteParaLinha = (c: ClienteDraft) => ({ nome: c.nome, telefone: c.telefone, email: c.email, documento: c.documento, obs: c.obs, endereco: c.endereco, cidade: c.endereco.cidade })
 // Fornecedor: dados da empresa em JSON; o responsável também na coluna contato (dado antigo).
 const fornecedorParaLinha = (d: SupplierDraft) => ({ nome: d.name, site: d.site, obs: d.notes, dados: d.dados, contato: d.dados.responsavel })
+
+const lancParaLinha = (l: LancamentoDraft) => ({ data: l.data, tipo: l.tipo, descricao: l.descricao, categoria: l.categoria, valor_centavos: l.valorCents, conta_id: l.contaId, referente: l.referente })
+const contaParaLinha = (c: ContaFixaDraft) => ({ nome: c.nome, categoria: c.categoria, valor_centavos: c.valorCents, dia: c.dia, ativa: c.ativa, desde: c.desde })
 
 export function createCloud(db: Db) {
   return {
@@ -281,6 +285,54 @@ export function createCloud(db: Db) {
       },
     },
     // Consignação: itens e acertos em JSON. A loja é um canal do tipo "loja" (o nome fica gravado).
+    // Controle financeiro: despesas e retiradas lançadas, e contas fixas do mês.
+    lancamentos: {
+      async list(): Promise<Lancamento[]> {
+        const { data, error } = await db.from('lancamentos').select('id, data, tipo, descricao, categoria, valor_centavos, conta_id, referente')
+        if (error) throw new Error('Não foi possível carregar os lançamentos da nuvem.')
+        return parseLancamentos(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, data: r.data, tipo: r.tipo, descricao: r.descricao, categoria: r.categoria,
+          valorCents: r.valor_centavos, contaId: r.conta_id, referente: r.referente }))))
+      },
+      async save(d: LancamentoDraft): Promise<void> {
+        const e = validarLancamento(d)
+        if (e.length) throw new Error(e[0])
+        const { error } = await db.from('lancamentos').insert(lancParaLinha(normalizarLancamento(d)))
+        if (error) throw new Error(limitMsg('lançamentos', 5000, error, 'Não foi possível salvar o lançamento na nuvem.'))
+      },
+      async update(id: string, l: Lancamento): Promise<void> {
+        const e = validarLancamento(l)
+        if (e.length) throw new Error(e[0])
+        const { error } = await db.from('lancamentos').update(lancParaLinha(normalizarLancamento(l))).eq('id', id)
+        if (error) throw new Error('Não foi possível atualizar o lançamento na nuvem.')
+      },
+      async remove(id: string): Promise<void> {
+        const { error } = await db.from('lancamentos').delete().eq('id', id)
+        if (error) throw new Error('Não foi possível excluir o lançamento na nuvem.')
+      },
+    },
+    contasFixas: {
+      async list(): Promise<ContaFixa[]> {
+        const { data, error } = await db.from('contas_fixas').select('id, nome, categoria, valor_centavos, dia, ativa, desde')
+        if (error) throw new Error('Não foi possível carregar as contas fixas da nuvem.')
+        return parseContas(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, nome: r.nome, categoria: r.categoria, valorCents: r.valor_centavos, dia: r.dia, ativa: r.ativa, desde: r.desde }))))
+      },
+      async save(d: ContaFixaDraft): Promise<void> {
+        const e = validarConta(d)
+        if (e.length) throw new Error(e[0])
+        const { error } = await db.from('contas_fixas').insert(contaParaLinha(normalizarConta(d)))
+        if (error) throw new Error(limitMsg('contas fixas', 50, error, 'Não foi possível salvar a conta na nuvem.'))
+      },
+      async update(id: string, c: ContaFixa): Promise<void> {
+        const e = validarConta(c)
+        if (e.length) throw new Error(e[0])
+        const { error } = await db.from('contas_fixas').update(contaParaLinha(normalizarConta(c))).eq('id', id)
+        if (error) throw new Error('Não foi possível atualizar a conta na nuvem.')
+      },
+      async remove(id: string): Promise<void> {
+        const { error } = await db.from('contas_fixas').delete().eq('id', id)
+        if (error) throw new Error('Não foi possível excluir a conta na nuvem.')
+      },
+    },
     consignacoes: {
       async list(): Promise<Consignacao[]> {
         const { data, error } = await db.from('consignacoes').select('id, numero, canal_id, canal_nome, data, acerto_em, status, itens, acertos, obs')

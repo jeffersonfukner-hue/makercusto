@@ -106,6 +106,19 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] Com a outra conta (jffrsnfcknr): entrar na lista mostra a posição; sair da lista volta ao normal? O menu dessa conta não mostra Teste guiado (QA)?
 - [ ] Tela Planos, na sua conta (Pro sem prazo): aparece "Sem prazo de validade" e nenhum aviso de cobrança no topo?
 
+## 5g. Financeiro (Pro)
+- [ ] Menu Financeiro abre no mês atual. As setas trocam o mês e "Voltar para este mês" volta?
+- [ ] Lançar uma despesa (Embalagem, R$ 45,90). Ela aparece em Lançamentos e no Resultado, em "Saiu"?
+- [ ] Digitar uma categoria nova (ex.: Cursos). Ela aparece como sugestão no próximo lançamento?
+- [ ] Lançar uma retirada. Ela não entra em "Saiu", mas em "Você retirou" e "Ficou no negócio"?
+- [ ] Um rolo de filamento comprado neste mês aparece sozinho em Lançamentos e no Resultado como "Filamento (compras)"?
+- [ ] Pedido com sinal recebido: o valor entra em "Entrou"? Pedido da Shopee pago: a taxa aparece descontada?
+- [ ] Contas: cadastrar a conta de luz com vencimento. Ela aparece no mês com "A pagar"? Depois do vencimento, "Atrasada" em vermelho?
+- [ ] "Paguei" abre a janela com o valor previsto; mudar o valor e salvar. A conta fica "Paga em" e o valor entra no Resultado?
+- [ ] Desfazer o pagamento volta a conta para "A pagar"?
+- [ ] Editar a conta e desmarcar "Conta ativa": ela some dos próximos meses?
+- [ ] Conta Comunidade: a tela Financeiro mostra o aviso de plano Pro?
+
 ## 6. Painel
 - [ ] Aba Resumo: últimos cálculos e custo por peça. Abrir e excluir um trabalho funciona?
 - [ ] Aba Produção: mudar quantidade, prazo, horas por dia e impressoras. As 8 respostas se atualizam?

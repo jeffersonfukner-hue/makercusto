@@ -70,6 +70,11 @@ export const writeProntos = (l: Pronto[]) => wr('makercusto:prontos', l)
 
 import { parseCanais, parseImposto, type Canal, type Imposto } from './domain/canais'
 // Os canais sugeridos não são gravados: valem como padrão enquanto a pessoa não tiver os dela (ver App e Canais).
+import { parseContas, parseLancamentos, type ContaFixa, type Lancamento } from './domain/financeiro'
+export const readLancamentos = (): Lancamento[] => rd('makercusto:lancamentos', parseLancamentos)
+export const writeLancamentos = (l: Lancamento[]) => wr('makercusto:lancamentos', l)
+export const readContas = (): ContaFixa[] => rd('makercusto:contas-fixas', parseContas)
+export const writeContas = (l: ContaFixa[]) => wr('makercusto:contas-fixas', l)
 export const readCanais = (): Canal[] => rd('makercusto:canais', parseCanais)
 export const writeCanais = (l: Canal[]) => wr('makercusto:canais', l)
 export const readImposto = (): Imposto => { try { return parseImposto(localStorage.getItem('makercusto:imposto')) } catch { return parseImposto(null) } }

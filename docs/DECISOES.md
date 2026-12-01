@@ -433,3 +433,7 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 ## Prioridades (01/12/2026, decisão do dono)
 - Biblioteca de fichas pausada (plano em PLANO_BIBLIOTECA.md, com 7 decisões em aberto).
 - Agora: validar Calculadora e cadastros (teste guiado) e planejar o controle financeiro.
+
+## Controle financeiro (01/12/2026, onboarding com o dono)
+- Fase 1 pronta, plano Pro. Resultado do mês em dinheiro real, despesa no mês do pagamento, contas fixas com "Paguei", categorias sugeridas e editáveis, retirada separada. Detalhes e hipóteses em PLANO_FINANCEIRO.md.
+- Padrão novo: `paraCentavos` e `centavosTexto` em format.ts para campos em reais. As telas antigas ainda têm a própria cópia (Pedidos, Canais, Consignação, Impressoras): unificar quando mexer nelas.

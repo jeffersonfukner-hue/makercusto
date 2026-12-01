@@ -10,3 +10,8 @@ export const dataHoraBR = (iso: string) => new Date(iso).toLocaleString('pt-BR',
 // Data de compra guardada como AAAA-MM-DD (meio-dia evita virar o dia por fuso).
 export const diaBR = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('pt-BR')
 export const diasBR = (n: number) => `${numero(n, 0)} ${n === 1 ? 'dia' : 'dias'}`
+
+/** Texto digitado em reais ("1.234,56", "12,5") para centavos. Vazio: `vazio` (padrão NaN, para a conferência apontar). */
+export const paraCentavos = (s: string, vazio = NaN) => (s.trim() === '' ? vazio : Math.round(Number(s.replace(/\./g, '').replace(',', '.')) * 100))
+/** Centavos para o campo de texto: 1250 vira "12,50". */
+export const centavosTexto = (c: number) => (c / 100).toFixed(2).replace('.', ',')

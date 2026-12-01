@@ -664,3 +664,16 @@ button.iconbtn, summary.iconbtn { border: 0; background: transparent; box-shadow
 /* Cadastros completos: título de cada bloco (dados, endereço) e aviso da busca do CEP. */
 h3.bloco { font-size: .85rem; margin: 18px 0 0; color: var(--label); font-weight: 600 }
 .hint { margin: 6px 0 0; font-size: .82rem; color: var(--mute) }
+
+/* Financeiro: mês com setas, linhas de total no resultado e a caixa de seleção da conta. */
+.mesnav { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 12px }
+.mesnav > button:not(.textbtn) { width: 40px; height: 40px; border-radius: 10px; font-size: 1.2rem; padding: 0 }
+.mesnav strong { font-family: var(--display); font-size: 1.05rem; min-width: 11ch; text-align: center }
+td.num { text-align: right; font-variant-numeric: tabular-nums }
+td.total { font-weight: 700 }
+ul.lista { padding-left: 18px; margin: 8px 0 0 } ul.lista li { margin: 4px 0 }
+label.check { display: flex; gap: 8px; align-items: center; margin: 12px 0 0; font-size: .9rem }
+/* Extrato do mês: rótulo à esquerda e valor à direita, igual em qualquer tela. */
+.extrato { margin: 8px 0 0 } .extrato > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line) }
+.extrato dt { color: var(--ink) } .extrato dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap }
+.extrato .total { font-weight: 700 } .extrato .total + div:not(.total) { padding-top: 12px }
