@@ -80,6 +80,9 @@ export const readContas = (): ContaFixa[] => rd('makercusto:contas-fixas', parse
 export const writeContas = (l: ContaFixa[]) => wr('makercusto:contas-fixas', l)
 export const readCanais = (): Canal[] => rd('makercusto:canais', parseCanais)
 export const writeCanais = (l: Canal[]) => wr('makercusto:canais', l)
+import { RESERVA_PADRAO, reservaValida } from './domain/socios'
+export const readReserva = (): number => { try { const n = Number(localStorage.getItem('makercusto:reserva') ?? RESERVA_PADRAO); return reservaValida(n) ? n : RESERVA_PADRAO } catch { return RESERVA_PADRAO } }
+export const writeReserva = (n: number) => { try { localStorage.setItem('makercusto:reserva', String(n)) } catch { /* vale só nesta visita */ } }
 export const readImposto = (): Imposto => { try { return parseImposto(localStorage.getItem('makercusto:imposto')) } catch { return parseImposto(null) } }
 export const writeImposto = (i: Imposto) => { try { localStorage.setItem('makercusto:imposto', JSON.stringify(i)) } catch { /* vale só nesta visita */ } }
 

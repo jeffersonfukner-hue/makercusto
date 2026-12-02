@@ -58,7 +58,7 @@ import { SecaoItens, itensDoInput, itensParaInput, type ItemF } from './Itens'
 import { useList } from './useList'
 import { ESSENTIAL, inputForMode, type Mode } from './modes'
 import { cloud, onUser, signInWithGoogle, signOut, supabase, type Perfil } from './supabase'
-import { readBrands, readColors, writeBrands, writeColors, readFilaments, readMode, readPrinters, readProducts, readSaved, readStartPage, readSuppliers, readSupplies, readClientes, writeClientes, readPedidos, writePedidos, readProntos, writeProntos, readCanais, writeCanais, readImposto, writeImposto, readConsig, writeConsig, readLancamentos, writeLancamentos, readContas, writeContas, readSocios, writeSocios, writeFilaments, writeMode, writePrinters, writeProducts, writeSaved, writeStartPage, writeSuppliers, writeSupplies } from './storage'
+import { readBrands, readColors, writeBrands, writeColors, readFilaments, readMode, readPrinters, readProducts, readSaved, readStartPage, readSuppliers, readSupplies, readClientes, writeClientes, readPedidos, writePedidos, readProntos, writeProntos, readCanais, writeCanais, readImposto, writeImposto, readReserva, writeReserva, readConsig, writeConsig, readLancamentos, writeLancamentos, readContas, writeContas, readSocios, writeSocios, writeFilaments, writeMode, writePrinters, writeProducts, writeSaved, writeStartPage, writeSuppliers, writeSupplies } from './storage'
 
 const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(',', '.')))
 
@@ -172,6 +172,9 @@ export default function App() {
   const addCanalMantendo = async (d: CanalDraft) => { if (!can.items.length) for (const s of CANAIS_SUGERIDOS) if (s.nome !== d.nome) await can.add(s); await can.add(d) }
   const [imposto, setImpostoLocal] = useState<Imposto>(readImposto)
   const setImposto = (i: Imposto) => { setImpostoLocal(i); writeImposto(i); if (user && cloud) void cloud.preferences.setImposto(i).catch(() => {}) }
+  const [reserva, setReservaLocal] = useState<number>(readReserva)
+  const setReserva = (n: number) => { setReservaLocal(n); writeReserva(n); if (user && cloud) void cloud.preferences.setReserva(n).catch(() => {}) }
+  useEffect(() => { if (user && cloud) void cloud.preferences.getReserva().then((n) => { if (n !== null) { setReservaLocal(n); writeReserva(n) } }) }, [user])
   useEffect(() => { if (user && cloud) void cloud.preferences.getImposto().then((i) => { if (i) { setImpostoLocal(i); writeImposto(i) } }) }, [user])
   // Ao entrar na conta, abre a tela que a pessoa escolheu (padrão: a calculadora).
   const prevUser = useRef<string | null>(null)
@@ -345,6 +348,7 @@ export default function App() {
         <Financeiro pedidos={ped.items} filamentos={fil.items} lancs={lan.items} contas={cfx.items}
           onAddLanc={lan.add} onUpdateLanc={(l) => lan.update({ id: l.id, ...normalizarLancamento(l) })} onRemoveLanc={lan.remove}
           onAddConta={cfx.add} onUpdateConta={(c) => cfx.update({ id: c.id, ...normalizarConta(c) })} onRemoveConta={cfx.remove}
+          producoes={user && cloud ? cloud.producoes : null} insumos={stock.items} reserva={reserva} onReserva={setReserva}
           socios={soc.items} onAddSocio={soc.add} onUpdateSocio={(x) => soc.update({ id: x.id, ...normalizarSocio(x) })} onRemoveSocio={soc.remove} msg={lan.msg || cfx.msg || soc.msg} />
       </main>
     )

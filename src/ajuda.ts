@@ -89,6 +89,7 @@ export const AJUDA = {
   tipoRetirada: 'Pró-labore paga o trabalho de quem toca o dia a dia. Divisão de lucro reparte o que sobrou entre os sócios, pela participação.',
   quemRetirou: 'Para somar quanto cada sócio já retirou.',
   nomeSocio: 'Nome de cada sócio, inclusive você.',
+  reserva: 'Parte do que sobra (depois do pró-labore e de repor o material) que fica na empresa para comprar equipamento, peças e manutenção. 10% é só um ponto de partida: ajuste ao plano de vocês.',
   participacao: 'A parte de cada um na sociedade, em %. A soma dos sócios ativos deve dar 100%. É usada para sugerir a divisão do lucro.',
   nomeConta: 'Conta que se repete todo mês: luz, internet, DAS do MEI, aluguel, assinaturas.',
   valorConta: 'Quanto costuma vir. No "Paguei" você ajusta o valor do mês.',

@@ -39,3 +39,8 @@ Tabelas `lancamentos` e `contas_fixas` (migração 20261201110000), com RLS, lim
 - Retirada tem tipo: pró-labore (trabalho) ou divisão de lucro, e pode dizer qual sócio retirou.
 - Aba Sócios: investido, a devolver (com atraso), retirado; lista do que devolver com "Devolvi"; divisão sugerida do lucro do mês (sobrou menos pró-labore, pela participação).
 - Depois: aviso no Painel de devolução vencendo (junto do aviso de contas, na fase 2).
+
+## Reinvestimento antes da divisão (01/12/2026, aprovado pelo dono: "parte 1")
+- Ordem da divisão do lucro do mês: o que sobrou, menos o pró-labore já pago, menos repor o material usado nas produções registradas do mês (filamento pelo preço do rolo, insumos pelo custo cadastrado), menos a reserva para reinvestir (% do que resta; padrão 10%, editável e salvo na conta), e o resto divide pela participação.
+- Hipóteses: repor pelo mesmo preço pago; a reposição usa só o que foi registrado em produções.
+- Depois (aprovação pendente): parte 2, sugestão de compra pelo consumo médio; parte 3, área de Análises com gráficos (12 meses, produto, canal, hora de máquina, consumo por cor, clientes).

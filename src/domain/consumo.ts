@@ -64,10 +64,10 @@ export function desfazer(rolos: Filament[], r: Registro): Filament[] {
   })
 }
 
-export function parseRegistros(raw: string | null): Registro[] {
+export function parseRegistros(raw: string | null, max = MAX_REGISTROS): Registro[] {
   try {
     const l = JSON.parse(raw ?? '[]')
-    return Array.isArray(l) ? l.filter((x) => x && typeof x.id === 'string' && Array.isArray(x.descontos)).slice(0, MAX_REGISTROS) : []
+    return Array.isArray(l) ? l.filter((x) => x && typeof x.id === 'string' && Array.isArray(x.descontos)).slice(0, max) : []
   } catch { return [] }
 }
 

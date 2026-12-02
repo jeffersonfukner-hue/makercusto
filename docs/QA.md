@@ -150,6 +150,8 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] Em A devolver, o botão de dinheiro ("Devolvi"): devolver uma parte. O que falta continua lá, e o "Saiu" do mês não aumenta?
 - [ ] Lançar uma Retirada do tipo Pró-labore para você. A Divisão do lucro do mês desconta o pró-labore e divide o resto meio a meio?
 - [ ] Os textos explicam bem a diferença entre "volta" e "fica"? Algo que um sócio de outra empresa não entenderia?
+- [ ] Divisão do lucro: com produções registradas no mês, aparece "Repor o material usado" com o valor do filamento gasto? A reserva (10%) e o "Para dividir" fazem sentido?
+- [ ] Mudar a reserva (ex.: 20%) e clicar em "Usar esta reserva". No iPad, com a mesma conta, aparece o mesmo número?
 
 ## 8. Geral
 - [ ] Celular: a barra de baixo (Calcular, Produto, Pedidos, Painel, Mais) aparece em todas as telas e não cobre botão nenhum? Mais abre Dicas e os cadastros?

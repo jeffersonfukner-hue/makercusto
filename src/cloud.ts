@@ -202,6 +202,15 @@ export function createCloud(db: Db) {
         if (error || !data?.imposto) return null
         return parseImposto(JSON.stringify(data.imposto))
       },
+      async getReserva(): Promise<number | null> {
+        const { data, error } = await db.from('preferencias').select('reserva_pct').maybeSingle()
+        if (error || !data) return null
+        return typeof data.reserva_pct === 'number' ? data.reserva_pct : null
+      },
+      async setReserva(pct: number): Promise<void> {
+        const { error } = await db.from('preferencias').upsert({ reserva_pct: pct, atualizado_em: new Date().toISOString() })
+        if (error) throw new Error('Não foi possível salvar a reserva na nuvem.')
+      },
       async setImposto(i: Imposto): Promise<void> {
         const { error } = await db.from('preferencias').upsert({ imposto: i, atualizado_em: new Date().toISOString() })
         if (error) throw new Error('Não foi possível guardar o imposto na conta.')
@@ -468,6 +477,14 @@ export function createCloud(db: Db) {
     },
     // Histórico de produções registradas: o mesmo registro do aparelho, para desfazer de qualquer lugar.
     producoes: {
+      /** Todas as produções do mês (AAAA-MM), para a conta do material gasto (a lista da tela mostra só as últimas). */
+      async doMes(mes: string): Promise<Registro[]> {
+        const [a, m] = mes.split('-').map(Number)
+        const fim = `${m === 12 ? a + 1 : a}-${String(m === 12 ? 1 : m + 1).padStart(2, '0')}-01`
+        const { data, error } = await db.from('producoes').select('id, quando, nome, qtd, descontos, extras').gte('quando', `${mes}-01`).lt('quando', fim).limit(500)
+        if (error) throw new Error('Não foi possível carregar as produções do mês.')
+        return parseRegistros(JSON.stringify((data ?? []).map((r: any) => ({ ...r, ...(r.extras ?? {}), extras: undefined }))), 500)
+      },
       async list(): Promise<Registro[]> {
         let { data, error } = await db.from('producoes').select('id, quando, nome, qtd, descontos, extras').order('quando', { ascending: false }).limit(MAX_REGISTROS)
         if (error && /extras/i.test(error.message ?? '')) ({ data, error } = await db.from('producoes').select('id, quando, nome, qtd, descontos').order('quando', { ascending: false }).limit(MAX_REGISTROS))

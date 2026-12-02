@@ -7,6 +7,10 @@
 import { checar, mensagens, type Falta } from './faltas'
 import { titleCase } from './texto'
 import type { Lancamento } from './financeiro'
+import type { Registro } from './consumo'
+import type { Filament } from './filament'
+import type { Supply } from './supply'
+import { foldText } from './texto'
 
 export interface Socio { id: string; nome: string; participacao: number; ativo: boolean }
 export type SocioDraft = Omit<Socio, 'id'>
@@ -78,3 +82,33 @@ export function dividir(socios: Socio[], valor: number): { socio: Socio; valor: 
   partes[0].valor += valor - partes.reduce((t, p) => t + p.valor, 0)
   return partes
 }
+
+// ---------- Reinvestimento antes da divisão (01/12/2026, pedido do dono) ----------
+// Antes de dividir o lucro: pró-labore, repor o material usado nas produções do mês e uma reserva (% do que sobra) para
+// equipamento e manutenção. A reposição usa o preço de cada rolo e o custo de cada insumo (hipótese: repor pelo mesmo preço).
+export const RESERVA_PADRAO = 10
+
+/** Material gasto nas produções registradas no mês (AAAA-MM): filamento pelo preço do rolo, insumos pelo custo cadastrado. */
+export function materialDoMes(regs: Registro[], rolos: Filament[], insumos: Supply[], mes: string): { filamento: number; insumos: number; producoes: number } {
+  const doMes = regs.filter((r) => r.quando.slice(0, 7) === mes)
+  const rolo = new Map(rolos.map((f) => [f.id, f]))
+  const insumo = new Map(insumos.map((s) => [foldText(s.name.trim()), s]))
+  let filamento = 0, ins = 0
+  for (const r of doMes) {
+    for (const d of r.descontos) { const f = rolo.get(d.id); if (f && f.weightG > 0) filamento += (d.g * f.priceCents) / f.weightG }
+    for (const i of r.insumos ?? []) { const s = insumo.get(foldText(i.nome.trim())); if (s) ins += i.qtd * s.costCents }
+  }
+  return { filamento: Math.round(filamento), insumos: Math.round(ins), producoes: doMes.length }
+}
+
+export interface Divisao { depoisProLabore: number; reposicao: number; reserva: number; paraDividir: number }
+/** Ordem: o que sobrou, menos o pró-labore já pago, menos a reposição do material (até o que tiver), menos a reserva (%), e o resto divide. */
+export function divisaoDoMes(o: { sobrou: number; proLabore: number; material: number; reservaPct: number }): Divisao {
+  const depoisProLabore = o.sobrou - o.proLabore
+  const reposicao = Math.max(0, Math.min(depoisProLabore, o.material))
+  const resto = depoisProLabore - reposicao
+  const pct = Math.min(100, Math.max(0, o.reservaPct))
+  const reserva = resto > 0 ? Math.round((resto * pct) / 100) : 0
+  return { depoisProLabore, reposicao, reserva, paraDividir: Math.max(0, resto - reserva) }
+}
+export const reservaValida = (n: number) => Number.isInteger(n) && n >= 0 && n <= 100

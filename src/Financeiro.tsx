@@ -1,6 +1,6 @@
 // Controle financeiro (Pro): resultado do mês em dinheiro real, lançamentos (despesas, aportes, retiradas e devoluções), contas fixas do mês e sócios.
 // Regras e contas em domain/financeiro.ts; decisões em docs/PLANO_FINANCEIRO.md.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Abas } from './Abas'
 import { Aviso } from './Aviso'
 import { Combo, Fld, Label, QuickForm } from './Campos'
@@ -16,7 +16,10 @@ import {
 } from './domain/financeiro'
 import { hojeISO, type Pedido } from './domain/pedidos'
 import type { Filament } from './domain/filament'
-import { dividir, faltasSocio, resumoSocios, somaParticipacao, type Pendente, type ResumoSocio, type Socio, type SocioDraft } from './domain/socios'
+import type { Registro } from './domain/consumo'
+import type { Supply } from './domain/supply'
+import type { ApiRegistros } from './useRegistros'
+import { dividir, divisaoDoMes, faltasSocio, materialDoMes, reservaValida, resumoSocios, somaParticipacao, type Pendente, type ResumoSocio, type Socio, type SocioDraft } from './domain/socios'
 import { centavosTexto, diaBR, money, paraCentavos } from './format'
 
 type Aba = 'resultado' | 'lancamentos' | 'contas' | 'socios'
@@ -36,11 +39,13 @@ const paraConta = (f: FormConta): ContaFixaDraft => ({ nome: f.nome, categoria: 
 const sinal = (c: number) => (c < 0 ? `- ${money(-c)}` : money(c))
 
 export function Financeiro({ pedidos, filamentos, lancs, contas, onAddLanc, onUpdateLanc, onRemoveLanc, onAddConta, onUpdateConta, onRemoveConta,
-  socios = [], onAddSocio = async () => {}, onUpdateSocio = async () => {}, onRemoveSocio = () => {}, msg, hoje = hojeISO() }: {
+  socios = [], onAddSocio = async () => {}, onUpdateSocio = async () => {}, onRemoveSocio = () => {},
+  producoes = null, insumos = [], reserva = 10, onReserva = () => {}, msg, hoje = hojeISO() }: {
   pedidos: Pedido[]; filamentos: Filament[]; lancs: Lancamento[]; contas: ContaFixa[]
   onAddLanc: (d: LancamentoDraft) => Promise<void>; onUpdateLanc: (l: Lancamento) => Promise<void>; onRemoveLanc: (id: string) => void
   onAddConta: (d: ContaFixaDraft) => Promise<void>; onUpdateConta: (c: ContaFixa) => Promise<void>; onRemoveConta: (id: string) => void
   socios?: Socio[]; onAddSocio?: (d: SocioDraft) => Promise<void>; onUpdateSocio?: (x: Socio) => Promise<void>; onRemoveSocio?: (id: string) => void
+  producoes?: ApiRegistros; insumos?: Supply[]; reserva?: number; onReserva?: (n: number) => void
   msg: string; hoje?: string
 }) {
   const [aba, setAba] = useState<Aba>('resultado')
@@ -53,6 +58,17 @@ export function Financeiro({ pedidos, filamentos, lancs, contas, onAddLanc, onUp
   const resumo = resumoSocios(socios, lancs, hoje)
   const aDevolver = resumo.reduce((t, x) => t + x.aDevolver, 0)
   const devAtrasadas = resumo.reduce((t, x) => t + x.pendentes.filter((p) => p.atrasado).length, 0)
+  // Produções do mês (nuvem) para a reposição do material; sem nuvem, as que estão no aparelho.
+  const [regs, setRegs] = useState<Registro[] | null>(null)
+  useEffect(() => {
+    let vivo = true
+    setRegs(null)
+    const local = () => { try { return JSON.parse(localStorage.getItem('makercusto:producoes') ?? '[]') as Registro[] } catch { return [] } }
+    if (!producoes?.doMes) { setRegs(local()); return }
+    producoes.doMes(mes).then((l) => { if (vivo) setRegs(l) }, () => { if (vivo) setRegs(local()) })
+    return () => { vivo = false }
+  }, [producoes, mes])
+  const material = materialDoMes(regs ?? [], filamentos, insumos, mes)
 
   return (
     <>
@@ -86,6 +102,7 @@ export function Financeiro({ pedidos, filamentos, lancs, contas, onAddLanc, onUp
       </div>
       <div role="tabpanel" id="painel-socios" aria-labelledby="tab-socios" hidden={aba !== 'socios'}>
         <Socios hoje={hoje} mes={mes} socios={socios} resumo={resumo} sobrou={r.sobrou} lancs={lancs} onDevolver={onAddLanc}
+          material={material} carregando={regs === null} reserva={reserva} onReserva={onReserva}
           onAdd={onAddSocio} onUpdate={onUpdateSocio} onRemove={onRemoveSocio} />
       </div>
     </>
@@ -335,8 +352,9 @@ const devolucao = (p: Pendente, v: Record<string, string>): LancamentoDraft => (
   socioId: p.lanc.socioId, devolver: false, vence: '',
 })
 
-function Socios({ hoje, mes, socios, resumo, sobrou, lancs, onDevolver, onAdd, onUpdate, onRemove }: {
+function Socios({ hoje, mes, socios, resumo, sobrou, lancs, onDevolver, material, carregando, reserva, onReserva, onAdd, onUpdate, onRemove }: {
   hoje: string; mes: string; socios: Socio[]; resumo: ResumoSocio[]; sobrou: number; lancs: Lancamento[]
+  material: ReturnType<typeof materialDoMes>; carregando: boolean; reserva: number; onReserva: (n: number) => void
   onDevolver: (d: LancamentoDraft) => Promise<void>; onAdd: (d: SocioDraft) => Promise<void>; onUpdate: (x: Socio) => Promise<void>; onRemove: (id: string) => void
 }) {
   const [f, setF] = useState<FormSocio>(socioVazio)
@@ -360,8 +378,12 @@ function Socios({ hoje, mes, socios, resumo, sobrou, lancs, onDevolver, onAdd, o
   const pendentes = resumo.flatMap((x) => x.pendentes.map((p) => ({ ...p, nome: x.socio.nome })))
   // Divisão sugerida do mês: o que sobrou, menos o pró-labore já pago no mês, pela participação.
   const proLaboreMes = lancs.filter((l) => l.tipo === 'retirada' && l.categoria === 'Pró-labore' && mesDe(l.data) === mes).reduce((t, l) => t + l.valorCents, 0)
-  const paraDividir = sobrou - proLaboreMes
-  const partes = dividir(socios, paraDividir)
+  const gasto = material.filamento + material.insumos
+  const d = divisaoDoMes({ sobrou, proLabore: proLaboreMes, material: gasto, reservaPct: reserva })
+  const partes = dividir(socios, d.paraDividir)
+  const [pct, setPct] = useState(String(reserva))
+  useEffect(() => setPct(String(reserva)), [reserva])
+  const guardarPct = () => { const n = Number(pct); if (pct.trim() !== '' && reservaValida(n)) { if (n !== reserva) onReserva(n) } else setPct(String(reserva)) }
   const usados = new Set(lancs.map((l) => l.socioId))
   return (
     <>
@@ -404,17 +426,23 @@ function Socios({ hoje, mes, socios, resumo, sobrou, lancs, onDevolver, onAdd, o
       {socios.length > 0 && (
         <section className="card2">
           <h2>Divisão do lucro de {nomeMes(mes)}</h2>
-          {partes.length ? (
-            <>
-              <dl className="extrato">
-                <div><dt>Sobrou no mês</dt><dd>{sinal(sobrou)}</dd></div>
-                {proLaboreMes > 0 && <div><dt>Pró-labore já pago</dt><dd>- {money(proLaboreMes)}</dd></div>}
-                <div className="total"><dt>Para dividir</dt><dd>{money(paraDividir)}</dd></div>
-                {partes.map((p) => <div key={p.socio.id}><dt>{p.socio.nome} ({p.socio.participacao}%)</dt><dd>{money(p.valor)}</dd></div>)}
-              </dl>
-              <p className="note">É uma sugestão pela participação. Antes de dividir, vale separar o que a empresa deve devolver aos sócios e uma reserva para o mês seguinte. Ao pagar, lance como Retirada, tipo Divisão de lucro.</p>
-            </>
-          ) : <p className="note">Neste mês não sobrou dinheiro para dividir{proLaboreMes > 0 ? ' depois do pró-labore' : ''}.</p>}
+          <dl className="extrato">
+            <div><dt>Sobrou no mês</dt><dd>{sinal(sobrou)}</dd></div>
+            {proLaboreMes > 0 && <div><dt>Pró-labore já pago</dt><dd>- {money(proLaboreMes)}</dd></div>}
+            <div><dt>Repor o material usado{gasto > d.reposicao ? ` (de ${money(gasto)})` : ''}</dt><dd>{d.reposicao ? `- ${money(d.reposicao)}` : money(0)}</dd></div>
+            <div><dt>Reserva para reinvestir ({reserva}%)</dt><dd>{d.reserva ? `- ${money(d.reserva)}` : money(0)}</dd></div>
+            <div className="total"><dt>Para dividir</dt><dd>{money(d.paraDividir)}</dd></div>
+            {partes.map((p) => <div key={p.socio.id}><dt>{p.socio.nome} ({p.socio.participacao}%)</dt><dd>{money(p.valor)}</dd></div>)}
+          </dl>
+          <p className="note">{carregando ? 'Somando as produções do mês...' : material.producoes
+            ? `Material usado em ${material.producoes} ${material.producoes === 1 ? 'produção registrada' : 'produções registradas'}: filamento ${money(material.filamento)}${material.insumos ? ` e insumos ${money(material.insumos)}` : ''}, pelo preço que vocês pagaram.`
+            : 'Nenhuma produção registrada neste mês. Registre as produções no Painel para o app saber quanto material repor.'}</p>
+          <div className="pair">
+            <Fld label="Reserva para reinvestir" info={AJUDA.reserva} unit="%" mode="numeric" value={pct}
+              onChange={(v) => setPct(v.replace(/\D/g, '').slice(0, 3))} />
+          </div>
+          <p className="rowacts"><button type="button" onClick={guardarPct} disabled={pct === String(reserva)}>Usar esta reserva</button></p>
+          <p className="note">{partes.length ? 'É uma sugestão. ' : 'Neste mês não sobrou dinheiro para dividir. '}A ordem é: pró-labore, repor o material, reserva para equipamento e manutenção, e só o resto é dividido pela participação. Ao pagar, lance como Retirada, tipo Divisão de lucro. Se a empresa deve devolver algo aos sócios, vale pagar isso antes.</p>
         </section>
       )}
       <section className="card2">

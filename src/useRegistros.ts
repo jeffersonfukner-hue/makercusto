@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { MAX_REGISTROS, parseRegistros, type Registro } from './domain/consumo'
 
-export type ApiRegistros = { list: () => Promise<Registro[]>; add: (r: Omit<Registro, 'id'>) => Promise<Registro>; remove: (id: string) => Promise<void> } | null
+export type ApiRegistros = { list: () => Promise<Registro[]>; add: (r: Omit<Registro, 'id'>) => Promise<Registro>; remove: (id: string) => Promise<void>
+  doMes?: (mes: string) => Promise<Registro[]> } | null
 const CHAVE = 'makercusto:producoes'
 const ler = () => { try { return parseRegistros(localStorage.getItem(CHAVE)) } catch { return [] } }
 const gravar = (l: Registro[]) => { try { localStorage.setItem(CHAVE, JSON.stringify(l)) } catch { /* sem espaço: segue sem histórico */ } }

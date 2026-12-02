@@ -74,3 +74,18 @@ describe('sócios: resumo e divisão', () => {
     expect(addLancamento([], lanc({ tipo: 'aporte', categoria: 'Dinheiro', socioId: 'z', devolver: true }), 'x')[0].devolver).toBe(true)
   })
 })
+
+import { divisaoDoMes, materialDoMes } from './socios'
+describe('reinvestimento antes da divisão', () => {
+  const rolo = { id: 'r', name: 'PLA Preto', supplier: '', brand: '', material: 'PLA', color: 'Preto', priceCents: 10000, weightG: 1000, boughtAt: '2026-11-01' } as any
+  const caixa = { id: 's', name: 'Caixa P', category: '', qty: 10, min: 0, costCents: 150, supplier: '' }
+  const reg = (quando: string, g: number) => ({ id: quando, quando, nome: 'Caneca', qtd: 1, descontos: [{ id: 'r', nome: 'PLA', g, restante: 0, acabou: false, antes: 'em_uso' as any }], insumos: [{ nome: 'caixa p', qtd: 2 }] })
+  it('soma o filamento pelo preço do rolo e os insumos pelo custo, só do mês', () => {
+    expect(materialDoMes([reg('2026-12-03T10:00:00Z', 250), reg('2026-11-30T10:00:00Z', 999)], [rolo], [caixa], '2026-12')).toEqual({ filamento: 2500, insumos: 300, producoes: 1 })
+  })
+  it('pró-labore, reposição, reserva e o resto para dividir', () => {
+    expect(divisaoDoMes({ sobrou: 600000, proLabore: 300000, material: 50000, reservaPct: 10 })).toEqual({ depoisProLabore: 300000, reposicao: 50000, reserva: 25000, paraDividir: 225000 })
+    expect(divisaoDoMes({ sobrou: 320000, proLabore: 300000, material: 50000, reservaPct: 10 })).toEqual({ depoisProLabore: 20000, reposicao: 20000, reserva: 0, paraDividir: 0 })
+    expect(divisaoDoMes({ sobrou: -1000, proLabore: 0, material: 500, reservaPct: 10 }).paraDividir).toBe(0)
+  })
+})
