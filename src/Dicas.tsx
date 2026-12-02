@@ -40,6 +40,14 @@ export function CardDica({ d }: { d: Dica }) {
       {d.aviso && <p className="aviso-dica">{d.aviso}</p>}
       <div className="dica-acoes">
         {d.porque && <details><summary>Ver por quê</summary><p>{d.porque}</p></details>}
+        {!!d.duvidas?.length && (
+          <details>
+            <summary>Dúvidas comuns</summary>
+            <dl className="dica-duvidas">
+              {d.duvidas.map((q) => <div key={q.pergunta}><dt>{q.pergunta}</dt><dd>{q.resposta}</dd></div>)}
+            </dl>
+          </details>
+        )}
         {!!d.prints?.length && (
           <details>
             <summary>Ver prints</summary>
