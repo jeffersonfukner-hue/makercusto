@@ -212,45 +212,85 @@ const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'jul
 const daysIn = (y: number, m: number) => new Date(y, m, 0).getDate()
 const pad = (n: number) => String(n).padStart(2, '0')
 
-// Data em três escolhas, nesta ordem: ano, mês e dia. O dia se ajusta ao mês (fevereiro, meses de 30 dias).
-// Padrão de todo o app (decisão do dono): nenhuma data usa o calendário do navegador. `opcional` traz "-" para ficar sem data.
-// Anos: 5 para trás e 3 para frente (vencimentos e entregas futuras), sempre incluindo o ano do valor.
+// Campo de data do app inteiro (padrão do dono, 02/12/2026): campo com o dia (DD/MM/AAAA) e botão de calendário.
+// O calendário abre embaixo, com mês e ano em listas, setas para o mês anterior e o seguinte e os dias da semana.
+// Também aceita digitar a data. Nunca usa o calendário do navegador. `opcional` permite limpar; `min` bloqueia dias antes.
+const DIAS_SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sab']
+const isoData = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`
+const brData = (v: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v); return m ? `${m[3]}/${m[2]}/${m[1]}` : '' }
+function lerBr(t: string): string | null {
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t.trim())
+  if (!m) return null
+  const d = Number(m[1]), mo = Number(m[2]), y = Number(m[3])
+  return mo >= 1 && mo <= 12 && d >= 1 && d <= daysIn(y, mo) ? isoData(y, mo, d) : null
+}
 export function DateParts({ value, onChange, legend, info, opcional, id, missing, min }: {
   value: string; onChange: (v: string) => void; legend: string; info?: string; opcional?: boolean; id?: string; missing?: boolean; min?: string
 }) {
-  const now = new Date()
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
-  const vazio = !m
-  const y = m ? Number(m[1]) : now.getFullYear(); const mo = m ? Number(m[2]) : now.getMonth() + 1; const d = m ? Number(m[3]) : now.getDate()
-  const first = Math.min(now.getFullYear() - 5, y)
-  const last = Math.max(now.getFullYear() + 3, y)
-  const years = Array.from({ length: last - first + 1 }, (_, i) => first + i).reverse()
-  const set = (ny: number, nm: number, nd: number) => {
-    let v = `${ny}-${pad(nm)}-${pad(Math.min(nd, daysIn(ny, nm)))}`
-    if (min && /^\d{4}-\d{2}-\d{2}$/.test(min) && v < min) v = min
-    onChange(v)
-  }
-  const limpar = (x: string) => { if (opcional && x === '') { onChange(''); return true } return false }
   const auto = useId()
   const base = id ?? auto
+  const hoje = new Date()
+  const hojeIso = isoData(hoje.getFullYear(), hoje.getMonth() + 1, hoje.getDate())
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+  const [aberto, setAberto] = useState(false)
+  const [vista, setVista] = useState({ y: m ? Number(m[1]) : hoje.getFullYear(), m: m ? Number(m[2]) : hoje.getMonth() + 1 })
+  const [texto, setTexto] = useState(brData(value))
+  const caixa = useRef<HTMLDivElement>(null)
+  useEffect(() => { setTexto(brData(value)) }, [value])
+  useEffect(() => {
+    if (!aberto) return
+    const fora = (e: MouseEvent) => { if (caixa.current && !caixa.current.contains(e.target as Node)) setAberto(false) }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setAberto(false) }
+    document.addEventListener('mousedown', fora); document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('mousedown', fora); document.removeEventListener('keydown', esc) }
+  }, [aberto])
+  const abrir = () => { const mm = /^(\d{4})-(\d{2})/.exec(value); setVista(mm ? { y: Number(mm[1]), m: Number(mm[2]) } : { y: hoje.getFullYear(), m: hoje.getMonth() + 1 }); setAberto((a) => !a) }
+  const escolher = (v: string) => { if (min && v < min) return; onChange(v); setAberto(false) }
+  const mudarMes = (n: number) => { const t = vista.y * 12 + vista.m - 1 + n; setVista({ y: Math.floor(t / 12), m: (t % 12) + 1 }) }
+  const anos = Array.from({ length: 12 }, (_, i) => Math.min(hoje.getFullYear() - 7, vista.y) + i)
+  if (!anos.includes(vista.y)) anos.push(vista.y)
+  // 6 semanas: dias do mês anterior e do seguinte aparecem apagados.
+  const primeiro = new Date(vista.y, vista.m - 1, 1).getDay()
+  const celulas = Array.from({ length: 42 }, (_, k) => { const d = new Date(vista.y, vista.m - 1, 1 - primeiro + k); return { iso: isoData(d.getFullYear(), d.getMonth() + 1, d.getDate()), dia: d.getDate(), fora: d.getMonth() + 1 !== vista.m } })
+  const digitou = (t: string) => {
+    const so = t.replace(/[^\d/]/g, '').slice(0, 10)
+    setTexto(so)
+    const v = lerBr(so)
+    if (v && !(min && v < min)) onChange(v)
+    else if (!so && opcional) onChange('')
+  }
   return (
-    <fieldset className={missing ? 'date missing' : 'date'} id={base}>
-      <legend className="lab">{legend}{info && <Info label={legend} text={info} />}</legend>
-      <div className="three">
-        <label><span>Ano</span><span className="input"><select id={`${base}-ano`} aria-label={`${legend}, ano`} aria-invalid={missing || undefined} value={vazio && opcional ? '' : y}
-          onChange={(e) => { if (!limpar(e.target.value)) set(Number(e.target.value), mo, d) }}>
-          {opcional && <option value="">-</option>}
-          {years.map((v) => <option key={v} value={v}>{v}</option>)}</select></span></label>
-        <label><span>Mês</span><span className="input"><select aria-label={`${legend}, mês`} value={vazio && opcional ? '' : mo}
-          onChange={(e) => { if (!limpar(e.target.value)) set(y, Number(e.target.value), d) }}>
-          {opcional && <option value="">-</option>}
-          {MONTHS.map((n, i) => <option key={n} value={i + 1}>{n}</option>)}</select></span></label>
-        <label><span>Dia</span><span className="input"><select aria-label={`${legend}, dia`} value={vazio && opcional ? '' : d}
-          onChange={(e) => { if (!limpar(e.target.value)) set(y, mo, Number(e.target.value)) }}>
-          {opcional && <option value="">-</option>}
-          {Array.from({ length: daysIn(y, mo) }, (_, i) => i + 1).map((v) => <option key={v} value={v}>{v}</option>)}</select></span></label>
-      </div>
-    </fieldset>
+    <div className="field datapick" ref={caixa}>
+      <Label htmlFor={`${base}-txt`} info={info}>{legend}</Label>
+      <span className={missing ? 'input missing' : 'input'}>
+        <input id={`${base}-txt`} inputMode="numeric" placeholder="DD/MM/AAAA" value={texto} aria-invalid={missing || undefined}
+          onChange={(e) => digitou(e.target.value)} onBlur={() => setTexto(brData(value))} />
+        <button type="button" className="calbtn" aria-label={`Abrir calendário: ${legend}`} aria-expanded={aberto} onClick={abrir}>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>
+        </button>
+      </span>
+      {aberto && (
+        <div className="calpop" role="dialog" aria-label={`Calendário: ${legend}`}>
+          <div className="calhead">
+            <button type="button" aria-label="Mês anterior" onClick={() => mudarMes(-1)}>‹</button>
+            <select aria-label="Mês" value={vista.m} onChange={(e) => setVista({ ...vista, m: Number(e.target.value) })}>{MONTHS.map((n, k) => <option key={n} value={k + 1}>{n}</option>)}</select>
+            <select aria-label="Ano" value={vista.y} onChange={(e) => setVista({ ...vista, y: Number(e.target.value) })}>{anos.sort((a, b) => a - b).map((a) => <option key={a} value={a}>{a}</option>)}</select>
+            <button type="button" aria-label="Próximo mês" onClick={() => mudarMes(1)}>›</button>
+          </div>
+          <div className="calgrid">
+            {DIAS_SEMANA.map((d) => <span key={d} className="calsem">{d}</span>)}
+            {celulas.map((c) => (
+              <button type="button" key={c.iso} className={['caldia', c.fora && 'fora', c.iso === value && 'sel', c.iso === hojeIso && 'hoje'].filter(Boolean).join(' ')}
+                aria-label={brData(c.iso)} aria-pressed={c.iso === value} disabled={!!min && c.iso < min} onClick={() => escolher(c.iso)}>{c.dia}</button>
+            ))}
+          </div>
+          <div className="calfoot">
+            <button type="button" className="textbtn" onClick={() => escolher(hojeIso)} disabled={!!min && hojeIso < min}>Hoje</button>
+            {opcional && <button type="button" className="textbtn" onClick={() => { onChange(''); setAberto(false) }}>Limpar</button>}
+          </div>
+        </div>
+      )}
+    </div>
   )
 }
 

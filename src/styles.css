@@ -772,3 +772,27 @@ button.textbtn, button.linkish { border: 0; background: transparent; min-height:
 fieldset.date.missing select { border-color: var(--warn) }
 /* Aviso de sucesso (salvo, enviado): visível, em verde, em todo o app. */
 .okmsg { margin: 10px 0 0; padding: 8px 12px; border-left: 3px solid var(--main); background: var(--soft); color: var(--ink); font-size: .9rem; border-radius: 0 }
+
+/* Campo de data com calendário (padrão do app, 02/12/2026). */
+.datapick { position: relative }
+.datapick .input { display: flex; align-items: stretch }
+.datapick .input input { flex: 1; min-width: 0 }
+.datapick .calbtn { min-height: 0; border: 0; border-left: 1px solid var(--line); border-radius: 0; padding: 0 12px; color: var(--mute); background: transparent }
+.datapick .calbtn:hover { color: var(--ink); background: var(--soft) }
+.calpop { position: absolute; z-index: 40; top: 100%; left: 0; margin-top: 4px; width: 290px; max-width: calc(100vw - 24px); background: var(--panel); border: 1px solid var(--line-strong); border-radius: 6px; padding: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, .28) }
+.calhead { display: flex; gap: 6px; align-items: center; margin-bottom: 8px }
+.calhead select { flex: 1; min-width: 0; padding: 4px 6px; min-height: 32px }
+.calhead button { min-height: 32px; padding: 0 10px; font-size: 1.1rem; line-height: 1 }
+.calgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center }
+.calsem { font-size: .75rem; color: var(--mute); padding: 4px 0 }
+.caldia { min-height: 34px; padding: 0; border: 0; border-radius: 4px; background: transparent; font-size: .9rem }
+.caldia:hover { background: var(--soft) }
+.caldia.fora { color: var(--mute); opacity: .55 }
+.caldia.hoje { box-shadow: inset 0 0 0 1px var(--main) }
+.caldia.sel { background: var(--main); color: var(--on-main); font-weight: 600 }
+.caldia:disabled { opacity: .3; cursor: not-allowed }
+.calfoot { display: flex; justify-content: space-between; margin-top: 8px }
+@media (max-width: 599px) {
+  .calpop { position: fixed; top: auto; left: 12px; right: 12px; bottom: calc(var(--barra) + 12px + env(safe-area-inset-bottom, 0px)); width: auto; max-width: none; margin: 0 }
+}
+@media (max-width: 420px) { .pair > .datapick { grid-column: 1 / -1 } }

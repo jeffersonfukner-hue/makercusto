@@ -186,7 +186,7 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] Option+I (Mac) ou Alt+I num campo abre e fecha a ajuda dele?
 - [ ] Tab num campo vai direto ao próximo campo (sem parar no "i" e no "+"), e depois do último chega ao Salvar? Shift+Tab volta?
 - [ ] Nenhuma tela com rolagem horizontal em 320 px.
-- [ ] Todas as datas do app (compra, vencimento, pedido, entrega, lançamento, acerto, "Paguei") são escolhidas em ano, mês e dia, sem o calendário do navegador?
+- [ ] Todas as datas do app (compra, vencimento, pedido, entrega, lançamento, acerto, "Paguei") abrem o calendário do app (mês e ano em listas, setas, dias da semana) e aceitam digitar DD/MM/AAAA?
 - [ ] Computador com tela baixa: abrir Cadastros no menu lateral. A lista fica embaixo, na mesma coluna, e o menu rola (nada pula para o lado da logo nem fica cortado)?
 - [ ] Logo: aparece inteiro no menu lateral e o ícone no cabeçalho do celular, na aba do navegador e ao adicionar à tela inicial do iPad?
 - [ ] Textos em linguagem simples, sem termo técnico solto.

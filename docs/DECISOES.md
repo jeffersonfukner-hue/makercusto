@@ -479,7 +479,7 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Endereço com País: fora do Brasil, linhas de endereço, cidade, estado/região e código postal livres (sem CEP/UF).
 - Compras: "Onde comprou" (marketplaces prontos + fornecedores da pessoa) e, em marketplace, a loja (vendedor). Marca e cor com as listas prontas; o que for digitado de novo entra nas listas da pessoa ao salvar (fornecedor, marca, cor). As listas prontas do app não mudam.
 - Depois: copiar um item da lista pronta para criar uma variação própria.
-- 02/12/2026: datas em todo o app no padrão ano, mês e dia (`DateParts`), inclusive nas janelas de "Paguei"; opcionais têm "-"; anos de 5 para trás a 3 para frente. Nenhum calendário do navegador.
+- 02/12/2026: datas em todo o app num campo DD/MM/AAAA com botão de calendário (`DateParts`): mês e ano em listas, setas, dias da semana, "Hoje" e, se opcional, "Limpar". Aceita digitar. No celular o calendário abre fixo embaixo. Nenhum calendário do navegador.
 - Compras: insumo com "unidades em cada" (kit de 10 copos: entra 10 no estoque com o custo de cada); "total pago com juros" no parcelado (a diferença vira "Juros e tarifas" nas parcelas, sem perder centavo); salvar pede confirmação com o resumo e mostra o resultado (verde salvo, vermelho erro). Aviso de sucesso em verde em todo o app.
 - Padrão de escrita: medida com número e unidade fica em minúsculas (500ml, 1,75mm, 1kg).
 - Causa da compra que não salvou em 02/12: navegador com a versão anterior (sem "onde comprou") e o banco já atualizado. Depois do deploy, não se repete.
