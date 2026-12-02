@@ -153,6 +153,12 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] Divisão do lucro: com produções registradas no mês, aparece "Repor o material usado" com o valor do filamento gasto? A reserva (10%) e o "Para dividir" fazem sentido?
 - [ ] Mudar a reserva (ex.: 20%) e clicar em "Usar esta reserva". No iPad, com a mesma conta, aparece o mesmo número?
 
+## 7c. Demonstração
+- [ ] Abrir makercusto-preview.pages.dev/#/demo numa janela anônima. Abre o Painel com a oficina de exemplo e a faixa amarela "Demonstração"?
+- [ ] Na demo, as telas (Produto, Pedidos, Financeiro > Sócios, Filamentos) aparecem cheias e fazem sentido para quem nunca viu o app?
+- [ ] Mexer em algo na demo e recarregar a página. Volta ao exemplo? Os seus dados de verdade (na sua aba normal) continuam intactos?
+- [ ] "Sair da demonstração" volta ao app normal? Sem conta, o aviso amarelo da calculadora tem o link "veja a demonstração"?
+
 ## 8. Geral
 - [ ] Celular: a barra de baixo (Calcular, Produto, Pedidos, Painel, Mais) aparece em todas as telas e não cobre botão nenhum? Mais abre Dicas e os cadastros?
 - [ ] Computador e iPad deitado: o menu fica na lateral, com tema e conta embaixo? Cadastros abre a lista ali mesmo?

@@ -1,10 +1,12 @@
 import { createClient } from '@supabase/supabase-js'
 import { createCloud } from './cloud'
+import { emDemo } from './armazem'
 
 // Sem as variáveis o app funciona só com salvamento local, sem botão de entrar.
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
-export const supabase = url && key ? createClient(url, key, { auth: { flowType: 'pkce' } }) : null
+// Na demonstração não há nuvem nem login: o app roda com o exemplo, só no navegador (ver armazem.ts).
+export const supabase = url && key && !emDemo() ? createClient(url, key, { auth: { flowType: 'pkce' } }) : null
 export const cloud = supabase ? createCloud(supabase) : null
 
 export const signInWithGoogle = () =>

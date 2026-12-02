@@ -1,7 +1,8 @@
 import { Financeiro } from './Financeiro'
 import { addConta, addLancamento, normalizarConta, normalizarLancamento, type ContaFixa, type ContaFixaDraft, type Lancamento, type LancamentoDraft } from './domain/financeiro'
 import { addSocio, normalizarSocio, type Socio, type SocioDraft } from './domain/socios'
-import { AvisoConta, REABRIR } from './AvisoConta'
+import { AvisoConta, AvisoDemo, REABRIR } from './AvisoConta'
+import { armazem, emDemo, entrarDemo } from './armazem'
 import { Aviso } from './Aviso'
 import { EscolherFilamento, EscolherImpressora } from './Escolher'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
@@ -100,6 +101,12 @@ export default function App() {
   const update = (next: SavedCalc[]) => { setSaved(next); writeSaved(next) }
   const account: Account = supabase ? { user, perfil, signIn: signInWithGoogle, signOut } : null
 
+  // Link direto para a demonstração: #/demo abre o app com a oficina de exemplo (nesta aba).
+  useEffect(() => {
+    const ver = () => { if (location.hash === '#/demo') { if (emDemo()) location.hash = '#/painel'; else entrarDemo() } }
+    ver(); addEventListener('hashchange', ver)
+    return () => removeEventListener('hashchange', ver)
+  }, [])
   const [authPronto, setAuthPronto] = useState(!supabase)
   useEffect(() => onUser((e, p) => { setUser(e); setPerfil(p); setAuthPronto(true) }), [])
   // Sem conta: só a calculadora (e as dicas). As outras telas mostram um exemplo e o botão para entrar.
@@ -117,7 +124,7 @@ export default function App() {
     return () => { vivo = false }
   }, [user])
   // Dono (teste guiado) e vaga de Fundador. Sem login configurado: dono, e Fundador só simulado.
-  const [souDono, setSouDono] = useState(!supabase)
+  const [souDono, setSouDono] = useState(!supabase && !emDemo())
   const [vagaFundador, setVagaFundador] = useState<VagaFundador | null>(null)
   const lerFundador = useCallback(() => {
     if (!supabase) { setVagaFundador(simulandoFundador()); return }
@@ -535,6 +542,7 @@ function Nav({ route, account }: { route: string; account?: Account }) {
           <small>{assinatura ? nomePlano(assinatura.efetivo) : ''}{fundadorAtual ? ' · Fundador' : ''}</small></span>}
       </span>
     </nav>
+    {emDemo() && <AvisoDemo />}
     {account && !account.user && !carregandoAtual && <AvisoConta onEntrar={account.signIn} />}
     {(!account || account.user) && <AvisoPlano assinatura={assinatura} />}
     </>
@@ -602,7 +610,7 @@ type Form = typeof initial
 const RASCUNHO = 'makercusto:rascunho-calculadora'
 function lerRascunho(): { form: Form; work: Work } | null {
   try {
-    const r = JSON.parse(localStorage.getItem(RASCUNHO) ?? 'null')
+    const r = JSON.parse(armazem.getItem(RASCUNHO) ?? 'null')
     if (!r || typeof r.form !== 'object') return null
     const form = { ...initial } as Form
     for (const k of Object.keys(initial) as (keyof Form)[]) {
@@ -612,7 +620,7 @@ function lerRascunho(): { form: Form; work: Work } | null {
     return { form, work }
   } catch { return null }
 }
-const gravarRascunho = (form: Form, work: Work) => { try { localStorage.setItem(RASCUNHO, JSON.stringify({ form, work })) } catch { /* sem armazenamento */ } }
+const gravarRascunho = (form: Form, work: Work) => { try { armazem.setItem(RASCUNHO, JSON.stringify({ form, work })) } catch { /* sem armazenamento */ } }
 type Field = { key: keyof Form | 'hours'; label: string; unit: string; help: string }
 
 const groups: { title: string; fields: Field[] }[] = [

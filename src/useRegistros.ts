@@ -1,11 +1,12 @@
+import { armazem } from './armazem'
 import { useEffect, useState } from 'react'
 import { MAX_REGISTROS, parseRegistros, type Registro } from './domain/consumo'
 
 export type ApiRegistros = { list: () => Promise<Registro[]>; add: (r: Omit<Registro, 'id'>) => Promise<Registro>; remove: (id: string) => Promise<void>
   doMes?: (mes: string) => Promise<Registro[]> } | null
 const CHAVE = 'makercusto:producoes'
-const ler = () => { try { return parseRegistros(localStorage.getItem(CHAVE)) } catch { return [] } }
-const gravar = (l: Registro[]) => { try { localStorage.setItem(CHAVE, JSON.stringify(l)) } catch { /* sem espaço: segue sem histórico */ } }
+const ler = () => { try { return parseRegistros(armazem.getItem(CHAVE)) } catch { return [] } }
+const gravar = (l: Registro[]) => { try { armazem.setItem(CHAVE, JSON.stringify(l)) } catch { /* sem espaço: segue sem histórico */ } }
 /** Erro de banco sem a tabela `producoes` (migração ainda não aplicada): o histórico continua no aparelho. */
 export const SEM_TABELA = 'sem-tabela-producoes'
 

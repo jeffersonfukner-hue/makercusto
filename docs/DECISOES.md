@@ -462,3 +462,8 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 
 ## Sócios no Financeiro (01/12/2026, aprovado pelo dono)
 - Para o caso de sociedade (ex.: um sócio trabalha, outro investe). Regras em docs/PLANO_FINANCEIRO.md e src/domain/socios.ts. Banco: tabela `socios` e campos `socio_id`, `devolver`, `vence` em `lancamentos` (migração 20261202010000, aplicada).
+
+## Demonstração (01/12/2026, pedido do dono)
+- Link: `#/demo` (ex.: makercusto-preview.pages.dev/#/demo). Também em "veja a demonstração" no aviso de quem está sem conta e em "Ver a demonstração" nas telas bloqueadas.
+- Roda só no navegador, nesta aba: sem nuvem e sem login, com todos os recursos do Pro. Os dados ficam na memória (src/armazem.ts) e começam com a oficina de exemplo (src/demo.ts); ao recarregar, voltam ao exemplo. Nunca toca nos dados reais do aparelho nem do banco. Custo zero.
+- O exemplo (2 sócios, rolos, produtos, clientes, pedidos em todas as etapas, produções, despesas, aportes) fica sempre no mês atual. demo.test.ts confere que todo dado passa na leitura do app.

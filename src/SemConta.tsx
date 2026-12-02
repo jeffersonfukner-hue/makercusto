@@ -1,6 +1,7 @@
 // Sem conta, o MakerCusto é só a calculadora (cálculo rápido, sem salvar). As outras telas mostram um EXEMPLO fixo
 // do que a pessoa ganha ao entrar, nunca os dados dela (decisão do dono, 29/11/2026; plano em docs/PLANO_COBRANCA.md).
 import type { ReactNode } from 'react'
+import { entrarDemo } from './armazem'
 import { Tabela } from './Tabela'
 import { CANAIS_SUGERIDOS, precoParaMargem, recebeItem } from './domain/canais'
 import { money } from './format'
@@ -46,6 +47,7 @@ export function ChamadaConta({ titulo, texto, onEntrar }: { titulo: string; text
       <strong>{titulo}</strong>
       <p>{texto}</p>
       {onEntrar && <button type="button" className="primary" onClick={onEntrar}>Entrar com Google (grátis)</button>}
+      <button type="button" onClick={() => entrarDemo(location.hash || '#/painel')}>Ver a demonstração</button>
     </div>
   )
 }

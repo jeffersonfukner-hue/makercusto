@@ -1,39 +1,40 @@
+import { armazem } from './armazem'
 import { parseSaved, type SavedCalc } from './domain/saved'
 
 const KEY = 'makercusto:calculos'
 export function readSaved(): SavedCalc[] {
-  try { return parseSaved(localStorage.getItem(KEY)) } catch { return [] }
+  try { return parseSaved(armazem.getItem(KEY)) } catch { return [] }
 }
 export function writeSaved(list: SavedCalc[]): boolean {
-  try { localStorage.setItem(KEY, JSON.stringify(list)); return true } catch { return false }
+  try { armazem.setItem(KEY, JSON.stringify(list)); return true } catch { return false }
 }
 
 import type { Mode } from './modes'
 export function readMode(): Mode {
-  try { return localStorage.getItem('makercusto:modo') === 'avancado' ? 'avancado' : 'basico' } catch { return 'basico' }
+  try { return armazem.getItem('makercusto:modo') === 'avancado' ? 'avancado' : 'basico' } catch { return 'basico' }
 }
 export function writeMode(m: Mode) {
-  try { localStorage.setItem('makercusto:modo', m) } catch { /* sem armazenamento: o modo vale só nesta sessão */ }
+  try { armazem.setItem('makercusto:modo', m) } catch { /* sem armazenamento: o modo vale só nesta sessão */ }
 }
 
 import { parseFilaments, type Filament } from './domain/filament'
 const FKEY = 'makercusto:filamentos'
 export function readFilaments(): Filament[] {
-  try { return parseFilaments(localStorage.getItem(FKEY)) } catch { return [] }
+  try { return parseFilaments(armazem.getItem(FKEY)) } catch { return [] }
 }
 export function writeFilaments(list: Filament[]): boolean {
-  try { localStorage.setItem(FKEY, JSON.stringify(list)); return true } catch { return false }
+  try { armazem.setItem(FKEY, JSON.stringify(list)); return true } catch { return false }
 }
 
 import { parseProducts, type SavedProduct } from './domain/product'
 import { parsePrinters, type UserPrinter } from './domain/printers'
-const rd = <T,>(k: string, parse: (r: string | null) => T[]): T[] => { try { return parse(localStorage.getItem(k)) } catch { return [] } }
-const wr = (k: string, v: unknown): boolean => { try { localStorage.setItem(k, JSON.stringify(v)); return true } catch { return false } }
+const rd = <T,>(k: string, parse: (r: string | null) => T[]): T[] => { try { return parse(armazem.getItem(k)) } catch { return [] } }
+const wr = (k: string, v: unknown): boolean => { try { armazem.setItem(k, JSON.stringify(v)); return true } catch { return false } }
 export const readProducts = () => rd<SavedProduct>('makercusto:produtos', parseProducts)
 export const writeProducts = (l: SavedProduct[]) => wr('makercusto:produtos', l)
 export const readPrinters = () => rd<UserPrinter>('makercusto:impressoras', parsePrinters)
 export const writePrinters = (l: UserPrinter[]) => wr('makercusto:impressoras', l)
-export const readDraft = (): unknown => { try { return JSON.parse(localStorage.getItem('makercusto:rascunho-produto') ?? 'null') } catch { return null } }
+export const readDraft = (): unknown => { try { return JSON.parse(armazem.getItem('makercusto:rascunho-produto') ?? 'null') } catch { return null } }
 export const writeDraft = (v: unknown) => wr('makercusto:rascunho-produto', v)
 
 import { parseSuppliers, type Supplier } from './domain/supplier'
@@ -42,8 +43,8 @@ export const readSuppliers = () => rd<Supplier>('makercusto:fornecedores', parse
 export const writeSuppliers = (l: Supplier[]) => wr('makercusto:fornecedores', l)
 export const readSupplies = () => rd<Supply>('makercusto:insumos', parseSupplies)
 export const writeSupplies = (l: Supply[]) => wr('makercusto:insumos', l)
-export function readStartPage(): 'calculadora' | 'inicio' { try { return localStorage.getItem('makercusto:abrir') === 'inicio' ? 'inicio' : 'calculadora' } catch { return 'calculadora' } }
-export function writeStartPage(v: 'calculadora' | 'inicio') { try { localStorage.setItem('makercusto:abrir', v) } catch { /* vale só nesta sessão */ } }
+export function readStartPage(): 'calculadora' | 'inicio' { try { return armazem.getItem('makercusto:abrir') === 'inicio' ? 'inicio' : 'calculadora' } catch { return 'calculadora' } }
+export function writeStartPage(v: 'calculadora' | 'inicio') { try { armazem.setItem('makercusto:abrir', v) } catch { /* vale só nesta sessão */ } }
 
 import { parseBrands, parseColors, type Brand, type Color } from './domain/marca'
 export const readBrands = () => rd<Brand>('makercusto:marcas', parseBrands)
@@ -55,7 +56,7 @@ import { parseRespostas, type RespostaQA } from './domain/qa'
 const QAKEY = 'makercusto:qa'
 export const readQA = (): RespostaQA[] => rd(QAKEY, parseRespostas)
 export function writeQA(l: RespostaQA[]): boolean {
-  try { localStorage.setItem(QAKEY, JSON.stringify(l)); return true } catch { return false }
+  try { armazem.setItem(QAKEY, JSON.stringify(l)); return true } catch { return false }
 }
 
 import { parseClientes, type Cliente } from './domain/clientes'
@@ -81,10 +82,10 @@ export const writeContas = (l: ContaFixa[]) => wr('makercusto:contas-fixas', l)
 export const readCanais = (): Canal[] => rd('makercusto:canais', parseCanais)
 export const writeCanais = (l: Canal[]) => wr('makercusto:canais', l)
 import { RESERVA_PADRAO, reservaValida } from './domain/socios'
-export const readReserva = (): number => { try { const n = Number(localStorage.getItem('makercusto:reserva') ?? RESERVA_PADRAO); return reservaValida(n) ? n : RESERVA_PADRAO } catch { return RESERVA_PADRAO } }
-export const writeReserva = (n: number) => { try { localStorage.setItem('makercusto:reserva', String(n)) } catch { /* vale só nesta visita */ } }
-export const readImposto = (): Imposto => { try { return parseImposto(localStorage.getItem('makercusto:imposto')) } catch { return parseImposto(null) } }
-export const writeImposto = (i: Imposto) => { try { localStorage.setItem('makercusto:imposto', JSON.stringify(i)) } catch { /* vale só nesta visita */ } }
+export const readReserva = (): number => { try { const n = Number(armazem.getItem('makercusto:reserva') ?? RESERVA_PADRAO); return reservaValida(n) ? n : RESERVA_PADRAO } catch { return RESERVA_PADRAO } }
+export const writeReserva = (n: number) => { try { armazem.setItem('makercusto:reserva', String(n)) } catch { /* vale só nesta visita */ } }
+export const readImposto = (): Imposto => { try { return parseImposto(armazem.getItem('makercusto:imposto')) } catch { return parseImposto(null) } }
+export const writeImposto = (i: Imposto) => { try { armazem.setItem('makercusto:imposto', JSON.stringify(i)) } catch { /* vale só nesta visita */ } }
 
 import { parseConsig, type Consignacao } from './domain/consignacao'
 export const readConsig = (): Consignacao[] => rd('makercusto:consignacoes', parseConsig)

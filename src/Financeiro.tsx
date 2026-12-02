@@ -1,5 +1,6 @@
 // Controle financeiro (Pro): resultado do mês em dinheiro real, lançamentos (despesas, aportes, retiradas e devoluções), contas fixas do mês e sócios.
 // Regras e contas em domain/financeiro.ts; decisões em docs/PLANO_FINANCEIRO.md.
+import { armazem } from './armazem'
 import { useEffect, useState } from 'react'
 import { Abas } from './Abas'
 import { Aviso } from './Aviso'
@@ -63,7 +64,7 @@ export function Financeiro({ pedidos, filamentos, lancs, contas, onAddLanc, onUp
   useEffect(() => {
     let vivo = true
     setRegs(null)
-    const local = () => { try { return JSON.parse(localStorage.getItem('makercusto:producoes') ?? '[]') as Registro[] } catch { return [] } }
+    const local = () => { try { return JSON.parse(armazem.getItem('makercusto:producoes') ?? '[]') as Registro[] } catch { return [] } }
     if (!producoes?.doMes) { setRegs(local()); return }
     producoes.doMes(mes).then((l) => { if (vivo) setRegs(l) }, () => { if (vivo) setRegs(local()) })
     return () => { vivo = false }
