@@ -13,6 +13,7 @@ import { checar, mensagens, type Falta } from './faltas'
 import { titleCase } from './texto'
 import { totais, type Pedido } from './pedidos'
 import type { Filament } from './filament'
+import { proximoDiaUtil } from './feriados'
 
 export type TipoLancamento = 'despesa' | 'retirada' | 'aporte' | 'devolucao'
 export interface Lancamento {
@@ -22,7 +23,8 @@ export interface Lancamento {
   devolver: boolean; vence: string // despesa paga por sócio ou aporte: volta para o sócio (true) ou fica como investimento; vence = devolver até (AAAA-MM-DD ou '')
 }
 export type LancamentoDraft = Omit<Lancamento, 'id'>
-export interface ContaFixa { id: string; nome: string; categoria: string; valorCents: number; dia: number; ativa: boolean; desde: string }
+export interface ContaFixa { id: string; nome: string; categoria: string; valorCents: number; dia: number; ativa: boolean; desde: string
+  diaUtil: boolean } // se o dia cair em fim de semana ou feriado nacional, vence no próximo dia útil (ex.: DAS do MEI, boletos)
 export type ContaFixaDraft = Omit<ContaFixa, 'id'>
 export const MAX_LANCAMENTOS = 5000
 export const MAX_CONTAS = 50
@@ -98,9 +100,9 @@ export function addConta(l: ContaFixa[], d: ContaFixaDraft, id: string): ContaFi
   return ordenarContas([...l, { id, ...normalizarConta(d) }])
 }
 const ehConta = (x: any): x is ContaFixa => !!x && typeof x.id === 'string' && typeof x.nome === 'string' && typeof x.categoria === 'string' &&
-  typeof x.ativa === 'boolean' && typeof x.desde === 'string' && validarConta(x).length === 0
+  typeof x.ativa === 'boolean' && typeof x.desde === 'string' && typeof x.diaUtil === 'boolean' && validarConta(x).length === 0
 export function parseContas(raw: string | null): ContaFixa[] {
-  try { const d = JSON.parse(raw ?? '[]'); return Array.isArray(d) ? ordenarContas(d.filter(ehConta)).slice(0, MAX_CONTAS) : [] } catch { return [] }
+  try { const d = JSON.parse(raw ?? '[]'); return Array.isArray(d) ? ordenarContas(d.map((x: any) => (x && typeof x === 'object' ? { diaUtil: false, ...x } : x)).filter(ehConta)).slice(0, MAX_CONTAS) : [] } catch { return [] }
 }
 
 // ---------- Meses ----------
@@ -111,11 +113,12 @@ export function somarMes(mes: string, n: number): string {
 }
 const NOMES_MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 export const nomeMes = (mes: string) => `${NOMES_MES[Number(mes.slice(5, 7)) - 1]} de ${mes.slice(0, 4)}`
-/** Vencimento no mês: dia 31 em fevereiro vira o último dia. */
-export function vencimento(dia: number, mes: string): string {
+/** Vencimento no mês: dia 31 em fevereiro vira o último dia. Com `diaUtil`, fim de semana ou feriado nacional passa para o próximo dia útil. */
+export function vencimento(dia: number, mes: string, diaUtil = false): string {
   const [a, m] = mes.split('-').map(Number)
   const ultimo = new Date(Date.UTC(a, m, 0)).getUTCDate()
-  return `${mes}-${String(Math.min(dia, ultimo)).padStart(2, '0')}`
+  const d = `${mes}-${String(Math.min(dia, ultimo)).padStart(2, '0')}`
+  return diaUtil ? proximoDiaUtil(d) : d
 }
 
 // ---------- Contas fixas do mês ----------
@@ -123,7 +126,7 @@ export interface ContaDoMes { conta: ContaFixa; venc: string; pago: Lancamento |
 /** Contas ativas que valem no mês (desde o mês de início), com o pagamento achado e se está atrasada. */
 export function contasDoMes(contas: ContaFixa[], lancs: Lancamento[], mes: string, hoje: string): ContaDoMes[] {
   return ordenarContas(contas.filter((c) => c.ativa && c.desde <= mes)).map((conta) => {
-    const venc = vencimento(conta.dia, mes)
+    const venc = vencimento(conta.dia, mes, conta.diaUtil)
     const pago = lancs.find((l) => l.contaId === conta.id && l.referente === mes) ?? null
     return { conta, venc, pago, atrasada: !pago && venc < hoje }
   })

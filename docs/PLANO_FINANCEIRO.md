@@ -44,3 +44,7 @@ Tabelas `lancamentos` e `contas_fixas` (migração 20261201110000), com RLS, lim
 - Ordem da divisão do lucro do mês: o que sobrou, menos o pró-labore já pago, menos repor o material usado nas produções registradas do mês (filamento pelo preço do rolo, insumos pelo custo cadastrado), menos a reserva para reinvestir (% do que resta; padrão 10%, editável e salvo na conta), e o resto divide pela participação.
 - Hipóteses: repor pelo mesmo preço pago; a reposição usa só o que foi registrado em produções.
 - Depois (aprovação pendente): parte 2, sugestão de compra pelo consumo médio; parte 3, área de Análises com gráficos (12 meses, produto, canal, hora de máquina, consumo por cor, clientes).
+
+## Vencimento em dia útil (01/12/2026, pedido do dono)
+- Conta fixa tem a opção "se cair em fim de semana ou feriado, vence no próximo dia útil" (marcada por padrão nas contas novas). Ex.: DAS do MEI vence dia 20 ou no dia útil seguinte (fonte: manual do PGMEI, Receita Federal).
+- Feriados considerados: nacionais fixos, Carnaval (seg e ter), Sexta-feira Santa e Corpus Christi (src/domain/feriados.ts). Estaduais e municipais não entram.

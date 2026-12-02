@@ -106,9 +106,9 @@ export function dadosDemo(agora = new Date()): Record<string, string> {
   const lanc = (id: string, dias: number, tipo: string, categoria: string, valor: number, descricao = '', extra: Record<string, unknown> = {}) =>
     ({ id, data: noMes(dias), tipo, categoria, valorCents: R(valor), descricao, contaId: '', referente: '', socioId: '', devolver: false, vence: '', ...extra })
   const contas = [
-    { id: 'demo-cf-1', nome: 'Conta De Luz', categoria: 'Energia', valorCents: R(180), dia: 10, ativa: true, desde: dia(90).slice(0, 7) },
-    { id: 'demo-cf-2', nome: 'Internet', categoria: 'Internet e telefone', valorCents: R(99.9), dia: 15, ativa: true, desde: dia(90).slice(0, 7) },
-    { id: 'demo-cf-3', nome: 'DAS Do MEI', categoria: 'Impostos (DAS)', valorCents: R(76.9), dia: 20, ativa: true, desde: dia(90).slice(0, 7) },
+    { id: 'demo-cf-1', nome: 'Conta De Luz', categoria: 'Energia', valorCents: R(180), dia: 10, diaUtil: true, ativa: true, desde: dia(90).slice(0, 7) },
+    { id: 'demo-cf-2', nome: 'Internet', categoria: 'Internet e telefone', valorCents: R(99.9), dia: 15, diaUtil: true, ativa: true, desde: dia(90).slice(0, 7) },
+    { id: 'demo-cf-3', nome: 'DAS Do MEI', categoria: 'Impostos (DAS)', valorCents: R(76.9), dia: 20, diaUtil: true, ativa: true, desde: dia(90).slice(0, 7) },
   ]
   const mesAtual = dia(0).slice(0, 7)
   const lancamentos = [

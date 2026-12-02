@@ -93,7 +93,7 @@ export const AJUDA = {
   participacao: 'A parte de cada um na sociedade, em %. A soma dos sócios ativos deve dar 100%. É usada para sugerir a divisão do lucro.',
   nomeConta: 'Conta que se repete todo mês: luz, internet, DAS do MEI, aluguel, assinaturas.',
   valorConta: 'Quanto costuma vir. No "Paguei" você ajusta o valor do mês.',
-  diaConta: 'Dia do vencimento. Em meses mais curtos, vale o último dia.',
+  diaConta: 'Dia do vencimento. Em meses mais curtos, vale o último dia. O DAS do MEI vence todo dia 20.',
   responsavel: 'Nome da pessoa com quem você trata: vendedor, gerente ou dono.',
   obsCliente: 'O que vale lembrar: retira na loja, prefere Pix, presente para alguém.',
   clientePedido: 'Escolha um cliente cadastrado ou digite o nome. Use o + para cadastrar com telefone sem sair daqui.',

@@ -142,6 +142,8 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] A dica abre com título e resumo. "Ver passo a passo" mostra os 2 passos com imagem?
 - [ ] As imagens aparecem no iPad e ficam legíveis?
 
+- [ ] Contas: o DAS (dia 20, com "próximo dia útil" marcado) aparece vencendo em 21/12/2026, porque dia 20 é domingo?
+
 ## 7b. Sócios (Financeiro)
 - [ ] Financeiro > Sócios: cadastrar você e o seu sócio com 50% cada. A tabela mostra os dois e não aparece aviso de soma diferente de 100%?
 - [ ] Lançamentos > "Sócio colocou": lançar os filamentos que o sócio comprou no cartão, "O que entrou: Material", "Sim, devolver", com a data do cartão. Aparece em Sócios > A devolver, com a data?

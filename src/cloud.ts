@@ -50,7 +50,7 @@ const fornecedorParaLinha = (d: SupplierDraft) => ({ nome: d.name, site: d.site,
 const lancParaLinha = (l: LancamentoDraft) => ({ data: l.data, tipo: l.tipo, descricao: l.descricao, categoria: l.categoria, valor_centavos: l.valorCents, conta_id: l.contaId, referente: l.referente,
   socio_id: l.socioId, devolver: l.devolver, vence: l.vence })
 const socioParaLinha = (x: SocioDraft) => ({ nome: x.nome, participacao: x.participacao, ativo: x.ativo })
-const contaParaLinha = (c: ContaFixaDraft) => ({ nome: c.nome, categoria: c.categoria, valor_centavos: c.valorCents, dia: c.dia, ativa: c.ativa, desde: c.desde })
+const contaParaLinha = (c: ContaFixaDraft) => ({ nome: c.nome, categoria: c.categoria, valor_centavos: c.valorCents, dia: c.dia, ativa: c.ativa, desde: c.desde, dia_util: c.diaUtil })
 
 export function createCloud(db: Db) {
   return {
@@ -347,9 +347,9 @@ export function createCloud(db: Db) {
     },
     contasFixas: {
       async list(): Promise<ContaFixa[]> {
-        const { data, error } = await db.from('contas_fixas').select('id, nome, categoria, valor_centavos, dia, ativa, desde')
+        const { data, error } = await db.from('contas_fixas').select('id, nome, categoria, valor_centavos, dia, ativa, desde, dia_util')
         if (error) throw new Error('Não foi possível carregar as contas fixas da nuvem.')
-        return parseContas(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, nome: r.nome, categoria: r.categoria, valorCents: r.valor_centavos, dia: r.dia, ativa: r.ativa, desde: r.desde }))))
+        return parseContas(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, nome: r.nome, categoria: r.categoria, valorCents: r.valor_centavos, dia: r.dia, ativa: r.ativa, desde: r.desde, diaUtil: r.dia_util }))))
       },
       async save(d: ContaFixaDraft): Promise<void> {
         const e = validarConta(d)

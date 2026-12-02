@@ -25,9 +25,9 @@ import { centavosTexto, diaBR, money, paraCentavos } from './format'
 
 type Aba = 'resultado' | 'lancamentos' | 'contas' | 'socios'
 type FormLanc = { tipo: TipoLancamento; data: string; valor: string; categoria: string; descricao: string; contaId: string; referente: string; socioId: string; devolver: boolean; vence: string }
-type FormConta = { nome: string; categoria: string; valor: string; dia: string; ativa: boolean; desde: string }
+type FormConta = { nome: string; categoria: string; valor: string; dia: string; ativa: boolean; desde: string; diaUtil: boolean }
 const lancVazio = (data: string): FormLanc => ({ tipo: 'despesa', data, valor: '', categoria: '', descricao: '', contaId: '', referente: '', socioId: '', devolver: true, vence: '' })
-const contaVazia = (mes: string): FormConta => ({ nome: '', categoria: '', valor: '', dia: '', ativa: true, desde: mes })
+const contaVazia = (mes: string): FormConta => ({ nome: '', categoria: '', valor: '', dia: '', ativa: true, desde: mes, diaUtil: true })
 const paraLanc = (f: FormLanc): LancamentoDraft => ({ tipo: f.tipo, data: f.data, valorCents: paraCentavos(f.valor), categoria: f.categoria, descricao: f.descricao, contaId: f.contaId, referente: f.referente,
   socioId: f.socioId, devolver: f.devolver, vence: f.vence })
 type FormSocio = { nome: string; participacao: string; ativo: boolean }
@@ -36,7 +36,7 @@ const paraSocio = (f: FormSocio): SocioDraft => ({ nome: f.nome, participacao: f
 /** Categoria padrão ao trocar o tipo do lançamento. */
 const categoriaPadrao = (t: TipoLancamento) => (t === 'retirada' ? RETIRADAS[0] : t === 'aporte' ? APORTES[0] : '')
 const TIPO_ROTULO: Record<TipoLancamento, string> = { despesa: 'Despesa do negócio', aporte: 'Sócio colocou', retirada: 'Retirada', devolucao: 'Devolução a sócio' }
-const paraConta = (f: FormConta): ContaFixaDraft => ({ nome: f.nome, categoria: f.categoria, valorCents: paraCentavos(f.valor, 0), dia: f.dia.trim() === '' ? NaN : Number(f.dia), ativa: f.ativa, desde: f.desde })
+const paraConta = (f: FormConta): ContaFixaDraft => ({ nome: f.nome, categoria: f.categoria, valorCents: paraCentavos(f.valor, 0), dia: f.dia.trim() === '' ? NaN : Number(f.dia), ativa: f.ativa, desde: f.desde, diaUtil: f.diaUtil })
 const sinal = (c: number) => (c < 0 ? `- ${money(-c)}` : money(c))
 
 export function Financeiro({ pedidos, filamentos, lancs, contas, onAddLanc, onUpdateLanc, onRemoveLanc, onAddConta, onUpdateConta, onRemoveConta,
@@ -278,7 +278,7 @@ function Contas({ mes, hoje, doMes, contas, categorias, onPagar, onDesfazer, onA
     } catch (e) { setNota((e as Error).message) }
   }
   const editar = (x: ContaFixa) => {
-    setF({ nome: x.nome, categoria: x.categoria, valor: centavosTexto(x.valorCents), dia: String(x.dia), ativa: x.ativa, desde: x.desde })
+    setF({ nome: x.nome, categoria: x.categoria, valor: centavosTexto(x.valorCents), dia: String(x.dia), ativa: x.ativa, desde: x.desde, diaUtil: x.diaUtil })
     setEditando(x.id); setNota(''); c.limpar()
     window.setTimeout(() => document.getElementById(c.id('nome'))?.focus(), 50)
   }
@@ -320,6 +320,7 @@ function Contas({ mes, hoje, doMes, contas, categorias, onPagar, onDesfazer, onA
             <Fld id={c.id('valor')} missing={c.falta('valor')} label="Valor previsto" info={AJUDA.valorConta} unit="R$" value={f.valor} onChange={(v) => setF({ ...f, valor: v })} />
             <Fld id={c.id('dia')} missing={c.falta('dia')} label="Vence todo dia" info={AJUDA.diaConta} mode="numeric" value={f.dia} onChange={(v) => setF({ ...f, dia: v.replace(/\D/g, '').slice(0, 2) })} placeholder="Ex.: 10" />
           </div>
+          <label className="check"><input type="checkbox" checked={f.diaUtil} onChange={(e) => setF({ ...f, diaUtil: e.target.checked })} /> Se cair em fim de semana ou feriado, vence no próximo dia útil (como o DAS do MEI e a maioria dos boletos)</label>
           {editando && <label className="check"><input type="checkbox" checked={f.ativa} onChange={(e) => setF({ ...f, ativa: e.target.checked })} /> Conta ativa (desmarque para parar de aparecer nos próximos meses)</label>}
           <ListaFaltas faltas={c.mostrar} prefixo="conta" />
           <p className="rowacts">
@@ -334,7 +335,7 @@ function Contas({ mes, hoje, doMes, contas, categorias, onPagar, onDesfazer, onA
           <h2>Minhas contas fixas ({contas.length})</h2>
           <Tabela chave={(x) => x.id} linhas={contas} colunas={[
             { titulo: 'Conta', cel: (x) => x.nome }, { titulo: 'Categoria', cel: (x) => x.categoria },
-            { titulo: 'Previsto', cel: (x) => money(x.valorCents), cls: () => 'num' }, { titulo: 'Vence', cel: (x) => `todo dia ${x.dia}` },
+            { titulo: 'Previsto', cel: (x) => money(x.valorCents), cls: () => 'num' }, { titulo: 'Vence', cel: (x) => `todo dia ${x.dia}${x.diaUtil ? ' (ou dia útil seguinte)' : ''}` },
             { titulo: 'Situação', cel: (x) => (x.ativa ? 'Ativa' : 'Parada') },
           ]} acoes={(x) => <><Acao icone="editar" label={`Editar ${x.nome}`} onClick={() => editar(x)} /><BotaoExcluir nome={x.nome} onConfirm={() => onRemove(x.id)} /></>} />
           <p className="note">Excluir a conta não apaga os pagamentos já lançados. Para parar de pagar, edite e desmarque "Conta ativa".</p>
