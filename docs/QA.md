@@ -76,6 +76,8 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] Pedido com frete: aparece "Quem paga o frete?". "Grátis para o cliente" tira o frete do total, mostra quanto sai do lucro e o valor aparece no Financeiro como "Frete grátis (pedidos)"?
 - [ ] Pedido em dólar: escolher Moeda "Dólar", valor combinado e cotação. Aparece a estimativa em reais? Depois de converter, preencher "Valor final em reais": o total vira esse valor e aparece a "Diferença do câmbio"?
 - [ ] Item de pedido digitado (sem produto salvo) e sem custo: aparece o aviso de que o lucro vai parecer maior?
+- [ ] Produto > Produtos: o item digitado no pedido aparece em "Dos pedidos, ainda sem custo"? "Calcular custo" abre a Calculadora com o mesmo nome e, ao salvar, ele sai dessa lista e vira produto?
+- [ ] Tentar excluir um produto que está num pedido (ou em produtos prontos ou consignação). Aparece o aviso dizendo onde ele está, e nada é excluído?
 - [ ] O "+" de cliente no Pedido continua pedindo só o essencial?
 - [ ] Pedidos: novo pedido com cliente da lista e com o + (cliente novo). Escolher um produto salvo preenche preço e custo?
 - [ ] O total, o lucro e o a receber batem com a conta feita à mão (com desconto, frete e sinal)?

@@ -796,3 +796,6 @@ fieldset.date.missing select { border-color: var(--warn) }
   .calpop { position: fixed; top: auto; left: 12px; right: 12px; bottom: calc(var(--barra) + 12px + env(safe-area-inset-bottom, 0px)); width: auto; max-width: none; margin: 0 }
 }
 @media (max-width: 420px) { .pair > .datapick { grid-column: 1 / -1 } }
+/* Produto: nomes digitados em pedidos que ainda não têm custo. */
+.semcusto { margin-bottom: 14px; padding-bottom: 6px; border-bottom: 1px solid var(--line) }
+.semcusto li > span { display: flex; flex-direction: column; flex: 1; min-width: 0 } .semcusto li small { color: var(--mute) }

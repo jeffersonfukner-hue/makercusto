@@ -17,7 +17,7 @@ import type { Pedido } from './domain/pedidos'
 
 export type AbaPainel = 'geral' | 'resumo' | 'producao' | 'margens'
 
-export function Dashboard({ jobs: all, onOpen, onDelete, aba, onAba, rolos, onProduzir, historico, estoques, soResumo, pedidos }: { pedidos?: Pedido[] | null; soResumo?: boolean; estoques?: EstoquesProducao; historico?: ApiRegistros; rolos?: Filament[]; onProduzir?: (a: Filament[]) => Promise<void>; jobs: Linha[]; onOpen: (j: Linha) => void; onDelete: (js: Linha[]) => void; aba: AbaPainel; onAba: (a: AbaPainel) => void }) {
+export function Dashboard({ jobs: all, onOpen, onDelete, aviso, aba, onAba, rolos, onProduzir, historico, estoques, soResumo, pedidos }: { pedidos?: Pedido[] | null; aviso?: string; soResumo?: boolean; estoques?: EstoquesProducao; historico?: ApiRegistros; rolos?: Filament[]; onProduzir?: (a: Filament[]) => Promise<void>; jobs: Linha[]; onOpen: (j: Linha) => void; onDelete: (js: Linha[]) => void; aba: AbaPainel; onAba: (a: AbaPainel) => void }) {
   const [sel, setSel] = useState<string | null>(null)
   const groups = groupVersions(all)
   const jobs = groups.map((g) => g.latest)
@@ -46,6 +46,7 @@ export function Dashboard({ jobs: all, onOpen, onDelete, aba, onAba, rolos, onPr
         <div className="dash">
           <section className="card">
             <h2>Últimos cálculos</h2>
+            {aviso && <p className="errors" role="alert">{aviso}</p>}
             <ListaTrabalhos linhas={all} onOpen={onOpen} onDelete={onDelete} selId={cur.id} onSelect={(l) => setSel(l.id)} />
           </section>
           <section className="card">

@@ -93,13 +93,14 @@ type Props = {
   filaments: Filament[]; printers: UserPrinter[]; supplies?: Supply[]
   linhas: Linha[]; onSave: (name: string, i: ProductInput, kind: Kind) => Promise<void>; onAbrir: (l: Linha) => void; onApagar: (ls: Linha[]) => void
   aberto?: SavedProduct | null; onAberto?: () => void; msg: string
+  semCusto?: { nome: string; pedidos: number[] }[]; onCalcular?: (nome: string) => void
   openId?: string
   savedParts?: Linha[]
   onAddFilament?: (d: FilamentDraft) => Promise<void>; onAddPrinter?: (d: UserPrinterDraft) => Promise<void>; onAddSupply?: (d: SupplyDraft) => Promise<void>
   semGcode?: boolean // plano sem importação de G-code: mostra onde liberar
 }
 
-export function Produto({ filaments, printers, supplies = [], linhas, onSave, onAbrir, onApagar, aberto, onAberto, msg, onAddFilament, onAddPrinter, onAddSupply, savedParts = [], semGcode }: Props) {
+export function Produto({ filaments, printers, supplies = [], linhas, onSave, onAbrir, onApagar, aberto, onAberto, msg, onAddFilament, onAddPrinter, onAddSupply, savedParts = [], semGcode, semCusto = [], onCalcular }: Props) {
   const [s, setS] = useState<State>(loadDraft)
   const [quick, setQuick] = useState<{ kind: 'fil'; n: number; k: number } | { kind: 'prn' } | null>(null)
   const [suggest, setSuggest] = useState('')
@@ -210,6 +211,16 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
           extra={<span className="tabsearch"><BotaoIcone icone={ICONES.lupa} label="Buscar campo (Ctrl+K)" onClick={() => setPend('busca')} /></span>} />
         <div role="tabpanel" id="painel-produtos" aria-labelledby="tab-produtos" data-tab="produtos" hidden={tab !== 'produtos'}>
         <section className="card2">
+          {semCusto.length > 0 && (
+            <div className="semcusto">
+              <h3>Dos pedidos, ainda sem custo</h3>
+              <ul className="jobs">{semCusto.map((x) => (
+                <li key={x.nome}><span><strong>{x.nome}</strong><small>no pedido {x.pedidos.map((n) => `#${n}`).join(', ')} · sem custo calculado</small></span>
+                  {onCalcular && <button type="button" onClick={() => onCalcular(x.nome)}>Calcular custo</button>}</li>
+              ))}</ul>
+              <p className="note">Calcule e salve com o mesmo nome: o produto passa a existir aqui, sem duplicar. Depois, no pedido, escolha em "Produto salvo" para puxar o custo.</p>
+            </div>
+          )}
           <h2>Meus produtos</h2>
           <Aviso erro={msg} />
           {!linhas.length ? <p className="note">Nenhum produto salvo ainda.</p> : <ListaTrabalhos linhas={linhas} onOpen={(l) => { onAbrir(l); setTab('partes') }} onDelete={onApagar} />}

@@ -2,6 +2,7 @@ import { Financeiro } from './Financeiro'
 import { addConta, addLancamento, normalizarConta, normalizarLancamento, type ContaFixa, type ContaFixaDraft, type Lancamento, type LancamentoDraft } from './domain/financeiro'
 import { addSocio, normalizarSocio, type Socio, type SocioDraft } from './domain/socios'
 import { foldText } from './domain/texto'
+import { produtosSemCusto, usosDoProduto } from './domain/vinculos'
 import { supplierVazio } from './domain/supplier'
 import { BRANDS, COLORS, ehMarketplace } from './domain/catalogo'
 import { addCompra, insumosDaCompra, lancamentosDaCompra, normalizarCompra, rolosDaCompra, type Compra, type CompraDraft } from './domain/compras'
@@ -271,6 +272,8 @@ export default function App() {
   const [aberto, setAberto] = useState<SavedProduct | null>(null)
   const [abaPainel, setAbaPainel] = useState<AbaPainel>('geral')
   // Abrir um trabalho salvo: cada origem abre na tela que tem os campos dela (por enquanto).
+  // Produto digitado num pedido, sem custo ainda: abre a Calculadora com o mesmo nome (salvar com esse nome liga tudo).
+  const calcularProduto = (nome: string) => { setForm(initial); setWork({ name: nome, kind: 'produto' }); location.hash = '#/calculadora' }
   const abrirLinha = (l: Linha) => {
     if (l.origem === 'calculo') {
       const c = saved.find((x) => x.id === l.id)
@@ -284,7 +287,17 @@ export default function App() {
     if (lote) { setForm(toForm(lote)); setWork({ name: p.name, kind: p.kind === 'parte' ? 'parte' : 'produto' }); location.hash = '#/calculadora'; return }
     setAberto(p); location.hash = '#/produto'
   }
+  // Não exclui um produto (a última versão de um nome) que esteja em pedido, produto pronto ou consignação.
+  const [avisoExcluir, setAvisoExcluir] = useState('')
   const apagarLinhas = (ls: Linha[]) => {
+    setAvisoExcluir('')
+    const ids = new Set(ls.map((l) => l.id))
+    for (const nome of new Set(ls.map((l) => l.name))) {
+      const fica = linhas.some((l) => !ids.has(l.id) && foldText(l.name) === foldText(nome))
+      if (fica) continue
+      const usos = usosDoProduto(nome, { pedidos: ped.items, prontos: pro.items, consig: con.items.flatMap((c) => c.itens) })
+      if (usos.length) { setAvisoExcluir(`Não dá para excluir "${nome}": ele está em ${usos.join(', ')}. Tire de lá primeiro (ou exclua só uma versão antiga).`); return }
+    }
     const calc = ls.filter((l) => l.origem === 'calculo').map((l) => l.id)
     const prods = ls.filter((l) => l.origem === 'produto').map((l) => l.id)
     if (calc.length) void onDelete(calc)
@@ -457,7 +470,8 @@ export default function App() {
       <main className="wrap">
         <Nav route="produto" account={account} />
         <ImportBar count={prod.localCount} what="produtos" onImport={prod.importLocal} />
-        <Produto filaments={rolos} printers={prn.items} supplies={stock.items} linhas={linhas} msg={prod.msg}
+        <Produto filaments={rolos} printers={prn.items} supplies={stock.items} linhas={linhas} msg={avisoExcluir || prod.msg}
+          semCusto={produtosSemCusto(ped.items, linhas.map((l) => l.name))} onCalcular={calcularProduto}
           semGcode={!!plano && !pode(plano, 'gcode')}
           onSave={async (name, input, kind) => {
             // Grátis: 1 produto com várias partes (produto de uma parte só, vindo da Calculadora, não conta).
@@ -483,7 +497,7 @@ export default function App() {
           </>} />
         <ImportBar count={localCalcs} what="cálculos" onImport={importCalcs} />
         <Aviso erro={cloudMsg} />
-        <Dashboard jobs={linhas} onOpen={abrirLinha} onDelete={apagarLinhas} aba={abaPainel} onAba={setAbaPainel} rolos={fil.items} onProduzir={fil.updateMany} historico={user && cloud ? cloud.producoes : null} soResumo={!!plano && !pode(plano, 'painel')} pedidos={!plano || pode(plano, 'pedidos') ? ped.items : null}
+        <Dashboard jobs={linhas} onOpen={abrirLinha} onDelete={apagarLinhas} aviso={avisoExcluir} aba={abaPainel} onAba={setAbaPainel} rolos={fil.items} onProduzir={fil.updateMany} historico={user && cloud ? cloud.producoes : null} soResumo={!!plano && !pode(plano, 'painel')} pedidos={!plano || pode(plano, 'pedidos') ? ped.items : null}
           estoques={{ insumos: stock.items, onInsumos: stock.updateMany, prontos: pro.items, onProntos: pro.updateMany, onAddPronto: pro.add }} />
       </main>
     )
