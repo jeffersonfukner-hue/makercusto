@@ -206,6 +206,7 @@
 ## Dicas
 - Nova tela "Dicas" no menu principal. Cada dica é um item em `src/dicas.ts` (título, categoria, ferramenta, resumo, passos com imagem opcional, aviso) e usa o mesmo card. Imagens em `public/dicas/`.
 - Primeira dica: superfície lisa antes de imprimir relevo em outra cor (Interface Shells e Ironing no Anycubic Slicer Next), com recortes dos prints do fatiador.
+- 02/12/2026: segunda dica, usar uma peça como torre de purga (Flush into this object e Flush into objects' infill). Sem imagens por enquanto.
 - Depois: se virar muitas dicas, filtro por categoria e busca.
 
 ## Desconto de consumo por rolo (29/11/2026)
