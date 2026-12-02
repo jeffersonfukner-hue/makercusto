@@ -458,3 +458,4 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 ## Layout "linhas" aprovado (01/12/2026, decisão do dono)
 - É o único layout do app; o botão de teste saiu. Página contínua: cartões sem borda e sem espaço escuro entre eles, seções separadas por uma linha fina embaixo e colunas por uma linha fina vertical (ex.: Cliente e datas | Valores no Novo pedido). Colunas da mesma linha ficam com a mesma altura.
 - As abas encostam no conteúdo de baixo em todas as telas (inclusive Produto e Pedidos). Campos, quadros com título na linha e o plano atual em Planos continuam com borda.
+- Padrão linhas também em: lista de produtos salvos (linha fina entre os itens, sem caixa), resultado da Calculadora e do Produto (sem borda e sem cantos, linha embaixo) e filtro de Pedidos (faixa encostada nas abas, com linha embaixo).

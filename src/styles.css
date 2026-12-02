@@ -724,3 +724,15 @@ form .rowacts button.primary { min-height: 40px; padding-inline: 16px }
 .tabs { margin-bottom: 0 }
 .tabs ~ [role="tabpanel"] > :first-child:not(.card, .card2, .details, .cards, .dash, form, .form), .tabs + div > :first-child:not(.card, .card2, .details, .cards, .dash, form, .form) { margin-top: 12px }
 :is(.tabs ~ [role="tabpanel"], .tabs + div) > :is(.cards, .dash, form, .form):first-child > :is(.card, .card2):first-child { border-top: 0 }
+
+/* Padrão linhas também em listas, filtros e no resultado (01/12/2026, pedido do dono). */
+/* Lista de produtos salvos (e outras listas .jobs): uma linha fina entre os itens, sem caixa em volta. */
+.jobs { gap: 0; margin-top: 6px }
+.jobs li { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 8px 4px }
+.jobs li:last-child { border-bottom: 0 }
+.jobs li.on { background: var(--soft); border-bottom-color: var(--line) }
+/* Resultado da Calculadora e do Produto: sem borda e sem cantos; só a linha embaixo, como as seções. */
+.hero { border: 0; border-bottom: 1px solid var(--line-strong); border-radius: 0; box-shadow: none }
+/* Filtro logo abaixo das abas (Pedidos): faixa da cor das seções, encostada nas abas, com linha embaixo. */
+.tabs ~ [role="tabpanel"] > .modes:first-child { display: flex; flex-wrap: wrap; width: 100%; margin: 0; border-radius: 0; background: var(--panel); padding: 8px 14px; border-bottom: 1px solid var(--line) }
+.tabs ~ [role="tabpanel"] > .modes:first-child + :is(.card, .card2) { margin-top: 0 }
