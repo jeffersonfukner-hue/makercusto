@@ -1,6 +1,7 @@
 import { Financeiro } from './Financeiro'
 import { addConta, addLancamento, normalizarConta, normalizarLancamento, type ContaFixa, type ContaFixaDraft, type Lancamento, type LancamentoDraft } from './domain/financeiro'
 import { addSocio, normalizarSocio, type Socio, type SocioDraft } from './domain/socios'
+import { addContaFin, normalizarContaFin, type ContaFin, type ContaFinDraft } from './domain/contasFin'
 import { foldText } from './domain/texto'
 import { produtosSemCusto, usosDoProduto } from './domain/vinculos'
 import { supplierVazio } from './domain/supplier'
@@ -64,7 +65,7 @@ import { SecaoItens, itensDoInput, itensParaInput, type ItemF } from './Itens'
 import { useList } from './useList'
 import { ESSENTIAL, inputForMode, type Mode } from './modes'
 import { cloud, onUser, signInWithGoogle, signOut, supabase, type Perfil } from './supabase'
-import { readBrands, readColors, writeBrands, writeColors, readFilaments, readMode, readPrinters, readProducts, readSaved, readStartPage, readSuppliers, readSupplies, readClientes, writeClientes, readPedidos, writePedidos, readProntos, writeProntos, readCanais, writeCanais, readImposto, writeImposto, readReserva, writeReserva, readConsig, writeConsig, readLancamentos, writeLancamentos, readContas, writeContas, readSocios, writeSocios, readCompras, writeCompras, writeFilaments, writeMode, writePrinters, writeProducts, writeSaved, writeStartPage, writeSuppliers, writeSupplies } from './storage'
+import { readBrands, readColors, writeBrands, writeColors, readFilaments, readMode, readPrinters, readProducts, readSaved, readStartPage, readSuppliers, readSupplies, readClientes, writeClientes, readPedidos, writePedidos, readProntos, writeProntos, readCanais, writeCanais, readImposto, writeImposto, readReserva, writeReserva, readConsig, writeConsig, readLancamentos, writeLancamentos, readContas, writeContas, readSocios, writeSocios, readCompras, writeCompras, readContasFin, writeContasFin, writeFilaments, writeMode, writePrinters, writeProducts, writeSaved, writeStartPage, writeSuppliers, writeSupplies } from './storage'
 
 const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(',', '.')))
 
@@ -207,7 +208,9 @@ export default function App() {
     }
     await com.remove(c.id)
   }
-  const pagarParcela = async (lancs: Lancamento[], data: string) => { for (const l of lancs) await lan.update({ ...l, aPagar: false, data }) }
+  const pagarParcela = async (lancs: Lancamento[], data: string, contaFinId = '') => { for (const l of lancs) await lan.update({ ...l, aPagar: false, data, pagoComId: contaFinId }) }
+  const cfn = useList<ContaFin, ContaFinDraft>({ read: readContasFin, write: writeContasFin, user, api: cloud?.contasFin ?? null,
+    addLocal: addContaFin, toDraft: ({ id: _id, ...d }) => d })
   const soc = useList<Socio, SocioDraft>({ read: readSocios, write: writeSocios, user, api: cloud?.socios ?? null,
     addLocal: addSocio, toDraft: ({ id: _id, ...d }) => d })
   const cfx = useList<ContaFixa, ContaFixaDraft>({ read: readContas, write: writeContas, user, api: cloud?.contasFixas ?? null,
@@ -408,7 +411,9 @@ export default function App() {
           onAddConta={cfx.add} onUpdateConta={(c) => cfx.update({ id: c.id, ...normalizarConta(c) })} onRemoveConta={cfx.remove}
           producoes={user && cloud ? cloud.producoes : null} insumos={stock.items} reserva={reserva} onReserva={setReserva}
           compras={com.items} listas={{ marcas: brd.items.map((b) => b.name), cores: col.items.map((x) => x.name), fornecedores: sup.items.map((x) => x.name) }} onCompra={registrarCompra} onExcluirCompra={excluirCompra} onPagarParcela={pagarParcela}
-          socios={soc.items} onAddSocio={soc.add} onUpdateSocio={(x) => soc.update({ id: x.id, ...normalizarSocio(x) })} onRemoveSocio={soc.remove} msg={lan.msg || cfx.msg || soc.msg || com.msg || fil.msg || stock.msg} />
+          socios={soc.items} onAddSocio={soc.add} onUpdateSocio={(x) => soc.update({ id: x.id, ...normalizarSocio(x) })} onRemoveSocio={soc.remove}
+          contasFin={cfn.items} onAddContaFin={cfn.add} onUpdateContaFin={(x) => cfn.update({ id: x.id, ...normalizarContaFin(x) })} onRemoveContaFin={cfn.remove}
+          msg={lan.msg || cfx.msg || soc.msg || com.msg || cfn.msg || fil.msg || stock.msg} />
       </main>
     )
   }
@@ -418,7 +423,7 @@ export default function App() {
         <Nav route="pedidos" account={account} />
         <Cabecalho titulo="Pedidos" ajuda="Do orçamento à entrega: itens, prazo, quanto entra, quanto já foi pago e o lucro de cada pedido. Peças deixadas em loja ficam em Consignação." />
         <ImportBar count={ped.localCount} what="pedidos" onImport={ped.importLocal} />
-        <Pedidos list={ped.items} clientes={cli.items} produtos={linhas} prontos={pro.items} canais={canais} imposto={imposto} onAdd={ped.add} onUpdate={ped.update} onRemove={ped.remove}
+        <Pedidos list={ped.items} clientes={cli.items} produtos={linhas} prontos={pro.items} canais={canais} imposto={imposto} contasFin={cfn.items} onAdd={ped.add} onUpdate={ped.update} onRemove={ped.remove}
           onAddCliente={cli.add} onProntos={pro.updateMany} msg={ped.msg || cli.msg || pro.msg} />
       </main>
     )

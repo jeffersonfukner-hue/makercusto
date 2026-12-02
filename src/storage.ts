@@ -76,6 +76,9 @@ export const readLancamentos = (): Lancamento[] => rd('makercusto:lancamentos', 
 export const writeLancamentos = (l: Lancamento[]) => wr('makercusto:lancamentos', l)
 import { parseSocios, type Socio } from './domain/socios'
 import { parseCompras, type Compra } from './domain/compras'
+import { parseContasFin, type ContaFin } from './domain/contasFin'
+export const readContasFin = (): ContaFin[] => rd('makercusto:contas-fin', parseContasFin)
+export const writeContasFin = (l: ContaFin[]) => wr('makercusto:contas-fin', l)
 export const readCompras = (): Compra[] => rd('makercusto:compras', parseCompras)
 export const writeCompras = (l: Compra[]) => wr('makercusto:compras', l)
 export const readSocios = (): Socio[] => rd('makercusto:socios', parseSocios)

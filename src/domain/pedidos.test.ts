@@ -7,7 +7,7 @@ import { previaInsumos, type Supply } from './supply'
 const rascunho = (o: Partial<PedidoDraft> = {}): PedidoDraft => ({
   numero: 1, clienteId: 'c1', clienteNome: 'Ana', data: '2026-11-20', entrega: '2026-11-30', status: 'confirmado',
   itens: [{ nome: 'Chaveiro', qtd: 10, precoCents: 1500, custoCents: 400 }, { nome: 'Caneca', qtd: 1, precoCents: 6000, custoCents: 2500 }],
-  descontoCents: 1000, freteCents: 2000, freteGratis: false, moeda: '', valorMoedaCents: 0, cotacao: 0, valorFinalCents: 0, recebidoCents: 5000, obs: '', baixas: [], canalId: '', canalNome: '', origem: '', taxaCents: 0, impostoCents: 0, ...o,
+  descontoCents: 1000, freteCents: 2000, freteGratis: false, moeda: '', valorMoedaCents: 0, cotacao: 0, valorFinalCents: 0, contaFinId: '', recebidoCents: 5000, obs: '', baixas: [], canalId: '', canalNome: '', origem: '', taxaCents: 0, impostoCents: 0, ...o,
 })
 
 describe('clientes', () => {
@@ -140,7 +140,7 @@ describe('venda em moeda estrangeira', () => {
     expect(totais({ itens, descontoCents: 0, freteCents: 0, recebidoCents: 0, moeda: 'USD', valorFinalCents: 0 })).toMatchObject({ total: 27000, cambio: 0 })
     expect(totais({ itens, descontoCents: 0, freteCents: 0, recebidoCents: 26100, moeda: 'USD', valorFinalCents: 26100 })).toMatchObject({ total: 26100, cambio: -900, lucro: 18100, pagamento: 'pago' })
     const d = { numero: 1, clienteId: '', clienteNome: 'John', data: '2026-12-02', entrega: '', status: 'confirmado' as const, itens, descontoCents: 0, freteCents: 0, freteGratis: false,
-      moeda: 'USD' as const, valorMoedaCents: 0, cotacao: 0, valorFinalCents: 0, recebidoCents: 0, obs: '', baixas: [], canalId: '', canalNome: '', origem: '', taxaCents: 0, impostoCents: 0 }
+      moeda: 'USD' as const, valorMoedaCents: 0, cotacao: 0, valorFinalCents: 0, contaFinId: '', recebidoCents: 0, obs: '', baixas: [], canalId: '', canalNome: '', origem: '', taxaCents: 0, impostoCents: 0 }
     expect(validarPedido(d)).toEqual(['Informe o valor combinado na moeda da venda.', 'Informe a cotação (quantos reais vale 1 unidade da moeda).'])
   })
 })

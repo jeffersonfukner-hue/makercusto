@@ -23,6 +23,8 @@ export interface Lancamento {
   devolver: boolean; vence: string // despesa paga por sócio ou aporte: volta para o sócio (true) ou fica como investimento; vence = devolver até (AAAA-MM-DD ou '')
   aPagar: boolean // conta a pagar (parcela de cartão ou boleto de uma compra): só entra no resultado quando marca "Paguei"; vence = vencimento
   compraId: string // lançamento gerado por uma "Nova compra" (ref da compra)
+  contaFinId: string // conta ou cartão por onde o dinheiro passou ('' = não informado); ver contasFin.ts
+  pagoComId: string // parcela de cartão (ou boleto) paga: a conta que pagou
 }
 export type LancamentoDraft = Omit<Lancamento, 'id'>
 export interface ContaFixa { id: string; nome: string; categoria: string; valorCents: number; dia: number; ativa: boolean; desde: string
@@ -77,10 +79,10 @@ export function addLancamento(l: Lancamento[], d: LancamentoDraft, id: string): 
   if (l.length >= MAX_LANCAMENTOS) throw new Error(`Limite de ${MAX_LANCAMENTOS} lançamentos.`)
   return ordenarLancamentos([...l, { id, ...normalizarLancamento(d) }])
 }
-const ehLancamento = (x: any): x is Lancamento => !!x && typeof x.id === 'string' && ['data', 'descricao', 'categoria', 'tipo', 'contaId', 'referente', 'socioId', 'vence', 'compraId'].every((k) => typeof x[k] === 'string') &&
+const ehLancamento = (x: any): x is Lancamento => !!x && typeof x.id === 'string' && ['data', 'descricao', 'categoria', 'tipo', 'contaId', 'referente', 'socioId', 'vence', 'compraId', 'contaFinId', 'pagoComId'].every((k) => typeof x[k] === 'string') &&
   typeof x.valorCents === 'number' && typeof x.devolver === 'boolean' && typeof x.aPagar === 'boolean' && validarLancamento(x).length === 0
 /** Lançamentos de antes dos sócios não têm os campos novos: entram como pagos pelo caixa da empresa. */
-const comPadroes = (x: any) => (x && typeof x === 'object' ? { socioId: '', devolver: false, vence: '', aPagar: false, compraId: '', ...x } : x)
+const comPadroes = (x: any) => (x && typeof x === 'object' ? { socioId: '', devolver: false, vence: '', aPagar: false, compraId: '', contaFinId: '', pagoComId: '', ...x } : x)
 export function parseLancamentos(raw: string | null): Lancamento[] {
   try { const d = JSON.parse(raw ?? '[]'); return Array.isArray(d) ? ordenarLancamentos(d.map(comPadroes).filter(ehLancamento)).slice(0, MAX_LANCAMENTOS) : [] } catch { return [] }
 }
@@ -184,13 +186,18 @@ export function categoriasUsadas(lancs: Lancamento[], contas: ContaFixa[]): stri
 }
 
 // ---------- Contas a pagar das compras (cartão e boleto) ----------
-export interface ParcelaAPagar { chave: string; compraId: string; descricao: string; vence: string; valor: number; lancs: Lancamento[]; atrasada: boolean }
-/** Parcelas ainda não pagas, juntando as categorias de uma mesma parcela, por vencimento. */
-export function parcelasAPagar(lancs: Lancamento[], hoje: string): ParcelaAPagar[] {
+export interface ParcelaAPagar { chave: string; compraId: string; descricao: string; vence: string; valor: number; lancs: Lancamento[]; atrasada: boolean; cartaoId: string }
+/**
+ * Parcelas ainda não pagas, por vencimento. No cartão cadastrado, tudo que vence no mesmo dia vira uma fatura só
+ * (`cartoes`: id → nome); fora dele, junta as categorias de uma mesma parcela.
+ */
+export function parcelasAPagar(lancs: Lancamento[], hoje: string, cartoes: Record<string, string> = {}): ParcelaAPagar[] {
   const m = new Map<string, ParcelaAPagar>()
   for (const l of lancs.filter((x) => x.aPagar)) {
-    const chave = `${l.compraId || l.id}|${l.vence}`
-    const p = m.get(chave) ?? { chave, compraId: l.compraId, descricao: l.descricao, vence: l.vence, valor: 0, lancs: [], atrasada: l.vence < hoje }
+    const cartao = cartoes[l.contaFinId] ? l.contaFinId : ''
+    const chave = cartao ? `fatura|${cartao}|${l.vence}` : `${l.compraId || l.id}|${l.vence}`
+    const descricao = cartao ? `Fatura ${cartoes[cartao]}` : l.descricao
+    const p = m.get(chave) ?? { chave, compraId: cartao ? '' : l.compraId, descricao, vence: l.vence, valor: 0, lancs: [], atrasada: l.vence < hoje, cartaoId: cartao }
     p.valor += l.valorCents; p.lancs.push(l); m.set(chave, p)
   }
   return [...m.values()].sort((a, b) => a.vence.localeCompare(b.vence) || a.descricao.localeCompare(b.descricao, 'pt-BR'))

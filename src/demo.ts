@@ -73,7 +73,7 @@ export function dadosDemo(agora = new Date()): Record<string, string> {
   ]
   const ped = (numero: number, c: number, data: string, status: string, itens: { nome: string; qtd: number; precoCents: number; custoCents: number }[], recebido: number, nomeCanal = 'Venda Direta', entrega = '', taxa = 0) => {
     const k = canal(nomeCanal); const cli = clientes[c]
-    return { id: `demo-ped-${numero}`, numero, clienteId: cli.id, clienteNome: cli.nome, data, entrega, status, itens, descontoCents: 0, freteCents: 0, freteGratis: false, moeda: '', valorMoedaCents: 0, cotacao: 0, valorFinalCents: 0,
+    return { id: `demo-ped-${numero}`, numero, clienteId: cli.id, clienteNome: cli.nome, data, entrega, status, itens, descontoCents: 0, freteCents: 0, freteGratis: false, moeda: '', valorMoedaCents: 0, cotacao: 0, valorFinalCents: 0, contaFinId: '',
       recebidoCents: recebido, obs: '', baixas: [], canalId: k.id, canalNome: k.nome, origem: nomeCanal === 'Venda Direta' ? 'Instagram' : '', taxaCents: taxa, impostoCents: 0 }
   }
   const it = (nome: string, qtd: number, preco: number, custo: number) => ({ nome, qtd, precoCents: R(preco), custoCents: R(custo) })
@@ -87,6 +87,7 @@ export function dadosDemo(agora = new Date()): Record<string, string> {
     ped(7, 1, noMes(1), 'orcamento', [it('Vaso Geométrico', 1, 59.9, 21.4), it('Suporte De Celular', 2, 24.9, 8.6)], 0),
     ped(8, 2, dia(33), 'entregue', [it('Caneca Personalizada Time', 1, 79.9, 34.8)], R(79.9)),
   ]
+  for (const p of pedidos) if (p.recebidoCents > 0 && p.canalNome === 'Venda Direta') p.contaFinId = 'demo-fin-1' // caiu na conta da empresa
   const prontos = [
     { id: 'demo-pro-1', nome: 'Chaveiro Brasão', qtd: 35, minimo: 20, custoCents: R(3.1), precoCents: R(9.5) },
     { id: 'demo-pro-2', nome: 'Suporte De Celular', qtd: 4, minimo: 5, custoCents: R(8.6), precoCents: R(24.9) },
@@ -104,7 +105,12 @@ export function dadosDemo(agora = new Date()): Record<string, string> {
     { id: 'demo-soc-2', nome: 'Sócio Investidor', participacao: 50, ativo: true },
   ]
   const lanc = (id: string, dias: number, tipo: string, categoria: string, valor: number, descricao = '', extra: Record<string, unknown> = {}) =>
-    ({ id, data: noMes(dias), tipo, categoria, valorCents: R(valor), descricao, contaId: '', referente: '', socioId: '', devolver: false, vence: '', aPagar: false, compraId: '', ...extra })
+    ({ id, data: noMes(dias), tipo, categoria, valorCents: R(valor), descricao, contaId: '', referente: '', socioId: '', devolver: false, vence: '', aPagar: false, compraId: '', contaFinId: '', pagoComId: '', ...extra })
+  const contasFin = [
+    { id: 'demo-fin-1', tipo: 'conta', nome: 'Conta PJ', banco: 'Nubank', dono: '', bandeira: '', final: '', fechamento: 0, vencimento: 0, saldoInicialCents: R(1500), saldoDesde: dia(40), ativa: true },
+    { id: 'demo-fin-2', tipo: 'cartao', nome: '', banco: 'Inter', dono: '', bandeira: 'Mastercard', final: '4821', fechamento: 13, vencimento: 20, saldoInicialCents: 0, saldoDesde: '', ativa: true },
+    { id: 'demo-fin-3', tipo: 'cartao', nome: '', banco: 'Itaú', dono: 'demo-soc-2', bandeira: 'Visa', final: '2734', fechamento: 5, vencimento: 12, saldoInicialCents: 0, saldoDesde: '', ativa: true },
+  ]
   const contas = [
     { id: 'demo-cf-1', nome: 'Conta De Luz', categoria: 'Energia', valorCents: R(180), dia: 10, diaUtil: true, ativa: true, desde: dia(90).slice(0, 7) },
     { id: 'demo-cf-2', nome: 'Internet', categoria: 'Internet e telefone', valorCents: R(99.9), dia: 15, diaUtil: true, ativa: true, desde: dia(90).slice(0, 7) },
@@ -112,19 +118,19 @@ export function dadosDemo(agora = new Date()): Record<string, string> {
   ]
   const mesAtual = dia(0).slice(0, 7)
   const lancamentos = [
-    lanc('demo-l-1', 2, 'despesa', 'Embalagem', 64.5, 'Caixas kraft e fita'),
-    lanc('demo-l-2', 8, 'despesa', 'Marketing', 50, 'Impulsionamento no Instagram'),
+    lanc('demo-l-1', 2, 'despesa', 'Embalagem', 64.5, 'Caixas kraft e fita', { contaFinId: 'demo-fin-1' }),
+    lanc('demo-l-2', 8, 'despesa', 'Marketing', 50, 'Impulsionamento no Instagram', { contaFinId: 'demo-fin-1' }),
     { ...lanc('demo-l-3', 0, 'aporte', 'Equipamento', 3500, 'Impressora Bambu Lab A1', { socioId: 'demo-soc-2' }), data: dia(40) },
     lanc('demo-l-4', 12, 'aporte', 'Material', 520, 'Filamentos no cartão', { socioId: 'demo-soc-2', devolver: true, vence: dia(-18) }),
     lanc('demo-l-5', 5, 'despesa', 'Peças e ferramentas', 89.9, 'Bicos e espátula', { socioId: 'demo-soc-1' }),
     lanc('demo-l-7', 1, 'retirada', 'Pró-labore', 600, 'Pró-labore do mês', { socioId: 'demo-soc-1' }),
-    { ...lanc('demo-l-6', 3, 'despesa', 'Internet e telefone', 99.9), contaId: 'demo-cf-2', referente: mesAtual },
+    { ...lanc('demo-l-6', 3, 'despesa', 'Internet e telefone', 99.9, '', { contaFinId: 'demo-fin-1' }), contaId: 'demo-cf-2', referente: mesAtual },
   ]
   const j = (v: unknown) => JSON.stringify(v)
   return {
     'makercusto:impressoras': j(impressoras), 'makercusto:filamentos': j(filamentos), 'makercusto:fornecedores': j(fornecedores), 'makercusto:insumos': j(insumos),
     'makercusto:calculos': j(calculos), 'makercusto:produtos': j(produtos), 'makercusto:clientes': j(clientes), 'makercusto:pedidos': j(pedidos),
     'makercusto:prontos': j(prontos), 'makercusto:canais': j(canais), 'makercusto:producoes': j(producoes), 'makercusto:socios': j(socios),
-    'makercusto:lancamentos': j(lancamentos), 'makercusto:contas-fixas': j(contas), 'makercusto:abrir': 'calculadora',
+    'makercusto:lancamentos': j(lancamentos), 'makercusto:contas-fixas': j(contas), 'makercusto:contas-fin': j(contasFin), 'makercusto:abrir': 'calculadora',
   }
 }

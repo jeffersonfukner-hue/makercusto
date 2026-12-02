@@ -38,6 +38,7 @@ export interface Compra {
   local: string // marketplace (Mercado Livre...), nome da loja ou do vendedor
   loja: string // dentro do marketplace, de qual loja (vendedor) veio; vazio fora de marketplace
   link: string // link da compra (pedido no marketplace ou na loja), opcional
+  contaFinId: string // pago com: conta ou cartão cadastrado ('' = não informado)
   forma: FormaPagamento; parcelas: number; primeiroVenc: string
   socioId: string; devolver: boolean; freteCents: number; itens: ItemCompra[]; obs: string
   jurosCents: number // acréscimo do parcelamento (total pago no cartão menos o valor da compra); vira despesa "Juros e tarifas"
@@ -108,7 +109,7 @@ const ehCompra = (x: any): x is Compra => !!x && typeof x.id === 'string' && typ
 const comLocal = (x: any) => {
   if (!x || typeof x !== 'object') return x
   const y = typeof x.local !== 'string' ? { ...x, local: x.loja ?? '', loja: '' } : x
-  return { jurosCents: 0, link: '', tipoLocal: ehMarketplace(y.local ?? '') ? 'marketplace' : 'fisica', ...y, itens: Array.isArray(y.itens) ? y.itens.map((i: any) => ({ porEmbalagem: 1, ...i })) : y.itens }
+  return { jurosCents: 0, link: '', contaFinId: '', tipoLocal: ehMarketplace(y.local ?? '') ? 'marketplace' : 'fisica', ...y, itens: Array.isArray(y.itens) ? y.itens.map((i: any) => ({ porEmbalagem: 1, ...i })) : y.itens }
 }
 export function parseCompras(raw: string | null): Compra[] {
   try { const d = JSON.parse(raw ?? '[]'); return Array.isArray(d) ? ordenarCompras(d.map(comLocal).filter(ehCompra)).slice(0, MAX_COMPRAS) : [] } catch { return [] }
@@ -163,7 +164,7 @@ export function lancamentosDaCompra(c: CompraDraft): LancamentoDraft[] {
     const partes = k === valores.length - 1 ? cats.map((x) => ({ categoria: x.categoria, valor: x.valor - (usado.get(x.categoria) ?? 0) })).filter((x) => x.valor > 0) : rateio(v, cats)
     for (const x of partes) usado.set(x.categoria, (usado.get(x.categoria) ?? 0) + x.valor)
     for (const x of partes) {
-      const base = { descricao: descricaoCompra(c, k + 1), categoria: x.categoria, valorCents: x.valor, tipo: 'despesa' as const, contaId: '', referente: '', compraId: c.ref }
+      const base = { descricao: descricaoCompra(c, k + 1), categoria: x.categoria, valorCents: x.valor, tipo: 'despesa' as const, contaId: '', referente: '', compraId: c.ref, contaFinId: c.contaFinId ?? '', pagoComId: '' }
       if (c.socioId) out.push({ ...base, data: c.data, socioId: c.socioId, devolver: c.devolver, vence: c.devolver ? venc : '', aPagar: false })
       else if (venc) out.push({ ...base, data: venc, socioId: '', devolver: false, vence: venc, aPagar: true })
       else out.push({ ...base, data: c.data, socioId: '', devolver: false, vence: '', aPagar: false })

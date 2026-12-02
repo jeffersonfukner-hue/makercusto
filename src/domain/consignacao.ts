@@ -98,7 +98,7 @@ export function pedidoDoAcerto(c: Consignacao, canal: Canal | undefined, lanc: L
   const vendas = itens.reduce((t, i) => t + i.qtd * i.precoCents, 0)
   const tx = taxasPedido(canal, itens, vendas, imp)
   return {
-    numero, clienteId: '', clienteNome: c.canalNome, data, entrega: data, status: 'entregue', itens, descontoCents: 0, freteCents: 0, freteGratis: false, moeda: '', valorMoedaCents: 0, cotacao: 0, valorFinalCents: 0,
+    numero, clienteId: '', clienteNome: c.canalNome, data, entrega: data, status: 'entregue', itens, descontoCents: 0, freteCents: 0, freteGratis: false, moeda: '', valorMoedaCents: 0, cotacao: 0, valorFinalCents: 0, contaFinId: '',
     recebidoCents: vendas, obs: `Acerto da consignação #${c.numero}.`, baixas: [],
     canalId: c.canalId, canalNome: c.canalNome, origem: '', taxaCents: tx.taxa, impostoCents: tx.imposto,
   }

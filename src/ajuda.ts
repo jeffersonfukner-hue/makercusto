@@ -152,6 +152,13 @@ export const AJUDA = {
   obsConsig: 'O que foi combinado: onde fica exposto, como a loja paga, quem responde por peça danificada.',
   vendidasConsig: 'Quantas a loja vendeu desde o último acerto.',
   devolvidasConsig: 'Quantas voltam com você para o estoque de produtos prontos.',
+  pagoComConta: 'Por qual conta ou cartão o dinheiro passou. Serve para acompanhar o saldo de cada conta e montar a fatura de cada cartão. Pode deixar sem informar.',
+  recebidoNaConta: 'Em qual conta o dinheiro do pedido caiu. Entra no saldo dessa conta.',
+  saldoBanco: 'O saldo que aparece no app ou extrato do banco agora. Se estiver negativo, comece com o sinal de menos.',
+  donoContaFin: 'Empresa ou o sócio dono da conta ou do cartão. Compra no cartão de um sócio entra como paga por ele.',
+  finalCartao: 'Só os 4 últimos números, para reconhecer o cartão. O número completo nunca é pedido nem guardado.',
+  fechamentoCartao: 'Dia em que a fatura fecha. Compra feita a partir desse dia cai na fatura seguinte. Com ele, o app calcula sozinho o vencimento.',
+  saldoInicial: 'Quanto tinha na conta no dia escolhido. Dali para frente, o app soma o que entrou e tira o que saiu.',
   dataAcerto: 'Dia do acerto. As vendas entram como um pedido entregue nesta data.',
 } as const
 

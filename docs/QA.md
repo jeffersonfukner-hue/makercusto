@@ -174,6 +174,16 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] Divisão do lucro: com produções registradas no mês, aparece "Repor o material usado" com o valor do filamento gasto? A reserva (10%) e o "Para dividir" fazem sentido?
 - [ ] Mudar a reserva (ex.: 20%) e clicar em "Usar esta reserva". No iPad, com a mesma conta, aparece o mesmo número?
 
+## 7d. Bancos e cartões (Financeiro)
+- [ ] Cadastrar a conta da empresa com o saldo de um dia. O "Saldo hoje" aparece igual ao informado?
+- [ ] Cadastrar um cartão (só os 4 últimos números) com fechamento e vencimento. Aparece em "Cartões de crédito"?
+- [ ] Nova compra com "Pago com" no cartão: a forma vira cartão de crédito e o vencimento da fatura é preenchido certo (antes do fechamento: fatura do mês; no dia ou depois: a seguinte)?
+- [ ] Duas compras no mesmo cartão: em Contas aparece uma linha "Fatura ..." somando as parcelas do mesmo vencimento?
+- [ ] "Paguei" na fatura escolhendo a conta: o saldo da conta cai o valor da fatura?
+- [ ] Pedido com "Recebido na conta": o saldo sobe o valor recebido?
+- [ ] "Conferir" com o saldo do banco: mostra se bateu ou a diferença?
+- [ ] Compra no cartão de um sócio: entra como paga por ele (Sócios), sem fatura em Contas?
+
 ## 7c. Demonstração
 - [ ] Abrir makercusto-preview.pages.dev/#/demo numa janela anônima. Abre o Painel com a oficina de exemplo e a faixa amarela "Demonstração"?
 - [ ] Na demo, as telas (Produto, Pedidos, Financeiro > Sócios, Filamentos) aparecem cheias e fazem sentido para quem nunca viu o app?

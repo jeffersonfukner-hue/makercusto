@@ -5,7 +5,7 @@ import { resumoSocios } from './socios'
 
 const fil = (p = {}) => ({ ...itemVazio('filamento'), cor: 'Verde', marca: 'Voolt3D', qtd: 3, precoCents: 9990, ...p })
 const base = (p: Partial<CompraDraft> = {}): CompraDraft => ({ ref: 'r1', data: '2026-12-02', tipoLocal: 'marketplace', local: 'mercado livre', loja: 'loja x', link: '', forma: 'pix', parcelas: 1, primeiroVenc: '',
-  socioId: '', devolver: false, freteCents: 0, itens: [fil()], obs: '', jurosCents: 0, ...p })
+  socioId: '', devolver: false, freteCents: 0, itens: [fil()], obs: '', jurosCents: 0, contaFinId: '', ...p })
 const comId = (l: ReturnType<typeof lancamentosDaCompra>): Lancamento[] => l.map((x, i) => ({ id: `l${i}`, ...x }))
 
 describe('compras: validação e totais', () => {

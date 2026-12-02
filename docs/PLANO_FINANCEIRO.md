@@ -57,3 +57,9 @@ Tabelas `lancamentos` e `contas_fixas` (migração 20261201110000), com RLS, lim
 - Rastreio: "última compra" do mesmo filamento (marca + material + cor) mostra loja, preço e link do anúncio.
 - Excluir a compra tira os lançamentos, os rolos não usados e devolve o estoque. Para corrigir, exclui e lança de novo (editar fica para depois).
 - Depois: editar compra; fechamento da fatura do cartão (a data de vencimento segue informada à mão); escolher o tom exato do filamento na produção.
+
+## Contas e cartões (02/12/2026, aprovado pelo dono)
+- Conta no banco com saldo inicial numa data; saldo = inicial + entradas − saídas registradas desde então. Lançamento "a pagar" não mexe no saldo.
+- Cartão guarda só banco, bandeira e 4 últimos números. Fechamento e vencimento calculam a fatura de cada compra.
+- Fatura = parcelas do mesmo cartão da empresa com o mesmo vencimento. "Paguei a fatura" grava a conta que pagou (pago_com_id).
+- Cartão ou conta de sócio: a compra entra como paga pelo sócio (crédito dele), como já era.

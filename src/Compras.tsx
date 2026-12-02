@@ -15,23 +15,25 @@ import { categoriasUsadas, mesDe, nomeMes, type Lancamento } from './domain/fina
 import { MATERIALS } from './domain/filament'
 import { BRANDS, COLORS, MARKETPLACES, mergeOptions } from './domain/catalogo'
 import type { Socio } from './domain/socios'
+import { nomeContaFin, vencimentoFatura, type ContaFin } from './domain/contasFin'
+import { donoTexto, opcoesContaFin } from './ContasFin'
 import type { Supply } from './domain/supply'
 import { centavosTexto, diaBR, money, paraCentavos } from './format'
 
 type FormItem = { tipo: TipoItem; qtd: string; preco: string; material: string; marca: string; cor: string; peso: string; nome: string; categoria: string; link: string; porEmbalagem: string }
-type Form = { data: string; tipoLocal: TipoLocal; local: string; loja: string; link: string; forma: FormaPagamento; parcelas: string; primeiroVenc: string; socioId: string; devolver: boolean; frete: string; totalComJuros: string; itens: FormItem[] }
+type Form = { data: string; tipoLocal: TipoLocal; local: string; loja: string; link: string; contaFinId: string; forma: FormaPagamento; parcelas: string; primeiroVenc: string; socioId: string; devolver: boolean; frete: string; totalComJuros: string; itens: FormItem[] }
 const novoItem = (tipo: TipoItem = 'filamento'): FormItem => {
   const i = itemVazio(tipo)
   return { tipo, qtd: '1', preco: '', material: i.material, marca: '', cor: '', peso: '1000', nome: '', categoria: '', link: '', porEmbalagem: '1' }
 }
-const vazio = (data: string): Form => ({ data, tipoLocal: 'marketplace', local: '', loja: '', link: '', forma: 'pix', parcelas: '1', primeiroVenc: '', socioId: '', devolver: true, frete: '', totalComJuros: '', itens: [novoItem()] })
+const vazio = (data: string): Form => ({ data, tipoLocal: 'marketplace', local: '', loja: '', link: '', contaFinId: '', forma: 'pix', parcelas: '1', primeiroVenc: '', socioId: '', devolver: true, frete: '', totalComJuros: '', itens: [novoItem()] })
 const num = (s: string) => (s.trim() === '' ? NaN : Number(s))
 const paraItem = (f: FormItem): ItemCompra => ({
   tipo: f.tipo, qtd: f.tipo === 'outro' ? 1 : num(f.qtd), precoCents: paraCentavos(f.preco), material: f.material, marca: f.marca, cor: f.cor, pesoG: num(f.peso),
   nome: f.nome, categoria: f.categoria, link: f.link, porEmbalagem: f.tipo === 'insumo' ? num(f.porEmbalagem) : 1,
 })
 const paraDraft = (f: Form, ref: string): CompraDraft => ({
-  ref, data: f.data, tipoLocal: f.tipoLocal, local: f.local, loja: f.tipoLocal === 'marketplace' ? f.loja : '', link: f.link, forma: f.forma, parcelas: aPrazo(f.forma) ? num(f.parcelas) : 1, primeiroVenc: aPrazo(f.forma) ? f.primeiroVenc : '',
+  ref, data: f.data, tipoLocal: f.tipoLocal, local: f.local, loja: f.tipoLocal === 'marketplace' ? f.loja : '', link: f.link, contaFinId: f.contaFinId, forma: f.forma, parcelas: aPrazo(f.forma) ? num(f.parcelas) : 1, primeiroVenc: aPrazo(f.forma) ? f.primeiroVenc : '',
   socioId: f.socioId, devolver: f.devolver, freteCents: paraCentavos(f.frete, 0), itens: f.itens.map(paraItem), obs: '',
   jurosCents: juros(f),
 })
@@ -47,8 +49,8 @@ const TIPOS: { value: TipoItem; label: string }[] = [{ value: 'filamento', label
 const resumoItens = (c: Compra) => c.itens.map((i) => i.tipo === 'filamento' ? `${i.qtd}× ${[i.material, i.cor, i.marca].filter(Boolean).join(' ')}` : `${i.tipo === 'insumo' ? `${i.qtd}× ` : ''}${i.nome}`).join(', ')
 export const formaTexto = (c: Pick<Compra, 'forma' | 'parcelas'>) => `${FORMAS.find((x) => x.value === c.forma)?.label ?? c.forma}${aPrazo(c.forma) && c.parcelas > 1 ? ` ${c.parcelas}x` : ''}`
 
-export function Compras({ mes, hoje, compras, socios, insumos, lancs, listas, onSalvar, onExcluir }: {
-  mes: string; hoje: string; compras: Compra[]; socios: Socio[]; insumos: Supply[]; lancs: Lancamento[]
+export function Compras({ mes, hoje, compras, socios, contasFin = [], insumos, lancs, listas, onSalvar, onExcluir }: {
+  mes: string; hoje: string; compras: Compra[]; socios: Socio[]; contasFin?: ContaFin[]; insumos: Supply[]; lancs: Lancamento[]
   listas: { marcas: string[]; cores: string[]; fornecedores: string[] }
   onSalvar: (d: CompraDraft) => Promise<void>; onExcluir: (c: Compra) => Promise<void>
 }) {
@@ -62,7 +64,16 @@ export function Compras({ mes, hoje, compras, socios, insumos, lancs, listas, on
   const c = useConferir(faltasCompra(draft), 'compra')
   const total = totalCompra(draft)
   const pago = totalPago(draft)
-  const set = (p: Partial<Form>) => setF({ ...f, ...p })
+  // "Pago com": cartão vira crédito, marca o dono (empresa ou sócio) e calcula o vencimento da fatura pelo fechamento; conta vira à vista.
+  const fin = (id: string) => contasFin.find((x) => x.id === id)
+  const set = (p: Partial<Form>) => {
+    const n = { ...f, ...p }
+    const x = fin(n.contaFinId)
+    if ('contaFinId' in p && x) Object.assign(n, x.tipo === 'cartao' ? { forma: 'credito', socioId: x.dono } : { forma: aPrazo(n.forma) ? 'pix' : n.forma, socioId: x.dono })
+    if (('contaFinId' in p || 'data' in p) && x?.tipo === 'cartao' && x.fechamento && /^\d{4}-\d{2}-\d{2}$/.test(n.data)) n.primeiroVenc = vencimentoFatura(n.data, x.fechamento, x.vencimento)
+    setF(n)
+  }
+  const cartaoEscolhido = fin(f.contaFinId)?.tipo === 'cartao' ? fin(f.contaFinId) : undefined
   const setItem = (n: number, p: Partial<FormItem>) => set({ itens: f.itens.map((x, i) => (i === n ? { ...x, ...p } : x)) })
   // Listas prontas (do app) + as da pessoa; o que ela digitar de novo entra na lista dela ao salvar a compra.
   const tl = TIPOS_LOCAL.find((t) => t.value === f.tipoLocal) ?? TIPOS_LOCAL[0]
@@ -90,7 +101,7 @@ export function Compras({ mes, hoje, compras, socios, insumos, lancs, listas, on
     const est = insumosDaCompra(draft)
     const partes = [
       `${money(pago)} em ${ondeComprou(draft)}${draft.jurosCents > 0 ? ` (${money(total)} + ${money(draft.jurosCents)} de juros)` : ''}`,
-      aPrazo(draft.forma) ? `${parcelas.length}× no ${FORMAS.find((x) => x.value === draft.forma)?.label.toLowerCase()}, a partir de ${diaBR(draft.primeiroVenc)} (vai para Contas a pagar)` : `pago em ${diaBR(draft.data)}`,
+      aPrazo(draft.forma) ? `${parcelas.length}× no ${cartaoEscolhido ? nomeContaFin(cartaoEscolhido) : FORMAS.find((x) => x.value === draft.forma)?.label.toLowerCase()}, a partir de ${diaBR(draft.primeiroVenc)}${draft.socioId ? '' : cartaoEscolhido ? ' (entra na fatura, em Contas)' : ' (vai para Contas a pagar)'}` : `pago em ${diaBR(draft.data)}${fin(draft.contaFinId) ? ` com ${nomeContaFin(fin(draft.contaFinId)!)}` : ''}`,
       rolos ? `${rolos} ${rolos === 1 ? 'rolo entra' : 'rolos entram'} em Filamentos` : '',
       ...est.map((i) => `${i.qtd} × ${i.nome} ${i.qtd === 1 ? 'entra' : 'entram'} no estoque (${money(i.custoCents)} cada)`),
       draft.socioId ? `pago por ${socios.find((s) => s.id === draft.socioId)?.nome ?? 'sócio'}${draft.devolver ? ', a devolver' : ', como investimento'}` : '',
@@ -122,6 +133,14 @@ export function Compras({ mes, hoje, compras, socios, insumos, lancs, listas, on
           )}
           </div>
           <Fld id={c.id('linkCompra')} missing={c.falta('linkCompra')} label="Link da compra (opcional)" info={AJUDA.linkDaCompra} mode="text" value={f.link} onChange={(v) => set({ link: v })} placeholder="Cole o link do pedido no site" maxLength={300} />
+          {contasFin.length > 0 && (
+            <Fld label="Pago com" info={AJUDA.pagoComConta}>
+              <select value={f.contaFinId} onChange={(e) => set({ contaFinId: e.target.value })}>
+                <option value="">Não informar</option>
+                {opcoesContaFin(contasFin, socios, f.contaFinId).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+            </Fld>
+          )}
           <div className="pair">
             <Fld label="Forma de pagamento" info={AJUDA.formaPagamento}>
               <select value={f.forma} onChange={(e) => set({ forma: e.target.value as FormaPagamento })}>{FORMAS.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}</select>
@@ -228,7 +247,7 @@ export function Compras({ mes, hoje, compras, socios, insumos, lancs, listas, on
         {doMes.length ? (
           <Tabela chave={(x) => x.id} linhas={doMes} colunas={[
             { titulo: 'Data', cel: (x) => diaBR(x.data) }, { titulo: 'Onde', cel: (x) => x.link ? <a href={x.link} target="_blank" rel="noopener noreferrer">{ondeComprou(x)}</a> : ondeComprou(x) },
-            { titulo: 'Itens', cel: (x) => resumoItens(x) }, { titulo: 'Pagamento', cel: (x) => `${formaTexto(x)}${x.socioId ? ` · ${socios.find((s) => s.id === x.socioId)?.nome ?? 'sócio'}` : ''}` },
+            { titulo: 'Itens', cel: (x) => resumoItens(x) }, { titulo: 'Pagamento', cel: (x) => `${formaTexto(x)}${fin(x.contaFinId) ? ` · ${nomeContaFin(fin(x.contaFinId)!)}` : ''}${x.socioId ? ` · ${donoTexto(x.socioId, socios)}` : ''}` },
             { titulo: 'Total', cel: (x) => money(totalCompra(x)), cls: () => 'num' },
           ]} acoes={(x) => <BotaoExcluir nome={`compra de ${money(totalCompra(x))} em ${ondeComprou(x)}`} onConfirm={() => void onExcluir(x)} />} />
         ) : <p className="note">Nenhuma compra lançada neste mês.</p>}
@@ -249,7 +268,7 @@ export function ParcelasAPagar({ parcelas, hoje, onPagar }: { parcelas: { chave:
         { titulo: 'Valor', cel: (x) => money(x.valor), cls: () => 'num' },
         { titulo: 'Situação', cel: (x) => (x.atrasada ? 'Atrasada' : x.vence === hoje ? 'Vence hoje' : 'A pagar'), cls: (x) => (x.atrasada ? 'loss' : undefined) },
       ]} acoes={(x) => <Acao icone="dinheiro" label={`Paguei ${x.descricao}`} onClick={() => onPagar(x)} />} />
-      <p className="note">Parcelas do cartão e boletos das compras. Entram no resultado no mês em que você marca "Paguei".</p>
+      <p className="note">Faturas dos cartões da empresa (todas as parcelas que vencem juntas) e boletos das compras. Entram no resultado no mês em que você marca "Paguei".</p>
     </section>
   )
 }

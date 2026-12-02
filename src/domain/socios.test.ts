@@ -3,7 +3,7 @@ import { addSocio, dividir, parseSocios, resumoSocios, somaParticipacao, validar
 import { addLancamento, normalizarLancamento, parseLancamentos, resultadoMes, validarLancamento, type Lancamento } from './financeiro'
 
 const lanc = (p: Partial<Lancamento>): Lancamento => ({ id: 'l', data: '2026-12-10', descricao: '', categoria: 'Energia', valorCents: 10000, tipo: 'despesa',
-  contaId: '', referente: '', socioId: '', devolver: false, vence: '', aPagar: false, compraId: '', ...p })
+  contaId: '', referente: '', socioId: '', devolver: false, vence: '', aPagar: false, compraId: '', contaFinId: '', pagoComId: '', ...p })
 const jef: Socio = { id: 'j', nome: 'Jefferson', participacao: 50, ativo: true }
 const ze: Socio = { id: 'z', nome: 'Zé', participacao: 50, ativo: true }
 

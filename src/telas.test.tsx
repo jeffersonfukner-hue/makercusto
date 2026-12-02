@@ -116,7 +116,7 @@ describe('telas: financeiro', () => {
   })
   it('com conta atrasada e despesa: extrato e situação', () => {
     const html = renderToString(<Financeiro pedidos={[]} filamentos={[]} {...f} hoje="2026-12-15"
-      lancs={[{ id: 'l', data: '2026-12-03', descricao: 'Caixas', categoria: 'Embalagem', valorCents: 4590, tipo: 'despesa', contaId: '', referente: '', socioId: '', devolver: false, vence: '', aPagar: false, compraId: '' }]}
+      lancs={[{ id: 'l', data: '2026-12-03', descricao: 'Caixas', categoria: 'Embalagem', valorCents: 4590, tipo: 'despesa', contaId: '', referente: '', socioId: '', devolver: false, vence: '', aPagar: false, compraId: '', contaFinId: '', pagoComId: '' }]}
       contas={[{ id: 'c', nome: 'Luz', categoria: 'Energia', valorCents: 18000, dia: 10, ativa: true, desde: '2026-12', diaUtil: false }]} />)
     expect(html).toContain('Embalagem'); expect(html).toContain('Atrasada'); expect(html).toContain('Paguei Luz')
   })

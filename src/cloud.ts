@@ -7,6 +7,7 @@ import { validatePrinter, type UserPrinter, type UserPrinterDraft } from './doma
 import { lerSupplier, normalizarSupplier, ordenarSuppliers, validateSupplier, type Supplier, type SupplierDraft } from './domain/supplier'
 import { normalizeSupply, validateSupply, type Supply, type SupplyDraft } from './domain/supply'
 import { validarResposta, type RespostaQA } from './domain/qa'
+import { normalizarContaFin, parseContasFin, validarContaFin, type ContaFin, type ContaFinDraft } from './domain/contasFin'
 import { normalizarCompra, parseCompras, validarCompra, type Compra, type CompraDraft } from './domain/compras'
 import { normalizarSocio, parseSocios, validarSocio, type Socio, type SocioDraft } from './domain/socios'
 import { normalizarConta, normalizarLancamento, parseContas, parseLancamentos, validarConta, validarLancamento, type ContaFixa, type ContaFixaDraft, type Lancamento, type LancamentoDraft } from './domain/financeiro'
@@ -33,7 +34,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 // Cliente com id do aparelho (não é da nuvem) vai sem vínculo; o nome fica no pedido.
 const pedidoParaLinha = (p: PedidoDraft) => ({
   numero: p.numero, cliente_id: UUID.test(p.clienteId) ? p.clienteId : null, cliente_nome: p.clienteNome, data: p.data, entrega: p.entrega || null,
-  status: p.status, itens: p.itens, desconto_centavos: p.descontoCents, frete_centavos: p.freteCents, frete_gratis: p.freteGratis, moeda: p.moeda, valor_moeda_centavos: p.valorMoedaCents, cotacao: p.cotacao, valor_final_centavos: p.valorFinalCents, recebido_centavos: p.recebidoCents, obs: p.obs, baixas: p.baixas,
+  status: p.status, itens: p.itens, desconto_centavos: p.descontoCents, frete_centavos: p.freteCents, frete_gratis: p.freteGratis, moeda: p.moeda, valor_moeda_centavos: p.valorMoedaCents, cotacao: p.cotacao, valor_final_centavos: p.valorFinalCents, conta_fin_id: p.contaFinId, recebido_centavos: p.recebidoCents, obs: p.obs, baixas: p.baixas,
   canal_id: p.canalId, canal_nome: p.canalNome, origem: p.origem, taxa_centavos: p.taxaCents, imposto_centavos: p.impostoCents,
 })
 
@@ -49,8 +50,10 @@ const clienteParaLinha = (c: ClienteDraft) => ({ nome: c.nome, telefone: c.telef
 const fornecedorParaLinha = (d: SupplierDraft) => ({ nome: d.name, site: d.site, obs: d.notes, dados: d.dados, contato: d.dados.responsavel })
 
 const lancParaLinha = (l: LancamentoDraft) => ({ data: l.data, tipo: l.tipo, descricao: l.descricao, categoria: l.categoria, valor_centavos: l.valorCents, conta_id: l.contaId, referente: l.referente,
-  socio_id: l.socioId, devolver: l.devolver, vence: l.vence, a_pagar: l.aPagar, compra_id: l.compraId })
-const compraParaLinha = (c: CompraDraft) => ({ ref: c.ref, data: c.data, tipo_local: c.tipoLocal, local: c.local, link: c.link, loja: c.loja, forma: c.forma, parcelas: c.parcelas, primeiro_venc: c.primeiroVenc,
+  socio_id: l.socioId, devolver: l.devolver, vence: l.vence, a_pagar: l.aPagar, compra_id: l.compraId, conta_fin_id: l.contaFinId, pago_com_id: l.pagoComId })
+const contaFinParaLinha = (c: ContaFinDraft) => ({ tipo: c.tipo, nome: c.nome, banco: c.banco, dono: c.dono, bandeira: c.bandeira, final: c.final, fechamento: c.fechamento,
+  vencimento: c.vencimento, saldo_inicial_centavos: c.saldoInicialCents, saldo_desde: c.saldoDesde || null, ativa: c.ativa })
+const compraParaLinha = (c: CompraDraft) => ({ ref: c.ref, data: c.data, tipo_local: c.tipoLocal, local: c.local, link: c.link, conta_fin_id: c.contaFinId, loja: c.loja, forma: c.forma, parcelas: c.parcelas, primeiro_venc: c.primeiroVenc,
   socio_id: c.socioId, devolver: c.devolver, frete_centavos: c.freteCents, juros_centavos: c.jurosCents, itens: c.itens, obs: c.obs })
 const socioParaLinha = (x: SocioDraft) => ({ nome: x.nome, participacao: x.participacao, ativo: x.ativo })
 const contaParaLinha = (c: ContaFixaDraft) => ({ nome: c.nome, categoria: c.categoria, valor_centavos: c.valorCents, dia: c.dia, ativa: c.ativa, desde: c.desde, dia_util: c.diaUtil })
@@ -253,7 +256,7 @@ export function createCloud(db: Db) {
         const { data, error } = await db.from('pedidos').select('*')
         if (error) throw new Error('Não foi possível carregar os pedidos da nuvem.')
         return ordenarPedidos(parsePedidos(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, numero: r.numero, clienteId: r.cliente_id ?? '', clienteNome: r.cliente_nome,
-          data: r.data, entrega: r.entrega ?? '', status: r.status, itens: r.itens, descontoCents: r.desconto_centavos, freteCents: r.frete_centavos, freteGratis: r.frete_gratis ?? false, moeda: r.moeda ?? '', valorMoedaCents: r.valor_moeda_centavos ?? 0, cotacao: Number(r.cotacao ?? 0), valorFinalCents: r.valor_final_centavos ?? 0,
+          data: r.data, entrega: r.entrega ?? '', status: r.status, itens: r.itens, descontoCents: r.desconto_centavos, freteCents: r.frete_centavos, freteGratis: r.frete_gratis ?? false, moeda: r.moeda ?? '', valorMoedaCents: r.valor_moeda_centavos ?? 0, cotacao: Number(r.cotacao ?? 0), valorFinalCents: r.valor_final_centavos ?? 0, contaFinId: r.conta_fin_id ?? '',
           recebidoCents: r.recebido_centavos, obs: r.obs, baixas: r.baixas ?? [],
           canalId: r.canal_id ?? '', canalNome: r.canal_nome ?? '', origem: r.origem ?? '', taxaCents: r.taxa_centavos ?? 0, impostoCents: r.imposto_centavos ?? 0 })))))
       },
@@ -303,10 +306,10 @@ export function createCloud(db: Db) {
     // Controle financeiro: despesas e retiradas lançadas, e contas fixas do mês.
     lancamentos: {
       async list(): Promise<Lancamento[]> {
-        const { data, error } = await db.from('lancamentos').select('id, data, tipo, descricao, categoria, valor_centavos, conta_id, referente, socio_id, devolver, vence, a_pagar, compra_id')
+        const { data, error } = await db.from('lancamentos').select('id, data, tipo, descricao, categoria, valor_centavos, conta_id, referente, socio_id, devolver, vence, a_pagar, compra_id, conta_fin_id, pago_com_id')
         if (error) throw new Error('Não foi possível carregar os lançamentos da nuvem.')
         return parseLancamentos(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, data: r.data, tipo: r.tipo, descricao: r.descricao, categoria: r.categoria,
-          valorCents: r.valor_centavos, contaId: r.conta_id, referente: r.referente, socioId: r.socio_id, devolver: r.devolver, vence: r.vence, aPagar: r.a_pagar, compraId: r.compra_id }))))
+          valorCents: r.valor_centavos, contaId: r.conta_id, referente: r.referente, socioId: r.socio_id, devolver: r.devolver, vence: r.vence, aPagar: r.a_pagar, compraId: r.compra_id, contaFinId: r.conta_fin_id ?? '', pagoComId: r.pago_com_id ?? '' }))))
       },
       async save(d: LancamentoDraft): Promise<void> {
         const e = validarLancamento(d)
@@ -325,11 +328,35 @@ export function createCloud(db: Db) {
         if (error) throw new Error('Não foi possível excluir o lançamento na nuvem.')
       },
     },
+    contasFin: {
+      async list(): Promise<ContaFin[]> {
+        const { data, error } = await db.from('contas_fin').select('id, tipo, nome, banco, dono, bandeira, final, fechamento, vencimento, saldo_inicial_centavos, saldo_desde, ativa')
+        if (error) throw new Error('Não foi possível carregar as contas e cartões da nuvem.')
+        return parseContasFin(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, tipo: r.tipo, nome: r.nome, banco: r.banco, dono: r.dono, bandeira: r.bandeira, final: r.final,
+          fechamento: r.fechamento, vencimento: r.vencimento, saldoInicialCents: r.saldo_inicial_centavos, saldoDesde: r.saldo_desde ?? '', ativa: r.ativa }))))
+      },
+      async save(d: ContaFinDraft): Promise<void> {
+        const e = validarContaFin(d)
+        if (e.length) throw new Error(e[0])
+        const { error } = await db.from('contas_fin').insert(contaFinParaLinha(normalizarContaFin(d)))
+        if (error) throw new Error(limitMsg('contas e cartões', 30, error, 'Não foi possível salvar na nuvem.'))
+      },
+      async update(id: string, x: ContaFin): Promise<void> {
+        const e = validarContaFin(x)
+        if (e.length) throw new Error(e[0])
+        const { error } = await db.from('contas_fin').update(contaFinParaLinha(normalizarContaFin(x))).eq('id', id)
+        if (error) throw new Error('Não foi possível atualizar na nuvem.')
+      },
+      async remove(id: string): Promise<void> {
+        const { error } = await db.from('contas_fin').delete().eq('id', id)
+        if (error) throw new Error('Não foi possível excluir na nuvem.')
+      },
+    },
     compras: {
       async list(): Promise<Compra[]> {
-        const { data, error } = await db.from('compras').select('id, ref, data, tipo_local, local, loja, link, forma, parcelas, primeiro_venc, socio_id, devolver, frete_centavos, juros_centavos, itens, obs')
+        const { data, error } = await db.from('compras').select('id, ref, data, tipo_local, local, loja, link, conta_fin_id, forma, parcelas, primeiro_venc, socio_id, devolver, frete_centavos, juros_centavos, itens, obs')
         if (error) throw new Error('Não foi possível carregar as compras da nuvem.')
-        return parseCompras(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, ref: r.ref, data: r.data, tipoLocal: r.tipo_local, local: r.local, link: r.link ?? '', loja: r.loja, forma: r.forma, parcelas: r.parcelas,
+        return parseCompras(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, ref: r.ref, data: r.data, tipoLocal: r.tipo_local, local: r.local, link: r.link ?? '', contaFinId: r.conta_fin_id ?? '', loja: r.loja, forma: r.forma, parcelas: r.parcelas,
           primeiroVenc: r.primeiro_venc, socioId: r.socio_id, devolver: r.devolver, freteCents: r.frete_centavos, jurosCents: r.juros_centavos ?? 0, itens: r.itens, obs: r.obs }))))
       },
       async save(d: CompraDraft): Promise<void> {

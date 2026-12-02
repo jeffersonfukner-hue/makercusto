@@ -29,6 +29,7 @@ export interface Pedido {
   // Venda em moeda estrangeira (pedido do dono, 02/12/2026): os preços seguem em reais (estimados pela cotação); quando a conversão cai na conta,
   // valorFinalCents (em reais) vira o total e a diferença do câmbio entra no lucro. moeda '' = real.
   moeda: Moeda; valorMoedaCents: number; cotacao: number; valorFinalCents: number
+  contaFinId: string // conta onde o dinheiro do pedido entra ('' = não informada)
   obs: string
   baixas: Baixa[]
   canalId: string; canalNome: string; origem: string // canal de venda e, na venda direta, de onde veio o cliente
@@ -166,7 +167,7 @@ const ehItem = (i: any) => i && typeof i.nome === 'string' && typeof i.qtd === '
 const ehPedido = (x: any): x is Pedido => !!x && typeof x.id === 'string' && typeof x.numero === 'number' && typeof x.clienteNome === 'string' &&
   Array.isArray(x.itens) && x.itens.every(ehItem) && Array.isArray(x.baixas) && STATUS_PEDIDO.some((s) => s.value === x.status) && validarPedido(x).length === 0
 // Pedidos de antes dos canais não tinham canal nem taxas: entram como venda sem canal e sem taxas.
-const comPadroes = (x: any) => (x && typeof x === 'object' ? { canalId: '', canalNome: '', origem: '', taxaCents: 0, impostoCents: 0, freteGratis: false, moeda: '', valorMoedaCents: 0, cotacao: 0, valorFinalCents: 0, ...x } : x)
+const comPadroes = (x: any) => (x && typeof x === 'object' ? { canalId: '', canalNome: '', origem: '', taxaCents: 0, impostoCents: 0, freteGratis: false, moeda: '', valorMoedaCents: 0, cotacao: 0, valorFinalCents: 0, contaFinId: '', ...x } : x)
 export function parsePedidos(raw: string | null): Pedido[] {
   try { const d = JSON.parse(raw ?? '[]'); return Array.isArray(d) ? ordenarPedidos(d.map(comPadroes).filter(ehPedido)).slice(0, MAX_PEDIDOS) : [] } catch { return [] }
 }

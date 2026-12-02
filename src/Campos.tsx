@@ -80,7 +80,7 @@ export function Fld({ label, info, unit, value, onChange, mode = 'decimal', plac
 }
 
 // Cadastro rápido com poucos campos, para o "+" de qualquer lista: salva e devolve a pessoa ao ponto onde estava.
-export type QuickField = { key: string; label: string; info?: string; initial?: string; unit?: string; kind?: 'text' | 'number' | 'select' | 'date'; options?: string[] }
+export type QuickField = { key: string; label: string; info?: string; initial?: string; unit?: string; kind?: 'text' | 'number' | 'select' | 'date'; options?: (string | { value: string; label: string })[] }
 // `validar` devolve o que falta com a chave do campo (a mesma de `fields`): laranja e lista clicável, como nos cadastros.
 export function QuickForm({ title, fields, note, onSave, onClose, validar }: {
   title: string; fields: QuickField[]; note?: string; onSave: (v: Record<string, string>) => Promise<void>; onClose: () => void
@@ -107,7 +107,7 @@ export function QuickForm({ title, fields, note, onSave, onClose, validar }: {
               <span className={c.falta(f.key) ? 'input missing' : 'input'}>
                 {f.kind === 'select' ? (
                   <select id={`${base}-${f.key}`} value={vals[f.key]} onChange={(e) => setVals({ ...vals, [f.key]: e.target.value })}>
-                    {f.options?.map((o) => <option key={o} value={o}>{o}</option>)}
+                    {f.options?.map((o) => typeof o === 'string' ? <option key={o} value={o}>{o}</option> : <option key={o.value} value={o.value}>{o.label}</option>)}
                   </select>
                 ) : (
                   <input id={`${base}-${f.key}`} inputMode={f.kind === 'number' ? 'decimal' : undefined} value={vals[f.key]} maxLength={60}

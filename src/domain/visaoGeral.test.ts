@@ -9,7 +9,7 @@ const linha = (x: Partial<Linha>): Linha => ({ id: 'l', name: 'P', savedAt: '', 
   comp: {} as Linha['comp'], cores: [], itens: [], ...x } as Linha)
 const rolo = (x: Partial<Filament>): Filament => ({ id: 'r', name: 'PLA Preto', supplier: '', brand: '', material: 'PLA', color: 'Preto', priceCents: 10000, weightG: 1000, boughtAt: '2026-11-01', ...x })
 const pedido = (x: Partial<Pedido>): Pedido => ({ id: 'p', numero: 1, clienteId: '', clienteNome: 'Ana', data: '2026-11-10', entrega: '2026-11-20', status: 'entregue',
-  itens: [{ nome: 'Chaveiro', qtd: 10, precoCents: 1500, custoCents: 300 } as Pedido['itens'][number]], descontoCents: 0, freteCents: 0, freteGratis: false, moeda: '', valorMoedaCents: 0, cotacao: 0, valorFinalCents: 0, recebidoCents: 15000,
+  itens: [{ nome: 'Chaveiro', qtd: 10, precoCents: 1500, custoCents: 300 } as Pedido['itens'][number]], descontoCents: 0, freteCents: 0, freteGratis: false, moeda: '', valorMoedaCents: 0, cotacao: 0, valorFinalCents: 0, contaFinId: '', recebidoCents: 15000,
   obs: '', baixas: [], canalId: '', canalNome: '', origem: '', taxaCents: 0, impostoCents: 0, ...x })
 
 describe('visão geral do painel', () => {
