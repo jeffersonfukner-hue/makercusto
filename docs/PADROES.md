@@ -26,6 +26,7 @@ Regra do projeto: **cada coisa existe em um lugar só.** Mudou ali, muda em tudo
 | Cadastro completo: documento (CPF ou CNPJ), contato, endereço com CEP automático | `CamposCadastro.tsx` (`CampoDocumento`, `CamposContato`, `CamposEndereco`, `CamposEmpresa`); regras em `domain/endereco.ts`, `domain/documento.ts`, `domain/cadastro.ts` | Clientes, Fornecedores, Canais (loja física) |
 | Campo em reais (texto para centavos e volta) | `format.ts` (`paraCentavos`, `centavosTexto`) | Financeiro; as telas antigas migram quando forem mexidas |
 | Extrato (rótulo e valor, com linhas de total) | classe `.extrato` em `styles.css` | Financeiro (resultado do mês) |
+| Card de configuração (checklist de ajustes, Limpar, Ver por quê, Ver prints, variações por fatiador) | `Dicas.tsx` (`CardDica`), dados em `dicas.ts` | tela Dicas |
 | Tema claro e escuro (botão lua/sol) | `Temas.tsx` + bloco `:root[data-tema="oficina"]` em `styles.css` | o app inteiro |
 
 ## Unificações feitas (lista antiga de repetições, conferida em 29/11/2026)

@@ -207,7 +207,8 @@
 - Nova tela "Dicas" no menu principal. Cada dica é um item em `src/dicas.ts` (título, categoria, ferramenta, resumo, passos com imagem opcional, aviso) e usa o mesmo card. Imagens em `public/dicas/`.
 - Primeira dica: superfície lisa antes de imprimir relevo em outra cor (Interface Shells e Ironing no Anycubic Slicer Next), com recortes dos prints do fatiador.
 - 02/12/2026: segunda dica, usar uma peça como torre de purga (Flush into this object e Flush into objects' infill). Sem imagens por enquanto.
-- Depois: se virar muitas dicas, filtro por categoria e busca.
+- 02/12/2026: dicas viram card de configuração em checklist (decisão do dono): cada ajuste é uma linha com campo, onde fica e valor; contador e barra; botão Limpar (marcações não ficam salvas); "Ver por quê" e "Ver prints" recolhidos; filtro por tipo de dica nas abas; variações por fatiador só quando existirem. Componente único `CardDica` em `src/Dicas.tsx`, dados em `src/dicas.ts`.
+- Depois: busca nas dicas, se a lista crescer.
 
 ## Desconto de consumo por rolo (29/11/2026)
 - Regra do dono: ao registrar uma produção (Painel, aba Produção, botão "Registrei esta produção"), o filamento gasto sai do rolo "em uso" da cor. Quando zera, o rolo vira "acabou" e o próximo da mesma cor assume (reserva primeiro, depois o mais antigo). Gasto inclui purga e torre.
