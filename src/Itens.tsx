@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Adicionar, Bloco } from './Repetir'
 import type { Supply, SupplyDraft } from './domain/supply'
 import type { Bought } from './domain/cost'
 import type { Linha } from './domain/trabalhos'
@@ -51,7 +52,7 @@ export function SecaoItens({ itens, onChange, supplies, onAddSupply, savedParts,
     <section className="card2" style={{ marginBottom: 12 }}>
       <h2>Itens comprados <Info label="Itens comprados" text={AJUDA.itemComprado} /></h2>
       {itens.map((b, n) => (
-        <div className="line" key={n}>
+        <Bloco key={n} titulo={b.name.trim() || `Item ${n + 1}`} rotuloRemover={`Remover ${b.name.trim() || `item ${n + 1}`}`} onRemover={() => onChange(itens.filter((_, i) => i !== n))}>
           {(supplies.length > 0 || onAddSupply) && <Fld label="Do estoque" info={AJUDA.doEstoque} plus={onAddSupply ? { label: 'Cadastrar novo item de estoque', onClick: () => setQuick(n) } : undefined}>
             <select value="" onChange={(e) => {
               const x = supplies.find((q) => q.id === e.target.value)
@@ -67,11 +68,10 @@ export function SecaoItens({ itens, onChange, supplies, onAddSupply, savedParts,
             {fld(n, 'Quantidade', 'qty', 'un', 'quantidade', 'numeric')}
           </div>
           {b.ref && <p className="note">Parte salva. Custo do cálculo salvo, já com as falhas dela.{savedParts.some((c) => c.id === b.ref) && <> <button type="button" className="linkish" onClick={() => { const c = savedParts.find((x) => x.id === b.ref); if (c) set(n, { price: t(unitOf(c)) }) }}>Atualizar</button></>}</p>}
-          <p><button type="button" onClick={() => onChange(itens.filter((_, i) => i !== n))}>Remover item</button></p>
-        </div>
+        </Bloco>
       ))}
       <div className="addrow">
-        <button type="button" onClick={() => onChange([...itens, { name: '', price: '', qty: '1' }])}>Adicionar item comprado</button>
+        <Adicionar onClick={() => onChange([...itens, { name: '', price: '', qty: '1' }])}>Adicionar item comprado</Adicionar>
         {savedParts.length > 0 && (
           <span className="input"><select aria-label="Adicionar parte salva" value="" onChange={(e) => addSaved(e.target.value)}>
             <option value="">Adicionar parte salva...</option>

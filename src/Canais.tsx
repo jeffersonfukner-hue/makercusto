@@ -1,4 +1,5 @@
 import { Acao, AcaoLink } from './Icones'
+import { Adicionar, Bloco } from './Repetir'
 import { useMemo, useState } from 'react'
 import { Abas } from './Abas'
 import { Aviso } from './Aviso'
@@ -90,7 +91,7 @@ export function Canais({ list, sugeridos, produtos, imposto, onImposto, onAdd, o
             {f.faixas.map((x, i) => {
               const ultima = i === f.faixas.length - 1
               return (
-                <div className="line" key={i}>
+                <Bloco key={i} titulo={`Faixa ${i + 1}`} rotuloRemover={`Remover faixa ${i + 1}`} onRemover={f.faixas.length > 1 ? () => setF({ ...f, faixas: f.faixas.filter((_, k) => k !== i) }) : undefined}>
                   <div className="quad">
                     {ultima ? <div className="field"><Label info={AJUDA.ateFaixa}>Até</Label><span className="input"><input value={f.faixas.length > 1 ? 'qualquer preço acima' : 'qualquer preço'} readOnly aria-readonly /></span></div>
                       : <Fld id={c.id(`faixa-${i}-ate`)} missing={c.falta(`faixa-${i}-ate`)} label="Até" info={AJUDA.ateFaixa} unit="R$" value={x.ate} onChange={(v) => setFx(i, { ate: v })} />}
@@ -98,11 +99,10 @@ export function Canais({ list, sugeridos, produtos, imposto, onImposto, onAdd, o
                     <Fld id={c.id(`faixa-${i}-fixa`)} missing={c.falta(`faixa-${i}-fixa`)} label="Tarifa por item" info={AJUDA.fixaFaixa} unit="R$" value={x.fixa} onChange={(v) => setFx(i, { fixa: v })} />
                     <Fld id={c.id(`faixa-${i}-frete`)} missing={c.falta(`faixa-${i}-frete`)} label="Frete que você paga" info={AJUDA.freteFaixa} unit="R$" value={x.frete} onChange={(v) => setFx(i, { frete: v })} />
                   </div>
-                  {f.faixas.length > 1 && <p><button type="button" onClick={() => setF({ ...f, faixas: f.faixas.filter((_, k) => k !== i) })}>Remover faixa</button></p>}
-                </div>
+                </Bloco>
               )
             })}
-            {f.faixas.length < 8 && <p><button type="button" onClick={() => setF({ ...f, faixas: [...f.faixas.slice(0, -1), { ate: '', pct: f.faixas.at(-1)!.pct, fixa: '', frete: '' }, f.faixas.at(-1)!] })}>Adicionar faixa</button></p>}
+            {f.faixas.length < 8 && <Adicionar onClick={() => setF({ ...f, faixas: [...f.faixas.slice(0, -1), { ate: '', pct: f.faixas.at(-1)!.pct, fixa: '', frete: '' }, f.faixas.at(-1)!] })}>Adicionar faixa</Adicionar>}
             <div className="trio">
               <Fld id={c.id('programaPct')} missing={c.falta('programaPct')} label="Programa de frete" info={AJUDA.programaFrete} unit="%" value={f.programaPct} onChange={(v) => setF({ ...f, programaPct: v })} />
               <Fld id={c.id('programaTeto')} missing={c.falta('programaTeto')} label="Teto do programa" info={AJUDA.programaTeto} unit="R$" value={f.programaTeto} onChange={(v) => setF({ ...f, programaTeto: v })} />

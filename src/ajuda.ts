@@ -20,7 +20,7 @@ export const AJUDA = {
   impressoraCadastrada: 'Escolha a sua impressora e consumo, preço e vida útil vêm preenchidos. Use o + para cadastrar uma nova.',
 
   nomeTrabalho: 'Dê um nome ao que está calculando. Ex.: Brasão do Flamengo. O nome fica em Título automaticamente.',
-  tipoTrabalho: 'Parte entra depois em um produto, como o brasão ou a base. Produto final é a peça pronta para vender.',
+  tipoTrabalho: 'Parte: pedaço que entra depois em um produto, como o brasão ou a base. Produto final: a peça pronta para vender.',
 
   importar: 'G-code é o arquivo que o fatiador (Bambu, Orca, Cura, Prusa, Creality...) gera para a impressora. Ele traz tempo e gramas por cor: importe e o formulário se preenche sozinho.',
 
@@ -152,6 +152,7 @@ export const AJUDA = {
   obsConsig: 'O que foi combinado: onde fica exposto, como a loja paga, quem responde por peça danificada.',
   vendidasConsig: 'Quantas a loja vendeu desde o último acerto.',
   devolvidasConsig: 'Quantas voltam com você para o estoque de produtos prontos.',
+  ajustesOficina: 'Energia, impressora, seu tempo e falhas. Já vêm preenchidos com exemplos: confira com os seus dados uma vez e eles ficam guardados.',
   pagoComConta: 'Por qual conta ou cartão o dinheiro passou. Serve para acompanhar o saldo de cada conta e montar a fatura de cada cartão. Pode deixar sem informar.',
   recebidoNaConta: 'Em qual conta o dinheiro do pedido caiu. Entra no saldo dessa conta.',
   saldoBanco: 'O saldo que aparece no app ou extrato do banco agora. Se estiver negativo, comece com o sinal de menos.',

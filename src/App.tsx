@@ -1,4 +1,5 @@
 import { Financeiro } from './Financeiro'
+import { Abas } from './Abas'
 import { addConta, addLancamento, normalizarConta, normalizarLancamento, type ContaFixa, type ContaFixaDraft, type Lancamento, type LancamentoDraft } from './domain/financeiro'
 import { addSocio, normalizarSocio, type Socio, type SocioDraft } from './domain/socios'
 import { addContaFin, normalizarContaFin, type ContaFin, type ContaFinDraft } from './domain/contasFin'
@@ -783,12 +784,10 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
       <header className="top">
         {(() => { const t = <>Calculadora<Info label="Calculadora" text={`${basic ? 'O essencial para chegar a um preço.' : 'Todos os custos, o preço que você cobra e o lucro real.'} Os valores já preenchidos são exemplos: troque pelos seus. Sem o G-code, preencha à mão.`} /></>; return user ? <h1>{t}</h1> : <h2 className="h1">{t}</h2> })()}
         <BuscaCampo />
-        <div className="modes" role="group" aria-label="Modo da calculadora">
-          <button type="button" aria-pressed={basic} onClick={() => setMode('basico')}>Básico</button>
-          <button type="button" aria-pressed={!basic} onClick={() => setMode('avancado')}>Avançado<span className="tag mais">lucro real</span></button>
-        </div>
       </header>
-      <div className="layout compact">
+      <Abas rotulo="Modo da calculadora" ativa={basic ? 'basico' : 'avancado'} onChange={(k) => setMode(k)}
+        abas={[{ chave: 'basico', titulo: 'Básico' }, { chave: 'avancado', titulo: 'Avançado', selo: 'lucro real' }]} />
+      <div className="layout compact calcpainel" role="tabpanel" id={`painel-${basic ? 'basico' : 'avancado'}`} aria-labelledby={`tab-${basic ? 'basico' : 'avancado'}`}>
         <div className="result" aria-live="polite">
           {result ? <Hero r={result} margin={input.marginPct} horas={input.hours} /> : (
             <div className="hero errors"><strong>Corrija para ver o resultado:</strong>
@@ -833,8 +832,9 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
               </section>
               <SecaoItens idPrefixo="calc" itens={form.bought} onChange={(bought) => setForm({ ...form, bought })} supplies={supplies} onAddSupply={onAddSupply} savedParts={savedParts} />
               <details className="adj">
-                <summary>Ajustes da oficina</summary>
-                <p className="note">Energia, impressora, seu tempo e falhas. Já vêm preenchidos com exemplos. Confira com os seus dados.</p>
+                <summary><span className="adjtit">Ajustes da oficina</span>
+                  {/* O "i" não abre nem fecha a seção: só mostra a explicação. */}
+                  <span onClick={(e) => e.preventDefault()}><Info label="Ajustes da oficina" text={AJUDA.ajustesOficina} /></span></summary>
                 <div className="cards">{adjust.map((x) => <section className="card2" key={x.title}><h2>{x.title}</h2>{x.fields.map(field)}</section>)}</div>
               </details>
             </>
@@ -928,7 +928,7 @@ function SaveBox({ onSave, work, setWork }: { onSave: (name: string, kind: Kind)
     <div className="save">
       <Fld label="Nome do trabalho" info={AJUDA.nomeTrabalho} mode="text" value={work.name} onChange={(v) => setWork({ ...work, name: v })} placeholder="Ex.: Chaveiro Azul" maxLength={60} />
       <KindPick value={work.kind} onChange={(k) => setWork({ ...work, kind: k })} />
-      <button type="button" onClick={save}>{label}</button>
+      <button type="button" className="primary salvarfim" onClick={save}>{ICONES.check}<span>{label}</span></button>
       {msg && <p role="status">{msg} {msg === 'Salvo.' && <a href="#/painel">Ver no painel</a>}</p>}
     </div>
   )

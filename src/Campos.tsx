@@ -301,9 +301,7 @@ export function KindPick({ value, onChange }: { value: Kind; onChange: (k: Kind)
       <legend className="lab">Tipo<Info label="Tipo" text={AJUDA.tipoTrabalho} /></legend>
       <div className="kindopts">
         {KINDS.map((k) => (
-          <button type="button" key={k.value} aria-pressed={value === k.value} onClick={() => onChange(k.value)}>
-            <strong>{k.label}</strong><span>{k.text}</span>
-          </button>
+          <button type="button" key={k.value} aria-pressed={value === k.value} onClick={() => onChange(k.value)}>{k.label}</button>
         ))}
       </div>
     </fieldset>

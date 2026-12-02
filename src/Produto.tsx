@@ -1,4 +1,5 @@
 import { Abas } from './Abas'
+import { Adicionar, Bloco } from './Repetir'
 import { Aviso } from './Aviso'
 import { EscolherFilamento, EscolherImpressora } from './Escolher'
 import { Tabela } from './Tabela'
@@ -21,7 +22,7 @@ import { SecaoItens, type ItemF } from './Itens'
 import { titleCase } from './domain/texto'
 import type { Linha } from './domain/trabalhos'
 import { ListaTrabalhos } from './ListaTrabalhos'
-import { BotaoIcone, ICONES } from './Icones'
+import { Acao, BotaoIcone, ICONES } from './Icones'
 import { irParaCampo, Pendencias, useAtalhoBusca, type FieldItem } from './Pendencias'
 import type { FilamentDraft } from './domain/filament'
 import type { UserPrinterDraft } from './domain/printers'
@@ -234,7 +235,10 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
         </section>
         {s.parts.map((p, n) => (
           <section className="card2 partcard" key={n} aria-label={`Parte ${n + 1}`}>
-            <h2>Parte {n + 1}{p.name.trim() ? `: ${titleCase(p.name.trim())}` : ''}</h2>
+            <div className="blocotopo">
+              <h2>Parte {n + 1}{p.name.trim() ? `: ${titleCase(p.name.trim())}` : ''}</h2>
+              {s.parts.length > 1 && <Acao icone="excluir" perigo label={`Remover parte ${n + 1}`} onClick={() => setS({ ...s, parts: s.parts.filter((_, i) => i !== n) })} />}
+            </div>
             <div className="partgrid">
               {field('Nome da parte', p.name, (v) => setPart(n, { name: v }), undefined, 'nomeParte', 'text')}
               <fieldset className="time">
@@ -250,7 +254,8 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
             </div>
             <h3>Cores e peso (do fatiador)</h3>
             {p.lines.map((l, k) => (
-              <div className="line" key={k}>
+              <Bloco key={k} titulo={l.color.trim() ? titleCase(l.color.trim()) : `Cor ${k + 1}`} rotuloRemover={`Remover cor ${l.color.trim() || k + 1} da parte ${n + 1}`}
+                onRemover={p.lines.length > 1 ? () => setPart(n, { lines: p.lines.filter((_, i) => i !== k) }) : undefined}>
                 {field('Cor', l.color, (v) => setLine(n, k, { color: v }), undefined, 'corLinha', 'text')}
                 <div className="trio">
                   {field('Peça', l.model, (v) => setLine(n, k, { model: v }), 'g', 'pecaG')}
@@ -258,15 +263,14 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
                   {field('Torre', l.tower, (v) => setLine(n, k, { tower: v }), 'g', 'torreG')}
                 </div>
                 <p className="note">Total desta cor: {t(Math.round(lineGrams({ color: '', pricePerKg: 0, modelG: grams(l.model) || 0, flushedG: grams(l.flushed) || 0, towerG: grams(l.tower) || 0 }) * 100) / 100)} g
-                  {p.lines.length > 1 && <> · <button type="button" className="linkish" onClick={() => setPart(n, { lines: p.lines.filter((_, i) => i !== k) })}>Remover cor</button></>}</p>
-              </div>
+</p>
+              </Bloco>
             ))}
-            <p><button type="button" onClick={() => setPart(n, { lines: [...p.lines, newLine()] })}>Adicionar cor</button>
-              {s.parts.length > 1 && <> <button type="button" onClick={() => setS({ ...s, parts: s.parts.filter((_, i) => i !== n) })}>Remover esta parte</button></>}</p>
+            <Adicionar onClick={() => setPart(n, { lines: [...p.lines, newLine()] })}>Adicionar cor</Adicionar>
           </section>
         ))}
         <div className="addrow">
-          <button type="button" className="primary" onClick={() => setS({ ...s, parts: [...s.parts, newPart()] })}>Adicionar parte</button>
+          <Adicionar onClick={() => setS({ ...s, parts: [...s.parts, newPart()] })}>Adicionar parte</Adicionar>
         </div>
         </div>
 
@@ -374,7 +378,7 @@ function Result({ r, input, name, setName, save, msg, kind, setKind }: { kind: K
         <div id="salvar-produto" className="saveanchor">
         <Fld id="nome-produto-salvar" label="Nome do produto" info={AJUDA.nomeProduto} mode="text" value={name} onChange={setName} placeholder="Ex.: Caneca Flamengo" maxLength={60} />
         <KindPick value={kind} onChange={setKind} />
-        <p><button type="button" className="primary" onClick={save}>{kind === 'parte' ? 'Salvar como parte' : 'Salvar produto'}</button></p>
+        <button type="button" className="primary salvarfim" onClick={save}>{ICONES.check}<span>{kind === 'parte' ? 'Salvar como parte' : 'Salvar produto'}</span></button>
         <Aviso info={msg} />
         </div>
       </div>

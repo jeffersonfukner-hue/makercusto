@@ -34,7 +34,15 @@ label { display: block; margin-top: 10px } label > span:first-child { display: b
 .input { display: flex; align-items: center; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--field); padding-right: 10px; transition: border-color .15s }
 .input:focus-within { border-color: var(--main); box-shadow: 0 0 0 3px #0b6e5f26 } .input input { flex: 1; min-width: 0; border: 0; padding: 11px 10px; font: inherit; background: transparent; outline: none }
 .input em { font-style: normal; color: var(--mute); font-size: .85rem }
-.adj { margin-bottom: 12px } .adj summary { cursor: pointer; font-weight: 600; padding: 12px 16px; background: var(--soft); border-radius: 12px; border: 1px solid var(--line) } .adj[open] summary { margin-bottom: 12px } .adj .note { margin: 0 0 12px }
+.adj { margin-bottom: 12px }
+/* Seção que abre e fecha (Ajustes da oficina): mesmo visual de um cartão, título à esquerda, "i" ao lado e seta à direita. */
+.adj > summary, .details .adj > summary { display: flex; align-items: center; gap: 8px; min-height: 48px; cursor: pointer; list-style: none; padding: 8px 14px;
+  background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: var(--raio-campo); font-size: 1rem; font-weight: 600 }
+.adj > summary::-webkit-details-marker { display: none }
+.adj > summary::after { content: ''; margin-left: auto; width: 8px; height: 8px; border-right: 2px solid var(--mute); border-bottom: 2px solid var(--mute); transform: rotate(45deg) translate(-2px, -2px); transition: transform .15s }
+.adj[open] > summary::after { transform: rotate(-135deg) translate(-2px, -2px) }
+.adj > summary:hover { border-color: var(--line-strong) } .adj > summary:focus-visible { outline: 2px solid var(--main); outline-offset: 2px }
+.adj[open] > summary { margin-bottom: 12px }
 .bar { display: flex; height: 16px; border-radius: 8px; overflow: hidden; background: var(--line) }
 .legend { list-style: none; padding: 0; margin: 12px 0 0 } .legend li { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-variant-numeric: tabular-nums }
 .legend b { width: 12px; height: 12px; border-radius: 3px } .legend span { margin-left: auto } .legend small { margin-left: 6px }
@@ -166,17 +174,16 @@ fieldset.time legend.lab { padding: 0; margin-bottom: 4px; font-size: .82rem; fo
 .hms .input input { min-width: 0; width: 100% }
 
 /* Nome e tipo do trabalho */
-.startrow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-items: start } @media (min-width: 640px) { .startrow { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) } }
+.startrow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-items: end } @media (min-width: 640px) { .startrow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) } }
 .startrow .field { margin-top: 0 }
 fieldset.kind { border: 0; padding: 0; margin: 10px 0 0; min-width: 0 } .startrow fieldset.kind { margin: 0 }
 fieldset.kind legend.lab { padding: 0; margin-bottom: 4px; font-size: .82rem; font-weight: 600; color: var(--label); display: flex; gap: 8px; align-items: center }
-.kindopts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
-.kindopts button { text-align: left; padding: 7px 10px; border-radius: 10px; display: grid; gap: 1px; line-height: 1.25 } .kindopts button strong { font-size: .9rem } .kindopts button span { font-size: .72rem; color: var(--mute) }
-.kindopts button[aria-pressed="true"] { border: 2px solid var(--main); background: var(--soft); padding: 6px 9px }
+.kindopts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 3px; border: 1px solid var(--line-strong); border-radius: var(--raio-campo); background: var(--field) }
+.kindopts button, .save .kindopts button { min-height: 40px; padding: 6px 10px; margin: 0; border: 1px solid transparent; border-radius: calc(var(--raio-campo) - 3px); background: transparent; color: var(--mute); font-weight: 600; text-align: center; line-height: 1.2 }
+.kindopts button[aria-pressed="true"], .save .kindopts button[aria-pressed="true"] { border-color: var(--main); background: var(--soft); color: var(--ink) }
+.kindopts button:hover:not([aria-pressed="true"]) { color: var(--ink) }
 .save button:not(.kindopts button) { margin-top: 10px }
 .tag.parte { background: var(--soft); color: var(--main) }
-.save .kindopts button { background: var(--field); color: var(--ink); border-color: var(--line-strong); margin-top: 0; font-weight: 400 }
-.save .kindopts button[aria-pressed="true"] { background: var(--soft); border-color: var(--main) }
 .addrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 } .addrow .input { min-width: 220px }
 .save .ibtn { background: transparent; color: var(--main); border: 1.5px solid var(--main); margin-top: 0; font-weight: 700; padding: 0 }
 .save .ibtn:hover, .save .ibtn[aria-expanded="true"] { background: var(--main); color: var(--on-main) }
@@ -315,7 +322,7 @@ label { margin-top: 8px } label > span:first-child { font-size: .8rem; font-weig
 select { font: inherit }
 button { padding: 5px 12px; border-radius: 7px; font-size: .88rem; font-weight: 500; min-height: 32px }
 fieldset, .card, .card2 { padding-top: 6px; padding-bottom: 10px; border-radius: 10px }
-.details summary, .adj summary { padding: 8px 14px; font-size: .9rem; border-radius: 10px }
+.details summary { padding: 8px 14px; font-size: .9rem; border-radius: 10px }
 .choice { padding: 8px 12px } .choice strong { font-size: .95rem } .choice span { font-size: .78rem }
 .hero strong { font-size: 1.35rem } .hero { padding: 16px 18px }
 .big { font-size: 1.8rem }
@@ -768,7 +775,7 @@ form .rowacts button.primary { min-height: 40px; padding-inline: 16px }
    Cantos quase retos (4 px), borda fina. Principal: cheio. Secundário: só a borda. Excluir/perigo: borda e texto vermelhos.
    Abas, o seletor Básico/Avançado e o "i" de ajuda não mudam. ===== */
 button { background: transparent; border: 1px solid var(--line-strong); padding: 7px 14px; min-height: 36px; border-radius: 4px }
-.btnlink, .kindopts button, button.importgrande, .faltas button, .pendlist button { border-radius: 4px }
+.btnlink, button.importgrande, .faltas button, .pendlist button { border-radius: 4px }
 button:hover { background: var(--soft); border-color: var(--line-strong) }
 button.primary { background: var(--main); border-color: var(--main); color: var(--on-main) }
 button.primary:hover { filter: brightness(1.08); background: var(--main) }
@@ -819,3 +826,28 @@ fieldset.date.missing select { border-color: var(--warn) }
 /* Produto: nomes digitados em pedidos que ainda não têm custo. */
 .semcusto { margin-bottom: 14px; padding-bottom: 6px; border-bottom: 1px solid var(--line) }
 .semcusto li > span { display: flex; flex-direction: column; flex: 1; min-width: 0 } .semcusto li small { color: var(--mute) }
+
+/* Listas que crescem (src/Repetir.tsx): bloco com título e lixeira no topo; "+ Adicionar" tracejado no fim. */
+.bloco { border: 1px solid var(--line); border-radius: var(--raio-campo); background: var(--panel); padding: 2px 12px 10px; margin: 0 0 10px; min-width: 0 }
+.blocotopo { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; margin: 0 -4px 2px 0 }
+.blocotit { font-weight: 600; font-size: .85rem; color: var(--mute); min-width: 0; overflow-wrap: anywhere }
+.bloco > .note:last-child { margin-bottom: 0 }
+button.addbtn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin: 2px 0 10px;
+  border: 1.5px dashed var(--line-strong); border-radius: var(--raio-campo); background: transparent; color: var(--main); font-weight: 600 }
+button.addbtn:hover:not(:disabled) { border-color: var(--main); background: var(--soft) }
+button.addbtn:focus-visible { outline: 2px solid var(--main); outline-offset: 2px }
+button.addbtn:disabled { opacity: .45; cursor: default }
+button.addbtn svg { width: 18px; height: 18px; flex: none }
+.addrow:has(> .addbtn) { flex-wrap: wrap } .addrow > .addbtn { flex: 1 1 220px; width: auto; margin: 0 }
+.blocotopo > h2 { margin: 0 }
+
+/* Botão de salvar no fim do cálculo (Calculadora e Produto): largura toda, alinhado com os campos acima. */
+button.salvarfim, .save > button.salvarfim { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin-top: 14px; border-radius: var(--raio-campo) }
+button.salvarfim svg { width: 18px; height: 18px; flex: none }
+
+/* Calculadora: abas Básico/Avançado no padrão do app; a aba encosta no primeiro cartão do formulário. */
+.tabs ~ .calcpainel { margin-top: 0 }
+/* No celular o resultado vem primeiro e já encosta na aba; no computador é o formulário. */
+@media (max-width: 859px) { .tabs ~ .calcpainel > .result > :first-child { margin-top: 0; border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0 } }
+@media (min-width: 860px) { .tabs ~ .calcpainel > form > :is(.card, .card2):first-child { margin-top: 0; border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0 } }
+.tabs .tag.mais { margin-left: 2px }

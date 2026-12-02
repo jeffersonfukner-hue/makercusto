@@ -1,4 +1,5 @@
 // Nova compra (Financeiro > Compras): um lugar só para lançar o que foi comprado. Regras em domain/compras.ts.
+import { Adicionar, Bloco } from './Repetir'
 import { useState } from 'react'
 import { Aviso } from './Aviso'
 import { Combo, DateParts, Fld, Label } from './Campos'
@@ -175,7 +176,7 @@ export function Compras({ mes, hoje, compras, socios, contasFin = [], insumos, l
             const falta = (k: string) => c.falta(`item-${n}-${k}`)
             const ult = it.tipo === 'filamento' ? ultimaCompra(compras, it) : null
             return (
-              <fieldset key={n} className="itemcompra"><legend>Item {n + 1}</legend>
+              <Bloco key={n} titulo={`Item ${n + 1}`} rotuloRemover={`Remover item ${n + 1}`} onRemover={f.itens.length > 1 ? () => set({ itens: f.itens.filter((_, i) => i !== n) }) : undefined}>
                 <div className="pair">
                   <Fld label="Tipo"><select value={it.tipo} onChange={(e) => setItem(n, { ...novoItem(e.target.value as TipoItem), qtd: it.qtd, preco: it.preco })}>{TIPOS.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}</select></Fld>
                   {it.tipo === 'filamento' ? (
@@ -207,14 +208,11 @@ export function Compras({ mes, hoje, compras, socios, contasFin = [], insumos, l
                 </div>
                 <Fld id={id('link')} missing={falta('link')} label="Link do anúncio (opcional)" info={AJUDA.linkCompra} mode="text" value={it.link} onChange={(v) => setItem(n, { link: v })} placeholder="Cole o link para comprar de novo" maxLength={300} />
                 {ult && <p className="note">Última compra deste filamento: {ult.loja}, {money(ult.precoCents)} o rolo, em {diaBR(ult.data)}{ult.link && <> · <a href={ult.link} target="_blank" rel="noopener noreferrer">abrir anúncio</a></>}.</p>}
-                <p className="rowacts">
-                  <span className="note">Item: {Number.isFinite(totalItem(paraItem(it))) ? money(totalItem(paraItem(it))) : '-'}</span>
-                  {f.itens.length > 1 && <button type="button" onClick={() => set({ itens: f.itens.filter((_, i) => i !== n) })}>Tirar item</button>}
-                </p>
-              </fieldset>
+                <p className="note">Total do item: {Number.isFinite(totalItem(paraItem(it))) ? money(totalItem(paraItem(it))) : '-'}</p>
+              </Bloco>
             )
           })}
-          <p className="rowacts"><button type="button" onClick={() => set({ itens: [...f.itens, novoItem(f.itens[f.itens.length - 1]?.tipo ?? 'filamento')] })} disabled={f.itens.length >= 30}>Adicionar item</button></p>
+          <Adicionar onClick={() => set({ itens: [...f.itens, novoItem(f.itens[f.itens.length - 1]?.tipo ?? 'filamento')] })} disabled={f.itens.length >= 30}>Adicionar item</Adicionar>
           <div className="pair">
             <Fld id={c.id('frete')} missing={c.falta('frete')} label="Frete (opcional)" unit="R$" value={f.frete} onChange={(v) => set({ frete: v })} />
             <div className="field"><span className="label">Total da compra</span><strong className="totalcompra">{Number.isFinite(total) ? money(total) : '-'}</strong></div>

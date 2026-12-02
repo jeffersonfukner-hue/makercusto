@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Adicionar, Bloco } from './Repetir'
 import { Abas } from './Abas'
 import { Aviso } from './Aviso'
 import { DateParts, Fld, Label, QuickForm } from './Campos'
@@ -132,7 +133,7 @@ export function ConsignacaoTela({ list, lojas, prontos, pedidos, imposto, onAdd,
           {!disp.length && <Aviso info="Não há produtos prontos no estoque. As peças da remessa saem de Produtos prontos: cadastre lá ou registre uma produção no Painel." />}
           {c.falta('itens') && <p className="loss" id={c.id('itens')} tabIndex={-1}>Inclua pelo menos uma peça.</p>}
           {f.itens.map((it, n) => (
-            <div className="line" key={n}>
+            <Bloco key={n} titulo={`Peça ${n + 1}`} rotuloRemover={`Remover peça ${n + 1}`} onRemover={f.itens.length > 1 ? () => setF({ ...f, itens: f.itens.filter((_, i) => i !== n) }) : undefined}>
               <div className="trio">
                 <Fld id={c.id(`item-${n}-nome`)} missing={c.falta(`item-${n}-nome`)} label="Produto pronto" info={AJUDA.prontoConsig}>
                   <select value={it.pronto} onChange={(e) => { const p = prontos.find((x) => x.id === e.target.value); setItem(n, { pronto: e.target.value, preco: p ? t(p.precoCents) : it.preco }) }}>
@@ -143,10 +144,9 @@ export function ConsignacaoTela({ list, lojas, prontos, pedidos, imposto, onAdd,
                 <Fld id={c.id(`item-${n}-qtd`)} missing={c.falta(`item-${n}-qtd`)} label="Quantidade" info={AJUDA.qtdConsig} mode="numeric" unit="un" value={it.qtd} onChange={(v) => setItem(n, { qtd: v })} />
                 <Fld id={c.id(`item-${n}-preco`)} missing={c.falta(`item-${n}-preco`)} label="Preço na loja" info={AJUDA.precoConsig} unit="R$" value={it.preco} onChange={(v) => setItem(n, { preco: v })} />
               </div>
-              {f.itens.length > 1 && <p><button type="button" onClick={() => setF({ ...f, itens: f.itens.filter((_, i) => i !== n) })}>Remover peça</button></p>}
-            </div>
+            </Bloco>
           ))}
-          <p><button type="button" onClick={() => setF({ ...f, itens: [...f.itens, { pronto: '', qtd: '', preco: '' }] })}>Adicionar peça</button></p>
+          <Adicionar onClick={() => setF({ ...f, itens: [...f.itens, { pronto: '', qtd: '', preco: '' }] })}>Adicionar peça</Adicionar>
           <Fld label="Observações (opcional)" info={AJUDA.obsConsig} mode="text" value={f.obs} onChange={(v) => setF({ ...f, obs: v })} maxLength={300} placeholder="Ex.: expositor no balcão; a loja paga por Pix" />
           {loja && draft.itens.some((i) => i.qtd > 0 && i.precoCents >= 0) && (
             <p className="note">Se vender tudo: {money(draft.itens.reduce((s, i) => s + (i.qtd || 0) * (i.precoCents || 0), 0))} em vendas, você recebe cerca de {money(draft.itens.reduce((s, i) => s + (i.qtd || 0) * Math.round((i.precoCents || 0) * (1 - (loja.faixas[0]?.pct ?? 0) / 100)), 0))}.</p>

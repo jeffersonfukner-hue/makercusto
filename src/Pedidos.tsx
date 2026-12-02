@@ -1,4 +1,5 @@
 import { Acao, AcaoLink } from './Icones'
+import { Adicionar, Bloco } from './Repetir'
 import { nomeContaFin, type ContaFin } from './domain/contasFin'
 import { useEffect, useMemo, useState } from 'react'
 import { Abas } from './Abas'
@@ -308,7 +309,8 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, co
             <section className="card2 full"><h2>Itens</h2>
               {c.falta('itens') && <p className="loss" id={c.id('itens')} tabIndex={-1}>Inclua pelo menos um item.</p>}
               {f.itens.map((it, n) => (
-                <div className="line peditem" key={n}>
+                <Bloco key={n} className="peditem" titulo={it.nome.trim() || `Item ${n + 1}`} rotuloRemover={`Remover ${it.nome.trim() || `item ${n + 1}`}`}
+                  onRemover={f.itens.length > 1 ? () => setF({ ...f, itens: f.itens.filter((_, i) => i !== n) }) : undefined}>
                   <Fld label="Produto salvo" info={AJUDA.produtoPedido}>
                     <select value={it.ref} onChange={(e) => escolherProduto(n, e.target.value)}>
                       <option value="">Digitar abaixo</option>
@@ -322,10 +324,9 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, co
                     <Fld id={c.id(`item-${n}-custo`)} missing={c.falta(`item-${n}-custo`)} label="Custo de cada" info={AJUDA.custoPedido} unit="R$" value={it.custo} onChange={(v) => setItem(n, { custo: v })} />
                   </div>
                   {!it.ref && it.nome.trim() && !it.custo.trim() && <p className="note">Produto digitado, sem custo: o lucro deste pedido vai parecer maior que o real. Calcule o custo em Produto (ou na Calculadora), salve e volte para escolher em "Produto salvo", ou digite o custo aqui.</p>}
-                  {f.itens.length > 1 && <p><button type="button" onClick={() => setF({ ...f, itens: f.itens.filter((_, i) => i !== n) })}>Remover item</button></p>}
-                </div>
+                </Bloco>
               ))}
-              <p><button type="button" onClick={() => setF({ ...f, itens: [...f.itens, itemVazio()] })}>Adicionar item</button></p>
+              <Adicionar onClick={() => setF({ ...f, itens: [...f.itens, itemVazio()] })}>Adicionar item</Adicionar>
             </section>
             <section className="card2 full"><h2>Observações</h2>
               <Fld id={c.id('obs')} missing={c.falta('obs')} label="Observações (opcional)" info={AJUDA.obsPedido}>
