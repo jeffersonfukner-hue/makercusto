@@ -30,3 +30,11 @@ describe('padrão de escrita (titleCase)', () => {
   it('vazio continua vazio', () => { expect(titleCase('   ')).toBe(''); expect(titleCase('')).toBe('') })
   it('foldText ignora acento e maiúscula', () => { expect(foldText('Azul Bebê')).toBe('azul bebe') })
 })
+
+describe('medidas', () => {
+  it('unidade junto do número fica em minúsculas', async () => {
+    const { titleCase } = await import('./texto')
+    expect(titleCase('copo de alumínio 500ML')).toBe('Copo de Alumínio 500ml')
+    expect(titleCase('filamento 1,75MM 1KG')).toBe('Filamento 1,75mm 1kg')
+  })
+})

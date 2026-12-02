@@ -99,7 +99,9 @@ export function QuickForm({ title, fields, note, onSave, onClose, validar }: {
   return (
     <Modal titulo={title} onClose={onClose}>
         <form onSubmit={(e) => { e.preventDefault(); void submit() }} noValidate>
-          {fields.map((f) => (
+          {fields.map((f) => f.kind === 'date' ? (
+            <DateParts key={f.key} id={`${base}-${f.key}`} legend={f.label} info={f.info} missing={c.falta(f.key)} value={vals[f.key]} onChange={(v) => setVals({ ...vals, [f.key]: v })} />
+          ) : (
             <div className="field" key={f.key}>
               <Label htmlFor={`${base}-${f.key}`} info={f.info}>{f.label}</Label>
               <span className={c.falta(f.key) ? 'input missing' : 'input'}>
@@ -108,7 +110,7 @@ export function QuickForm({ title, fields, note, onSave, onClose, validar }: {
                     {f.options?.map((o) => <option key={o} value={o}>{o}</option>)}
                   </select>
                 ) : (
-                  <input id={`${base}-${f.key}`} type={f.kind === 'date' ? 'date' : undefined} inputMode={f.kind === 'number' ? 'decimal' : undefined} value={vals[f.key]} maxLength={60}
+                  <input id={`${base}-${f.key}`} inputMode={f.kind === 'number' ? 'decimal' : undefined} value={vals[f.key]} maxLength={60}
                     onChange={(e) => setVals({ ...vals, [f.key]: e.target.value })} />
                 )}
                 {f.unit && <em>{f.unit}</em>}
@@ -211,22 +213,41 @@ const daysIn = (y: number, m: number) => new Date(y, m, 0).getDate()
 const pad = (n: number) => String(n).padStart(2, '0')
 
 // Data em três escolhas, nesta ordem: ano, mês e dia. O dia se ajusta ao mês (fevereiro, meses de 30 dias).
-export function DateParts({ value, onChange, legend, info }: { value: string; onChange: (v: string) => void; legend: string; info?: string }) {
+// Padrão de todo o app (decisão do dono): nenhuma data usa o calendário do navegador. `opcional` traz "-" para ficar sem data.
+// Anos: 5 para trás e 3 para frente (vencimentos e entregas futuras), sempre incluindo o ano do valor.
+export function DateParts({ value, onChange, legend, info, opcional, id, missing, min }: {
+  value: string; onChange: (v: string) => void; legend: string; info?: string; opcional?: boolean; id?: string; missing?: boolean; min?: string
+}) {
   const now = new Date()
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+  const vazio = !m
   const y = m ? Number(m[1]) : now.getFullYear(); const mo = m ? Number(m[2]) : now.getMonth() + 1; const d = m ? Number(m[3]) : now.getDate()
   const first = Math.min(now.getFullYear() - 5, y)
-  const years = Array.from({ length: Math.max(now.getFullYear(), y) - first + 1 }, (_, i) => first + i).reverse()
-  const set = (ny: number, nm: number, nd: number) => onChange(`${ny}-${pad(nm)}-${pad(Math.min(nd, daysIn(ny, nm)))}`)
+  const last = Math.max(now.getFullYear() + 3, y)
+  const years = Array.from({ length: last - first + 1 }, (_, i) => first + i).reverse()
+  const set = (ny: number, nm: number, nd: number) => {
+    let v = `${ny}-${pad(nm)}-${pad(Math.min(nd, daysIn(ny, nm)))}`
+    if (min && /^\d{4}-\d{2}-\d{2}$/.test(min) && v < min) v = min
+    onChange(v)
+  }
+  const limpar = (x: string) => { if (opcional && x === '') { onChange(''); return true } return false }
+  const auto = useId()
+  const base = id ?? auto
   return (
-    <fieldset className="date">
+    <fieldset className={missing ? 'date missing' : 'date'} id={base}>
       <legend className="lab">{legend}{info && <Info label={legend} text={info} />}</legend>
       <div className="three">
-        <label><span>Ano</span><span className="input"><select aria-label={`${legend}, ano`} value={y} onChange={(e) => set(Number(e.target.value), mo, d)}>
+        <label><span>Ano</span><span className="input"><select id={`${base}-ano`} aria-label={`${legend}, ano`} aria-invalid={missing || undefined} value={vazio && opcional ? '' : y}
+          onChange={(e) => { if (!limpar(e.target.value)) set(Number(e.target.value), mo, d) }}>
+          {opcional && <option value="">-</option>}
           {years.map((v) => <option key={v} value={v}>{v}</option>)}</select></span></label>
-        <label><span>Mês</span><span className="input"><select aria-label={`${legend}, mês`} value={mo} onChange={(e) => set(y, Number(e.target.value), d)}>
+        <label><span>Mês</span><span className="input"><select aria-label={`${legend}, mês`} value={vazio && opcional ? '' : mo}
+          onChange={(e) => { if (!limpar(e.target.value)) set(y, Number(e.target.value), d) }}>
+          {opcional && <option value="">-</option>}
           {MONTHS.map((n, i) => <option key={n} value={i + 1}>{n}</option>)}</select></span></label>
-        <label><span>Dia</span><span className="input"><select aria-label={`${legend}, dia`} value={d} onChange={(e) => set(y, mo, Number(e.target.value))}>
+        <label><span>Dia</span><span className="input"><select aria-label={`${legend}, dia`} value={vazio && opcional ? '' : d}
+          onChange={(e) => { if (!limpar(e.target.value)) set(y, mo, Number(e.target.value)) }}>
+          {opcional && <option value="">-</option>}
           {Array.from({ length: daysIn(y, mo) }, (_, i) => i + 1).map((v) => <option key={v} value={v}>{v}</option>)}</select></span></label>
       </div>
     </fieldset>

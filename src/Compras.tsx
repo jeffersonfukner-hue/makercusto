@@ -1,14 +1,14 @@
 // Nova compra (Financeiro > Compras): um lugar só para lançar o que foi comprado. Regras em domain/compras.ts.
 import { useState } from 'react'
 import { Aviso } from './Aviso'
-import { Combo, Fld, Label } from './Campos'
+import { Combo, DateParts, Fld, Label } from './Campos'
 import { Acao } from './Icones'
 import { BotaoExcluir } from './Janela'
 import { ListaFaltas, useConferir } from './Pendencias'
 import { Tabela } from './Tabela'
 import { AJUDA } from './ajuda'
 import {
-  aPrazo, dividirParcelas, ondeComprou, FORMAS, faltasCompra, itemVazio, somarMeses, totalCompra, totalItem, ultimaCompra,
+  aPrazo, dividirParcelas, ondeComprou, totalPago, insumosDaCompra, rolosDaCompra, FORMAS, faltasCompra, itemVazio, somarMeses, totalCompra, totalItem, ultimaCompra,
   type Compra, type CompraDraft, type FormaPagamento, type ItemCompra, type TipoItem,
 } from './domain/compras'
 import { categoriasUsadas, mesDe, nomeMes, type Lancamento } from './domain/financeiro'
@@ -18,22 +18,30 @@ import type { Socio } from './domain/socios'
 import type { Supply } from './domain/supply'
 import { centavosTexto, diaBR, money, paraCentavos } from './format'
 
-type FormItem = { tipo: TipoItem; qtd: string; preco: string; material: string; marca: string; cor: string; peso: string; nome: string; categoria: string; link: string }
-type Form = { data: string; local: string; loja: string; forma: FormaPagamento; parcelas: string; primeiroVenc: string; socioId: string; devolver: boolean; frete: string; itens: FormItem[] }
+type FormItem = { tipo: TipoItem; qtd: string; preco: string; material: string; marca: string; cor: string; peso: string; nome: string; categoria: string; link: string; porEmbalagem: string }
+type Form = { data: string; local: string; loja: string; forma: FormaPagamento; parcelas: string; primeiroVenc: string; socioId: string; devolver: boolean; frete: string; totalComJuros: string; itens: FormItem[] }
 const novoItem = (tipo: TipoItem = 'filamento'): FormItem => {
   const i = itemVazio(tipo)
-  return { tipo, qtd: '1', preco: '', material: i.material, marca: '', cor: '', peso: '1000', nome: '', categoria: '', link: '' }
+  return { tipo, qtd: '1', preco: '', material: i.material, marca: '', cor: '', peso: '1000', nome: '', categoria: '', link: '', porEmbalagem: '1' }
 }
-const vazio = (data: string): Form => ({ data, local: '', loja: '', forma: 'pix', parcelas: '1', primeiroVenc: '', socioId: '', devolver: true, frete: '', itens: [novoItem()] })
+const vazio = (data: string): Form => ({ data, local: '', loja: '', forma: 'pix', parcelas: '1', primeiroVenc: '', socioId: '', devolver: true, frete: '', totalComJuros: '', itens: [novoItem()] })
 const num = (s: string) => (s.trim() === '' ? NaN : Number(s))
 const paraItem = (f: FormItem): ItemCompra => ({
   tipo: f.tipo, qtd: f.tipo === 'outro' ? 1 : num(f.qtd), precoCents: paraCentavos(f.preco), material: f.material, marca: f.marca, cor: f.cor, pesoG: num(f.peso),
-  nome: f.nome, categoria: f.categoria, link: f.link,
+  nome: f.nome, categoria: f.categoria, link: f.link, porEmbalagem: f.tipo === 'insumo' ? num(f.porEmbalagem) : 1,
 })
 const paraDraft = (f: Form, ref: string): CompraDraft => ({
   ref, data: f.data, local: f.local, loja: f.loja, forma: f.forma, parcelas: aPrazo(f.forma) ? num(f.parcelas) : 1, primeiroVenc: aPrazo(f.forma) ? f.primeiroVenc : '',
   socioId: f.socioId, devolver: f.devolver, freteCents: paraCentavos(f.frete, 0), itens: f.itens.map(paraItem), obs: '',
+  jurosCents: juros(f),
 })
+/** Juros = total pago com juros (se informado) menos o valor da compra. Negativo vira erro na validação. */
+function juros(f: Form): number {
+  if (!aPrazo(f.forma) || !f.totalComJuros.trim()) return 0
+  const base = totalCompra({ itens: f.itens.map(paraItem), freteCents: paraCentavos(f.frete, 0) })
+  const pago = paraCentavos(f.totalComJuros)
+  return Number.isFinite(pago) && Number.isFinite(base) ? pago - base : NaN
+}
 const novaRef = () => `c-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
 const TIPOS: { value: TipoItem; label: string }[] = [{ value: 'filamento', label: 'Filamento' }, { value: 'insumo', label: 'Insumo (vai para o estoque)' }, { value: 'outro', label: 'Outro (despesa)' }]
 const resumoItens = (c: Compra) => c.itens.map((i) => i.tipo === 'filamento' ? `${i.qtd}× ${[i.material, i.cor, i.marca].filter(Boolean).join(' ')}` : `${i.tipo === 'insumo' ? `${i.qtd}× ` : ''}${i.nome}`).join(', ')
@@ -48,9 +56,12 @@ export function Compras({ mes, hoje, compras, socios, insumos, lancs, listas, on
   const [ref, setRef] = useState(novaRef)
   const [nota, setNota] = useState('')
   const [salvando, setSalvando] = useState(false)
+  const [conferindo, setConferindo] = useState(false)
+  const [erro, setErro] = useState('')
   const draft = paraDraft(f, ref)
   const c = useConferir(faltasCompra(draft), 'compra')
   const total = totalCompra(draft)
+  const pago = totalPago(draft)
   const set = (p: Partial<Form>) => setF({ ...f, ...p })
   const setItem = (n: number, p: Partial<FormItem>) => set({ itens: f.itens.map((x, i) => (i === n ? { ...x, ...p } : x)) })
   // Listas prontas (do app) + as da pessoa; o que ela digitar de novo entra na lista dela ao salvar a compra.
@@ -61,28 +72,42 @@ export function Compras({ mes, hoje, compras, socios, insumos, lancs, listas, on
   const cores = mergeOptions(COLORS, listas.cores)
   const nomesInsumo = insumos.map((s) => s.name)
   const categorias = categoriasUsadas(lancs, [])
-  const parcelas = aPrazo(f.forma) && Number.isFinite(total) && total > 0 ? dividirParcelas(total, Math.max(1, num(f.parcelas) || 1)) : []
+  const parcelas = aPrazo(f.forma) && Number.isFinite(pago) && pago > 0 ? dividirParcelas(pago, Math.max(1, num(f.parcelas) || 1)) : []
+  // Salvar em dois passos: confere (mostra o que vai acontecer) e confirma. Resultado sempre visível: salvo ou o erro.
+  const conferir = () => { setNota(''); setErro(''); if (c.conferir()) setConferindo(true) }
   const salvar = async () => {
-    if (!c.conferir()) { setNota(''); return }
-    setSalvando(true)
+    setSalvando(true); setErro('')
     try {
       await onSalvar(draft)
-      setF(vazio(f.data)); setRef(novaRef()); c.limpar()
-      setNota('Compra salva. Os rolos e o estoque já foram atualizados.')
-    } catch (e) { setNota((e as Error).message) } finally { setSalvando(false) }
+      setF(vazio(f.data)); setRef(novaRef()); c.limpar(); setConferindo(false)
+      setNota(`Compra salva: ${money(pago)} em ${ondeComprou(draft)}. Rolos, estoque e lançamentos já foram atualizados.${mesDe(draft.data) !== mes ? ` Ela aparece na lista de ${nomeMes(mesDe(draft.data))}.` : ''}`)
+      window.setTimeout(() => document.getElementById('compra-aviso')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50)
+    } catch (e) { window.setTimeout(() => document.getElementById('compra-aviso')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); setErro(`Não foi salva: ${(e as Error).message} Se o erro continuar, recarregue a página (pode ser versão antiga do app).`) } finally { setSalvando(false) }
+  }
+  const resumoConfirmar = () => {
+    const rolos = rolosDaCompra(draft).length
+    const est = insumosDaCompra(draft)
+    const partes = [
+      `${money(pago)} em ${ondeComprou(draft)}${draft.jurosCents > 0 ? ` (${money(total)} + ${money(draft.jurosCents)} de juros)` : ''}`,
+      aPrazo(draft.forma) ? `${parcelas.length}× no ${FORMAS.find((x) => x.value === draft.forma)?.label.toLowerCase()}, a partir de ${diaBR(draft.primeiroVenc)} (vai para Contas a pagar)` : `pago em ${diaBR(draft.data)}`,
+      rolos ? `${rolos} ${rolos === 1 ? 'rolo entra' : 'rolos entram'} em Filamentos` : '',
+      ...est.map((i) => `${i.qtd} × ${i.nome} ${i.qtd === 1 ? 'entra' : 'entram'} no estoque (${money(i.custoCents)} cada)`),
+      draft.socioId ? `pago por ${socios.find((s) => s.id === draft.socioId)?.nome ?? 'sócio'}${draft.devolver ? ', a devolver' : ', como investimento'}` : '',
+    ].filter(Boolean)
+    return partes
   }
   const doMes = compras.filter((x) => mesDe(x.data) === mes)
   return (
     <>
       <section className="card2">
         <h2>Nova compra</h2>
-        <form onSubmit={(e) => { e.preventDefault(); void salvar() }} noValidate>
+        <form onSubmit={(e) => { e.preventDefault(); conferir() }} onChange={() => setConferindo(false)} noValidate>
           <div className="pair">
             <div className="field">
               <Label htmlFor={c.id('local')} info={AJUDA.ondeComprou}>Onde comprou</Label>
               <Combo id={c.id('local')} missing={c.falta('local')} value={f.local} onChange={(v) => set({ local: v })} options={locais} placeholder="Ex.: Mercado Livre, Shopee, uma loja" />
             </div>
-            <Fld id={c.id('data')} missing={c.falta('data')} label="Data da compra"><input type="date" value={f.data} onChange={(e) => set({ data: e.target.value })} /></Fld>
+            <DateParts id={c.id('data')} missing={c.falta('data')} legend="Data da compra" value={f.data} onChange={(v) => set({ data: v })} />
           </div>
           {naMarketplace && (
             <div className="field">
@@ -108,9 +133,7 @@ export function Compras({ mes, hoje, compras, socios, insumos, lancs, listas, on
               <Fld id={c.id('parcelas')} missing={c.falta('parcelas')} label="Parcelas" info={AJUDA.parcelas}>
                 <select value={f.parcelas} onChange={(e) => set({ parcelas: e.target.value })}>{Array.from({ length: 24 }, (_, i) => <option key={i} value={i + 1}>{i === 0 ? 'À vista (1x)' : `${i + 1}x`}</option>)}</select>
               </Fld>
-              <Fld id={c.id('primeiroVenc')} missing={c.falta('primeiroVenc')} label={f.forma === 'boleto' ? 'Vencimento do boleto' : 'Vencimento da fatura (1ª parcela)'} info={AJUDA.vencFatura}>
-                <input type="date" value={f.primeiroVenc} onChange={(e) => set({ primeiroVenc: e.target.value })} />
-              </Fld>
+              <DateParts id={c.id('primeiroVenc')} missing={c.falta('primeiroVenc')} legend={f.forma === 'boleto' ? 'Vencimento do boleto' : 'Vencimento da fatura (1ª parcela)'} info={AJUDA.vencFatura} opcional value={f.primeiroVenc} onChange={(v) => set({ primeiroVenc: v })} />
             </div>
           )}
           {f.socioId && (
@@ -149,6 +172,7 @@ export function Compras({ mes, hoje, compras, socios, insumos, lancs, listas, on
                 <div className="pair">
                   {it.tipo !== 'outro' && <Fld id={id('qtd')} missing={falta('qtd')} label={it.tipo === 'filamento' ? 'Quantos rolos' : 'Quantidade'} mode="numeric" value={it.qtd} onChange={(v) => setItem(n, { qtd: v.replace(/\D/g, '').slice(0, 4) })} />}
                   <Fld id={id('preco')} missing={falta('preco')} label={it.tipo === 'outro' ? 'Valor' : it.tipo === 'filamento' ? 'Preço de cada rolo' : 'Preço de cada'} unit="R$" value={it.preco} onChange={(v) => setItem(n, { preco: v })} />
+                  {it.tipo === 'insumo' && <Fld id={id('porEmbalagem')} missing={falta('porEmbalagem')} label="Unidades em cada" info={AJUDA.porEmbalagem} mode="numeric" value={it.porEmbalagem} onChange={(v) => setItem(n, { porEmbalagem: v.replace(/\D/g, '').slice(0, 5) })} />}
                   {it.tipo === 'filamento' && <Fld id={id('peso')} missing={falta('peso')} label="Peso do rolo" unit="g" mode="numeric" value={it.peso} onChange={(v) => setItem(n, { peso: v.replace(/\D/g, '').slice(0, 5) })} />}
                   {it.tipo === 'outro' && (
                     <div className="field"><Label htmlFor={id('categoria')} info={AJUDA.categoriaDespesa}>Categoria</Label>
@@ -169,12 +193,27 @@ export function Compras({ mes, hoje, compras, socios, insumos, lancs, listas, on
             <Fld id={c.id('frete')} missing={c.falta('frete')} label="Frete (opcional)" unit="R$" value={f.frete} onChange={(v) => set({ frete: v })} />
             <div className="field"><span className="label">Total da compra</span><strong className="totalcompra">{Number.isFinite(total) ? money(total) : '-'}</strong></div>
           </div>
+          {aPrazo(f.forma) && num(f.parcelas) > 1 && (
+            <div className="pair">
+              <Fld id={c.id('juros')} missing={c.falta('juros')} label="Total pago com juros (opcional)" info={AJUDA.totalComJuros} unit="R$" value={f.totalComJuros} onChange={(v) => set({ totalComJuros: v })} placeholder="Se o parcelado ficou mais caro" />
+              {draft.jurosCents > 0 && <div className="field"><span className="label">Juros do parcelamento</span><strong className="totalcompra">{money(draft.jurosCents)}</strong></div>}
+            </div>
+          )}
           {parcelas.length > 1 && f.primeiroVenc && (
             <p className="note">{parcelas.length} parcelas: {money(parcelas[0])}{parcelas[0] !== parcelas[1] ? ` e ${parcelas.length - 1}× ${money(parcelas[1])}` : ' cada'}, de {diaBR(f.primeiroVenc)} a {diaBR(somarMeses(f.primeiroVenc, parcelas.length - 1))}. Elas aparecem em Contas, para o "Paguei".</p>
           )}
           <ListaFaltas faltas={c.mostrar} prefixo="compra" />
-          <p className="rowacts"><button type="submit" className="primary" disabled={salvando}>{salvando ? 'Salvando...' : 'Salvar compra'}</button></p>
-          <Aviso info={nota} />
+          {conferindo ? (
+            <div className="confirmar" role="alert">
+              <strong>Confira antes de salvar</strong>
+              <ul>{resumoConfirmar().map((x) => <li key={x}>{x}</li>)}</ul>
+              <p className="rowacts">
+                <button type="button" onClick={() => setConferindo(false)} disabled={salvando}>Voltar e corrigir</button>
+                <button type="button" className="primary" onClick={() => void salvar()} disabled={salvando}>{salvando ? 'Salvando...' : 'Confirmar e salvar'}</button>
+              </p>
+            </div>
+          ) : <p className="rowacts"><button type="submit" className="primary">Salvar compra</button></p>}
+          <div id="compra-aviso"><Aviso info={nota} erro={erro} /></div>
         </form>
       </section>
       <section className="card2">

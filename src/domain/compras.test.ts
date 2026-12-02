@@ -5,7 +5,7 @@ import { resumoSocios } from './socios'
 
 const fil = (p = {}) => ({ ...itemVazio('filamento'), cor: 'Verde', marca: 'Voolt3D', qtd: 3, precoCents: 9990, ...p })
 const base = (p: Partial<CompraDraft> = {}): CompraDraft => ({ ref: 'r1', data: '2026-12-02', local: 'mercado livre', loja: 'loja x', forma: 'pix', parcelas: 1, primeiroVenc: '',
-  socioId: '', devolver: false, freteCents: 0, itens: [fil()], obs: '', ...p })
+  socioId: '', devolver: false, freteCents: 0, itens: [fil()], obs: '', jurosCents: 0, ...p })
 const comId = (l: ReturnType<typeof lancamentosDaCompra>): Lancamento[] => l.map((x, i) => ({ id: `l${i}`, ...x }))
 
 describe('compras: validação e totais', () => {
@@ -74,5 +74,21 @@ describe('compras: o que cada compra gera', () => {
     const l = [...addCompra([], base({ ref: 'a', data: '2026-11-01', itens: [fil({ link: 'https://x' })] }), '1'), ...addCompra([], base({ ref: 'b', data: '2026-11-20', local: 'Loja Y', loja: '', itens: [fil({ precoCents: 8900 })] }), '2')]
     expect(ultimaCompra(l, { marca: 'voolt3d', material: 'PLA', cor: 'verde' })).toEqual({ loja: 'Loja Y', data: '2026-11-20', precoCents: 8900, link: '' })
     expect(ultimaCompra(l, { marca: 'Sunlu', material: 'PLA', cor: 'Verde' })).toBeNull()
+  })
+})
+
+describe('kit e juros do parcelamento (compra real de 02/12)', () => {
+  it('kit de 10 copos por R$ 119,99 em 12x de R$ 10,59: estoque +10 a R$ 12,00; parcelas de R$ 10,59; juros R$ 7,09', () => {
+    const c = normalizarCompra(base({ local: 'Mercado Livre', loja: 'Utensilios Modernos', forma: 'credito', parcelas: 12, primeiroVenc: '2026-12-20', jurosCents: 709,
+      itens: [{ ...itemVazio('insumo'), nome: 'copo de alumínio 500ml', qtd: 1, precoCents: 11999, porEmbalagem: 10 }] }))
+    expect(insumosDaCompra(c)).toEqual([{ nome: 'Copo de Alumínio 500ml', qtd: 10, custoCents: 1200, loja: 'Mercado Livre - Utensilios Modernos' }])
+    const l = lancamentosDaCompra(c)
+    const porParcela = new Map<string, number>()
+    for (const x of l) porParcela.set(x.vence, (porParcela.get(x.vence) ?? 0) + x.valorCents)
+    expect([...porParcela.values()]).toEqual(Array(12).fill(1059))
+    expect(l.filter((x) => x.categoria === 'Juros e tarifas').reduce((t, x) => t + x.valorCents, 0)).toBe(709)
+  })
+  it('total com juros menor que a compra é erro', () => {
+    expect(validarCompra(base({ forma: 'credito', parcelas: 3, primeiroVenc: '2027-01-10', jurosCents: -100 }))).toEqual(['O total com juros não pode ser menor que o valor da compra.'])
   })
 })

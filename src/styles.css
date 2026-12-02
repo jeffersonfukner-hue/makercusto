@@ -765,3 +765,10 @@ button.textbtn, button.linkish { border: 0; background: transparent; min-height:
 .scroll table tbody tr:nth-child(even) > td { background: var(--zebra) }
 .jobs > li:nth-child(even), .hist li:nth-child(even), .qaitens > li:nth-child(even) { background: var(--zebra) }
 .jobs > li.on { background: var(--soft) }
+
+/* Confirmação antes de salvar uma compra: o que vai acontecer, em lista curta. */
+.confirmar { border: 1px solid var(--main); border-radius: 4px; padding: 10px 14px; margin-top: 10px; background: var(--soft) }
+.confirmar ul { margin: 6px 0 4px; padding-left: 18px } .confirmar li { margin: 2px 0 }
+fieldset.date.missing select { border-color: var(--warn) }
+/* Aviso de sucesso (salvo, enviado): visível, em verde, em todo o app. */
+.okmsg { margin: 10px 0 0; padding: 8px 12px; border-left: 3px solid var(--main); background: var(--soft); color: var(--ink); font-size: .9rem; border-radius: 0 }

@@ -154,6 +154,9 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] Marcar "Paguei" numa parcela. Ela sai da lista e entra no "Saiu" do mês do pagamento?
 - [ ] Comprar um insumo que já existe no estoque (ex.: argola). A quantidade soma e o preço atualiza?
 - [ ] "Onde comprou": a lista traz os marketplaces (Mercado Livre, Shopee, AliExpress...) e os seus fornecedores? Num marketplace, aparece "Loja no ..." para o vendedor? Um lugar novo digitado entra em Fornecedores ao salvar?
+- [ ] Kit: insumo com quantidade 1 e "Unidades em cada" 10 (ex.: kit de 10 copos por R$ 119,99). Entram 10 no estoque a R$ 12,00 cada?
+- [ ] Parcelado com juros: 12x e "Total pago com juros" R$ 127,08. Aparecem "Juros do parcelamento" R$ 7,09 e 12 parcelas de R$ 10,59 em Contas?
+- [ ] "Salvar compra" mostra "Confira antes de salvar" com o resumo; "Confirmar e salvar" mostra a mensagem verde de compra salva (ou o erro em vermelho)?
 - [ ] Marca e cor do filamento na compra vêm das listas prontas (com busca)? Uma marca ou cor nova digitada entra em Cadastros > Marcas ou Cores ao salvar?
 - [ ] Lançar de novo um filamento da mesma marca e cor. Aparece "Última compra deste filamento" com a loja e o preço (e o link, se você colou)?
 - [ ] Excluir uma compra de teste. Somem os lançamentos e os rolos não usados, e o estoque volta?
@@ -183,6 +186,7 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] Option+I (Mac) ou Alt+I num campo abre e fecha a ajuda dele?
 - [ ] Tab num campo vai direto ao próximo campo (sem parar no "i" e no "+"), e depois do último chega ao Salvar? Shift+Tab volta?
 - [ ] Nenhuma tela com rolagem horizontal em 320 px.
+- [ ] Todas as datas do app (compra, vencimento, pedido, entrega, lançamento, acerto, "Paguei") são escolhidas em ano, mês e dia, sem o calendário do navegador?
 - [ ] Computador com tela baixa: abrir Cadastros no menu lateral. A lista fica embaixo, na mesma coluna, e o menu rola (nada pula para o lado da logo nem fica cortado)?
 - [ ] Logo: aparece inteiro no menu lateral e o ícone no cabeçalho do celular, na aba do navegador e ao adicionar à tela inicial do iPad?
 - [ ] Textos em linguagem simples, sem termo técnico solto.

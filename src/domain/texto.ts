@@ -17,6 +17,8 @@ function cap(w: string, first: boolean): string {
   if (!w) return w
   const core = w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
   if (ACRONYMS.has(core)) return w.toUpperCase()
+  // Medida com número e unidade (500ml, 1kg, 10cm, 1,75mm, 2l): unidade sempre em minúsculas.
+  if (/^\d+([.,]\d+)?(ml|l|g|kg|mg|mm|cm|m|w|v)$/i.test(w)) return w.toLowerCase()
   if (!first && CONNECTORS.has(core)) return w.toLowerCase()
   const hasLower = w !== w.toUpperCase()
   const hasUpper = w !== w.toLowerCase()

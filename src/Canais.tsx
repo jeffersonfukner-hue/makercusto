@@ -2,7 +2,7 @@ import { Acao, AcaoLink } from './Icones'
 import { useMemo, useState } from 'react'
 import { Abas } from './Abas'
 import { Aviso } from './Aviso'
-import { Fld, Label } from './Campos'
+import { DateParts, Fld, Label } from './Campos'
 import { BotaoExcluir } from './Janela'
 import { ListaFaltas, useConferir } from './Pendencias'
 import { Tabela } from './Tabela'
@@ -109,7 +109,7 @@ export function Canais({ list, sugeridos, produtos, imposto, onImposto, onAdd, o
               <Fld id={c.id('pagamentoPct')} missing={c.falta('pagamentoPct')} label="Taxa do pagamento" info={AJUDA.pagamentoCanal} unit="%" value={f.pagamentoPct} onChange={(v) => setF({ ...f, pagamentoPct: v })} />
             </div>
             <div className="pair">
-              <Fld label="Taxas conferidas em" info={AJUDA.conferidoCanal}><input type="date" value={f.conferidoEm} onChange={(e) => setF({ ...f, conferidoEm: e.target.value })} /></Fld>
+              <DateParts legend="Taxas conferidas em" info={AJUDA.conferidoCanal} value={f.conferidoEm} onChange={(v) => setF({ ...f, conferidoEm: v })} />
               <Fld id={c.id('obs')} missing={c.falta('obs')} label="Observações (opcional)" info={AJUDA.obsCanal} mode="text" value={f.obs} onChange={(v) => setF({ ...f, obs: v })} maxLength={400} />
             </div>
             {f.tipo === 'loja' && <CamposEmpresa valor={f.dados} onChange={(d) => setF({ ...f, dados: d })} conf={c} />}

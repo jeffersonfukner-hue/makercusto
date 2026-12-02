@@ -22,6 +22,7 @@ export interface ItemCompra {
   tipo: TipoItem; qtd: number; precoCents: number // preço de cada unidade (rolo, peça)
   material: string; marca: string; cor: string; pesoG: number // filamento
   nome: string; categoria: string // insumo: nome no estoque; outro: descrição e categoria da despesa
+  porEmbalagem: number // insumo: unidades em cada (kit com 10 copos = 10); entra qtd × porEmbalagem no estoque
   link: string // anúncio, para comprar de novo (opcional)
 }
 export interface Compra {
@@ -30,17 +31,21 @@ export interface Compra {
   loja: string // dentro do marketplace, de qual loja (vendedor) veio; vazio fora de marketplace
   forma: FormaPagamento; parcelas: number; primeiroVenc: string
   socioId: string; devolver: boolean; freteCents: number; itens: ItemCompra[]; obs: string
+  jurosCents: number // acréscimo do parcelamento (total pago no cartão menos o valor da compra); vira despesa "Juros e tarifas"
 }
 export type CompraDraft = Omit<Compra, 'id'>
 export const MAX_COMPRAS = 2000
 export const MAX_ITENS = 30
 export const CATEGORIA_INSUMOS = 'Insumos'
 export const CATEGORIA_FRETE = 'Frete'
+export const CATEGORIA_JUROS = 'Juros e tarifas'
 
 const ehData = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s))
-export const itemVazio = (tipo: TipoItem = 'filamento'): ItemCompra => ({ tipo, qtd: 1, precoCents: 0, material: tipo === 'filamento' ? 'PLA' : '', marca: '', cor: '', pesoG: 1000, nome: '', categoria: '', link: '' })
+export const itemVazio = (tipo: TipoItem = 'filamento'): ItemCompra => ({ tipo, qtd: 1, precoCents: 0, material: tipo === 'filamento' ? 'PLA' : '', marca: '', cor: '', pesoG: 1000, nome: '', categoria: '', link: '', porEmbalagem: 1 })
 export const totalItem = (i: ItemCompra) => i.qtd * i.precoCents
 export const totalCompra = (c: Pick<Compra, 'itens' | 'freteCents'>) => c.itens.reduce((t, i) => t + totalItem(i), 0) + c.freteCents
+/** O que sai do bolso: a compra mais os juros do parcelamento. */
+export const totalPago = (c: Pick<Compra, 'itens' | 'freteCents' | 'jurosCents'>) => totalCompra(c) + (c.jurosCents || 0)
 
 export function faltasCompra(d: CompraDraft): Falta[] {
   const l: Falta[] = []; const e = checar(l)
@@ -58,8 +63,10 @@ export function faltasCompra(d: CompraDraft): Falta[] {
       e(`${p}-material`, !i.material.trim() || i.material.length > 20, `Item ${n + 1}: informe o material (PLA, PETG...).`)
       e(`${p}-peso`, !(Number.isInteger(i.pesoG) && i.pesoG >= 50 && i.pesoG <= 10000), `Item ${n + 1}: peso do rolo entre 50 g e 10 kg.`)
     } else e(`${p}-nome`, !i.nome.trim() || i.nome.length > 60, `Item ${n + 1}: diga o que foi comprado.`)
+    if (i.tipo === 'insumo') e(`${p}-porEmbalagem`, !(Number.isInteger(i.porEmbalagem) && i.porEmbalagem >= 1 && i.porEmbalagem <= 10000), `Item ${n + 1}: unidades em cada, de 1 a 10000.`)
     e(`${p}-link`, i.link.length > 300, `Item ${n + 1}: link muito longo.`)
   })
+  e('juros', !(Number.isInteger(d.jurosCents) && d.jurosCents >= 0 && d.jurosCents <= 10_000_000), 'O total com juros não pode ser menor que o valor da compra.')
   e('frete', !(Number.isInteger(d.freteCents) && d.freteCents >= 0 && d.freteCents <= 10_000_000), 'Frete: zero ou mais.')
   e('parcelas', !(Number.isInteger(d.parcelas) && d.parcelas >= 1 && d.parcelas <= 24), 'Parcelas de 1 a 24.')
   e('primeiroVenc', aPrazo(d.forma) && !ehData(d.primeiroVenc), d.forma === 'boleto' ? 'Informe o vencimento do boleto.' : 'Informe o vencimento da fatura (1ª parcela).')
@@ -71,11 +78,11 @@ export const validarCompra = (d: CompraDraft) => mensagens(faltasCompra(d))
 export function normalizarCompra(d: CompraDraft): CompraDraft {
   const prazo = aPrazo(d.forma)
   return {
-    ...d, local: canonical(MARKETPLACES, d.local), loja: ehMarketplace(d.local) ? titleCase(d.loja.trim()) : '', obs: d.obs.trim(), parcelas: prazo ? d.parcelas : 1, primeiroVenc: prazo ? d.primeiroVenc : '',
+    ...d, jurosCents: prazo ? d.jurosCents : 0, local: canonical(MARKETPLACES, d.local), loja: ehMarketplace(d.local) ? titleCase(d.loja.trim()) : '', obs: d.obs.trim(), parcelas: prazo ? d.parcelas : 1, primeiroVenc: prazo ? d.primeiroVenc : '',
     devolver: !!d.socioId && d.devolver,
     itens: d.itens.map((i) => i.tipo === 'filamento'
       ? { ...i, material: i.material.trim(), marca: titleCase(i.marca.trim()), cor: titleCase(i.cor.trim()), nome: '', categoria: '', link: i.link.trim() }
-      : { ...i, nome: titleCase(i.nome.trim()), categoria: i.tipo === 'insumo' ? CATEGORIA_INSUMOS : titleCase(i.categoria.trim()) || 'Outros', material: '', marca: '', cor: '', pesoG: 0, link: i.link.trim() }),
+      : { ...i, nome: titleCase(i.nome.trim()), categoria: i.tipo === 'insumo' ? CATEGORIA_INSUMOS : titleCase(i.categoria.trim()) || 'Outros', material: '', marca: '', cor: '', pesoG: 0, link: i.link.trim(), porEmbalagem: i.tipo === 'insumo' ? i.porEmbalagem : 1 }),
   }
 }
 export const ordenarCompras = (l: Compra[]) => [...l].sort((a, b) => b.data.localeCompare(a.data) || b.ref.localeCompare(a.ref))
@@ -87,7 +94,11 @@ export function addCompra(l: Compra[], d: CompraDraft, id: string): Compra[] {
 }
 const ehCompra = (x: any): x is Compra => !!x && typeof x.id === 'string' && typeof x.ref === 'string' && typeof x.local === 'string' && Array.isArray(x.itens) && validarCompra(x).length === 0
 /** Compras de antes do "onde comprou": a loja vira o local. */
-const comLocal = (x: any) => (x && typeof x === 'object' && typeof x.local !== 'string' ? { ...x, local: x.loja ?? '', loja: '' } : x)
+const comLocal = (x: any) => {
+  if (!x || typeof x !== 'object') return x
+  const y = typeof x.local !== 'string' ? { ...x, local: x.loja ?? '', loja: '' } : x
+  return { jurosCents: 0, ...y, itens: Array.isArray(y.itens) ? y.itens.map((i: any) => ({ porEmbalagem: 1, ...i })) : y.itens }
+}
 export function parseCompras(raw: string | null): Compra[] {
   try { const d = JSON.parse(raw ?? '[]'); return Array.isArray(d) ? ordenarCompras(d.map(comLocal).filter(ehCompra)).slice(0, MAX_COMPRAS) : [] } catch { return [] }
 }
@@ -106,11 +117,12 @@ export function dividirParcelas(total: number, n: number): number[] {
   return Array.from({ length: n }, (_, i) => base + (i === 0 ? total - base * n : 0))
 }
 /** Quanto de cada categoria tem a compra (filamento, insumos, outras, frete). */
-export function porCategoria(c: Pick<Compra, 'itens' | 'freteCents'>): { categoria: string; valor: number }[] {
+export function porCategoria(c: Pick<Compra, 'itens' | 'freteCents'> & Partial<Pick<Compra, 'jurosCents'>>): { categoria: string; valor: number }[] {
   const m = new Map<string, number>()
   const soma = (k: string, v: number) => m.set(k, (m.get(k) ?? 0) + v)
   for (const i of c.itens) soma(i.tipo === 'filamento' ? CATEGORIA_FILAMENTO : i.tipo === 'insumo' ? CATEGORIA_INSUMOS : i.categoria || 'Outros', totalItem(i))
   if (c.freteCents) soma(CATEGORIA_FRETE, c.freteCents)
+  if ((c as Partial<Compra>).jurosCents) soma(CATEGORIA_JUROS, (c as Compra).jurosCents)
   return [...m].map(([categoria, valor]) => ({ categoria, valor })).filter((x) => x.valor > 0)
 }
 /** Parcela a parcela, cada categoria na proporção (os centavos fecham na maior). */
@@ -131,11 +143,15 @@ export const descricaoCompra = (c: Pick<Compra, 'local' | 'loja' | 'parcelas'>, 
 export function lancamentosDaCompra(c: CompraDraft): LancamentoDraft[] {
   const cats = porCategoria(c)
   const n = aPrazo(c.forma) ? c.parcelas : 1
-  const valores = dividirParcelas(totalCompra(c), n)
+  const valores = dividirParcelas(totalPago(c), n)
   const out: LancamentoDraft[] = []
+  // Cada parcela é dividida entre as categorias na proporção; a última fecha o que falta de cada uma (nenhum centavo some).
+  const usado = new Map<string, number>()
   valores.forEach((v, k) => {
     const venc = aPrazo(c.forma) ? somarMeses(c.primeiroVenc, k) : ''
-    for (const x of rateio(v, cats)) {
+    const partes = k === valores.length - 1 ? cats.map((x) => ({ categoria: x.categoria, valor: x.valor - (usado.get(x.categoria) ?? 0) })).filter((x) => x.valor > 0) : rateio(v, cats)
+    for (const x of partes) usado.set(x.categoria, (usado.get(x.categoria) ?? 0) + x.valor)
+    for (const x of partes) {
       const base = { descricao: descricaoCompra(c, k + 1), categoria: x.categoria, valorCents: x.valor, tipo: 'despesa' as const, contaId: '', referente: '', compraId: c.ref }
       if (c.socioId) out.push({ ...base, data: c.data, socioId: c.socioId, devolver: c.devolver, vence: c.devolver ? venc : '', aPagar: false })
       else if (venc) out.push({ ...base, data: venc, socioId: '', devolver: false, vence: venc, aPagar: true })
@@ -152,7 +168,7 @@ export function rolosDaCompra(c: CompraDraft): FilamentDraft[] {
   })))
 }
 /** Insumos a somar no estoque: nome, quantidade e custo de cada (o último preço vale). */
-export const insumosDaCompra = (c: CompraDraft) => c.itens.filter((i) => i.tipo === 'insumo').map((i) => ({ nome: i.nome, qtd: i.qtd, custoCents: i.precoCents, loja: ondeComprou(c).slice(0, 60) }))
+export const insumosDaCompra = (c: CompraDraft) => c.itens.filter((i) => i.tipo === 'insumo').map((i) => ({ nome: i.nome, qtd: i.qtd * (i.porEmbalagem || 1), custoCents: Math.round(i.precoCents / (i.porEmbalagem || 1)), loja: ondeComprou(c).slice(0, 60) }))
 
 export interface UltimaCompra { loja: string; data: string; precoCents: number; link: string }
 /** Última compra do mesmo filamento (marca, material e cor), para comprar igual. */

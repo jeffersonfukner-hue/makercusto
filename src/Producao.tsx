@@ -7,7 +7,7 @@ import { pricePerKg } from './domain/filament'
 import { BotaoConfirmar, Modal } from './Janela'
 import { dataHoraBR } from './format'
 import type { Filament } from './domain/filament'
-import { Fld } from './Campos'
+import { DateParts, Fld } from './Campos'
 import { Aviso } from './Aviso'
 import { Resposta } from './Resposta'
 import { Tabela } from './Tabela'
@@ -75,10 +75,8 @@ export function Producao({ jobs, rolos = [], onProduzir, historico = null, estoq
         </Fld>
         <Fld label="Quero produzir" unit="peças" mode="numeric" value={qty} onChange={setQty} />
         <Fld label="Prazo" unit="dias" mode="numeric" value={prazo} onChange={setPrazo} />
-        <Fld label="Entrega até">
-          <input type="date" min={dataEmDias(1, new Date())} value={Number.isInteger(d) && d >= 1 ? dataEmDias(d, new Date()) : ''}
-            onChange={(e) => { const n = diasAte(e.target.value, new Date()); if (n) setPrazo(String(n)) }} />
-        </Fld>
+        <DateParts legend="Entrega até" opcional min={dataEmDias(1, new Date())} value={Number.isInteger(d) && d >= 1 ? dataEmDias(d, new Date()) : ''}
+          onChange={(v) => { const n = diasAte(v, new Date()); if (n) setPrazo(String(n)) }} />
         <Fld label="Horas de impressão por dia" unit="h" value={horas} onChange={setHoras} />
         <Fld label="Impressoras que tenho" unit="un" mode="numeric" value={imp} onChange={setImp} />
       </div>

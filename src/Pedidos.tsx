@@ -2,7 +2,7 @@ import { Acao, AcaoLink } from './Icones'
 import { useEffect, useMemo, useState } from 'react'
 import { Abas } from './Abas'
 import { Aviso } from './Aviso'
-import { Combo, Fld, Info, Label, QuickForm } from './Campos'
+import { Combo, DateParts, Fld, Info, Label, QuickForm } from './Campos'
 import { enderecoVazio } from './domain/endereco'
 import { BotaoConfirmar, BotaoExcluir, Modal } from './Janela'
 import { Numeros } from './Numeros'
@@ -226,12 +226,8 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, on
                   onCreate={onAddCliente ? (nome) => setRapido(nome) : undefined} />
               </div>
               <div className="pair">
-                <Fld id={c.id('data')} missing={c.falta('data')} label="Data do pedido" info={AJUDA.dataPedido}>
-                  <input type="date" value={f.data} onChange={(e) => setF({ ...f, data: e.target.value })} />
-                </Fld>
-                <Fld id={c.id('entrega')} missing={c.falta('entrega')} label="Entrega (opcional)" info={AJUDA.entregaPedido}>
-                  <input type="date" min={f.data || undefined} value={f.entrega} onChange={(e) => setF({ ...f, entrega: e.target.value })} />
-                </Fld>
+                <DateParts id={c.id('data')} missing={c.falta('data')} legend="Data do pedido" info={AJUDA.dataPedido} value={f.data} onChange={(v) => setF({ ...f, data: v })} />
+                <DateParts id={c.id('entrega')} missing={c.falta('entrega')} legend="Entrega (opcional)" info={AJUDA.entregaPedido} opcional min={f.data || undefined} value={f.entrega} onChange={(v) => setF({ ...f, entrega: v })} />
               </div>
               <div className="pair">
                 <Fld id={c.id('canal')} label="Canal de venda" info={AJUDA.canalPedido}>

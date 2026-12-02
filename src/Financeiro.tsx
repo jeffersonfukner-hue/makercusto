@@ -6,7 +6,7 @@ import { Abas } from './Abas'
 import { Compras, ParcelasAPagar } from './Compras'
 import type { Compra, CompraDraft } from './domain/compras'
 import { Aviso } from './Aviso'
-import { Combo, Fld, Label, QuickForm } from './Campos'
+import { Combo, DateParts, Fld, Label, QuickForm } from './Campos'
 import { Acao } from './Icones'
 import { BotaoExcluir } from './Janela'
 import { Numeros } from './Numeros'
@@ -199,7 +199,7 @@ function Lancamentos({ mes, hoje, lancs, contas, filamentos, categorias, socios,
           {f.tipo === 'devolucao' && <p className="note">A empresa devolvendo ao sócio o que ele pagou ou emprestou. Não é despesa: o custo já entrou quando foi gasto.{f.socioId && <> A empresa deve a {nomeSocio(f.socioId)}: <strong>{money(deveA)}</strong>.</>}</p>}
           <div className="pair">
             <Fld id={c.id('valor')} missing={c.falta('valor')} label={f.tipo === 'aporte' ? 'Valor' : 'Valor pago'} info={AJUDA.valorLancamento} unit="R$" value={f.valor} onChange={(v) => setF({ ...f, valor: v })} />
-            <Fld id={c.id('data')} missing={c.falta('data')} label={f.tipo === 'aporte' ? 'Data' : 'Pago em'} info={AJUDA.dataLancamento}><input type="date" value={f.data} onChange={(e) => setF({ ...f, data: e.target.value })} /></Fld>
+            <DateParts id={c.id('data')} missing={c.falta('data')} legend={f.tipo === 'aporte' ? 'Data' : 'Pago em'} info={AJUDA.dataLancamento} value={f.data} onChange={(v) => setF({ ...f, data: v })} />
           </div>
           {(socios.length > 0 || precisaSocio) && (f.tipo !== 'retirada' || socios.length > 0) && (
             <div className="pair">
@@ -234,7 +234,7 @@ function Lancamentos({ mes, hoje, lancs, contas, filamentos, categorias, socios,
             </fieldset>
           )}
           {credito && f.devolver && (
-            <Fld id={c.id('vence')} missing={c.falta('vence')} label="Devolver até (opcional)" info={AJUDA.devolverAte}><input type="date" value={f.vence} onChange={(e) => setF({ ...f, vence: e.target.value })} /></Fld>
+            <DateParts id={c.id('vence')} missing={c.falta('vence')} legend="Devolver até (opcional)" info={AJUDA.devolverAte} opcional value={f.vence} onChange={(v) => setF({ ...f, vence: v })} />
           )}
           <div className="pair">
             {f.tipo === 'despesa' && (

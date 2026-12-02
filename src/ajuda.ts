@@ -92,6 +92,8 @@ export const AJUDA = {
   cotacaoPedido: 'Quantos reais vale 1 dólar (ou euro) hoje. Serve só para estimar; o valor certo vem quando o dinheiro cair em reais.',
   valorFinalPedido: 'Quanto caiu em reais depois da conversão (já sem as taxas da transferência). Ele vira o total do pedido, e a diferença do câmbio entra no lucro.',
   paisEndereco: 'Brasil usa CEP e UF. Para outro país, os campos mudam para endereço em linhas, estado ou região e código postal (ZIP).',
+  porEmbalagem: 'Quantas unidades vêm em cada item comprado. Kit com 10 copos: quantidade 1, unidades em cada 10. Entram 10 copos no estoque, com o custo de cada um.',
+  totalComJuros: 'O que você vai pagar no total, somando as parcelas (ex.: 12 × R$ 10,59 = R$ 127,08). A diferença para o valor da compra vira despesa de juros.',
   nomeSocio: 'Nome de cada sócio, inclusive você.',
   ondeComprou: 'Um marketplace da lista (Mercado Livre, Shopee...) ou um fornecedor seu. Se digitar um nome novo, ele entra nos seus fornecedores ao salvar.',
   lojaCompra: 'Dentro do marketplace, a loja que vendeu. Ajuda a comprar o mesmo produto, no mesmo tom, de novo.',

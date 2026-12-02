@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Abas } from './Abas'
 import { Aviso } from './Aviso'
-import { Fld, Label, QuickForm } from './Campos'
+import { DateParts, Fld, Label, QuickForm } from './Campos'
 import { BotaoConfirmar, Modal } from './Janela'
 import { Numeros } from './Numeros'
 import { ListaFaltas, useConferir } from './Pendencias'
@@ -126,8 +126,8 @@ export function ConsignacaoTela({ list, lojas, prontos, pedidos, imposto, onAdd,
                 {lojas.map((l) => <option key={l.id} value={l.id}>{l.nome} ({l.faixas[0]?.pct ?? 0}% para a loja)</option>)}
               </select></span>
             </div>
-            <Fld id={c.id('data')} missing={c.falta('data')} label="Deixado em" info={AJUDA.dataConsig}><input type="date" value={f.data} onChange={(e) => setF({ ...f, data: e.target.value, acertoEm: somaDias(e.target.value || hoje, DIAS_ACERTO) })} /></Fld>
-            <Fld id={c.id('acerto')} missing={c.falta('acerto')} label="Acerto em" info={AJUDA.acertoConsig}><input type="date" min={f.data} value={f.acertoEm} onChange={(e) => setF({ ...f, acertoEm: e.target.value })} /></Fld>
+            <DateParts id={c.id('data')} missing={c.falta('data')} legend="Deixado em" info={AJUDA.dataConsig} value={f.data} onChange={(v) => setF({ ...f, data: v, acertoEm: somaDias(v || hoje, DIAS_ACERTO) })} />
+            <DateParts id={c.id('acerto')} missing={c.falta('acerto')} legend="Acerto em" info={AJUDA.acertoConsig} min={f.data} value={f.acertoEm} onChange={(v) => setF({ ...f, acertoEm: v })} />
           </div>
           {!disp.length && <Aviso info="Não há produtos prontos no estoque. As peças da remessa saem de Produtos prontos: cadastre lá ou registre uma produção no Painel." />}
           {c.falta('itens') && <p className="loss" id={c.id('itens')} tabIndex={-1}>Inclua pelo menos uma peça.</p>}
@@ -201,8 +201,8 @@ function AcertoJanela({ c, canal, imposto, onClose, onConfirm }: {
         </div>
       ))}
       <div className="pair">
-        <Fld label="Data do acerto" info={AJUDA.dataAcerto}><input type="date" value={data} onChange={(e) => { setData(e.target.value); setProximo(somaDias(e.target.value || hojeISO(), DIAS_ACERTO)) }} /></Fld>
-        {p.fica > 0 ? <Fld label="Próximo acerto" info={AJUDA.acertoConsig}><input type="date" min={data} value={proximo} onChange={(e) => setProximo(e.target.value)} /></Fld> : <div />}
+        <DateParts legend="Data do acerto" info={AJUDA.dataAcerto} value={data} onChange={(v) => { setData(v); setProximo(somaDias(v || hojeISO(), DIAS_ACERTO)) }} />
+        {p.fica > 0 ? <DateParts legend="Próximo acerto" info={AJUDA.acertoConsig} min={data} value={proximo} onChange={setProximo} /> : <div />}
       </div>
       {p.erros.length > 0 ? <Aviso erro={p.erros.join(' ')} /> : (
         <ul className="sum">
