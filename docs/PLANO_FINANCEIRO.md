@@ -48,3 +48,12 @@ Tabelas `lancamentos` e `contas_fixas` (migração 20261201110000), com RLS, lim
 ## Vencimento em dia útil (01/12/2026, pedido do dono)
 - Conta fixa tem a opção "se cair em fim de semana ou feriado, vence no próximo dia útil" (marcada por padrão nas contas novas). Ex.: DAS do MEI vence dia 20 ou no dia útil seguinte (fonte: manual do PGMEI, Receita Federal).
 - Feriados considerados: nacionais fixos, Carnaval (seg e ter), Sexta-feira Santa e Corpus Christi (src/domain/feriados.ts). Estaduais e municipais não entram.
+
+## Nova compra (02/12/2026, aprovado pelo dono)
+- Financeiro > Compras é o lugar para lançar o que foi comprado: loja, data, forma de pagamento, quem pagou e itens (filamento, insumo, outro) e frete.
+- Filamento vira rolos no cadastro (um por unidade, com loja, marca, material e cor). Insumo soma no estoque com o preço novo. Outro vira despesa com categoria.
+- Pix, débito e dinheiro: pagos na data. Cartão de crédito e boleto: parcelas mensais (até 24x), a 1ª no vencimento da fatura; ficam em Contas > Compras a pagar e entram no resultado no "Paguei".
+- Paga por sócio: despesa paga por ele, com devolução em cada vencimento (ou investimento).
+- Rastreio: "última compra" do mesmo filamento (marca + material + cor) mostra loja, preço e link do anúncio.
+- Excluir a compra tira os lançamentos, os rolos não usados e devolve o estoque. Para corrigir, exclui e lança de novo (editar fica para depois).
+- Depois: editar compra; fechamento da fatura do cartão (a data de vencimento segue informada à mão); escolher o tom exato do filamento na produção.

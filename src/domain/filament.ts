@@ -19,6 +19,7 @@ export interface Filament {
   bedC?: number // temperatura da mesa
   status?: StatusRolo // sem status = novo
   usedG?: number // gramas já consumidas do rolo (sem valor = 0)
+  compraId?: string // rolo criado por uma "Nova compra" (o valor já entra pelo lançamento da compra, não pela data do rolo)
 }
 export type StatusRolo = 'novo' | 'em_uso' | 'reserva' | 'acabou'
 export const STATUS_ROLO: { value: StatusRolo; label: string }[] = [
@@ -64,7 +65,7 @@ export function addFilament(list: Filament[], draft: FilamentDraft, id: string):
     id, name: d.name, supplier: d.supplier, brand: d.brand,
     material: d.material, color: d.color, priceCents: d.priceCents, weightG: d.weightG, boughtAt: d.boughtAt,
     ...(d.nozzleC !== undefined ? { nozzleC: d.nozzleC } : {}), ...(d.bedC !== undefined ? { bedC: d.bedC } : {}),
-    ...(d.status && d.status !== 'novo' ? { status: d.status } : {}),
+    ...(d.status && d.status !== 'novo' ? { status: d.status } : {}), ...(d.compraId ? { compraId: d.compraId } : {}),
   }
   return sortFilaments([f, ...list])
 }

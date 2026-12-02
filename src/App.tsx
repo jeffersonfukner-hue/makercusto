@@ -1,6 +1,8 @@
 import { Financeiro } from './Financeiro'
 import { addConta, addLancamento, normalizarConta, normalizarLancamento, type ContaFixa, type ContaFixaDraft, type Lancamento, type LancamentoDraft } from './domain/financeiro'
 import { addSocio, normalizarSocio, type Socio, type SocioDraft } from './domain/socios'
+import { foldText } from './domain/texto'
+import { addCompra, insumosDaCompra, lancamentosDaCompra, normalizarCompra, rolosDaCompra, type Compra, type CompraDraft } from './domain/compras'
 import { AvisoConta, AvisoDemo, REABRIR } from './AvisoConta'
 import { armazem, emDemo, entrarDemo } from './armazem'
 import { Aviso } from './Aviso'
@@ -59,7 +61,7 @@ import { SecaoItens, itensDoInput, itensParaInput, type ItemF } from './Itens'
 import { useList } from './useList'
 import { ESSENTIAL, inputForMode, type Mode } from './modes'
 import { cloud, onUser, signInWithGoogle, signOut, supabase, type Perfil } from './supabase'
-import { readBrands, readColors, writeBrands, writeColors, readFilaments, readMode, readPrinters, readProducts, readSaved, readStartPage, readSuppliers, readSupplies, readClientes, writeClientes, readPedidos, writePedidos, readProntos, writeProntos, readCanais, writeCanais, readImposto, writeImposto, readReserva, writeReserva, readConsig, writeConsig, readLancamentos, writeLancamentos, readContas, writeContas, readSocios, writeSocios, writeFilaments, writeMode, writePrinters, writeProducts, writeSaved, writeStartPage, writeSuppliers, writeSupplies } from './storage'
+import { readBrands, readColors, writeBrands, writeColors, readFilaments, readMode, readPrinters, readProducts, readSaved, readStartPage, readSuppliers, readSupplies, readClientes, writeClientes, readPedidos, writePedidos, readProntos, writeProntos, readCanais, writeCanais, readImposto, writeImposto, readReserva, writeReserva, readConsig, writeConsig, readLancamentos, writeLancamentos, readContas, writeContas, readSocios, writeSocios, readCompras, writeCompras, writeFilaments, writeMode, writePrinters, writeProducts, writeSaved, writeStartPage, writeSuppliers, writeSupplies } from './storage'
 
 const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(',', '.')))
 
@@ -169,6 +171,33 @@ export default function App() {
   const canais = can.items.length ? can.items : CANAIS_SUGERIDOS.map((c, i) => ({ id: `sug-${i}`, ...c }))
   const lan = useList<Lancamento, LancamentoDraft>({ read: readLancamentos, write: writeLancamentos, user, api: cloud?.lancamentos ?? null,
     addLocal: addLancamento, toDraft: ({ id: _id, ...d }) => d })
+  const com = useList<Compra, CompraDraft>({ read: readCompras, write: writeCompras, user, api: cloud?.compras ?? null,
+    addLocal: addCompra, toDraft: ({ id: _id, ...d }) => d })
+  // Nova compra: grava a compra e, ligados pelo ref, os rolos, a entrada no estoque e os lançamentos (pagos ou a pagar).
+  const registrarCompra = async (d: CompraDraft) => {
+    const c = normalizarCompra(d)
+    await com.add(c)
+    for (const r of rolosDaCompra(c)) await fil.add(r)
+    for (const i of insumosDaCompra(c)) {
+      const s = stock.items.find((x) => foldText(x.name.trim()) === foldText(i.nome.trim()))
+      if (s) await stock.update({ ...s, qty: Math.min(1_000_000, s.qty + i.qtd), costCents: i.custoCents })
+      else await stock.add({ name: i.nome, category: 'Insumos', qty: i.qtd, min: 0, costCents: i.custoCents, supplier: i.loja })
+    }
+    for (const l of lancamentosDaCompra(c)) await lan.add(l)
+  }
+  // Excluir a compra: some com os lançamentos dela e com os rolos ainda não usados; o estoque volta.
+  const excluirCompra = async (c: Compra) => {
+    const ids = lan.items.filter((l) => l.compraId === c.ref).map((l) => l.id)
+    if (ids.length) await lan.remove(ids)
+    const rolos = fil.items.filter((f) => f.compraId === c.ref && !(f.usedG ?? 0)).map((f) => f.id)
+    if (rolos.length) await fil.remove(rolos)
+    for (const i of insumosDaCompra(c)) {
+      const s = stock.items.find((x) => foldText(x.name.trim()) === foldText(i.nome.trim()))
+      if (s) await stock.update({ ...s, qty: Math.max(0, s.qty - i.qtd) })
+    }
+    await com.remove(c.id)
+  }
+  const pagarParcela = async (lancs: Lancamento[], data: string) => { for (const l of lancs) await lan.update({ ...l, aPagar: false, data }) }
   const soc = useList<Socio, SocioDraft>({ read: readSocios, write: writeSocios, user, api: cloud?.socios ?? null,
     addLocal: addSocio, toDraft: ({ id: _id, ...d }) => d })
   const cfx = useList<ContaFixa, ContaFixaDraft>({ read: readContas, write: writeContas, user, api: cloud?.contasFixas ?? null,
@@ -356,7 +385,8 @@ export default function App() {
           onAddLanc={lan.add} onUpdateLanc={(l) => lan.update({ id: l.id, ...normalizarLancamento(l) })} onRemoveLanc={lan.remove}
           onAddConta={cfx.add} onUpdateConta={(c) => cfx.update({ id: c.id, ...normalizarConta(c) })} onRemoveConta={cfx.remove}
           producoes={user && cloud ? cloud.producoes : null} insumos={stock.items} reserva={reserva} onReserva={setReserva}
-          socios={soc.items} onAddSocio={soc.add} onUpdateSocio={(x) => soc.update({ id: x.id, ...normalizarSocio(x) })} onRemoveSocio={soc.remove} msg={lan.msg || cfx.msg || soc.msg} />
+          compras={com.items} onCompra={registrarCompra} onExcluirCompra={excluirCompra} onPagarParcela={pagarParcela}
+          socios={soc.items} onAddSocio={soc.add} onUpdateSocio={(x) => soc.update({ id: x.id, ...normalizarSocio(x) })} onRemoveSocio={soc.remove} msg={lan.msg || cfx.msg || soc.msg || com.msg || fil.msg || stock.msg} />
       </main>
     )
   }

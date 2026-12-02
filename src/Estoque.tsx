@@ -38,6 +38,7 @@ export function Estoque({ list, suppliers, onAdd, onUpdate, onRemove, onAddSuppl
     <div className="dash">
       <section className="card">
         <h2>Novo item</h2>
+        <p className="note">Comprou insumos? Lance em <a href="#/financeiro">Financeiro &gt; Compras</a>: a quantidade e o preço entram aqui sozinhos. Use este cadastro para o que você já tinha.</p>
         <p className="note">Insumos que você compra pronto para montar o produto: chaveiros, copos de alumínio, LEDs, velas artificiais, ímãs.</p>
         <form onSubmit={(e) => { e.preventDefault(); void save() }} noValidate>
           <div className="pair">

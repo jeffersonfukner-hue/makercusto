@@ -144,6 +144,14 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 
 - [ ] Contas: o DAS (dia 20, com "próximo dia útil" marcado) aparece vencendo em 21/12/2026, porque dia 20 é domingo?
 
+## 7a. Compras (Financeiro)
+- [ ] Financeiro > Compras: lançar a compra de filamentos do sócio (loja, "Cartão de crédito", parcelas, vencimento da fatura, "Pago por" o sócio, "Sim, devolver"). Os rolos aparecem em Cadastros > Filamentos com a loja e a marca?
+- [ ] Lançar uma compra sua no cartão, em 3x, pela empresa. As 3 parcelas aparecem em Contas > "Compras a pagar", com as datas certas? O "Saiu" do mês não muda até o "Paguei"?
+- [ ] Marcar "Paguei" numa parcela. Ela sai da lista e entra no "Saiu" do mês do pagamento?
+- [ ] Comprar um insumo que já existe no estoque (ex.: argola). A quantidade soma e o preço atualiza?
+- [ ] Lançar de novo um filamento da mesma marca e cor. Aparece "Última compra deste filamento" com a loja e o preço (e o link, se você colou)?
+- [ ] Excluir uma compra de teste. Somem os lançamentos e os rolos não usados, e o estoque volta?
+
 ## 7b. Sócios (Financeiro)
 - [ ] Financeiro > Sócios: cadastrar você e o seu sócio com 50% cada. A tabela mostra os dois e não aparece aviso de soma diferente de 100%?
 - [ ] Lançamentos > "Sócio colocou": lançar os filamentos que o sócio comprou no cartão, "O que entrou: Material", "Sim, devolver", com a data do cartão. Aparece em Sócios > A devolver, com a data?

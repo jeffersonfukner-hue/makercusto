@@ -21,6 +21,8 @@ export interface Lancamento {
   contaId: string; referente: string // pagamento de conta fixa: id da conta e mês a que se refere (AAAA-MM); avulsa: vazios
   socioId: string // despesa: quem pagou ('' = caixa da empresa); aporte e devolução: o sócio; retirada: quem retirou ('' = não informado)
   devolver: boolean; vence: string // despesa paga por sócio ou aporte: volta para o sócio (true) ou fica como investimento; vence = devolver até (AAAA-MM-DD ou '')
+  aPagar: boolean // conta a pagar (parcela de cartão ou boleto de uma compra): só entra no resultado quando marca "Paguei"; vence = vencimento
+  compraId: string // lançamento gerado por uma "Nova compra" (ref da compra)
 }
 export type LancamentoDraft = Omit<Lancamento, 'id'>
 export interface ContaFixa { id: string; nome: string; categoria: string; valorCents: number; dia: number; ativa: boolean; desde: string
@@ -64,7 +66,8 @@ const categoriaDe = (d: LancamentoDraft) =>
 export const normalizarLancamento = (d: LancamentoDraft): LancamentoDraft => {
   const credito = (d.tipo === 'despesa' && !!d.socioId) || d.tipo === 'aporte'
   const devolver = credito && !!d.devolver
-  return { ...d, descricao: d.descricao.trim(), categoria: categoriaDe(d), devolver, vence: devolver ? d.vence : '' }
+  const aPagar = d.tipo === 'despesa' && !d.socioId && !!d.aPagar
+  return { ...d, descricao: d.descricao.trim(), categoria: categoriaDe(d), devolver, vence: devolver || aPagar || (d.tipo === 'despesa' && !!d.compraId) ? d.vence : '', aPagar }
 }
 export const ordenarLancamentos = (l: Lancamento[]) => [...l].sort((a, b) => b.data.localeCompare(a.data) || a.descricao.localeCompare(b.descricao, 'pt-BR'))
 export function addLancamento(l: Lancamento[], d: LancamentoDraft, id: string): Lancamento[] {
@@ -73,10 +76,10 @@ export function addLancamento(l: Lancamento[], d: LancamentoDraft, id: string): 
   if (l.length >= MAX_LANCAMENTOS) throw new Error(`Limite de ${MAX_LANCAMENTOS} lançamentos.`)
   return ordenarLancamentos([...l, { id, ...normalizarLancamento(d) }])
 }
-const ehLancamento = (x: any): x is Lancamento => !!x && typeof x.id === 'string' && ['data', 'descricao', 'categoria', 'tipo', 'contaId', 'referente', 'socioId', 'vence'].every((k) => typeof x[k] === 'string') &&
-  typeof x.valorCents === 'number' && typeof x.devolver === 'boolean' && validarLancamento(x).length === 0
+const ehLancamento = (x: any): x is Lancamento => !!x && typeof x.id === 'string' && ['data', 'descricao', 'categoria', 'tipo', 'contaId', 'referente', 'socioId', 'vence', 'compraId'].every((k) => typeof x[k] === 'string') &&
+  typeof x.valorCents === 'number' && typeof x.devolver === 'boolean' && typeof x.aPagar === 'boolean' && validarLancamento(x).length === 0
 /** Lançamentos de antes dos sócios não têm os campos novos: entram como pagos pelo caixa da empresa. */
-const comPadroes = (x: any) => (x && typeof x === 'object' ? { socioId: '', devolver: false, vence: '', ...x } : x)
+const comPadroes = (x: any) => (x && typeof x === 'object' ? { socioId: '', devolver: false, vence: '', aPagar: false, compraId: '', ...x } : x)
 export function parseLancamentos(raw: string | null): Lancamento[] {
   try { const d = JSON.parse(raw ?? '[]'); return Array.isArray(d) ? ordenarLancamentos(d.map(comPadroes).filter(ehLancamento)).slice(0, MAX_LANCAMENTOS) : [] } catch { return [] }
 }
@@ -153,8 +156,8 @@ export function resultadoMes(o: { pedidos: Pedido[]; filamentos: Filament[]; lan
   const taxas = ped.reduce((t, p) => t + taxaRecebida(p), 0)
   const cat = new Map<string, number>()
   const soma = (k: string, v: number) => cat.set(k, (cat.get(k) ?? 0) + v)
-  for (const f of o.filamentos) if (mesDe(f.boughtAt) === o.mes) soma(CATEGORIA_FILAMENTO, f.priceCents)
-  const doMes = o.lancs.filter((l) => mesDe(l.data) === o.mes)
+  for (const f of o.filamentos) if (!f.compraId && mesDe(f.boughtAt) === o.mes) soma(CATEGORIA_FILAMENTO, f.priceCents) // rolo de uma compra entra pelo lançamento dela
+  const doMes = o.lancs.filter((l) => !l.aPagar && mesDe(l.data) === o.mes)
   for (const l of doMes) if (l.tipo === 'despesa') soma(l.categoria, l.valorCents)
   const porCategoria = [...cat].map(([categoria, valor]) => ({ categoria, valor })).sort((a, b) => b.valor - a.valor || a.categoria.localeCompare(b.categoria, 'pt-BR'))
   const saiu = porCategoria.reduce((t, x) => t + x.valor, 0)
@@ -163,6 +166,7 @@ export function resultadoMes(o: { pedidos: Pedido[]; filamentos: Filament[]; lan
   const entregues = o.pedidos.filter((p) => p.status === 'entregue' && mesDe(p.entrega || p.data) === o.mes)
   const aReceber = o.pedidos.filter((p) => p.status !== 'cancelado').reduce((t, p) => t + totais(p).aReceber, 0)
   const contasAbertas = contasDoMes(o.contas, o.lancs, o.mes, o.hoje).filter((c) => !c.pago).reduce((t, c) => t + c.conta.valorCents, 0)
+    + o.lancs.filter((l) => l.aPagar && mesDe(l.vence) === o.mes).reduce((t, l) => t + l.valorCents, 0)
   return {
     recebido, taxas, entrou, porCategoria, saiu, sobrou: entrou - saiu, retiradas, ficou: entrou - saiu - retiradas,
     lucroPedidos: entregues.reduce((t, p) => t + totais(p).lucro, 0), aReceber, contasAbertas,
@@ -173,8 +177,21 @@ export function resultadoMes(o: { pedidos: Pedido[]; filamentos: Filament[]; lan
 export function categoriasUsadas(lancs: Lancamento[], contas: ContaFixa[]): string[] {
   const s = new Set<string>(CATEGORIAS)
   for (const c of contas) s.add(c.categoria)
-  for (const l of lancs) if (l.tipo === 'despesa') s.add(l.categoria)
+  for (const l of lancs) if (l.tipo === 'despesa' && !l.compraId) s.add(l.categoria)
   return [...s]
+}
+
+// ---------- Contas a pagar das compras (cartão e boleto) ----------
+export interface ParcelaAPagar { chave: string; compraId: string; descricao: string; vence: string; valor: number; lancs: Lancamento[]; atrasada: boolean }
+/** Parcelas ainda não pagas, juntando as categorias de uma mesma parcela, por vencimento. */
+export function parcelasAPagar(lancs: Lancamento[], hoje: string): ParcelaAPagar[] {
+  const m = new Map<string, ParcelaAPagar>()
+  for (const l of lancs.filter((x) => x.aPagar)) {
+    const chave = `${l.compraId || l.id}|${l.vence}`
+    const p = m.get(chave) ?? { chave, compraId: l.compraId, descricao: l.descricao, vence: l.vence, valor: 0, lancs: [], atrasada: l.vence < hoje }
+    p.valor += l.valorCents; p.lancs.push(l); m.set(chave, p)
+  }
+  return [...m.values()].sort((a, b) => a.vence.localeCompare(b.vence) || a.descricao.localeCompare(b.descricao, 'pt-BR'))
 }
 
 /** Aportes dos sócios no mês (só informação: não entram no resultado). */

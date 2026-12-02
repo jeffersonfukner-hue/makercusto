@@ -75,6 +75,9 @@ import { parseContas, parseLancamentos, type ContaFixa, type Lancamento } from '
 export const readLancamentos = (): Lancamento[] => rd('makercusto:lancamentos', parseLancamentos)
 export const writeLancamentos = (l: Lancamento[]) => wr('makercusto:lancamentos', l)
 import { parseSocios, type Socio } from './domain/socios'
+import { parseCompras, type Compra } from './domain/compras'
+export const readCompras = (): Compra[] => rd('makercusto:compras', parseCompras)
+export const writeCompras = (l: Compra[]) => wr('makercusto:compras', l)
 export const readSocios = (): Socio[] => rd('makercusto:socios', parseSocios)
 export const writeSocios = (l: Socio[]) => wr('makercusto:socios', l)
 export const readContas = (): ContaFixa[] => rd('makercusto:contas-fixas', parseContas)

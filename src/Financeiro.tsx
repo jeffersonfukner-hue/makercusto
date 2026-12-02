@@ -3,6 +3,8 @@
 import { armazem } from './armazem'
 import { useEffect, useState } from 'react'
 import { Abas } from './Abas'
+import { Compras, ParcelasAPagar } from './Compras'
+import type { Compra, CompraDraft } from './domain/compras'
 import { Aviso } from './Aviso'
 import { Combo, Fld, Label, QuickForm } from './Campos'
 import { Acao } from './Icones'
@@ -12,7 +14,7 @@ import { ListaFaltas, useConferir } from './Pendencias'
 import { Tabela } from './Tabela'
 import { AJUDA } from './ajuda'
 import {
-  APORTES, aportesDoMes, CATEGORIA_FILAMENTO, categoriasUsadas, RETIRADAS, contasDoMes, faltasConta, faltasLancamento, mesDe, nomeMes, resultadoMes, somarMes,
+  APORTES, aportesDoMes, CATEGORIA_FILAMENTO, categoriasUsadas, RETIRADAS, contasDoMes, parcelasAPagar, type ParcelaAPagar, faltasConta, faltasLancamento, mesDe, nomeMes, resultadoMes, somarMes,
   type ContaDoMes, type ContaFixa, type ContaFixaDraft, type Lancamento, type LancamentoDraft, type TipoLancamento,
 } from './domain/financeiro'
 import { hojeISO, type Pedido } from './domain/pedidos'
@@ -23,13 +25,13 @@ import type { ApiRegistros } from './useRegistros'
 import { dividir, divisaoDoMes, faltasSocio, materialDoMes, reservaValida, resumoSocios, somaParticipacao, type Pendente, type ResumoSocio, type Socio, type SocioDraft } from './domain/socios'
 import { centavosTexto, diaBR, money, paraCentavos } from './format'
 
-type Aba = 'resultado' | 'lancamentos' | 'contas' | 'socios'
+type Aba = 'resultado' | 'lancamentos' | 'compras' | 'contas' | 'socios'
 type FormLanc = { tipo: TipoLancamento; data: string; valor: string; categoria: string; descricao: string; contaId: string; referente: string; socioId: string; devolver: boolean; vence: string }
 type FormConta = { nome: string; categoria: string; valor: string; dia: string; ativa: boolean; desde: string; diaUtil: boolean }
 const lancVazio = (data: string): FormLanc => ({ tipo: 'despesa', data, valor: '', categoria: '', descricao: '', contaId: '', referente: '', socioId: '', devolver: true, vence: '' })
 const contaVazia = (mes: string): FormConta => ({ nome: '', categoria: '', valor: '', dia: '', ativa: true, desde: mes, diaUtil: true })
 const paraLanc = (f: FormLanc): LancamentoDraft => ({ tipo: f.tipo, data: f.data, valorCents: paraCentavos(f.valor), categoria: f.categoria, descricao: f.descricao, contaId: f.contaId, referente: f.referente,
-  socioId: f.socioId, devolver: f.devolver, vence: f.vence })
+  socioId: f.socioId, devolver: f.devolver, vence: f.vence, aPagar: false, compraId: '' })
 type FormSocio = { nome: string; participacao: string; ativo: boolean }
 const socioVazio = (): FormSocio => ({ nome: '', participacao: '', ativo: true })
 const paraSocio = (f: FormSocio): SocioDraft => ({ nome: f.nome, participacao: f.participacao.trim() === '' ? NaN : Number(f.participacao), ativo: f.ativo })
@@ -41,12 +43,14 @@ const sinal = (c: number) => (c < 0 ? `- ${money(-c)}` : money(c))
 
 export function Financeiro({ pedidos, filamentos, lancs, contas, onAddLanc, onUpdateLanc, onRemoveLanc, onAddConta, onUpdateConta, onRemoveConta,
   socios = [], onAddSocio = async () => {}, onUpdateSocio = async () => {}, onRemoveSocio = () => {},
-  producoes = null, insumos = [], reserva = 10, onReserva = () => {}, msg, hoje = hojeISO() }: {
+  producoes = null, insumos = [], reserva = 10, onReserva = () => {},
+  compras = [], onCompra = async () => {}, onExcluirCompra = async () => {}, onPagarParcela = async () => {}, msg, hoje = hojeISO() }: {
   pedidos: Pedido[]; filamentos: Filament[]; lancs: Lancamento[]; contas: ContaFixa[]
   onAddLanc: (d: LancamentoDraft) => Promise<void>; onUpdateLanc: (l: Lancamento) => Promise<void>; onRemoveLanc: (id: string) => void
   onAddConta: (d: ContaFixaDraft) => Promise<void>; onUpdateConta: (c: ContaFixa) => Promise<void>; onRemoveConta: (id: string) => void
   socios?: Socio[]; onAddSocio?: (d: SocioDraft) => Promise<void>; onUpdateSocio?: (x: Socio) => Promise<void>; onRemoveSocio?: (id: string) => void
   producoes?: ApiRegistros; insumos?: Supply[]; reserva?: number; onReserva?: (n: number) => void
+  compras?: Compra[]; onCompra?: (d: CompraDraft) => Promise<void>; onExcluirCompra?: (c: Compra) => Promise<void>; onPagarParcela?: (l: Lancamento[], data: string) => Promise<void>
   msg: string; hoje?: string
 }) {
   const [aba, setAba] = useState<Aba>('resultado')
@@ -54,7 +58,8 @@ export function Financeiro({ pedidos, filamentos, lancs, contas, onAddLanc, onUp
   const r = resultadoMes({ pedidos, filamentos, lancs, contas, mes, hoje })
   const antes = resultadoMes({ pedidos, filamentos, lancs, contas, mes: somarMes(mes, -1), hoje })
   const doMes = contasDoMes(contas, lancs, mes, hoje)
-  const atrasadas = doMes.filter((c) => c.atrasada).length
+  const parcelas = parcelasAPagar(lancs, hoje)
+  const atrasadas = doMes.filter((c) => c.atrasada).length + parcelas.filter((p) => p.atrasada).length
   const categorias = categoriasUsadas(lancs, contas)
   const resumo = resumoSocios(socios, lancs, hoje)
   const aDevolver = resumo.reduce((t, x) => t + x.aDevolver, 0)
@@ -87,6 +92,7 @@ export function Financeiro({ pedidos, filamentos, lancs, contas, onAddLanc, onUp
       <Abas rotulo="Financeiro" ativa={aba} onChange={setAba} abas={[
         { chave: 'resultado', titulo: 'Resultado' },
         { chave: 'lancamentos', titulo: 'Lançamentos', contagem: lancs.filter((l) => mesDe(l.data) === mes).length },
+        { chave: 'compras', titulo: 'Compras', contagem: compras.filter((x) => mesDe(x.data) === mes).length },
         { chave: 'contas', titulo: 'Contas', contagem: atrasadas, pendente: atrasadas > 0 },
         { chave: 'socios', titulo: 'Sócios', contagem: devAtrasadas, pendente: devAtrasadas > 0 },
       ]} />
@@ -97,8 +103,11 @@ export function Financeiro({ pedidos, filamentos, lancs, contas, onAddLanc, onUp
         <Lancamentos mes={mes} hoje={hoje} lancs={lancs} contas={contas} filamentos={filamentos} categorias={categorias} socios={socios} resumo={resumo}
           irSocios={() => setAba('socios')} onAdd={onAddLanc} onUpdate={onUpdateLanc} onRemove={onRemoveLanc} />
       </div>
+      <div role="tabpanel" id="painel-compras" aria-labelledby="tab-compras" hidden={aba !== 'compras'}>
+        <Compras mes={mes} hoje={hoje} compras={compras} socios={socios} insumos={insumos} lancs={lancs} onSalvar={onCompra} onExcluir={onExcluirCompra} />
+      </div>
       <div role="tabpanel" id="painel-contas" aria-labelledby="tab-contas" hidden={aba !== 'contas'}>
-        <Contas mes={mes} hoje={hoje} doMes={doMes} contas={contas} categorias={categorias} onPagar={onAddLanc} onDesfazer={onRemoveLanc}
+        <Contas mes={mes} hoje={hoje} doMes={doMes} contas={contas} categorias={categorias} onPagar={onAddLanc} onDesfazer={onRemoveLanc} parcelas={parcelas} onPagarParcela={onPagarParcela}
           onAdd={onAddConta} onUpdate={onUpdateConta} onRemove={onRemoveConta} />
       </div>
       <div role="tabpanel" id="painel-socios" aria-labelledby="tab-socios" hidden={aba !== 'socios'}>
@@ -173,7 +182,7 @@ function Lancamentos({ mes, hoje, lancs, contas, filamentos, categorias, socios,
   const linhas: Linha[] = [
     ...lancs.filter((l) => mesDe(l.data) === mes).map((l) => ({ id: l.id, data: l.data, descricao: (l.descricao || (l.contaId ? `Conta: ${nomeConta(l.contaId) ?? 'conta fixa'}` : TIPO_ROTULO[l.tipo])) + quem(l),
       categoria: l.tipo === 'aporte' ? `Aporte: ${l.categoria}` : l.categoria, valor: l.valorCents, lanc: l })),
-    ...filamentos.filter((x) => mesDe(x.boughtAt) === mes).map((x) => ({ id: `fil-${x.id}`, data: x.boughtAt, descricao: `${x.name} (cadastro de filamentos)`, categoria: CATEGORIA_FILAMENTO, valor: x.priceCents })),
+    ...filamentos.filter((x) => !x.compraId && mesDe(x.boughtAt) === mes).map((x) => ({ id: `fil-${x.id}`, data: x.boughtAt, descricao: `${x.name} (cadastro de filamentos)`, categoria: CATEGORIA_FILAMENTO, valor: x.priceCents })),
   ].sort((a, b) => b.data.localeCompare(a.data))
   return (
     <>
@@ -251,7 +260,7 @@ function Lancamentos({ mes, hoje, lancs, contas, filamentos, categorias, socios,
           <Tabela chave={(x) => x.id} linhas={linhas} colunas={[
             { titulo: 'Data', cel: (x) => diaBR(x.data) }, { titulo: 'Descrição', cel: (x) => x.descricao || '-' },
             { titulo: 'Categoria', cel: (x) => x.categoria }, { titulo: 'Valor', cel: (x) => money(x.valor), cls: () => 'num' },
-          ]} acoes={(x) => x.lanc ? <><Acao icone="editar" label={`Editar lançamento de ${diaBR(x.data)}`} onClick={() => editar(x.lanc!)} /><BotaoExcluir nome={`lançamento de ${money(x.valor)}`} onConfirm={() => onRemove(x.id)} /></>
+          ]} acoes={(x) => x.lanc?.compraId ? <span className="note">{x.lanc.aPagar ? 'a pagar' : 'da compra'}</span> : x.lanc ? <><Acao icone="editar" label={`Editar lançamento de ${diaBR(x.data)}`} onClick={() => editar(x.lanc!)} /><BotaoExcluir nome={`lançamento de ${money(x.valor)}`} onConfirm={() => onRemove(x.id)} /></>
             : <a className="acao" href="#/filamentos" aria-label="Abrir cadastro de filamentos" title="Abrir cadastro de filamentos">›</a>} />
         ) : <p className="note">Nada lançado neste mês. Compras de filamento entram aqui sozinhas, pela data da compra.</p>}
       </section>
@@ -259,12 +268,14 @@ function Lancamentos({ mes, hoje, lancs, contas, filamentos, categorias, socios,
   )
 }
 
-function Contas({ mes, hoje, doMes, contas, categorias, onPagar, onDesfazer, onAdd, onUpdate, onRemove }: {
+function Contas({ mes, hoje, doMes, contas, categorias, onPagar, onDesfazer, onAdd, onUpdate, onRemove, parcelas, onPagarParcela }: {
   mes: string; hoje: string; doMes: ContaDoMes[]; contas: ContaFixa[]; categorias: string[]
+  parcelas: ParcelaAPagar[]; onPagarParcela: (l: Lancamento[], data: string) => Promise<void>
   onPagar: (d: LancamentoDraft) => Promise<void>; onDesfazer: (id: string) => void
   onAdd: (d: ContaFixaDraft) => Promise<void>; onUpdate: (c: ContaFixa) => Promise<void>; onRemove: (id: string) => void
 }) {
   const [pagando, setPagando] = useState<ContaDoMes | null>(null)
+  const [pagandoParcela, setPagandoParcela] = useState<{ lancs: Lancamento[]; descricao: string; valor: number } | null>(null)
   const [f, setF] = useState<FormConta>(() => contaVazia(mes))
   const [editando, setEditando] = useState<string | null>(null)
   const [nota, setNota] = useState('')
@@ -297,6 +308,13 @@ function Contas({ mes, hoje, doMes, contas, categorias, onPagar, onDesfazer, onA
             : <Acao icone="dinheiro" label={`Paguei ${x.conta.nome}`} onClick={() => setPagando(x)} />} />
         ) : <p className="note">Nenhuma conta fixa neste mês. Cadastre abaixo energia, internet, DAS e o que se repete todo mês.</p>}
       </section>
+      <ParcelasAPagar parcelas={parcelas} hoje={hoje} onPagar={setPagandoParcela} />
+      {pagandoParcela && (
+        <QuickForm title={`Paguei: ${pagandoParcela.descricao}`} note={`Valor: ${money(pagandoParcela.valor)}. Entra no resultado do mês do pagamento.`}
+          fields={[{ key: 'data', label: 'Pago em', kind: 'date', initial: hoje }]}
+          validar={(v) => (/^\d{4}-\d{2}-\d{2}$/.test(v.data ?? '') ? [] : [{ campo: 'data', msg: 'Informe a data do pagamento.' }])}
+          onSave={async (v) => onPagarParcela(pagandoParcela.lancs, v.data)} onClose={() => setPagandoParcela(null)} />
+      )}
       {pagando && (
         <QuickForm title={`Paguei: ${pagando.conta.nome}`} note="O valor pode mudar todo mês (a luz, por exemplo). Ajuste se precisar."
           fields={[
@@ -347,11 +365,11 @@ function Contas({ mes, hoje, doMes, contas, categorias, onPagar, onDesfazer, onA
 
 const pagamento = (x: ContaDoMes, mes: string, v: Record<string, string>): LancamentoDraft => ({
   tipo: 'despesa', data: v.data, valorCents: paraCentavos(v.valor), categoria: x.conta.categoria, descricao: '', contaId: x.conta.id, referente: mes,
-  socioId: '', devolver: false, vence: '',
+  socioId: '', devolver: false, vence: '', aPagar: false, compraId: '',
 })
 const devolucao = (p: Pendente, v: Record<string, string>): LancamentoDraft => ({
   tipo: 'devolucao', data: v.data, valorCents: paraCentavos(v.valor), categoria: '', descricao: p.lanc.descricao, contaId: '', referente: '',
-  socioId: p.lanc.socioId, devolver: false, vence: '',
+  socioId: p.lanc.socioId, devolver: false, vence: '', aPagar: false, compraId: '',
 })
 
 function Socios({ hoje, mes, socios, resumo, sobrou, lancs, onDevolver, material, carregando, reserva, onReserva, onAdd, onUpdate, onRemove }: {

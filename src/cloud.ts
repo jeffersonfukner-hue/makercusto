@@ -7,6 +7,7 @@ import { validatePrinter, type UserPrinter, type UserPrinterDraft } from './doma
 import { lerSupplier, normalizarSupplier, ordenarSuppliers, validateSupplier, type Supplier, type SupplierDraft } from './domain/supplier'
 import { normalizeSupply, validateSupply, type Supply, type SupplyDraft } from './domain/supply'
 import { validarResposta, type RespostaQA } from './domain/qa'
+import { normalizarCompra, parseCompras, validarCompra, type Compra, type CompraDraft } from './domain/compras'
 import { normalizarSocio, parseSocios, validarSocio, type Socio, type SocioDraft } from './domain/socios'
 import { normalizarConta, normalizarLancamento, parseContas, parseLancamentos, validarConta, validarLancamento, type ContaFixa, type ContaFixaDraft, type Lancamento, type LancamentoDraft } from './domain/financeiro'
 import { lerCliente, normalizarCliente, ordenarClientes, validarCliente, type Cliente, type ClienteDraft } from './domain/clientes'
@@ -48,7 +49,9 @@ const clienteParaLinha = (c: ClienteDraft) => ({ nome: c.nome, telefone: c.telef
 const fornecedorParaLinha = (d: SupplierDraft) => ({ nome: d.name, site: d.site, obs: d.notes, dados: d.dados, contato: d.dados.responsavel })
 
 const lancParaLinha = (l: LancamentoDraft) => ({ data: l.data, tipo: l.tipo, descricao: l.descricao, categoria: l.categoria, valor_centavos: l.valorCents, conta_id: l.contaId, referente: l.referente,
-  socio_id: l.socioId, devolver: l.devolver, vence: l.vence })
+  socio_id: l.socioId, devolver: l.devolver, vence: l.vence, a_pagar: l.aPagar, compra_id: l.compraId })
+const compraParaLinha = (c: CompraDraft) => ({ ref: c.ref, data: c.data, loja: c.loja, forma: c.forma, parcelas: c.parcelas, primeiro_venc: c.primeiroVenc,
+  socio_id: c.socioId, devolver: c.devolver, frete_centavos: c.freteCents, itens: c.itens, obs: c.obs })
 const socioParaLinha = (x: SocioDraft) => ({ nome: x.nome, participacao: x.participacao, ativo: x.ativo })
 const contaParaLinha = (c: ContaFixaDraft) => ({ nome: c.nome, categoria: c.categoria, valor_centavos: c.valorCents, dia: c.dia, ativa: c.ativa, desde: c.desde, dia_util: c.diaUtil })
 
@@ -57,13 +60,13 @@ export function createCloud(db: Db) {
     filaments: {
       async list(): Promise<Filament[]> {
         const cols = 'id, nome, fornecedor, marca, material, cor, preco_centavos, peso_g, comprado_em, temp_bico, temp_mesa'
-        let { data, error } = await db.from('filamentos').select(`${cols}, status, consumido_g`).order('comprado_em', { ascending: false })
+        let { data, error } = await db.from('filamentos').select(`${cols}, status, consumido_g, compra_id`).order('comprado_em', { ascending: false })
         // Banco ainda sem as colunas status e consumido_g (migrações 20261128140000 e 20261129140000): lista sem elas.
-        if (error && /status|consumido/i.test(error.message ?? '')) ({ data, error } = await db.from('filamentos').select(cols).order('comprado_em', { ascending: false }))
+        if (error && /status|consumido|compra_id/i.test(error.message ?? '')) ({ data, error } = await db.from('filamentos').select(cols).order('comprado_em', { ascending: false }))
         if (error) throw new Error('Não foi possível carregar os filamentos da nuvem.')
         const rows = (data ?? []).map((r: any) => ({ id: r.id, name: r.nome, supplier: r.fornecedor, brand: r.marca ?? '', material: r.material, color: r.cor,
           priceCents: r.preco_centavos, weightG: r.peso_g, boughtAt: r.comprado_em,
-          ...(r.temp_bico != null ? { nozzleC: r.temp_bico } : {}), ...(r.temp_mesa != null ? { bedC: r.temp_mesa } : {}), ...(r.status && r.status !== 'novo' ? { status: r.status } : {}), ...(r.consumido_g > 0 ? { usedG: r.consumido_g } : {}) }))
+          ...(r.temp_bico != null ? { nozzleC: r.temp_bico } : {}), ...(r.temp_mesa != null ? { bedC: r.temp_mesa } : {}), ...(r.status && r.status !== 'novo' ? { status: r.status } : {}), ...(r.consumido_g > 0 ? { usedG: r.consumido_g } : {}), ...(r.compra_id ? { compraId: r.compra_id } : {}) }))
         return parseFilaments(JSON.stringify(rows))
       },
       async save(d: FilamentDraft): Promise<void> {
@@ -72,7 +75,7 @@ export function createCloud(db: Db) {
         const n = normalizeFilament(d)
         const { error } = await db.from('filamentos').insert({ nome: n.name, fornecedor: n.supplier, marca: n.brand, material: n.material,
           cor: n.color, preco_centavos: n.priceCents, peso_g: n.weightG, comprado_em: n.boughtAt,
-          temp_bico: n.nozzleC ?? null, temp_mesa: n.bedC ?? null })
+          temp_bico: n.nozzleC ?? null, temp_mesa: n.bedC ?? null, ...(n.compraId ? { compra_id: n.compraId } : {}) })
         if (error) throw new Error(limitMsg('filamentos', 100, error, 'Não foi possível salvar o filamento na nuvem.'))
       },
       // Depois de cadastrado, só o status e o consumo do rolo mudam.
@@ -300,10 +303,10 @@ export function createCloud(db: Db) {
     // Controle financeiro: despesas e retiradas lançadas, e contas fixas do mês.
     lancamentos: {
       async list(): Promise<Lancamento[]> {
-        const { data, error } = await db.from('lancamentos').select('id, data, tipo, descricao, categoria, valor_centavos, conta_id, referente, socio_id, devolver, vence')
+        const { data, error } = await db.from('lancamentos').select('id, data, tipo, descricao, categoria, valor_centavos, conta_id, referente, socio_id, devolver, vence, a_pagar, compra_id')
         if (error) throw new Error('Não foi possível carregar os lançamentos da nuvem.')
         return parseLancamentos(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, data: r.data, tipo: r.tipo, descricao: r.descricao, categoria: r.categoria,
-          valorCents: r.valor_centavos, contaId: r.conta_id, referente: r.referente, socioId: r.socio_id, devolver: r.devolver, vence: r.vence }))))
+          valorCents: r.valor_centavos, contaId: r.conta_id, referente: r.referente, socioId: r.socio_id, devolver: r.devolver, vence: r.vence, aPagar: r.a_pagar, compraId: r.compra_id }))))
       },
       async save(d: LancamentoDraft): Promise<void> {
         const e = validarLancamento(d)
@@ -320,6 +323,24 @@ export function createCloud(db: Db) {
       async remove(id: string): Promise<void> {
         const { error } = await db.from('lancamentos').delete().eq('id', id)
         if (error) throw new Error('Não foi possível excluir o lançamento na nuvem.')
+      },
+    },
+    compras: {
+      async list(): Promise<Compra[]> {
+        const { data, error } = await db.from('compras').select('id, ref, data, loja, forma, parcelas, primeiro_venc, socio_id, devolver, frete_centavos, itens, obs')
+        if (error) throw new Error('Não foi possível carregar as compras da nuvem.')
+        return parseCompras(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, ref: r.ref, data: r.data, loja: r.loja, forma: r.forma, parcelas: r.parcelas,
+          primeiroVenc: r.primeiro_venc, socioId: r.socio_id, devolver: r.devolver, freteCents: r.frete_centavos, itens: r.itens, obs: r.obs }))))
+      },
+      async save(d: CompraDraft): Promise<void> {
+        const e = validarCompra(d)
+        if (e.length) throw new Error(e[0])
+        const { error } = await db.from('compras').insert(compraParaLinha(normalizarCompra(d)))
+        if (error) throw new Error(limitMsg('compras', 2000, error, 'Não foi possível salvar a compra na nuvem.'))
+      },
+      async remove(id: string): Promise<void> {
+        const { error } = await db.from('compras').delete().eq('id', id)
+        if (error) throw new Error('Não foi possível excluir a compra na nuvem.')
       },
     },
     socios: {

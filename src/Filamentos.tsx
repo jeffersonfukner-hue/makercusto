@@ -109,6 +109,7 @@ export function Filamentos({ list, suppliers = [], brands = [], colors = [], onA
     <div className="dash">
       <section className="card">
         <h2>Novo rolo</h2>
+        <p className="note">Comprou filamento? Lance em <a href="#/financeiro">Financeiro &gt; Compras</a>: os rolos entram aqui sozinhos, com a loja e a forma de pagamento. Use este cadastro para rolos que você já tinha.</p>
         <form onSubmit={(e) => { e.preventDefault(); void save() }} noValidate>
           <div className="pair">
           <div className="field">
