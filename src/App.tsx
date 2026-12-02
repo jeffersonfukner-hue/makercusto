@@ -807,6 +807,10 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
             </section>
           ) : (
             <section className="card2 start">
+              {/* Nome numa linha só (nomes longos, ex.: Caneca Flamengo - Dourada - Escudo); embaixo, tipo e G-code lado a lado. */}
+              <Fld label="Nome do trabalho" info={AJUDA.nomeTrabalho} mode="text" value={work.name} onChange={(v) => setWork({ ...work, name: v })} placeholder="Ex.: Caneca Flamengo - Dourada - Escudo" maxLength={60} />
+              <div className="startrow">
+                <KindPick value={work.kind} onChange={(k) => setWork({ ...work, kind: k })} />
               {semGcode ? <p className="travado">Importar o G-code do fatiador faz parte do plano Comunidade. <a href="#/planos">Ver planos</a></p> : <ImportGcode uma label="Importar G-code" onResults={([r], extra) => {
                 if (!r) { if (extra.projectName && !work.name.trim()) setWork({ ...work, name: extra.projectName }); return }
                 const { h, m, s: sec } = toHMS(r.hours)
@@ -814,10 +818,6 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
                 setFil('')
                 if (!work.name.trim()) setWork({ ...work, name: r.name })
               }} />}
-
-              <div className="startrow">
-                <Fld label="Nome do trabalho" info={AJUDA.nomeTrabalho} mode="text" value={work.name} onChange={(v) => setWork({ ...work, name: v })} placeholder="Ex.: Brasão do Flamengo" maxLength={60} />
-                <KindPick value={work.kind} onChange={(k) => setWork({ ...work, kind: k })} />
               </div>
             </section>
           )}
