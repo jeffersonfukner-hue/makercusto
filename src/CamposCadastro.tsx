@@ -1,9 +1,9 @@
 // Blocos de cadastro usados em clientes, fornecedores e lojas: documento (CPF ou CNPJ), contato e endereço com CEP automático.
 // Um lugar só: mudou aqui, muda nos três cadastros.
 import { useState } from 'react'
-import { Fld } from './Campos'
+import { Combo, Fld, Label } from './Campos'
 import { AJUDA } from './ajuda'
-import { deViaCep, formatarCep, UFS, type Endereco } from './domain/endereco'
+import { deViaCep, formatarCep, noBrasil, PAISES, UFS, type Endereco } from './domain/endereco'
 import { formatarDocumento, tipoPessoa } from './domain/documento'
 import type { DadosEmpresa } from './domain/cadastro'
 
@@ -35,29 +35,50 @@ export function CamposEndereco({ valor, onChange, conf }: { valor: Endereco; onC
   const f = (k: keyof Endereco, label: string, ph?: string, mode: 'text' | 'numeric' = 'text') => (
     <Fld id={conf.id(`end-${k}`)} missing={conf.falta(`end-${k}`)} label={label} mode={mode} value={valor[k]} onChange={set(k)} placeholder={ph} />
   )
+  const br = noBrasil(valor)
   return (
     <>
       <h3 className="bloco">Endereço (opcional)</h3>
-      <div className="pair">
-        <Fld id={conf.id('end-cep')} missing={conf.falta('end-cep')} label="CEP" info={AJUDA.cep} mode="numeric" value={valor.cep} placeholder="00000-000"
-          onChange={(v) => { const cep = formatarCep(v); onChange({ ...valor, cep }); void buscar(cep) }} />
-        <Fld id={conf.id('end-uf')} missing={conf.falta('end-uf')} label="Estado (UF)">
-          <select value={valor.uf} onChange={(e) => set('uf')(e.target.value)}>
-            <option value="">-</option>
-            {UFS.map((u) => <option key={u} value={u}>{u}</option>)}
-          </select>
-        </Fld>
+      <div className="field">
+        <Label htmlFor={conf.id('end-pais')} info={AJUDA.paisEndereco}>País</Label>
+        <Combo id={conf.id('end-pais')} value={valor.pais || 'Brasil'} onChange={(v) => onChange({ ...valor, pais: noBrasil({ pais: v }) ? '' : v, ...(noBrasil({ pais: v }) !== br ? { uf: '', cep: '' } : {}) })} options={PAISES} placeholder="Brasil" />
       </div>
-      {aviso && <p className="hint" role="status">{aviso}</p>}
-      {f('rua', 'Rua', 'Ex.: Rua Paraná')}
-      <div className="pair">
-        {f('numero', 'Número', 'Ex.: 123')}
-        {f('complemento', 'Complemento', 'Ex.: sala 2')}
-      </div>
-      <div className="pair">
-        {f('bairro', 'Bairro', 'Ex.: Centro')}
-        {f('cidade', 'Cidade', 'Ex.: Jacarezinho')}
-      </div>
+      {br ? (
+        <>
+          <div className="pair">
+            <Fld id={conf.id('end-cep')} missing={conf.falta('end-cep')} label="CEP" info={AJUDA.cep} mode="numeric" value={valor.cep} placeholder="00000-000"
+              onChange={(v) => { const cep = formatarCep(v); onChange({ ...valor, cep }); void buscar(cep) }} />
+            <Fld id={conf.id('end-uf')} missing={conf.falta('end-uf')} label="Estado (UF)">
+              <select value={valor.uf} onChange={(e) => set('uf')(e.target.value)}>
+                <option value="">-</option>
+                {UFS.map((u) => <option key={u} value={u}>{u}</option>)}
+              </select>
+            </Fld>
+          </div>
+          {aviso && <p className="hint" role="status">{aviso}</p>}
+          {f('rua', 'Rua', 'Ex.: Rua Paraná')}
+          <div className="pair">
+            {f('numero', 'Número', 'Ex.: 123')}
+            {f('complemento', 'Complemento', 'Ex.: sala 2')}
+          </div>
+          <div className="pair">
+            {f('bairro', 'Bairro', 'Ex.: Centro')}
+            {f('cidade', 'Cidade', 'Ex.: Jacarezinho')}
+          </div>
+        </>
+      ) : (
+        <>
+          {f('rua', 'Endereço (linha 1)', 'Ex.: 123 Main Street')}
+          {f('complemento', 'Complemento (linha 2)', 'Ex.: Apt 4B')}
+          <div className="pair">
+            {f('cidade', 'Cidade', 'Ex.: Miami')}
+            {f('uf', 'Estado ou região', 'Ex.: FL')}
+          </div>
+          <div className="pair">
+            {f('cep', 'Código postal (ZIP)', 'Ex.: 33101')}
+          </div>
+        </>
+      )}
     </>
   )
 }

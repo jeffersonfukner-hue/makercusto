@@ -44,13 +44,13 @@ const sinal = (c: number) => (c < 0 ? `- ${money(-c)}` : money(c))
 export function Financeiro({ pedidos, filamentos, lancs, contas, onAddLanc, onUpdateLanc, onRemoveLanc, onAddConta, onUpdateConta, onRemoveConta,
   socios = [], onAddSocio = async () => {}, onUpdateSocio = async () => {}, onRemoveSocio = () => {},
   producoes = null, insumos = [], reserva = 10, onReserva = () => {},
-  compras = [], onCompra = async () => {}, onExcluirCompra = async () => {}, onPagarParcela = async () => {}, msg, hoje = hojeISO() }: {
+  compras = [], listas = { marcas: [], cores: [], fornecedores: [] }, onCompra = async () => {}, onExcluirCompra = async () => {}, onPagarParcela = async () => {}, msg, hoje = hojeISO() }: {
   pedidos: Pedido[]; filamentos: Filament[]; lancs: Lancamento[]; contas: ContaFixa[]
   onAddLanc: (d: LancamentoDraft) => Promise<void>; onUpdateLanc: (l: Lancamento) => Promise<void>; onRemoveLanc: (id: string) => void
   onAddConta: (d: ContaFixaDraft) => Promise<void>; onUpdateConta: (c: ContaFixa) => Promise<void>; onRemoveConta: (id: string) => void
   socios?: Socio[]; onAddSocio?: (d: SocioDraft) => Promise<void>; onUpdateSocio?: (x: Socio) => Promise<void>; onRemoveSocio?: (id: string) => void
   producoes?: ApiRegistros; insumos?: Supply[]; reserva?: number; onReserva?: (n: number) => void
-  compras?: Compra[]; onCompra?: (d: CompraDraft) => Promise<void>; onExcluirCompra?: (c: Compra) => Promise<void>; onPagarParcela?: (l: Lancamento[], data: string) => Promise<void>
+  compras?: Compra[]; listas?: { marcas: string[]; cores: string[]; fornecedores: string[] }; onCompra?: (d: CompraDraft) => Promise<void>; onExcluirCompra?: (c: Compra) => Promise<void>; onPagarParcela?: (l: Lancamento[], data: string) => Promise<void>
   msg: string; hoje?: string
 }) {
   const [aba, setAba] = useState<Aba>('resultado')
@@ -104,7 +104,7 @@ export function Financeiro({ pedidos, filamentos, lancs, contas, onAddLanc, onUp
           irSocios={() => setAba('socios')} onAdd={onAddLanc} onUpdate={onUpdateLanc} onRemove={onRemoveLanc} />
       </div>
       <div role="tabpanel" id="painel-compras" aria-labelledby="tab-compras" hidden={aba !== 'compras'}>
-        <Compras mes={mes} hoje={hoje} compras={compras} socios={socios} insumos={insumos} lancs={lancs} onSalvar={onCompra} onExcluir={onExcluirCompra} />
+        <Compras mes={mes} hoje={hoje} compras={compras} socios={socios} insumos={insumos} lancs={lancs} listas={listas} onSalvar={onCompra} onExcluir={onExcluirCompra} />
       </div>
       <div role="tabpanel" id="painel-contas" aria-labelledby="tab-contas" hidden={aba !== 'contas'}>
         <Contas mes={mes} hoje={hoje} doMes={doMes} contas={contas} categorias={categorias} onPagar={onAddLanc} onDesfazer={onRemoveLanc} parcelas={parcelas} onPagarParcela={onPagarParcela}

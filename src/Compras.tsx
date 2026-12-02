@@ -8,29 +8,30 @@ import { ListaFaltas, useConferir } from './Pendencias'
 import { Tabela } from './Tabela'
 import { AJUDA } from './ajuda'
 import {
-  aPrazo, dividirParcelas, FORMAS, faltasCompra, itemVazio, somarMeses, totalCompra, totalItem, ultimaCompra,
+  aPrazo, dividirParcelas, ondeComprou, FORMAS, faltasCompra, itemVazio, somarMeses, totalCompra, totalItem, ultimaCompra,
   type Compra, type CompraDraft, type FormaPagamento, type ItemCompra, type TipoItem,
 } from './domain/compras'
 import { categoriasUsadas, mesDe, nomeMes, type Lancamento } from './domain/financeiro'
 import { MATERIALS } from './domain/filament'
+import { BRANDS, COLORS, ehMarketplace, MARKETPLACES, mergeOptions } from './domain/catalogo'
 import type { Socio } from './domain/socios'
 import type { Supply } from './domain/supply'
 import { centavosTexto, diaBR, money, paraCentavos } from './format'
 
 type FormItem = { tipo: TipoItem; qtd: string; preco: string; material: string; marca: string; cor: string; peso: string; nome: string; categoria: string; link: string }
-type Form = { data: string; loja: string; forma: FormaPagamento; parcelas: string; primeiroVenc: string; socioId: string; devolver: boolean; frete: string; itens: FormItem[] }
+type Form = { data: string; local: string; loja: string; forma: FormaPagamento; parcelas: string; primeiroVenc: string; socioId: string; devolver: boolean; frete: string; itens: FormItem[] }
 const novoItem = (tipo: TipoItem = 'filamento'): FormItem => {
   const i = itemVazio(tipo)
   return { tipo, qtd: '1', preco: '', material: i.material, marca: '', cor: '', peso: '1000', nome: '', categoria: '', link: '' }
 }
-const vazio = (data: string): Form => ({ data, loja: '', forma: 'pix', parcelas: '1', primeiroVenc: '', socioId: '', devolver: true, frete: '', itens: [novoItem()] })
+const vazio = (data: string): Form => ({ data, local: '', loja: '', forma: 'pix', parcelas: '1', primeiroVenc: '', socioId: '', devolver: true, frete: '', itens: [novoItem()] })
 const num = (s: string) => (s.trim() === '' ? NaN : Number(s))
 const paraItem = (f: FormItem): ItemCompra => ({
   tipo: f.tipo, qtd: f.tipo === 'outro' ? 1 : num(f.qtd), precoCents: paraCentavos(f.preco), material: f.material, marca: f.marca, cor: f.cor, pesoG: num(f.peso),
   nome: f.nome, categoria: f.categoria, link: f.link,
 })
 const paraDraft = (f: Form, ref: string): CompraDraft => ({
-  ref, data: f.data, loja: f.loja, forma: f.forma, parcelas: aPrazo(f.forma) ? num(f.parcelas) : 1, primeiroVenc: aPrazo(f.forma) ? f.primeiroVenc : '',
+  ref, data: f.data, local: f.local, loja: f.loja, forma: f.forma, parcelas: aPrazo(f.forma) ? num(f.parcelas) : 1, primeiroVenc: aPrazo(f.forma) ? f.primeiroVenc : '',
   socioId: f.socioId, devolver: f.devolver, freteCents: paraCentavos(f.frete, 0), itens: f.itens.map(paraItem), obs: '',
 })
 const novaRef = () => `c-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
@@ -38,8 +39,9 @@ const TIPOS: { value: TipoItem; label: string }[] = [{ value: 'filamento', label
 const resumoItens = (c: Compra) => c.itens.map((i) => i.tipo === 'filamento' ? `${i.qtd}× ${[i.material, i.cor, i.marca].filter(Boolean).join(' ')}` : `${i.tipo === 'insumo' ? `${i.qtd}× ` : ''}${i.nome}`).join(', ')
 export const formaTexto = (c: Pick<Compra, 'forma' | 'parcelas'>) => `${FORMAS.find((x) => x.value === c.forma)?.label ?? c.forma}${aPrazo(c.forma) && c.parcelas > 1 ? ` ${c.parcelas}x` : ''}`
 
-export function Compras({ mes, hoje, compras, socios, insumos, lancs, onSalvar, onExcluir }: {
+export function Compras({ mes, hoje, compras, socios, insumos, lancs, listas, onSalvar, onExcluir }: {
   mes: string; hoje: string; compras: Compra[]; socios: Socio[]; insumos: Supply[]; lancs: Lancamento[]
+  listas: { marcas: string[]; cores: string[]; fornecedores: string[] }
   onSalvar: (d: CompraDraft) => Promise<void>; onExcluir: (c: Compra) => Promise<void>
 }) {
   const [f, setF] = useState<Form>(() => vazio(mesDe(hoje) === mes ? hoje : `${mes}-01`))
@@ -51,9 +53,12 @@ export function Compras({ mes, hoje, compras, socios, insumos, lancs, onSalvar, 
   const total = totalCompra(draft)
   const set = (p: Partial<Form>) => setF({ ...f, ...p })
   const setItem = (n: number, p: Partial<FormItem>) => set({ itens: f.itens.map((x, i) => (i === n ? { ...x, ...p } : x)) })
-  const lojas = [...new Set(compras.map((x) => x.loja))]
-  const marcas = [...new Set(compras.flatMap((x) => x.itens.map((i) => i.marca)).filter(Boolean))]
-  const cores = [...new Set(compras.flatMap((x) => x.itens.map((i) => i.cor)).filter(Boolean))]
+  // Listas prontas (do app) + as da pessoa; o que ela digitar de novo entra na lista dela ao salvar a compra.
+  const locais = mergeOptions(MARKETPLACES, listas.fornecedores)
+  const naMarketplace = ehMarketplace(f.local)
+  const lojas = [...new Set(compras.filter((x) => x.local.toLowerCase() === f.local.trim().toLowerCase()).map((x) => x.loja).filter(Boolean))]
+  const marcas = mergeOptions(BRANDS, listas.marcas)
+  const cores = mergeOptions(COLORS, listas.cores)
   const nomesInsumo = insumos.map((s) => s.name)
   const categorias = categoriasUsadas(lancs, [])
   const parcelas = aPrazo(f.forma) && Number.isFinite(total) && total > 0 ? dividirParcelas(total, Math.max(1, num(f.parcelas) || 1)) : []
@@ -74,11 +79,17 @@ export function Compras({ mes, hoje, compras, socios, insumos, lancs, onSalvar, 
         <form onSubmit={(e) => { e.preventDefault(); void salvar() }} noValidate>
           <div className="pair">
             <div className="field">
-              <Label htmlFor={c.id('loja')} info={AJUDA.lojaCompra}>Loja</Label>
-              <Combo id={c.id('loja')} missing={c.falta('loja')} value={f.loja} onChange={(v) => set({ loja: v })} options={lojas} placeholder="Ex.: Mercado Livre, Loja X" />
+              <Label htmlFor={c.id('local')} info={AJUDA.ondeComprou}>Onde comprou</Label>
+              <Combo id={c.id('local')} missing={c.falta('local')} value={f.local} onChange={(v) => set({ local: v })} options={locais} placeholder="Ex.: Mercado Livre, Shopee, uma loja" />
             </div>
             <Fld id={c.id('data')} missing={c.falta('data')} label="Data da compra"><input type="date" value={f.data} onChange={(e) => set({ data: e.target.value })} /></Fld>
           </div>
+          {naMarketplace && (
+            <div className="field">
+              <Label htmlFor={c.id('loja')} info={AJUDA.lojaCompra}>Loja no {f.local.trim()} (opcional)</Label>
+              <Combo id={c.id('loja')} missing={c.falta('loja')} value={f.loja} onChange={(v) => set({ loja: v })} options={lojas} placeholder="Nome da loja que vendeu" />
+            </div>
+          )}
           <div className="pair">
             <Fld label="Forma de pagamento" info={AJUDA.formaPagamento}>
               <select value={f.forma} onChange={(e) => set({ forma: e.target.value as FormaPagamento })}>{FORMAS.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}</select>
@@ -170,10 +181,10 @@ export function Compras({ mes, hoje, compras, socios, insumos, lancs, onSalvar, 
         <h2>Compras de {nomeMes(mes)}</h2>
         {doMes.length ? (
           <Tabela chave={(x) => x.id} linhas={doMes} colunas={[
-            { titulo: 'Data', cel: (x) => diaBR(x.data) }, { titulo: 'Loja', cel: (x) => x.loja },
+            { titulo: 'Data', cel: (x) => diaBR(x.data) }, { titulo: 'Onde', cel: (x) => ondeComprou(x) },
             { titulo: 'Itens', cel: (x) => resumoItens(x) }, { titulo: 'Pagamento', cel: (x) => `${formaTexto(x)}${x.socioId ? ` · ${socios.find((s) => s.id === x.socioId)?.nome ?? 'sócio'}` : ''}` },
             { titulo: 'Total', cel: (x) => money(totalCompra(x)), cls: () => 'num' },
-          ]} acoes={(x) => <BotaoExcluir nome={`compra de ${money(totalCompra(x))} em ${x.loja}`} onConfirm={() => void onExcluir(x)} />} />
+          ]} acoes={(x) => <BotaoExcluir nome={`compra de ${money(totalCompra(x))} em ${ondeComprou(x)}`} onConfirm={() => void onExcluir(x)} />} />
         ) : <p className="note">Nenhuma compra lançada neste mês.</p>}
         <p className="note">Excluir a compra tira os lançamentos dela, os rolos que ainda não foram usados e devolve o estoque. Para corrigir uma compra, exclua e lance de novo.</p>
       </section>

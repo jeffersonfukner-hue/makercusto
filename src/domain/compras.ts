@@ -7,6 +7,7 @@
 // Dinheiro em centavos. Liga compra, rolos e lançamentos pelo `ref` (criado no aparelho), não pelo id do banco.
 import { checar, mensagens, type Falta } from './faltas'
 import { titleCase, foldText } from './texto'
+import { canonical, ehMarketplace, MARKETPLACES } from './catalogo'
 import { CATEGORIA_FILAMENTO, type LancamentoDraft } from './financeiro'
 import type { FilamentDraft } from './filament'
 
@@ -24,7 +25,10 @@ export interface ItemCompra {
   link: string // anúncio, para comprar de novo (opcional)
 }
 export interface Compra {
-  id: string; ref: string; data: string; loja: string; forma: FormaPagamento; parcelas: number; primeiroVenc: string
+  id: string; ref: string; data: string
+  local: string // onde comprou: marketplace (Mercado Livre, Shopee...) ou fornecedor/loja
+  loja: string // dentro do marketplace, de qual loja (vendedor) veio; vazio fora de marketplace
+  forma: FormaPagamento; parcelas: number; primeiroVenc: string
   socioId: string; devolver: boolean; freteCents: number; itens: ItemCompra[]; obs: string
 }
 export type CompraDraft = Omit<Compra, 'id'>
@@ -41,7 +45,8 @@ export const totalCompra = (c: Pick<Compra, 'itens' | 'freteCents'>) => c.itens.
 export function faltasCompra(d: CompraDraft): Falta[] {
   const l: Falta[] = []; const e = checar(l)
   e('data', !ehData(d.data), 'Informe a data da compra.')
-  e('loja', !d.loja.trim() || d.loja.trim().length > 60, 'Informe a loja (até 60 letras).')
+  e('local', !d.local.trim() || d.local.trim().length > 60, 'Diga onde comprou (até 60 letras).')
+  e('loja', d.loja.trim().length > 60, 'Loja com até 60 letras.')
   e('itens', !d.itens.length, 'Adicione pelo menos um item.')
   e('itens', d.itens.length > MAX_ITENS, `Até ${MAX_ITENS} itens por compra.`)
   d.itens.forEach((i, n) => {
@@ -66,7 +71,7 @@ export const validarCompra = (d: CompraDraft) => mensagens(faltasCompra(d))
 export function normalizarCompra(d: CompraDraft): CompraDraft {
   const prazo = aPrazo(d.forma)
   return {
-    ...d, loja: titleCase(d.loja.trim()), obs: d.obs.trim(), parcelas: prazo ? d.parcelas : 1, primeiroVenc: prazo ? d.primeiroVenc : '',
+    ...d, local: canonical(MARKETPLACES, d.local), loja: ehMarketplace(d.local) ? titleCase(d.loja.trim()) : '', obs: d.obs.trim(), parcelas: prazo ? d.parcelas : 1, primeiroVenc: prazo ? d.primeiroVenc : '',
     devolver: !!d.socioId && d.devolver,
     itens: d.itens.map((i) => i.tipo === 'filamento'
       ? { ...i, material: i.material.trim(), marca: titleCase(i.marca.trim()), cor: titleCase(i.cor.trim()), nome: '', categoria: '', link: i.link.trim() }
@@ -80,9 +85,11 @@ export function addCompra(l: Compra[], d: CompraDraft, id: string): Compra[] {
   if (l.length >= MAX_COMPRAS) throw new Error(`Limite de ${MAX_COMPRAS} compras.`)
   return ordenarCompras([...l, { id, ...normalizarCompra(d) }])
 }
-const ehCompra = (x: any): x is Compra => !!x && typeof x.id === 'string' && typeof x.ref === 'string' && Array.isArray(x.itens) && validarCompra(x).length === 0
+const ehCompra = (x: any): x is Compra => !!x && typeof x.id === 'string' && typeof x.ref === 'string' && typeof x.local === 'string' && Array.isArray(x.itens) && validarCompra(x).length === 0
+/** Compras de antes do "onde comprou": a loja vira o local. */
+const comLocal = (x: any) => (x && typeof x === 'object' && typeof x.local !== 'string' ? { ...x, local: x.loja ?? '', loja: '' } : x)
 export function parseCompras(raw: string | null): Compra[] {
-  try { const d = JSON.parse(raw ?? '[]'); return Array.isArray(d) ? ordenarCompras(d.filter(ehCompra)).slice(0, MAX_COMPRAS) : [] } catch { return [] }
+  try { const d = JSON.parse(raw ?? '[]'); return Array.isArray(d) ? ordenarCompras(d.map(comLocal).filter(ehCompra)).slice(0, MAX_COMPRAS) : [] } catch { return [] }
 }
 
 /** Soma meses a uma data; dia 31 em mês curto vira o último dia. */
@@ -114,7 +121,8 @@ function rateio(valor: number, cats: { categoria: string; valor: number }[]): { 
   partes[maior].valor += valor - partes.reduce((t, x) => t + x.valor, 0)
   return partes.filter((x) => x.valor > 0)
 }
-export const descricaoCompra = (c: Pick<Compra, 'loja' | 'parcelas'>, n: number) => `Compra ${c.loja}${c.parcelas > 1 ? ` (${n}/${c.parcelas})` : ''}`.slice(0, 80)
+export const ondeComprou = (c: Pick<Compra, 'local' | 'loja'>) => (c.loja ? `${c.local} - ${c.loja}` : c.local)
+export const descricaoCompra = (c: Pick<Compra, 'local' | 'loja' | 'parcelas'>, n: number) => `Compra ${ondeComprou(c)}${c.parcelas > 1 ? ` (${n}/${c.parcelas})` : ''}`.slice(0, 80)
 
 /**
  * Lançamentos que a compra gera. Empresa à vista: pagos na data. Empresa a prazo: a pagar, um por parcela e categoria.
@@ -139,12 +147,12 @@ export function lancamentosDaCompra(c: CompraDraft): LancamentoDraft[] {
 /** Rolos que a compra cria no cadastro de filamentos (um por unidade). */
 export function rolosDaCompra(c: CompraDraft): FilamentDraft[] {
   return c.itens.filter((i) => i.tipo === 'filamento').flatMap((i) => Array.from({ length: i.qtd }, () => ({
-    name: `${i.material} ${i.cor}`.trim(), supplier: c.loja, brand: i.marca, material: i.material, color: i.cor,
+    name: `${i.material} ${i.cor}`.trim(), supplier: ondeComprou(c).slice(0, 40), brand: i.marca, material: i.material, color: i.cor,
     priceCents: i.precoCents, weightG: i.pesoG, boughtAt: c.data, compraId: c.ref,
   })))
 }
 /** Insumos a somar no estoque: nome, quantidade e custo de cada (o último preço vale). */
-export const insumosDaCompra = (c: CompraDraft) => c.itens.filter((i) => i.tipo === 'insumo').map((i) => ({ nome: i.nome, qtd: i.qtd, custoCents: i.precoCents, loja: c.loja }))
+export const insumosDaCompra = (c: CompraDraft) => c.itens.filter((i) => i.tipo === 'insumo').map((i) => ({ nome: i.nome, qtd: i.qtd, custoCents: i.precoCents, loja: ondeComprou(c).slice(0, 60) }))
 
 export interface UltimaCompra { loja: string; data: string; precoCents: number; link: string }
 /** Última compra do mesmo filamento (marca, material e cor), para comprar igual. */
@@ -154,7 +162,7 @@ export function ultimaCompra(compras: Compra[], i: Pick<ItemCompra, 'marca' | 'm
   const alvo = k(i)
   for (const c of ordenarCompras(compras)) {
     const achou = c.itens.find((x) => x.tipo === 'filamento' && k(x) === alvo)
-    if (achou) return { loja: c.loja, data: c.data, precoCents: achou.precoCents, link: achou.link }
+    if (achou) return { loja: ondeComprou(c), data: c.data, precoCents: achou.precoCents, link: achou.link }
   }
   return null
 }

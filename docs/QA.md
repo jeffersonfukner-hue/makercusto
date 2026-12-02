@@ -72,6 +72,10 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] Clientes: cadastrar com WhatsApp. O botão WhatsApp abre a conversa certa? Editar troca os dados?
 - [ ] CPF e endereço do cliente pelo CEP. A lista mostra o endereço numa linha e o ícone de mapa abre o lugar certo?
 - [ ] Antigo cliente (só com cidade): ao editar, a cidade aparece no endereço?
+- [ ] Cliente no exterior: em País, escolher "Estados Unidos". Os campos mudam para endereço em linhas, cidade, estado ou região e código postal (ZIP)? A lista mostra o país no endereço?
+- [ ] Pedido com frete: aparece "Quem paga o frete?". "Grátis para o cliente" tira o frete do total, mostra quanto sai do lucro e o valor aparece no Financeiro como "Frete grátis (pedidos)"?
+- [ ] Pedido em dólar: escolher Moeda "Dólar", valor combinado e cotação. Aparece a estimativa em reais? Depois de converter, preencher "Valor final em reais": o total vira esse valor e aparece a "Diferença do câmbio"?
+- [ ] Item de pedido digitado (sem produto salvo) e sem custo: aparece o aviso de que o lucro vai parecer maior?
 - [ ] O "+" de cliente no Pedido continua pedindo só o essencial?
 - [ ] Pedidos: novo pedido com cliente da lista e com o + (cliente novo). Escolher um produto salvo preenche preço e custo?
 - [ ] O total, o lucro e o a receber batem com a conta feita à mão (com desconto, frete e sinal)?
@@ -149,6 +153,8 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] Lançar uma compra sua no cartão, em 3x, pela empresa. As 3 parcelas aparecem em Contas > "Compras a pagar", com as datas certas? O "Saiu" do mês não muda até o "Paguei"?
 - [ ] Marcar "Paguei" numa parcela. Ela sai da lista e entra no "Saiu" do mês do pagamento?
 - [ ] Comprar um insumo que já existe no estoque (ex.: argola). A quantidade soma e o preço atualiza?
+- [ ] "Onde comprou": a lista traz os marketplaces (Mercado Livre, Shopee, AliExpress...) e os seus fornecedores? Num marketplace, aparece "Loja no ..." para o vendedor? Um lugar novo digitado entra em Fornecedores ao salvar?
+- [ ] Marca e cor do filamento na compra vêm das listas prontas (com busca)? Uma marca ou cor nova digitada entra em Cadastros > Marcas ou Cores ao salvar?
 - [ ] Lançar de novo um filamento da mesma marca e cor. Aparece "Última compra deste filamento" com a loja e o preço (e o link, se você colou)?
 - [ ] Excluir uma compra de teste. Somem os lançamentos e os rolos não usados, e o estoque volta?
 

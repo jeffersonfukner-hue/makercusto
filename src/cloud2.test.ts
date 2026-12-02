@@ -123,7 +123,7 @@ describe('histórico de produções na nuvem', () => {
 
 describe('pedidos na nuvem', () => {
   const rascunho = { numero: 3, clienteId: 'local-123', clienteNome: 'ana', data: '2026-11-29', entrega: '', status: 'confirmado' as const,
-    itens: [{ nome: 'chaveiro', qtd: 2, precoCents: 1500, custoCents: 400 }], descontoCents: 0, freteCents: 0, recebidoCents: 0, obs: '', baixas: [], canalId: '', canalNome: 'Shopee', origem: '', taxaCents: 1050, impostoCents: 0 }
+    itens: [{ nome: 'chaveiro', qtd: 2, precoCents: 1500, custoCents: 400 }], descontoCents: 0, freteCents: 0, freteGratis: false, moeda: '' as const, valorMoedaCents: 0, cotacao: 0, valorFinalCents: 0, recebidoCents: 0, obs: '', baixas: [], canalId: '', canalNome: 'Shopee', origem: '', taxaCents: 1050, impostoCents: 0 }
   it('grava padronizado; cliente do aparelho vai sem vínculo e entrega vazia vira nula', async () => {
     const insert = vi.fn(async () => ({ error: null }))
     await criar({ from: () => ({ insert }) }).pedidos.save(rascunho)

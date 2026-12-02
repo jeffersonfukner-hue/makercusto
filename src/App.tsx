@@ -2,6 +2,8 @@ import { Financeiro } from './Financeiro'
 import { addConta, addLancamento, normalizarConta, normalizarLancamento, type ContaFixa, type ContaFixaDraft, type Lancamento, type LancamentoDraft } from './domain/financeiro'
 import { addSocio, normalizarSocio, type Socio, type SocioDraft } from './domain/socios'
 import { foldText } from './domain/texto'
+import { supplierVazio } from './domain/supplier'
+import { BRANDS, COLORS, ehMarketplace } from './domain/catalogo'
 import { addCompra, insumosDaCompra, lancamentosDaCompra, normalizarCompra, rolosDaCompra, type Compra, type CompraDraft } from './domain/compras'
 import { AvisoConta, AvisoDemo, REABRIR } from './AvisoConta'
 import { armazem, emDemo, entrarDemo } from './armazem'
@@ -177,6 +179,13 @@ export default function App() {
   const registrarCompra = async (d: CompraDraft) => {
     const c = normalizarCompra(d)
     await com.add(c)
+    // O que foi digitado de novo entra nas listas da pessoa (as do app não mudam).
+    const tem = (l: string[], v: string) => !v.trim() || l.some((x) => foldText(x) === foldText(v.trim()))
+    if (!ehMarketplace(c.local) && !tem(sup.items.map((x) => x.name), c.local)) await sup.add({ ...supplierVazio(), name: c.local })
+    for (const i of c.itens.filter((x) => x.tipo === 'filamento')) {
+      if (!tem([...BRANDS, ...brd.items.map((b) => b.name)], i.marca)) await brd.add({ name: i.marca, site: '' })
+      if (!tem([...COLORS, ...col.items.map((x) => x.name)], i.cor)) await col.add({ name: i.cor })
+    }
     for (const r of rolosDaCompra(c)) await fil.add(r)
     for (const i of insumosDaCompra(c)) {
       const s = stock.items.find((x) => foldText(x.name.trim()) === foldText(i.nome.trim()))
@@ -385,7 +394,7 @@ export default function App() {
           onAddLanc={lan.add} onUpdateLanc={(l) => lan.update({ id: l.id, ...normalizarLancamento(l) })} onRemoveLanc={lan.remove}
           onAddConta={cfx.add} onUpdateConta={(c) => cfx.update({ id: c.id, ...normalizarConta(c) })} onRemoveConta={cfx.remove}
           producoes={user && cloud ? cloud.producoes : null} insumos={stock.items} reserva={reserva} onReserva={setReserva}
-          compras={com.items} onCompra={registrarCompra} onExcluirCompra={excluirCompra} onPagarParcela={pagarParcela}
+          compras={com.items} listas={{ marcas: brd.items.map((b) => b.name), cores: col.items.map((x) => x.name), fornecedores: sup.items.map((x) => x.name) }} onCompra={registrarCompra} onExcluirCompra={excluirCompra} onPagarParcela={pagarParcela}
           socios={soc.items} onAddSocio={soc.add} onUpdateSocio={(x) => soc.update({ id: x.id, ...normalizarSocio(x) })} onRemoveSocio={soc.remove} msg={lan.msg || cfx.msg || soc.msg || com.msg || fil.msg || stock.msg} />
       </main>
     )

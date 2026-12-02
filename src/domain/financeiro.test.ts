@@ -8,7 +8,7 @@ import type { Filament } from './filament'
 
 const ped = (p: Partial<Pedido>): Pedido => ({
   id: 'p', numero: 1, clienteId: '', clienteNome: 'Ana', data: '2026-12-05', entrega: '', status: 'confirmado',
-  itens: [{ nome: 'Caneca', qtd: 2, precoCents: 5000, custoCents: 2000 }], descontoCents: 0, freteCents: 0, recebidoCents: 0,
+  itens: [{ nome: 'Caneca', qtd: 2, precoCents: 5000, custoCents: 2000 }], descontoCents: 0, freteCents: 0, freteGratis: false, moeda: '', valorMoedaCents: 0, cotacao: 0, valorFinalCents: 0, recebidoCents: 0,
   obs: '', baixas: [], canalId: '', canalNome: '', origem: '', taxaCents: 0, impostoCents: 0, ...p,
 })
 const fil = (boughtAt: string, priceCents: number) => ({ id: boughtAt, name: 'PLA', supplier: '', brand: '', material: 'PLA', color: 'Preto', priceCents, weightG: 1000, boughtAt }) as Filament

@@ -25,27 +25,37 @@ export interface Pedido {
   status: StatusPedido
   itens: ItemPedido[]
   descontoCents: number; freteCents: number; recebidoCents: number
+  freteGratis: boolean // frete grátis para o cliente: a oficina paga (sai do lucro e não entra no total); senão o cliente paga
+  // Venda em moeda estrangeira (pedido do dono, 02/12/2026): os preços seguem em reais (estimados pela cotação); quando a conversão cai na conta,
+  // valorFinalCents (em reais) vira o total e a diferença do câmbio entra no lucro. moeda '' = real.
+  moeda: Moeda; valorMoedaCents: number; cotacao: number; valorFinalCents: number
   obs: string
   baixas: Baixa[]
   canalId: string; canalNome: string; origem: string // canal de venda e, na venda direta, de onde veio o cliente
   taxaCents: number; impostoCents: number // taxas do canal e imposto, gravados com os valores da época
 }
 export type PedidoDraft = Omit<Pedido, 'id'>
+export type Moeda = '' | 'USD' | 'EUR'
+export const MOEDAS: { value: Moeda; label: string; simbolo: string }[] = [{ value: '', label: 'Real', simbolo: 'R$' }, { value: 'USD', label: 'Dólar', simbolo: 'US$' }, { value: 'EUR', label: 'Euro', simbolo: '€' }]
 export const MAX_PEDIDOS = 2000
 
 const ehData = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s))
 const centavos = (n: number) => Number.isInteger(n) && n >= 0 && n <= 100_000_000
 
-export function totais(p: Pick<Pedido, 'itens' | 'descontoCents' | 'freteCents' | 'recebidoCents'> & Partial<Pick<Pedido, 'taxaCents' | 'impostoCents'>>) {
+export function totais(p: Pick<Pedido, 'itens' | 'descontoCents' | 'freteCents' | 'recebidoCents'> & Partial<Pick<Pedido, 'taxaCents' | 'impostoCents' | 'freteGratis' | 'moeda' | 'valorFinalCents'>>) {
   const subtotal = p.itens.reduce((t, i) => t + i.qtd * i.precoCents, 0)
   const custo = p.itens.reduce((t, i) => t + i.qtd * i.custoCents, 0)
-  const total = subtotal - p.descontoCents + p.freteCents
-  const vendas = subtotal - p.descontoCents // o que é do produto (sem frete)
+  const freteCobrado = p.freteGratis ? 0 : p.freteCents // frete grátis: a oficina paga, o cliente não
+  const freteOficina = p.freteGratis ? p.freteCents : 0
+  const base = subtotal - p.descontoCents + freteCobrado
+  const cambio = p.moeda && (p.valorFinalCents ?? 0) > 0 ? (p.valorFinalCents as number) - base : 0 // diferença entre o estimado e o que caiu em reais
+  const total = base + cambio
+  const vendas = subtotal - p.descontoCents + cambio // o que é do produto (sem frete), já com o câmbio
   const taxas = (p.taxaCents ?? 0) + (p.impostoCents ?? 0)
-  const lucro = vendas - custo - taxas
+  const lucro = vendas - custo - taxas - freteOficina
   const aReceber = Math.max(0, total - p.recebidoCents)
   const pagamento: 'pendente' | 'parcial' | 'pago' = p.recebidoCents <= 0 ? (total > 0 ? 'pendente' : 'pago') : aReceber > 0 ? 'parcial' : 'pago'
-  return { subtotal, custo, taxas, total, lucro, margem: vendas > 0 ? lucro / vendas : 0, aReceber, pagamento, pecas: p.itens.reduce((t, i) => t + i.qtd, 0) }
+  return { subtotal, custo, taxas, total, lucro, margem: vendas > 0 ? lucro / vendas : 0, aReceber, pagamento, pecas: p.itens.reduce((t, i) => t + i.qtd, 0), freteCobrado, freteOficina, cambio }
 }
 export const ROTULO_PAGAMENTO = { pendente: 'A receber', parcial: 'Pago em parte', pago: 'Pago' } as const
 
@@ -65,9 +75,13 @@ export function faltasPedido(d: PedidoDraft): Falta[] {
   })
   const sub = d.itens.reduce((t, i) => t + (i.qtd || 0) * (i.precoCents || 0), 0)
   e('desconto', !centavos(d.descontoCents) || d.descontoCents > sub, 'Desconto: zero ou mais, até o valor dos itens.')
+  e('moeda', !MOEDAS.some((m) => m.value === d.moeda), 'Moeda inválida.')
+  e('valorMoeda', !!d.moeda && !(centavos(d.valorMoedaCents) && d.valorMoedaCents > 0), 'Informe o valor combinado na moeda da venda.')
+  e('cotacao', !!d.moeda && !(Number.isFinite(d.cotacao) && d.cotacao > 0 && d.cotacao < 100), 'Informe a cotação (quantos reais vale 1 unidade da moeda).')
+  e('valorFinal', !centavos(d.valorFinalCents), 'Valor final em reais: zero ou mais.')
   e('frete', !centavos(d.freteCents), 'Frete: zero ou mais.')
   e('recebido', !centavos(d.recebidoCents), 'Valor recebido: zero ou mais.')
-  e('recebido', centavos(d.recebidoCents) && d.recebidoCents > sub - (d.descontoCents || 0) + (d.freteCents || 0), 'Valor recebido maior que o total do pedido.')
+  e('recebido', centavos(d.recebidoCents) && d.recebidoCents > (d.moeda && d.valorFinalCents > 0 ? d.valorFinalCents : sub - (d.descontoCents || 0) + (d.freteGratis ? 0 : d.freteCents || 0)), 'Valor recebido maior que o total do pedido.')
   e('obs', d.obs.length > 500, 'Observações com até 500 letras.')
   e('canal', d.canalNome.length > 40 || d.origem.length > 40, 'Canal e origem com até 40 letras.')
   e('taxa', !centavos(d.taxaCents) || !centavos(d.impostoCents), 'Taxas do canal inválidas.')
@@ -116,7 +130,7 @@ export function resumoPedidos(l: Pedido[], hoje = hojeISO()) {
     aReceber: validos.reduce((t, p) => t + totais(p).aReceber, 0),
     atrasados: abertos.filter((p) => atrasado(p, hoje)).length,
     semana: abertos.filter((p) => { const d = diasParaEntrega(p, hoje); return d !== null && d >= 0 && d <= 7 }).length,
-    vendidoMes: entreguesMes.reduce((t, p) => t + totais(p).total - p.freteCents, 0),
+    vendidoMes: entreguesMes.reduce((t, p) => t + totais(p).total - totais(p).freteCobrado, 0),
     lucroMes: entreguesMes.reduce((t, p) => t + totais(p).lucro, 0),
   }
 }
@@ -152,7 +166,7 @@ const ehItem = (i: any) => i && typeof i.nome === 'string' && typeof i.qtd === '
 const ehPedido = (x: any): x is Pedido => !!x && typeof x.id === 'string' && typeof x.numero === 'number' && typeof x.clienteNome === 'string' &&
   Array.isArray(x.itens) && x.itens.every(ehItem) && Array.isArray(x.baixas) && STATUS_PEDIDO.some((s) => s.value === x.status) && validarPedido(x).length === 0
 // Pedidos de antes dos canais não tinham canal nem taxas: entram como venda sem canal e sem taxas.
-const comPadroes = (x: any) => (x && typeof x === 'object' ? { canalId: '', canalNome: '', origem: '', taxaCents: 0, impostoCents: 0, ...x } : x)
+const comPadroes = (x: any) => (x && typeof x === 'object' ? { canalId: '', canalNome: '', origem: '', taxaCents: 0, impostoCents: 0, freteGratis: false, moeda: '', valorMoedaCents: 0, cotacao: 0, valorFinalCents: 0, ...x } : x)
 export function parsePedidos(raw: string | null): Pedido[] {
   try { const d = JSON.parse(raw ?? '[]'); return Array.isArray(d) ? ordenarPedidos(d.map(comPadroes).filter(ehPedido)).slice(0, MAX_PEDIDOS) : [] } catch { return [] }
 }
@@ -165,7 +179,7 @@ export function resumoPorCanal(l: Pedido[], mes: string) {
     const k = p.canalNome || 'Sem canal'
     const t = totais(p)
     const o = m.get(k) ?? { canal: k, pedidos: 0, vendido: 0, taxas: 0, lucro: 0 }
-    o.pedidos++; o.vendido += t.total - p.freteCents; o.taxas += t.taxas; o.lucro += t.lucro
+    o.pedidos++; o.vendido += t.total - t.freteCobrado; o.taxas += t.taxas; o.lucro += t.lucro
     m.set(k, o)
   }
   return [...m.values()].sort((a, b) => b.vendido - a.vendido)

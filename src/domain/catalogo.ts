@@ -30,6 +30,10 @@ export const COLORS: string[] = [...new Set([
   ...DUAL_PAIRS.flatMap(([a, b]) => [`${a} e ${b} Dual Color`, `${a} e ${b} Silk Dual Color`]),
 ])]
 
+// Onde comprar online (marketplaces). Dentro deles, a pessoa diz de qual loja (vendedor) comprou.
+export const MARKETPLACES = ['Mercado Livre', 'Shopee', 'AliExpress', 'Amazon', 'Magalu', 'Shein', 'Temu', 'TikTok Shop', 'Americanas', 'Casas Bahia']
+export const ehMarketplace = (s: string) => MARKETPLACES.some((m) => foldText(m) === foldText(s.trim()))
+
 // Busca por qualquer parte do texto, sem acento e sem diferença de maiúscula. Quem começa igual vem primeiro.
 export function searchOptions(options: string[], query: string, limit = 8): string[] {
   const q = foldText(query).trim()

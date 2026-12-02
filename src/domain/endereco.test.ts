@@ -40,3 +40,16 @@ describe('CPF e CNPJ', () => {
     expect(erroDocumento('123', 'cpf-cnpj')).toMatch(/11 números/)
   })
 })
+
+describe('endereço no exterior', () => {
+  it('não exige CEP nem UF brasileiros, guarda o país e aparece no resumo e no mapa', async () => {
+    const { faltasEndereco, normalizarEndereco, resumoEndereco, noBrasil } = await import('./endereco')
+    const e = { ...enderecoVazio(), pais: 'estados unidos', rua: '123 Main Street', complemento: 'Apt 4B', cidade: 'miami', uf: 'FL', cep: '33101' }
+    expect(faltasEndereco(e)).toEqual([])
+    const n = normalizarEndereco(e)
+    expect(n).toMatchObject({ pais: 'Estados Unidos', rua: '123 Main Street', uf: 'FL', cep: '33101', cidade: 'Miami' })
+    expect(resumoEndereco(n)).toBe('123 Main Street, Apt 4B · Miami/FL · 33101 · Estados Unidos')
+    expect(noBrasil({ pais: 'Brasil' })).toBe(true)
+    expect(normalizarEndereco({ ...e, pais: 'Brasil', uf: 'pr', cep: '86400000' })).toMatchObject({ pais: '', uf: 'PR', cep: '86400-000' })
+  })
+})

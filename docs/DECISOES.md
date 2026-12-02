@@ -471,3 +471,11 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 ## Botões e listas (02/12/2026, escolha do dono: opção A)
 - Botões "retângulo firme": cantos de 4 px e borda fina. Principal cheio; secundário só com borda; excluir com borda e texto vermelhos; botões de ícone com borda discreta. Abas, Básico/Avançado e o "i" de ajuda não mudam.
 - Listas e tabelas com fundo intercalado (uma linha normal, a seguinte um pouco mais clara: variável --zebra nos dois temas). O item escolhido continua em destaque.
+
+## Retorno do uso real (02/12/2026)
+- Pedido: item digitado (sem produto salvo) não cria produto; fica só no pedido. Sem custo, aparece aviso de que o lucro vai parecer maior.
+- Pedido: "Quem paga o frete?". Grátis para o cliente: sai do total e do lucro e entra no Financeiro como "Frete grátis (pedidos)".
+- Pedido em moeda estrangeira (dólar, euro): guarda valor combinado e cotação estimada; preços dos itens seguem em reais (estimados). Ao converter, o "valor final em reais" vira o total e a diferença do câmbio entra no lucro.
+- Endereço com País: fora do Brasil, linhas de endereço, cidade, estado/região e código postal livres (sem CEP/UF).
+- Compras: "Onde comprou" (marketplaces prontos + fornecedores da pessoa) e, em marketplace, a loja (vendedor). Marca e cor com as listas prontas; o que for digitado de novo entra nas listas da pessoa ao salvar (fornecedor, marca, cor). As listas prontas do app não mudam.
+- Depois: copiar um item da lista pronta para criar uma variação própria.

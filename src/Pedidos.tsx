@@ -12,6 +12,7 @@ import { linkWhatsApp, type Cliente, type ClienteDraft } from './domain/clientes
 import {
   STATUS_PEDIDO, aberto, aplicarBaixa, resumoPorCanal, atrasado, devolverBaixa, diasParaEntrega, faltasPedido, hojeISO, previaBaixa,
   proximoNumero, proximoStatus, resumoPedidos, rotuloStatus, totais, type Pedido, type PedidoDraft, type StatusPedido,
+  MOEDAS, type Moeda,
 } from './domain/pedidos'
 import type { Pronto } from './domain/prontos'
 import { ORIGENS, precoParaMargem, taxasPedido, type Canal, type Imposto } from './domain/canais'
@@ -22,17 +23,17 @@ import { groupVersions } from './domain/versions'
 import { diaBR, money, pct } from './format'
 
 type ItemF = { ref: string; nome: string; qtd: string; preco: string; custo: string }
-type Form = { clienteId: string; clienteNome: string; data: string; entrega: string; status: StatusPedido; itens: ItemF[]; desconto: string; frete: string; recebido: string; obs: string; canalId: string; origem: string }
+type Form = { clienteId: string; clienteNome: string; data: string; entrega: string; status: StatusPedido; itens: ItemF[]; desconto: string; frete: string; freteGratis: boolean; moeda: Moeda; valorMoeda: string; cotacao: string; valorFinal: string; recebido: string; obs: string; canalId: string; origem: string }
 type Filtro = 'abertos' | 'atrasados' | 'entregues' | 'cancelados' | 'todos'
 
 const t = (c: number) => (c / 100).toFixed(2).replace('.', ',')
 const cents = (s: string, vazio = 0) => (s.trim() === '' ? vazio : Math.round(Number(s.replace(/\./g, '').replace(',', '.')) * 100))
 const itemVazio = (): ItemF => ({ ref: '', nome: '', qtd: '1', preco: '', custo: '' })
-const vazio = (canalId = ''): Form => ({ clienteId: '', clienteNome: '', data: hojeISO(), entrega: '', status: 'confirmado', itens: [itemVazio()], desconto: '', frete: '', recebido: '', obs: '', canalId, origem: '' })
+const vazio = (canalId = ''): Form => ({ clienteId: '', clienteNome: '', data: hojeISO(), entrega: '', status: 'confirmado', itens: [itemVazio()], desconto: '', frete: '', freteGratis: false, moeda: '', valorMoeda: '', cotacao: '', valorFinal: '', recebido: '', obs: '', canalId, origem: '' })
 const doPedido = (p: Pedido): Form => ({
   clienteId: p.clienteId, clienteNome: p.clienteNome, data: p.data, entrega: p.entrega, status: p.status, obs: p.obs, canalId: p.canalId, origem: p.origem,
   itens: p.itens.map((i) => ({ ref: '', nome: i.nome, qtd: String(i.qtd), preco: t(i.precoCents), custo: t(i.custoCents) })),
-  desconto: p.descontoCents ? t(p.descontoCents) : '', frete: p.freteCents ? t(p.freteCents) : '', recebido: p.recebidoCents ? t(p.recebidoCents) : '',
+  desconto: p.descontoCents ? t(p.descontoCents) : '', frete: p.freteCents ? t(p.freteCents) : '', freteGratis: p.freteGratis, moeda: p.moeda, valorMoeda: p.valorMoedaCents ? t(p.valorMoedaCents) : '', cotacao: p.cotacao ? String(p.cotacao).replace('.', ',') : '', valorFinal: p.valorFinalCents ? t(p.valorFinalCents) : '', recebido: p.recebidoCents ? t(p.recebidoCents) : '',
 })
 // O canal define as taxas: elas são calculadas aqui e gravadas no pedido (valores da época).
 const paraDraft = (f: Form, numero: number, baixas: Pedido['baixas'], canal: Canal | undefined, imp: Imposto): PedidoDraft => {
@@ -42,7 +43,8 @@ const paraDraft = (f: Form, numero: number, baixas: Pedido['baixas'], canal: Can
   const tx = taxasPedido(canal, itens, vendas, imp)
   return {
     numero, clienteId: f.clienteId, clienteNome: f.clienteNome, data: f.data, entrega: f.entrega, status: f.status, obs: f.obs, baixas, itens,
-    descontoCents, freteCents: cents(f.frete), recebidoCents: cents(f.recebido),
+    descontoCents, freteCents: cents(f.frete), freteGratis: f.freteGratis, recebidoCents: cents(f.recebido),
+    moeda: f.moeda, valorMoedaCents: f.moeda ? cents(f.valorMoeda) : 0, cotacao: f.moeda ? (f.cotacao.trim() ? Number(f.cotacao.replace(',', '.')) : NaN) : 0, valorFinalCents: f.moeda ? cents(f.valorFinal) : 0,
     canalId: canal?.id ?? '', canalNome: canal?.nome ?? '', origem: canal?.tipo === 'direta' ? f.origem : '', taxaCents: tx.taxa, impostoCents: tx.imposto,
   }
 }
@@ -258,10 +260,38 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, on
                 <Fld id={c.id('desconto')} missing={c.falta('desconto')} label="Desconto (opcional)" info={AJUDA.descontoPedido} unit="R$" value={f.desconto} onChange={(v) => setF({ ...f, desconto: v })} />
                 <Fld id={c.id('frete')} missing={c.falta('frete')} label="Frete (opcional)" info={AJUDA.fretePedido} unit="R$" value={f.frete} onChange={(v) => setF({ ...f, frete: v })} />
               </div>
+              {cents(f.frete) > 0 && (
+                <fieldset className="startpref"><legend>Quem paga o frete?</legend>
+                  <label><input type="radio" name="fretequem" checked={!f.freteGratis} onChange={() => setF({ ...f, freteGratis: false })} /> O cliente (entra no total)</label>
+                  <label><input type="radio" name="fretequem" checked={f.freteGratis} onChange={() => setF({ ...f, freteGratis: true })} /> Grátis para o cliente (a oficina paga, sai do lucro)</label>
+                </fieldset>
+              )}
+              <div className="pair">
+                <Fld label="Moeda da venda" info={AJUDA.moedaPedido}>
+                  <select value={f.moeda} onChange={(e) => setF({ ...f, moeda: e.target.value as Moeda })}>{MOEDAS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}</select>
+                </Fld>
+                {f.moeda && <Fld id={c.id('valorMoeda')} missing={c.falta('valorMoeda')} label="Valor combinado" unit={MOEDAS.find((m) => m.value === f.moeda)?.simbolo} value={f.valorMoeda} onChange={(v) => setF({ ...f, valorMoeda: v })} />}
+              </div>
+              {f.moeda && (() => {
+                const sim = MOEDAS.find((m) => m.value === f.moeda)?.simbolo ?? ''
+                const cot = Number(f.cotacao.replace(',', '.')); const vm = cents(f.valorMoeda)
+                const est = cot > 0 && vm > 0 ? Math.round(vm * cot) : 0
+                return (
+                  <>
+                    <div className="pair">
+                      <Fld id={c.id('cotacao')} missing={c.falta('cotacao')} label={`Cotação estimada (R$ por 1 ${sim})`} info={AJUDA.cotacaoPedido} value={f.cotacao} onChange={(v) => setF({ ...f, cotacao: v })} placeholder="Ex.: 5,40" />
+                      <Fld id={c.id('valorFinal')} missing={c.falta('valorFinal')} label="Valor final em reais" info={AJUDA.valorFinalPedido} unit="R$" value={f.valorFinal} onChange={(v) => setF({ ...f, valorFinal: v })} placeholder="Preencha quando converter" />
+                    </div>
+                    {est > 0 && <p className="note">Estimativa: {sim} {t(vm)} × {f.cotacao} = <strong>{money(est)}</strong>. Use esse valor (dividido pelas peças) no preço dos itens; o total certo vem quando você informar o valor final em reais.</p>}
+                  </>
+                )
+              })()}
               <Fld id={c.id('recebido')} missing={c.falta('recebido')} label="Já recebido (sinal)" info={AJUDA.recebidoPedido} unit="R$" value={f.recebido} onChange={(v) => setF({ ...f, recebido: v })} />
               <dl className="pedtotais">
                 <div><dt>Itens</dt><dd>{money(tot.subtotal)}</dd></div>
                 {tot.subtotal !== tot.total && <div><dt>Total com desconto e frete</dt><dd>{money(tot.total)}</dd></div>}
+                {tot.cambio !== 0 && <div><dt>Diferença do câmbio</dt><dd>{tot.cambio > 0 ? '+ ' : '- '}{money(Math.abs(tot.cambio))}</dd></div>}
+                {tot.freteOficina > 0 && <div><dt>Frete grátis (pago pela oficina)</dt><dd>- {money(tot.freteOficina)} no lucro</dd></div>}
                 <div><dt>Custo das peças</dt><dd>{money(tot.custo)}</dd></div>
                 {draft.taxaCents > 0 && <div><dt>Taxas do canal ({draft.canalNome})</dt><dd>{money(draft.taxaCents)}</dd></div>}
                 {draft.impostoCents > 0 && <div><dt>Imposto</dt><dd>{money(draft.impostoCents)}</dd></div>}
@@ -285,6 +315,7 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, on
                     <Fld id={c.id(`item-${n}-preco`)} missing={c.falta(`item-${n}-preco`)} label="Preço de cada" info={AJUDA.precoPedido} unit="R$" value={it.preco} onChange={(v) => setItem(n, { preco: v })} />
                     <Fld id={c.id(`item-${n}-custo`)} missing={c.falta(`item-${n}-custo`)} label="Custo de cada" info={AJUDA.custoPedido} unit="R$" value={it.custo} onChange={(v) => setItem(n, { custo: v })} />
                   </div>
+                  {!it.ref && it.nome.trim() && !it.custo.trim() && <p className="note">Produto digitado, sem custo: o lucro deste pedido vai parecer maior que o real. Calcule o custo em Produto (ou na Calculadora), salve e volte para escolher em "Produto salvo", ou digite o custo aqui.</p>}
                   {f.itens.length > 1 && <p><button type="button" onClick={() => setF({ ...f, itens: f.itens.filter((_, i) => i !== n) })}>Remover item</button></p>}
                 </div>
               ))}

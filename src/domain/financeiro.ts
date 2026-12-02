@@ -34,6 +34,7 @@ export const MAX_CONTAS = 50
 /** Categorias sugeridas; a pessoa pode digitar outras (aparecem como sugestão depois). */
 export const CATEGORIAS = ['Energia', 'Internet e telefone', 'Impostos (DAS)', 'Aluguel', 'Assinaturas', 'Manutenção', 'Peças e ferramentas', 'Embalagem', 'Frete', 'Marketing', 'Taxas bancárias', 'Outros'] as const
 export const CATEGORIA_FILAMENTO = 'Filamento'
+export const CATEGORIA_FRETE_GRATIS = 'Frete grátis (pedidos)'
 export const CATEGORIA_RETIRADA = 'Retirada' // retiradas antigas, sem o tipo
 export const RETIRADAS = ['Pró-labore', 'Divisão de lucro'] as const
 export const APORTES = ['Dinheiro', 'Material', 'Equipamento'] as const
@@ -159,6 +160,7 @@ export function resultadoMes(o: { pedidos: Pedido[]; filamentos: Filament[]; lan
   for (const f of o.filamentos) if (!f.compraId && mesDe(f.boughtAt) === o.mes) soma(CATEGORIA_FILAMENTO, f.priceCents) // rolo de uma compra entra pelo lançamento dela
   const doMes = o.lancs.filter((l) => !l.aPagar && mesDe(l.data) === o.mes)
   for (const l of doMes) if (l.tipo === 'despesa') soma(l.categoria, l.valorCents)
+  for (const p of ped) if (p.freteGratis && p.freteCents) soma(CATEGORIA_FRETE_GRATIS, p.freteCents) // frete grátis que a oficina pagou
   const porCategoria = [...cat].map(([categoria, valor]) => ({ categoria, valor })).sort((a, b) => b.valor - a.valor || a.categoria.localeCompare(b.categoria, 'pt-BR'))
   const saiu = porCategoria.reduce((t, x) => t + x.valor, 0)
   const entrou = recebido - taxas

@@ -73,7 +73,7 @@ export function dadosDemo(agora = new Date()): Record<string, string> {
   ]
   const ped = (numero: number, c: number, data: string, status: string, itens: { nome: string; qtd: number; precoCents: number; custoCents: number }[], recebido: number, nomeCanal = 'Venda Direta', entrega = '', taxa = 0) => {
     const k = canal(nomeCanal); const cli = clientes[c]
-    return { id: `demo-ped-${numero}`, numero, clienteId: cli.id, clienteNome: cli.nome, data, entrega, status, itens, descontoCents: 0, freteCents: 0,
+    return { id: `demo-ped-${numero}`, numero, clienteId: cli.id, clienteNome: cli.nome, data, entrega, status, itens, descontoCents: 0, freteCents: 0, freteGratis: false, moeda: '', valorMoedaCents: 0, cotacao: 0, valorFinalCents: 0,
       recebidoCents: recebido, obs: '', baixas: [], canalId: k.id, canalNome: k.nome, origem: nomeCanal === 'Venda Direta' ? 'Instagram' : '', taxaCents: taxa, impostoCents: 0 }
   }
   const it = (nome: string, qtd: number, preco: number, custo: number) => ({ nome, qtd, precoCents: R(preco), custoCents: R(custo) })

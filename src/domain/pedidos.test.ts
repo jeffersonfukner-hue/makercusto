@@ -7,7 +7,7 @@ import { previaInsumos, type Supply } from './supply'
 const rascunho = (o: Partial<PedidoDraft> = {}): PedidoDraft => ({
   numero: 1, clienteId: 'c1', clienteNome: 'Ana', data: '2026-11-20', entrega: '2026-11-30', status: 'confirmado',
   itens: [{ nome: 'Chaveiro', qtd: 10, precoCents: 1500, custoCents: 400 }, { nome: 'Caneca', qtd: 1, precoCents: 6000, custoCents: 2500 }],
-  descontoCents: 1000, freteCents: 2000, recebidoCents: 5000, obs: '', baixas: [], canalId: '', canalNome: '', origem: '', taxaCents: 0, impostoCents: 0, ...o,
+  descontoCents: 1000, freteCents: 2000, freteGratis: false, moeda: '', valorMoedaCents: 0, cotacao: 0, valorFinalCents: 0, recebidoCents: 5000, obs: '', baixas: [], canalId: '', canalNome: '', origem: '', taxaCents: 0, impostoCents: 0, ...o,
 })
 
 describe('clientes', () => {
@@ -121,5 +121,26 @@ describe('pedidos com canal', () => {
   it('pedido antigo, sem canal, continua válido', () => {
     const { canalId: _a, canalNome: _b, origem: _c, taxaCents: _d, impostoCents: _e, ...antigo } = { ...rascunho(), id: 'x' }
     expect(parsePedidos(JSON.stringify([antigo]))[0]).toMatchObject({ canalNome: '', taxaCents: 0 })
+  })
+})
+
+describe('frete grátis para o cliente', () => {
+  it('não entra no total, sai do lucro e vai para o Financeiro como despesa', async () => {
+    const { totais } = await import('./pedidos')
+    const base = { itens: [{ nome: 'Vaso', qtd: 1, precoCents: 10000, custoCents: 4000 }], descontoCents: 0, freteCents: 2500, recebidoCents: 0 }
+    expect(totais({ ...base, freteGratis: false })).toMatchObject({ total: 12500, lucro: 6000, freteCobrado: 2500, freteOficina: 0 })
+    expect(totais({ ...base, freteGratis: true })).toMatchObject({ total: 10000, lucro: 3500, freteCobrado: 0, freteOficina: 2500 })
+  })
+})
+
+describe('venda em moeda estrangeira', () => {
+  it('pede valor e cotação; o valor final em reais vira o total e a diferença do câmbio entra no lucro', async () => {
+    const { totais, validarPedido } = await import('./pedidos')
+    const itens = [{ nome: 'Escultura', qtd: 1, precoCents: 27000, custoCents: 8000 }] // US$ 50 × 5,40 estimado
+    expect(totais({ itens, descontoCents: 0, freteCents: 0, recebidoCents: 0, moeda: 'USD', valorFinalCents: 0 })).toMatchObject({ total: 27000, cambio: 0 })
+    expect(totais({ itens, descontoCents: 0, freteCents: 0, recebidoCents: 26100, moeda: 'USD', valorFinalCents: 26100 })).toMatchObject({ total: 26100, cambio: -900, lucro: 18100, pagamento: 'pago' })
+    const d = { numero: 1, clienteId: '', clienteNome: 'John', data: '2026-12-02', entrega: '', status: 'confirmado' as const, itens, descontoCents: 0, freteCents: 0, freteGratis: false,
+      moeda: 'USD' as const, valorMoedaCents: 0, cotacao: 0, valorFinalCents: 0, recebidoCents: 0, obs: '', baixas: [], canalId: '', canalNome: '', origem: '', taxaCents: 0, impostoCents: 0 }
+    expect(validarPedido(d)).toEqual(['Informe o valor combinado na moeda da venda.', 'Informe a cotação (quantos reais vale 1 unidade da moeda).'])
   })
 })

@@ -33,7 +33,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 // Cliente com id do aparelho (não é da nuvem) vai sem vínculo; o nome fica no pedido.
 const pedidoParaLinha = (p: PedidoDraft) => ({
   numero: p.numero, cliente_id: UUID.test(p.clienteId) ? p.clienteId : null, cliente_nome: p.clienteNome, data: p.data, entrega: p.entrega || null,
-  status: p.status, itens: p.itens, desconto_centavos: p.descontoCents, frete_centavos: p.freteCents, recebido_centavos: p.recebidoCents, obs: p.obs, baixas: p.baixas,
+  status: p.status, itens: p.itens, desconto_centavos: p.descontoCents, frete_centavos: p.freteCents, frete_gratis: p.freteGratis, moeda: p.moeda, valor_moeda_centavos: p.valorMoedaCents, cotacao: p.cotacao, valor_final_centavos: p.valorFinalCents, recebido_centavos: p.recebidoCents, obs: p.obs, baixas: p.baixas,
   canal_id: p.canalId, canal_nome: p.canalNome, origem: p.origem, taxa_centavos: p.taxaCents, imposto_centavos: p.impostoCents,
 })
 
@@ -50,7 +50,7 @@ const fornecedorParaLinha = (d: SupplierDraft) => ({ nome: d.name, site: d.site,
 
 const lancParaLinha = (l: LancamentoDraft) => ({ data: l.data, tipo: l.tipo, descricao: l.descricao, categoria: l.categoria, valor_centavos: l.valorCents, conta_id: l.contaId, referente: l.referente,
   socio_id: l.socioId, devolver: l.devolver, vence: l.vence, a_pagar: l.aPagar, compra_id: l.compraId })
-const compraParaLinha = (c: CompraDraft) => ({ ref: c.ref, data: c.data, loja: c.loja, forma: c.forma, parcelas: c.parcelas, primeiro_venc: c.primeiroVenc,
+const compraParaLinha = (c: CompraDraft) => ({ ref: c.ref, data: c.data, local: c.local, loja: c.loja, forma: c.forma, parcelas: c.parcelas, primeiro_venc: c.primeiroVenc,
   socio_id: c.socioId, devolver: c.devolver, frete_centavos: c.freteCents, itens: c.itens, obs: c.obs })
 const socioParaLinha = (x: SocioDraft) => ({ nome: x.nome, participacao: x.participacao, ativo: x.ativo })
 const contaParaLinha = (c: ContaFixaDraft) => ({ nome: c.nome, categoria: c.categoria, valor_centavos: c.valorCents, dia: c.dia, ativa: c.ativa, desde: c.desde, dia_util: c.diaUtil })
@@ -253,7 +253,7 @@ export function createCloud(db: Db) {
         const { data, error } = await db.from('pedidos').select('*')
         if (error) throw new Error('Não foi possível carregar os pedidos da nuvem.')
         return ordenarPedidos(parsePedidos(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, numero: r.numero, clienteId: r.cliente_id ?? '', clienteNome: r.cliente_nome,
-          data: r.data, entrega: r.entrega ?? '', status: r.status, itens: r.itens, descontoCents: r.desconto_centavos, freteCents: r.frete_centavos,
+          data: r.data, entrega: r.entrega ?? '', status: r.status, itens: r.itens, descontoCents: r.desconto_centavos, freteCents: r.frete_centavos, freteGratis: r.frete_gratis ?? false, moeda: r.moeda ?? '', valorMoedaCents: r.valor_moeda_centavos ?? 0, cotacao: Number(r.cotacao ?? 0), valorFinalCents: r.valor_final_centavos ?? 0,
           recebidoCents: r.recebido_centavos, obs: r.obs, baixas: r.baixas ?? [],
           canalId: r.canal_id ?? '', canalNome: r.canal_nome ?? '', origem: r.origem ?? '', taxaCents: r.taxa_centavos ?? 0, impostoCents: r.imposto_centavos ?? 0 })))))
       },
@@ -327,9 +327,9 @@ export function createCloud(db: Db) {
     },
     compras: {
       async list(): Promise<Compra[]> {
-        const { data, error } = await db.from('compras').select('id, ref, data, loja, forma, parcelas, primeiro_venc, socio_id, devolver, frete_centavos, itens, obs')
+        const { data, error } = await db.from('compras').select('id, ref, data, local, loja, forma, parcelas, primeiro_venc, socio_id, devolver, frete_centavos, itens, obs')
         if (error) throw new Error('Não foi possível carregar as compras da nuvem.')
-        return parseCompras(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, ref: r.ref, data: r.data, loja: r.loja, forma: r.forma, parcelas: r.parcelas,
+        return parseCompras(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, ref: r.ref, data: r.data, local: r.local, loja: r.loja, forma: r.forma, parcelas: r.parcelas,
           primeiroVenc: r.primeiro_venc, socioId: r.socio_id, devolver: r.devolver, freteCents: r.frete_centavos, itens: r.itens, obs: r.obs }))))
       },
       async save(d: CompraDraft): Promise<void> {
