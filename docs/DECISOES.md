@@ -467,3 +467,7 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Link: `#/demo` (ex.: makercusto-preview.pages.dev/#/demo). Também em "veja a demonstração" no aviso de quem está sem conta e em "Ver a demonstração" nas telas bloqueadas.
 - Roda só no navegador, nesta aba: sem nuvem e sem login, com todos os recursos do Pro. Os dados ficam na memória (src/armazem.ts) e começam com a oficina de exemplo (src/demo.ts); ao recarregar, voltam ao exemplo. Nunca toca nos dados reais do aparelho nem do banco. Custo zero.
 - O exemplo (2 sócios, rolos, produtos, clientes, pedidos em todas as etapas, produções, despesas, aportes) fica sempre no mês atual. demo.test.ts confere que todo dado passa na leitura do app.
+
+## Botões e listas (02/12/2026, escolha do dono: opção A)
+- Botões "retângulo firme": cantos de 4 px e borda fina. Principal cheio; secundário só com borda; excluir com borda e texto vermelhos; botões de ícone com borda discreta. Abas, Básico/Avançado e o "i" de ajuda não mudam.
+- Listas e tabelas com fundo intercalado (uma linha normal, a seguinte um pouco mais clara: variável --zebra nos dois temas). O item escolhido continua em destaque.
