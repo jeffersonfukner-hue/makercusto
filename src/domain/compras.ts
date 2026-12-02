@@ -18,6 +18,13 @@ export const FORMAS: { value: FormaPagamento; label: string }[] = [
 ]
 export const aPrazo = (f: FormaPagamento) => f === 'credito' || f === 'boleto'
 export type TipoItem = 'filamento' | 'insumo' | 'outro'
+export type TipoLocal = 'marketplace' | 'fisica' | 'online' | 'direta'
+export const TIPOS_LOCAL: { value: TipoLocal; label: string; campo: string; exemplo: string }[] = [
+  { value: 'marketplace', label: 'Marketplace (Mercado Livre, Shopee...)', campo: 'Qual marketplace', exemplo: 'Ex.: Mercado Livre' },
+  { value: 'fisica', label: 'Loja física', campo: 'Nome da loja', exemplo: 'Ex.: Casa do Maker' },
+  { value: 'online', label: 'Loja online (site próprio)', campo: 'Nome ou site da loja', exemplo: 'Ex.: lojadofilamento.com.br' },
+  { value: 'direta', label: 'Direto com o vendedor', campo: 'Vendedor (pessoa ou fabricante)', exemplo: 'Ex.: João, revendedor da Voolt3D' },
+]
 export interface ItemCompra {
   tipo: TipoItem; qtd: number; precoCents: number // preço de cada unidade (rolo, peça)
   material: string; marca: string; cor: string; pesoG: number // filamento
@@ -27,8 +34,10 @@ export interface ItemCompra {
 }
 export interface Compra {
   id: string; ref: string; data: string
-  local: string // onde comprou: marketplace (Mercado Livre, Shopee...) ou fornecedor/loja
+  tipoLocal: TipoLocal // onde comprou: marketplace, loja física, loja online (fora de marketplace) ou direto com o vendedor
+  local: string // marketplace (Mercado Livre...), nome da loja ou do vendedor
   loja: string // dentro do marketplace, de qual loja (vendedor) veio; vazio fora de marketplace
+  link: string // link da compra (pedido no marketplace ou na loja), opcional
   forma: FormaPagamento; parcelas: number; primeiroVenc: string
   socioId: string; devolver: boolean; freteCents: number; itens: ItemCompra[]; obs: string
   jurosCents: number // acréscimo do parcelamento (total pago no cartão menos o valor da compra); vira despesa "Juros e tarifas"
@@ -50,8 +59,10 @@ export const totalPago = (c: Pick<Compra, 'itens' | 'freteCents' | 'jurosCents'>
 export function faltasCompra(d: CompraDraft): Falta[] {
   const l: Falta[] = []; const e = checar(l)
   e('data', !ehData(d.data), 'Informe a data da compra.')
-  e('local', !d.local.trim() || d.local.trim().length > 60, 'Diga onde comprou (até 60 letras).')
+  e('tipoLocal', !TIPOS_LOCAL.some((t) => t.value === d.tipoLocal), 'Escolha onde comprou.')
+  e('local', !d.local.trim() || d.local.trim().length > 60, d.tipoLocal === 'marketplace' ? 'Escolha o marketplace.' : d.tipoLocal === 'direta' ? 'Informe o vendedor (até 60 letras).' : 'Informe o nome da loja (até 60 letras).')
   e('loja', d.loja.trim().length > 60, 'Loja com até 60 letras.')
+  e('linkCompra', (d.link ?? '').length > 300, 'Link da compra muito longo.')
   e('itens', !d.itens.length, 'Adicione pelo menos um item.')
   e('itens', d.itens.length > MAX_ITENS, `Até ${MAX_ITENS} itens por compra.`)
   d.itens.forEach((i, n) => {
@@ -78,7 +89,7 @@ export const validarCompra = (d: CompraDraft) => mensagens(faltasCompra(d))
 export function normalizarCompra(d: CompraDraft): CompraDraft {
   const prazo = aPrazo(d.forma)
   return {
-    ...d, jurosCents: prazo ? d.jurosCents : 0, local: canonical(MARKETPLACES, d.local), loja: ehMarketplace(d.local) ? titleCase(d.loja.trim()) : '', obs: d.obs.trim(), parcelas: prazo ? d.parcelas : 1, primeiroVenc: prazo ? d.primeiroVenc : '',
+    ...d, link: (d.link ?? '').trim(), jurosCents: prazo ? d.jurosCents : 0, local: d.tipoLocal === 'marketplace' ? canonical(MARKETPLACES, d.local) : d.tipoLocal === 'online' ? d.local.trim() : titleCase(d.local.trim()), loja: d.tipoLocal === 'marketplace' ? titleCase(d.loja.trim()) : '', obs: d.obs.trim(), parcelas: prazo ? d.parcelas : 1, primeiroVenc: prazo ? d.primeiroVenc : '',
     devolver: !!d.socioId && d.devolver,
     itens: d.itens.map((i) => i.tipo === 'filamento'
       ? { ...i, material: i.material.trim(), marca: titleCase(i.marca.trim()), cor: titleCase(i.cor.trim()), nome: '', categoria: '', link: i.link.trim() }
@@ -92,12 +103,12 @@ export function addCompra(l: Compra[], d: CompraDraft, id: string): Compra[] {
   if (l.length >= MAX_COMPRAS) throw new Error(`Limite de ${MAX_COMPRAS} compras.`)
   return ordenarCompras([...l, { id, ...normalizarCompra(d) }])
 }
-const ehCompra = (x: any): x is Compra => !!x && typeof x.id === 'string' && typeof x.ref === 'string' && typeof x.local === 'string' && Array.isArray(x.itens) && validarCompra(x).length === 0
+const ehCompra = (x: any): x is Compra => !!x && typeof x.id === 'string' && typeof x.ref === 'string' && typeof x.local === 'string' && typeof x.tipoLocal === 'string' && Array.isArray(x.itens) && validarCompra(x).length === 0
 /** Compras de antes do "onde comprou": a loja vira o local. */
 const comLocal = (x: any) => {
   if (!x || typeof x !== 'object') return x
   const y = typeof x.local !== 'string' ? { ...x, local: x.loja ?? '', loja: '' } : x
-  return { jurosCents: 0, ...y, itens: Array.isArray(y.itens) ? y.itens.map((i: any) => ({ porEmbalagem: 1, ...i })) : y.itens }
+  return { jurosCents: 0, link: '', tipoLocal: ehMarketplace(y.local ?? '') ? 'marketplace' : 'fisica', ...y, itens: Array.isArray(y.itens) ? y.itens.map((i: any) => ({ porEmbalagem: 1, ...i })) : y.itens }
 }
 export function parseCompras(raw: string | null): Compra[] {
   try { const d = JSON.parse(raw ?? '[]'); return Array.isArray(d) ? ordenarCompras(d.map(comLocal).filter(ehCompra)).slice(0, MAX_COMPRAS) : [] } catch { return [] }

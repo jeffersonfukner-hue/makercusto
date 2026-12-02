@@ -153,7 +153,7 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] Lançar uma compra sua no cartão, em 3x, pela empresa. As 3 parcelas aparecem em Contas > "Compras a pagar", com as datas certas? O "Saiu" do mês não muda até o "Paguei"?
 - [ ] Marcar "Paguei" numa parcela. Ela sai da lista e entra no "Saiu" do mês do pagamento?
 - [ ] Comprar um insumo que já existe no estoque (ex.: argola). A quantidade soma e o preço atualiza?
-- [ ] "Onde comprou": a lista traz os marketplaces (Mercado Livre, Shopee, AliExpress...) e os seus fornecedores? Num marketplace, aparece "Loja no ..." para o vendedor? Um lugar novo digitado entra em Fornecedores ao salvar?
+- [ ] "Onde comprou": escolher Marketplace, Loja física, Loja online ou Direto com o vendedor. O campo seguinte muda (qual marketplace, nome da loja, site, vendedor)? No marketplace aparece "Loja no ..."? O "Link da compra" fica na lista de compras?
 - [ ] Kit: insumo com quantidade 1 e "Unidades em cada" 10 (ex.: kit de 10 copos por R$ 119,99). Entram 10 no estoque a R$ 12,00 cada?
 - [ ] Parcelado com juros: 12x e "Total pago com juros" R$ 127,08. Aparecem "Juros do parcelamento" R$ 7,09 e 12 parcelas de R$ 10,59 em Contas?
 - [ ] "Salvar compra" mostra "Confira antes de salvar" com o resumo; "Confirmar e salvar" mostra a mensagem verde de compra salva (ou o erro em vermelho)?

@@ -181,7 +181,7 @@ export default function App() {
     await com.add(c)
     // O que foi digitado de novo entra nas listas da pessoa (as do app não mudam).
     const tem = (l: string[], v: string) => !v.trim() || l.some((x) => foldText(x) === foldText(v.trim()))
-    if (!ehMarketplace(c.local) && !tem(sup.items.map((x) => x.name), c.local)) await sup.add({ ...supplierVazio(), name: c.local })
+    if (c.tipoLocal !== 'marketplace' && !tem(sup.items.map((x) => x.name), c.local)) await sup.add({ ...supplierVazio(), name: c.local })
     for (const i of c.itens.filter((x) => x.tipo === 'filamento')) {
       if (!tem([...BRANDS, ...brd.items.map((b) => b.name)], i.marca)) await brd.add({ name: i.marca, site: '' })
       if (!tem([...COLORS, ...col.items.map((x) => x.name)], i.cor)) await col.add({ name: i.cor })

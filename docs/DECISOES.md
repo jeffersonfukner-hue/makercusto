@@ -483,3 +483,4 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Compras: insumo com "unidades em cada" (kit de 10 copos: entra 10 no estoque com o custo de cada); "total pago com juros" no parcelado (a diferença vira "Juros e tarifas" nas parcelas, sem perder centavo); salvar pede confirmação com o resumo e mostra o resultado (verde salvo, vermelho erro). Aviso de sucesso em verde em todo o app.
 - Padrão de escrita: medida com número e unidade fica em minúsculas (500ml, 1,75mm, 1kg).
 - Causa da compra que não salvou em 02/12: navegador com a versão anterior (sem "onde comprou") e o banco já atualizado. Depois do deploy, não se repete.
+- 02/12/2026: "Onde comprou" em dois passos: tipo (Marketplace, Loja física, Loja online fora de marketplace, Direto com o vendedor) e o nome (marketplace da lista, loja ou vendedor). Em marketplace, a loja do vendedor. Link da compra (opcional) na mesma seção, clicável na lista de compras.

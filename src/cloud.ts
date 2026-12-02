@@ -50,7 +50,7 @@ const fornecedorParaLinha = (d: SupplierDraft) => ({ nome: d.name, site: d.site,
 
 const lancParaLinha = (l: LancamentoDraft) => ({ data: l.data, tipo: l.tipo, descricao: l.descricao, categoria: l.categoria, valor_centavos: l.valorCents, conta_id: l.contaId, referente: l.referente,
   socio_id: l.socioId, devolver: l.devolver, vence: l.vence, a_pagar: l.aPagar, compra_id: l.compraId })
-const compraParaLinha = (c: CompraDraft) => ({ ref: c.ref, data: c.data, local: c.local, loja: c.loja, forma: c.forma, parcelas: c.parcelas, primeiro_venc: c.primeiroVenc,
+const compraParaLinha = (c: CompraDraft) => ({ ref: c.ref, data: c.data, tipo_local: c.tipoLocal, local: c.local, link: c.link, loja: c.loja, forma: c.forma, parcelas: c.parcelas, primeiro_venc: c.primeiroVenc,
   socio_id: c.socioId, devolver: c.devolver, frete_centavos: c.freteCents, juros_centavos: c.jurosCents, itens: c.itens, obs: c.obs })
 const socioParaLinha = (x: SocioDraft) => ({ nome: x.nome, participacao: x.participacao, ativo: x.ativo })
 const contaParaLinha = (c: ContaFixaDraft) => ({ nome: c.nome, categoria: c.categoria, valor_centavos: c.valorCents, dia: c.dia, ativa: c.ativa, desde: c.desde, dia_util: c.diaUtil })
@@ -327,9 +327,9 @@ export function createCloud(db: Db) {
     },
     compras: {
       async list(): Promise<Compra[]> {
-        const { data, error } = await db.from('compras').select('id, ref, data, local, loja, forma, parcelas, primeiro_venc, socio_id, devolver, frete_centavos, juros_centavos, itens, obs')
+        const { data, error } = await db.from('compras').select('id, ref, data, tipo_local, local, loja, link, forma, parcelas, primeiro_venc, socio_id, devolver, frete_centavos, juros_centavos, itens, obs')
         if (error) throw new Error('Não foi possível carregar as compras da nuvem.')
-        return parseCompras(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, ref: r.ref, data: r.data, local: r.local, loja: r.loja, forma: r.forma, parcelas: r.parcelas,
+        return parseCompras(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, ref: r.ref, data: r.data, tipoLocal: r.tipo_local, local: r.local, link: r.link ?? '', loja: r.loja, forma: r.forma, parcelas: r.parcelas,
           primeiroVenc: r.primeiro_venc, socioId: r.socio_id, devolver: r.devolver, freteCents: r.frete_centavos, jurosCents: r.juros_centavos ?? 0, itens: r.itens, obs: r.obs }))))
       },
       async save(d: CompraDraft): Promise<void> {

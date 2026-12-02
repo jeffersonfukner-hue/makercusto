@@ -8,30 +8,30 @@ import { ListaFaltas, useConferir } from './Pendencias'
 import { Tabela } from './Tabela'
 import { AJUDA } from './ajuda'
 import {
-  aPrazo, dividirParcelas, ondeComprou, totalPago, insumosDaCompra, rolosDaCompra, FORMAS, faltasCompra, itemVazio, somarMeses, totalCompra, totalItem, ultimaCompra,
+  aPrazo, dividirParcelas, ondeComprou, TIPOS_LOCAL, type TipoLocal, totalPago, insumosDaCompra, rolosDaCompra, FORMAS, faltasCompra, itemVazio, somarMeses, totalCompra, totalItem, ultimaCompra,
   type Compra, type CompraDraft, type FormaPagamento, type ItemCompra, type TipoItem,
 } from './domain/compras'
 import { categoriasUsadas, mesDe, nomeMes, type Lancamento } from './domain/financeiro'
 import { MATERIALS } from './domain/filament'
-import { BRANDS, COLORS, ehMarketplace, MARKETPLACES, mergeOptions } from './domain/catalogo'
+import { BRANDS, COLORS, MARKETPLACES, mergeOptions } from './domain/catalogo'
 import type { Socio } from './domain/socios'
 import type { Supply } from './domain/supply'
 import { centavosTexto, diaBR, money, paraCentavos } from './format'
 
 type FormItem = { tipo: TipoItem; qtd: string; preco: string; material: string; marca: string; cor: string; peso: string; nome: string; categoria: string; link: string; porEmbalagem: string }
-type Form = { data: string; local: string; loja: string; forma: FormaPagamento; parcelas: string; primeiroVenc: string; socioId: string; devolver: boolean; frete: string; totalComJuros: string; itens: FormItem[] }
+type Form = { data: string; tipoLocal: TipoLocal; local: string; loja: string; link: string; forma: FormaPagamento; parcelas: string; primeiroVenc: string; socioId: string; devolver: boolean; frete: string; totalComJuros: string; itens: FormItem[] }
 const novoItem = (tipo: TipoItem = 'filamento'): FormItem => {
   const i = itemVazio(tipo)
   return { tipo, qtd: '1', preco: '', material: i.material, marca: '', cor: '', peso: '1000', nome: '', categoria: '', link: '', porEmbalagem: '1' }
 }
-const vazio = (data: string): Form => ({ data, local: '', loja: '', forma: 'pix', parcelas: '1', primeiroVenc: '', socioId: '', devolver: true, frete: '', totalComJuros: '', itens: [novoItem()] })
+const vazio = (data: string): Form => ({ data, tipoLocal: 'marketplace', local: '', loja: '', link: '', forma: 'pix', parcelas: '1', primeiroVenc: '', socioId: '', devolver: true, frete: '', totalComJuros: '', itens: [novoItem()] })
 const num = (s: string) => (s.trim() === '' ? NaN : Number(s))
 const paraItem = (f: FormItem): ItemCompra => ({
   tipo: f.tipo, qtd: f.tipo === 'outro' ? 1 : num(f.qtd), precoCents: paraCentavos(f.preco), material: f.material, marca: f.marca, cor: f.cor, pesoG: num(f.peso),
   nome: f.nome, categoria: f.categoria, link: f.link, porEmbalagem: f.tipo === 'insumo' ? num(f.porEmbalagem) : 1,
 })
 const paraDraft = (f: Form, ref: string): CompraDraft => ({
-  ref, data: f.data, local: f.local, loja: f.loja, forma: f.forma, parcelas: aPrazo(f.forma) ? num(f.parcelas) : 1, primeiroVenc: aPrazo(f.forma) ? f.primeiroVenc : '',
+  ref, data: f.data, tipoLocal: f.tipoLocal, local: f.local, loja: f.tipoLocal === 'marketplace' ? f.loja : '', link: f.link, forma: f.forma, parcelas: aPrazo(f.forma) ? num(f.parcelas) : 1, primeiroVenc: aPrazo(f.forma) ? f.primeiroVenc : '',
   socioId: f.socioId, devolver: f.devolver, freteCents: paraCentavos(f.frete, 0), itens: f.itens.map(paraItem), obs: '',
   jurosCents: juros(f),
 })
@@ -65,8 +65,9 @@ export function Compras({ mes, hoje, compras, socios, insumos, lancs, listas, on
   const set = (p: Partial<Form>) => setF({ ...f, ...p })
   const setItem = (n: number, p: Partial<FormItem>) => set({ itens: f.itens.map((x, i) => (i === n ? { ...x, ...p } : x)) })
   // Listas prontas (do app) + as da pessoa; o que ela digitar de novo entra na lista dela ao salvar a compra.
-  const locais = mergeOptions(MARKETPLACES, listas.fornecedores)
-  const naMarketplace = ehMarketplace(f.local)
+  const tl = TIPOS_LOCAL.find((t) => t.value === f.tipoLocal) ?? TIPOS_LOCAL[0]
+  const naMarketplace = f.tipoLocal === 'marketplace'
+  const locais = naMarketplace ? MARKETPLACES : mergeOptions([], [...listas.fornecedores, ...compras.filter((x) => x.tipoLocal === f.tipoLocal).map((x) => x.local)])
   const lojas = [...new Set(compras.filter((x) => x.local.toLowerCase() === f.local.trim().toLowerCase()).map((x) => x.loja).filter(Boolean))]
   const marcas = mergeOptions(BRANDS, listas.marcas)
   const cores = mergeOptions(COLORS, listas.cores)
@@ -103,18 +104,24 @@ export function Compras({ mes, hoje, compras, socios, insumos, lancs, listas, on
         <h2>Nova compra</h2>
         <form onSubmit={(e) => { e.preventDefault(); conferir() }} onChange={() => setConferindo(false)} noValidate>
           <div className="pair">
-            <div className="field">
-              <Label htmlFor={c.id('local')} info={AJUDA.ondeComprou}>Onde comprou</Label>
-              <Combo id={c.id('local')} missing={c.falta('local')} value={f.local} onChange={(v) => set({ local: v })} options={locais} placeholder="Ex.: Mercado Livre, Shopee, uma loja" />
-            </div>
+            <Fld id={c.id('tipoLocal')} missing={c.falta('tipoLocal')} label="Onde comprou" info={AJUDA.ondeComprou}>
+              <select value={f.tipoLocal} onChange={(e) => set({ tipoLocal: e.target.value as TipoLocal, local: '', loja: '' })}>{TIPOS_LOCAL.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}</select>
+            </Fld>
             <DateParts id={c.id('data')} missing={c.falta('data')} legend="Data da compra" value={f.data} onChange={(v) => set({ data: v })} />
           </div>
+          <div className="pair">
+            <div className="field">
+              <Label htmlFor={c.id('local')}>{tl.campo}</Label>
+              <Combo id={c.id('local')} missing={c.falta('local')} value={f.local} onChange={(v) => set({ local: v })} options={locais} placeholder={tl.exemplo} />
+            </div>
           {naMarketplace && (
             <div className="field">
               <Label htmlFor={c.id('loja')} info={AJUDA.lojaCompra}>Loja no {f.local.trim()} (opcional)</Label>
               <Combo id={c.id('loja')} missing={c.falta('loja')} value={f.loja} onChange={(v) => set({ loja: v })} options={lojas} placeholder="Nome da loja que vendeu" />
             </div>
           )}
+          </div>
+          <Fld id={c.id('linkCompra')} missing={c.falta('linkCompra')} label="Link da compra (opcional)" info={AJUDA.linkDaCompra} mode="text" value={f.link} onChange={(v) => set({ link: v })} placeholder="Cole o link do pedido no site" maxLength={300} />
           <div className="pair">
             <Fld label="Forma de pagamento" info={AJUDA.formaPagamento}>
               <select value={f.forma} onChange={(e) => set({ forma: e.target.value as FormaPagamento })}>{FORMAS.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}</select>
@@ -220,7 +227,7 @@ export function Compras({ mes, hoje, compras, socios, insumos, lancs, listas, on
         <h2>Compras de {nomeMes(mes)}</h2>
         {doMes.length ? (
           <Tabela chave={(x) => x.id} linhas={doMes} colunas={[
-            { titulo: 'Data', cel: (x) => diaBR(x.data) }, { titulo: 'Onde', cel: (x) => ondeComprou(x) },
+            { titulo: 'Data', cel: (x) => diaBR(x.data) }, { titulo: 'Onde', cel: (x) => x.link ? <a href={x.link} target="_blank" rel="noopener noreferrer">{ondeComprou(x)}</a> : ondeComprou(x) },
             { titulo: 'Itens', cel: (x) => resumoItens(x) }, { titulo: 'Pagamento', cel: (x) => `${formaTexto(x)}${x.socioId ? ` · ${socios.find((s) => s.id === x.socioId)?.nome ?? 'sócio'}` : ''}` },
             { titulo: 'Total', cel: (x) => money(totalCompra(x)), cls: () => 'num' },
           ]} acoes={(x) => <BotaoExcluir nome={`compra de ${money(totalCompra(x))} em ${ondeComprou(x)}`} onConfirm={() => void onExcluir(x)} />} />
