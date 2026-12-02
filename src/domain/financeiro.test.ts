@@ -12,7 +12,7 @@ const ped = (p: Partial<Pedido>): Pedido => ({
   obs: '', baixas: [], canalId: '', canalNome: '', origem: '', taxaCents: 0, impostoCents: 0, ...p,
 })
 const fil = (boughtAt: string, priceCents: number) => ({ id: boughtAt, name: 'PLA', supplier: '', brand: '', material: 'PLA', color: 'Preto', priceCents, weightG: 1000, boughtAt }) as Filament
-const lanc = (p: Partial<Lancamento>): Lancamento => ({ id: 'l', data: '2026-12-10', descricao: '', categoria: 'Energia', valorCents: 10000, tipo: 'despesa', contaId: '', referente: '', ...p })
+const lanc = (p: Partial<Lancamento>): Lancamento => ({ id: 'l', data: '2026-12-10', descricao: '', categoria: 'Energia', valorCents: 10000, tipo: 'despesa', contaId: '', referente: '', socioId: '', devolver: false, vence: '', ...p })
 
 describe('financeiro: lançamentos e contas', () => {
   it('valida, normaliza e lê', () => {

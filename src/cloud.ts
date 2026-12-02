@@ -7,6 +7,7 @@ import { validatePrinter, type UserPrinter, type UserPrinterDraft } from './doma
 import { lerSupplier, normalizarSupplier, ordenarSuppliers, validateSupplier, type Supplier, type SupplierDraft } from './domain/supplier'
 import { normalizeSupply, validateSupply, type Supply, type SupplyDraft } from './domain/supply'
 import { validarResposta, type RespostaQA } from './domain/qa'
+import { normalizarSocio, parseSocios, validarSocio, type Socio, type SocioDraft } from './domain/socios'
 import { normalizarConta, normalizarLancamento, parseContas, parseLancamentos, validarConta, validarLancamento, type ContaFixa, type ContaFixaDraft, type Lancamento, type LancamentoDraft } from './domain/financeiro'
 import { lerCliente, normalizarCliente, ordenarClientes, validarCliente, type Cliente, type ClienteDraft } from './domain/clientes'
 import { normalizarPedido, ordenarPedidos, parsePedidos, validarPedido, type Pedido, type PedidoDraft } from './domain/pedidos'
@@ -46,7 +47,9 @@ const clienteParaLinha = (c: ClienteDraft) => ({ nome: c.nome, telefone: c.telef
 // Fornecedor: dados da empresa em JSON; o responsável também na coluna contato (dado antigo).
 const fornecedorParaLinha = (d: SupplierDraft) => ({ nome: d.name, site: d.site, obs: d.notes, dados: d.dados, contato: d.dados.responsavel })
 
-const lancParaLinha = (l: LancamentoDraft) => ({ data: l.data, tipo: l.tipo, descricao: l.descricao, categoria: l.categoria, valor_centavos: l.valorCents, conta_id: l.contaId, referente: l.referente })
+const lancParaLinha = (l: LancamentoDraft) => ({ data: l.data, tipo: l.tipo, descricao: l.descricao, categoria: l.categoria, valor_centavos: l.valorCents, conta_id: l.contaId, referente: l.referente,
+  socio_id: l.socioId, devolver: l.devolver, vence: l.vence })
+const socioParaLinha = (x: SocioDraft) => ({ nome: x.nome, participacao: x.participacao, ativo: x.ativo })
 const contaParaLinha = (c: ContaFixaDraft) => ({ nome: c.nome, categoria: c.categoria, valor_centavos: c.valorCents, dia: c.dia, ativa: c.ativa, desde: c.desde })
 
 export function createCloud(db: Db) {
@@ -288,10 +291,10 @@ export function createCloud(db: Db) {
     // Controle financeiro: despesas e retiradas lançadas, e contas fixas do mês.
     lancamentos: {
       async list(): Promise<Lancamento[]> {
-        const { data, error } = await db.from('lancamentos').select('id, data, tipo, descricao, categoria, valor_centavos, conta_id, referente')
+        const { data, error } = await db.from('lancamentos').select('id, data, tipo, descricao, categoria, valor_centavos, conta_id, referente, socio_id, devolver, vence')
         if (error) throw new Error('Não foi possível carregar os lançamentos da nuvem.')
         return parseLancamentos(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, data: r.data, tipo: r.tipo, descricao: r.descricao, categoria: r.categoria,
-          valorCents: r.valor_centavos, contaId: r.conta_id, referente: r.referente }))))
+          valorCents: r.valor_centavos, contaId: r.conta_id, referente: r.referente, socioId: r.socio_id, devolver: r.devolver, vence: r.vence }))))
       },
       async save(d: LancamentoDraft): Promise<void> {
         const e = validarLancamento(d)
@@ -308,6 +311,29 @@ export function createCloud(db: Db) {
       async remove(id: string): Promise<void> {
         const { error } = await db.from('lancamentos').delete().eq('id', id)
         if (error) throw new Error('Não foi possível excluir o lançamento na nuvem.')
+      },
+    },
+    socios: {
+      async list(): Promise<Socio[]> {
+        const { data, error } = await db.from('socios').select('id, nome, participacao, ativo')
+        if (error) throw new Error('Não foi possível carregar os sócios da nuvem.')
+        return parseSocios(JSON.stringify(data ?? []))
+      },
+      async save(d: SocioDraft): Promise<void> {
+        const e = validarSocio(d)
+        if (e.length) throw new Error(e[0])
+        const { error } = await db.from('socios').insert(socioParaLinha(normalizarSocio(d)))
+        if (error) throw new Error(limitMsg('sócios', 10, error, 'Não foi possível salvar o sócio na nuvem.'))
+      },
+      async update(id: string, x: Socio): Promise<void> {
+        const e = validarSocio(x)
+        if (e.length) throw new Error(e[0])
+        const { error } = await db.from('socios').update(socioParaLinha(normalizarSocio(x))).eq('id', id)
+        if (error) throw new Error('Não foi possível atualizar o sócio na nuvem.')
+      },
+      async remove(id: string): Promise<void> {
+        const { error } = await db.from('socios').delete().eq('id', id)
+        if (error) throw new Error('Não foi possível excluir o sócio na nuvem.')
       },
     },
     contasFixas: {

@@ -73,6 +73,9 @@ import { parseCanais, parseImposto, type Canal, type Imposto } from './domain/ca
 import { parseContas, parseLancamentos, type ContaFixa, type Lancamento } from './domain/financeiro'
 export const readLancamentos = (): Lancamento[] => rd('makercusto:lancamentos', parseLancamentos)
 export const writeLancamentos = (l: Lancamento[]) => wr('makercusto:lancamentos', l)
+import { parseSocios, type Socio } from './domain/socios'
+export const readSocios = (): Socio[] => rd('makercusto:socios', parseSocios)
+export const writeSocios = (l: Socio[]) => wr('makercusto:socios', l)
 export const readContas = (): ContaFixa[] => rd('makercusto:contas-fixas', parseContas)
 export const writeContas = (l: ContaFixa[]) => wr('makercusto:contas-fixas', l)
 export const readCanais = (): Canal[] => rd('makercusto:canais', parseCanais)

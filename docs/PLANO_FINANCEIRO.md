@@ -29,3 +29,13 @@ Tabelas `lancamentos` e `contas_fixas` (migração 20261201110000), com RLS, lim
 
 ## Depois
 - Datas de recebimento por pedido; compras de insumos automáticas; aviso no Painel de conta vencendo; gráfico dos últimos 12 meses; exportar para planilha.
+
+## Sócios (01/12/2026, aprovado pelo dono)
+- Cadastro de 1 a 10 sócios, com nome e participação (%). Sócio que sai é desmarcado e o histórico fica.
+- Despesa tem "Pago por": caixa da empresa ou um sócio. Paga por sócio, entra no custo do mês igual e vira crédito dele.
+- Novo lançamento "Sócio colocou" (aporte): dinheiro, material ou equipamento. Não é receita nem despesa e não muda o resultado.
+- Cada crédito escolhe: volta para o sócio (a empresa deve, com data opcional, ex.: cartão dele) ou fica como investimento (capital, ex.: impressora).
+- "Devolução a sócio" abate o que a empresa deve, do que vence antes para o que vence depois. Não é despesa (o custo já entrou).
+- Retirada tem tipo: pró-labore (trabalho) ou divisão de lucro, e pode dizer qual sócio retirou.
+- Aba Sócios: investido, a devolver (com atraso), retirado; lista do que devolver com "Devolvi"; divisão sugerida do lucro do mês (sobrou menos pró-labore, pela participação).
+- Depois: aviso no Painel de devolução vencendo (junto do aviso de contas, na fase 2).

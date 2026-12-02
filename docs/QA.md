@@ -142,6 +142,15 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] A dica abre com título e resumo. "Ver passo a passo" mostra os 2 passos com imagem?
 - [ ] As imagens aparecem no iPad e ficam legíveis?
 
+## 7b. Sócios (Financeiro)
+- [ ] Financeiro > Sócios: cadastrar você e o seu sócio com 50% cada. A tabela mostra os dois e não aparece aviso de soma diferente de 100%?
+- [ ] Lançamentos > "Sócio colocou": lançar os filamentos que o sócio comprou no cartão, "O que entrou: Material", "Sim, devolver", com a data do cartão. Aparece em Sócios > A devolver, com a data?
+- [ ] Lançar a impressora do sócio: "Sócio colocou", "Equipamento", "Não, fica como investimento". Aparece em Investido e o "Sobrou" do mês não muda?
+- [ ] Lançar as canecas como "Despesa do negócio", "Pago por: você", "Não, fica como investimento". A despesa entra no "Saiu" e o valor aparece no seu Investido?
+- [ ] Em A devolver, o botão de dinheiro ("Devolvi"): devolver uma parte. O que falta continua lá, e o "Saiu" do mês não aumenta?
+- [ ] Lançar uma Retirada do tipo Pró-labore para você. A Divisão do lucro do mês desconta o pró-labore e divide o resto meio a meio?
+- [ ] Os textos explicam bem a diferença entre "volta" e "fica"? Algo que um sócio de outra empresa não entenderia?
+
 ## 8. Geral
 - [ ] Celular: a barra de baixo (Calcular, Produto, Pedidos, Painel, Mais) aparece em todas as telas e não cobre botão nenhum? Mais abre Dicas e os cadastros?
 - [ ] Computador e iPad deitado: o menu fica na lateral, com tema e conta embaixo? Cadastros abre a lista ali mesmo?

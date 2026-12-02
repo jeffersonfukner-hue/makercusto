@@ -1,5 +1,6 @@
 import { Financeiro } from './Financeiro'
 import { addConta, addLancamento, normalizarConta, normalizarLancamento, type ContaFixa, type ContaFixaDraft, type Lancamento, type LancamentoDraft } from './domain/financeiro'
+import { addSocio, normalizarSocio, type Socio, type SocioDraft } from './domain/socios'
 import { AvisoConta, REABRIR } from './AvisoConta'
 import { Aviso } from './Aviso'
 import { EscolherFilamento, EscolherImpressora } from './Escolher'
@@ -57,7 +58,7 @@ import { SecaoItens, itensDoInput, itensParaInput, type ItemF } from './Itens'
 import { useList } from './useList'
 import { ESSENTIAL, inputForMode, type Mode } from './modes'
 import { cloud, onUser, signInWithGoogle, signOut, supabase, type Perfil } from './supabase'
-import { readBrands, readColors, writeBrands, writeColors, readFilaments, readMode, readPrinters, readProducts, readSaved, readStartPage, readSuppliers, readSupplies, readClientes, writeClientes, readPedidos, writePedidos, readProntos, writeProntos, readCanais, writeCanais, readImposto, writeImposto, readConsig, writeConsig, readLancamentos, writeLancamentos, readContas, writeContas, writeFilaments, writeMode, writePrinters, writeProducts, writeSaved, writeStartPage, writeSuppliers, writeSupplies } from './storage'
+import { readBrands, readColors, writeBrands, writeColors, readFilaments, readMode, readPrinters, readProducts, readSaved, readStartPage, readSuppliers, readSupplies, readClientes, writeClientes, readPedidos, writePedidos, readProntos, writeProntos, readCanais, writeCanais, readImposto, writeImposto, readConsig, writeConsig, readLancamentos, writeLancamentos, readContas, writeContas, readSocios, writeSocios, writeFilaments, writeMode, writePrinters, writeProducts, writeSaved, writeStartPage, writeSuppliers, writeSupplies } from './storage'
 
 const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(',', '.')))
 
@@ -161,6 +162,8 @@ export default function App() {
   const canais = can.items.length ? can.items : CANAIS_SUGERIDOS.map((c, i) => ({ id: `sug-${i}`, ...c }))
   const lan = useList<Lancamento, LancamentoDraft>({ read: readLancamentos, write: writeLancamentos, user, api: cloud?.lancamentos ?? null,
     addLocal: addLancamento, toDraft: ({ id: _id, ...d }) => d })
+  const soc = useList<Socio, SocioDraft>({ read: readSocios, write: writeSocios, user, api: cloud?.socios ?? null,
+    addLocal: addSocio, toDraft: ({ id: _id, ...d }) => d })
   const cfx = useList<ContaFixa, ContaFixaDraft>({ read: readContas, write: writeContas, user, api: cloud?.contasFixas ?? null,
     addLocal: addConta, toDraft: ({ id: _id, ...d }) => d })
   const con = useList<Consignacao, ConsignacaoDraft>({ read: readConsig, write: writeConsig, user, api: cloud?.consignacoes ?? null,
@@ -341,7 +344,8 @@ export default function App() {
         <ImportBar count={lan.localCount + cfx.localCount} what="lançamentos e contas" onImport={async () => { await cfx.importLocal(); await lan.importLocal() }} />
         <Financeiro pedidos={ped.items} filamentos={fil.items} lancs={lan.items} contas={cfx.items}
           onAddLanc={lan.add} onUpdateLanc={(l) => lan.update({ id: l.id, ...normalizarLancamento(l) })} onRemoveLanc={lan.remove}
-          onAddConta={cfx.add} onUpdateConta={(c) => cfx.update({ id: c.id, ...normalizarConta(c) })} onRemoveConta={cfx.remove} msg={lan.msg || cfx.msg} />
+          onAddConta={cfx.add} onUpdateConta={(c) => cfx.update({ id: c.id, ...normalizarConta(c) })} onRemoveConta={cfx.remove}
+          socios={soc.items} onAddSocio={soc.add} onUpdateSocio={(x) => soc.update({ id: x.id, ...normalizarSocio(x) })} onRemoveSocio={soc.remove} msg={lan.msg || cfx.msg || soc.msg} />
       </main>
     )
   }

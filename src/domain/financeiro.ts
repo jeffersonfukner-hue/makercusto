@@ -2,16 +2,24 @@
 // - resultado do mês em dinheiro real: o que entrou dos pedidos (já sem as taxas dos canais) menos tudo o que foi pago;
 // - despesa conta no mês em que foi paga; compras de filamento entram sozinhas, pela data da compra;
 // - contas fixas aparecem todo mês com o vencimento e o "Paguei"; retirada (pró-labore) fica separada das despesas.
+// Sócios (01/12/2026, pedido do dono; contas do saldo em domain/socios.ts):
+// - despesa pode ser "paga por" um sócio: entra no custo do mês igual e vira crédito dele;
+// - aporte = dinheiro, material ou equipamento que o sócio põe na empresa: não é receita nem despesa, não muda o resultado;
+// - cada crédito "volta" para o sócio (a devolver, com data) ou "fica" como investimento (capital);
+// - devolução paga o que a empresa deve ao sócio: não é despesa (o custo já entrou quando foi gasto);
+// - retirada é pró-labore (trabalho) ou divisão de lucro, e pode dizer qual sócio retirou.
 // Dinheiro em centavos. Datas AAAA-MM-DD; mês AAAA-MM.
 import { checar, mensagens, type Falta } from './faltas'
 import { titleCase } from './texto'
 import { totais, type Pedido } from './pedidos'
 import type { Filament } from './filament'
 
-export type TipoLancamento = 'despesa' | 'retirada'
+export type TipoLancamento = 'despesa' | 'retirada' | 'aporte' | 'devolucao'
 export interface Lancamento {
   id: string; data: string; descricao: string; categoria: string; valorCents: number; tipo: TipoLancamento
   contaId: string; referente: string // pagamento de conta fixa: id da conta e mês a que se refere (AAAA-MM); avulsa: vazios
+  socioId: string // despesa: quem pagou ('' = caixa da empresa); aporte e devolução: o sócio; retirada: quem retirou ('' = não informado)
+  devolver: boolean; vence: string // despesa paga por sócio ou aporte: volta para o sócio (true) ou fica como investimento; vence = devolver até (AAAA-MM-DD ou '')
 }
 export type LancamentoDraft = Omit<Lancamento, 'id'>
 export interface ContaFixa { id: string; nome: string; categoria: string; valorCents: number; dia: number; ativa: boolean; desde: string }
@@ -22,7 +30,11 @@ export const MAX_CONTAS = 50
 /** Categorias sugeridas; a pessoa pode digitar outras (aparecem como sugestão depois). */
 export const CATEGORIAS = ['Energia', 'Internet e telefone', 'Impostos (DAS)', 'Aluguel', 'Assinaturas', 'Manutenção', 'Peças e ferramentas', 'Embalagem', 'Frete', 'Marketing', 'Taxas bancárias', 'Outros'] as const
 export const CATEGORIA_FILAMENTO = 'Filamento'
-export const CATEGORIA_RETIRADA = 'Retirada'
+export const CATEGORIA_RETIRADA = 'Retirada' // retiradas antigas, sem o tipo
+export const RETIRADAS = ['Pró-labore', 'Divisão de lucro'] as const
+export const APORTES = ['Dinheiro', 'Material', 'Equipamento'] as const
+export const CATEGORIA_DEVOLUCAO = 'Devolução ao sócio'
+export const TIPOS: TipoLancamento[] = ['despesa', 'aporte', 'retirada', 'devolucao']
 
 const ehData = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s))
 const ehMes = (s: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(s)
@@ -31,7 +43,10 @@ export const mesDe = (data: string) => data.slice(0, 7)
 
 export function faltasLancamento(d: LancamentoDraft): Falta[] {
   const l: Falta[] = []; const e = checar(l)
-  e('tipo', d.tipo !== 'despesa' && d.tipo !== 'retirada', 'Escolha despesa ou retirada.')
+  e('tipo', !TIPOS.includes(d.tipo), 'Escolha o tipo do lançamento.')
+  e('socio', (d.tipo === 'aporte' || d.tipo === 'devolucao') && !d.socioId, 'Escolha o sócio.')
+  e('categoria', d.tipo === 'aporte' && !(APORTES as readonly string[]).includes(d.categoria), 'Escolha o que o sócio colocou.')
+  e('vence', !!d.vence && !ehData(d.vence), 'Data para devolver inválida.')
   e('data', !ehData(d.data), 'Informe a data do pagamento.')
   e('valor', !centavos(d.valorCents), 'Informe o valor, maior que zero.')
   e('descricao', d.descricao.trim().length > 80, 'Descrição com até 80 letras.')
@@ -41,9 +56,14 @@ export function faltasLancamento(d: LancamentoDraft): Falta[] {
   return l
 }
 export const validarLancamento = (d: LancamentoDraft) => mensagens(faltasLancamento(d))
-export const normalizarLancamento = (d: LancamentoDraft): LancamentoDraft => ({
-  ...d, descricao: d.descricao.trim(), categoria: d.tipo === 'retirada' ? CATEGORIA_RETIRADA : titleCase(d.categoria.trim()),
-})
+const categoriaDe = (d: LancamentoDraft) =>
+  d.tipo === 'retirada' ? ((RETIRADAS as readonly string[]).includes(d.categoria) ? d.categoria : CATEGORIA_RETIRADA)
+    : d.tipo === 'devolucao' ? CATEGORIA_DEVOLUCAO : d.tipo === 'aporte' ? d.categoria : titleCase(d.categoria.trim())
+export const normalizarLancamento = (d: LancamentoDraft): LancamentoDraft => {
+  const credito = (d.tipo === 'despesa' && !!d.socioId) || d.tipo === 'aporte'
+  const devolver = credito && !!d.devolver
+  return { ...d, descricao: d.descricao.trim(), categoria: categoriaDe(d), devolver, vence: devolver ? d.vence : '' }
+}
 export const ordenarLancamentos = (l: Lancamento[]) => [...l].sort((a, b) => b.data.localeCompare(a.data) || a.descricao.localeCompare(b.descricao, 'pt-BR'))
 export function addLancamento(l: Lancamento[], d: LancamentoDraft, id: string): Lancamento[] {
   const e = validarLancamento(d)
@@ -51,10 +71,12 @@ export function addLancamento(l: Lancamento[], d: LancamentoDraft, id: string): 
   if (l.length >= MAX_LANCAMENTOS) throw new Error(`Limite de ${MAX_LANCAMENTOS} lançamentos.`)
   return ordenarLancamentos([...l, { id, ...normalizarLancamento(d) }])
 }
-const ehLancamento = (x: any): x is Lancamento => !!x && typeof x.id === 'string' && ['data', 'descricao', 'categoria', 'tipo', 'contaId', 'referente'].every((k) => typeof x[k] === 'string') &&
-  typeof x.valorCents === 'number' && validarLancamento(x).length === 0
+const ehLancamento = (x: any): x is Lancamento => !!x && typeof x.id === 'string' && ['data', 'descricao', 'categoria', 'tipo', 'contaId', 'referente', 'socioId', 'vence'].every((k) => typeof x[k] === 'string') &&
+  typeof x.valorCents === 'number' && typeof x.devolver === 'boolean' && validarLancamento(x).length === 0
+/** Lançamentos de antes dos sócios não têm os campos novos: entram como pagos pelo caixa da empresa. */
+const comPadroes = (x: any) => (x && typeof x === 'object' ? { socioId: '', devolver: false, vence: '', ...x } : x)
 export function parseLancamentos(raw: string | null): Lancamento[] {
-  try { const d = JSON.parse(raw ?? '[]'); return Array.isArray(d) ? ordenarLancamentos(d.filter(ehLancamento)).slice(0, MAX_LANCAMENTOS) : [] } catch { return [] }
+  try { const d = JSON.parse(raw ?? '[]'); return Array.isArray(d) ? ordenarLancamentos(d.map(comPadroes).filter(ehLancamento)).slice(0, MAX_LANCAMENTOS) : [] } catch { return [] }
 }
 
 export function faltasConta(d: ContaFixaDraft): Falta[] {
@@ -150,4 +172,9 @@ export function categoriasUsadas(lancs: Lancamento[], contas: ContaFixa[]): stri
   for (const c of contas) s.add(c.categoria)
   for (const l of lancs) if (l.tipo === 'despesa') s.add(l.categoria)
   return [...s]
+}
+
+/** Aportes dos sócios no mês (só informação: não entram no resultado). */
+export function aportesDoMes(lancs: Lancamento[], mes: string): number {
+  return lancs.filter((l) => l.tipo === 'aporte' && mesDe(l.data) === mes).reduce((t, l) => t + l.valorCents, 0)
 }
