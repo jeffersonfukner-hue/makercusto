@@ -1,4 +1,5 @@
 import { Acao } from './Icones'
+import { CampoCor } from './CampoCor'
 import { Aviso } from './Aviso'
 import { Tabela } from './Tabela'
 import { BotaoExcluir } from './Janela'
@@ -116,10 +117,7 @@ export function Filamentos({ list, suppliers = [], brands = [], colors = [], onA
             <Label htmlFor="f-material" info={AJUDA.material}>Material</Label>
             <span className="input"><select id="f-material" value={f.material} onChange={(e) => change({ material: e.target.value })}>{MATERIALS.map((m) => <option key={m}>{m}</option>)}</select></span>
           </div>
-          <div className="field">
-            <Label htmlFor="f-cor" info={AJUDA.cor} plus={plus('color', 'Cadastrar nova cor', !!onAddColor)}>Cor (opcional)</Label>
-            <Combo id="f-cor" value={f.color} onChange={(v) => change({ color: v })} options={colorOpts} placeholder="Buscar: preto, azul, dual..." onCreate={onCreate('color', !!onAddColor)} />
-          </div>
+          <CampoCor id="f-cor" label="Cor (opcional)" info={AJUDA.cor} value={f.color} onChange={(v) => change({ color: v })} />
           </div>
           <div className="pair">
           <div className="field">

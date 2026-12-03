@@ -1,4 +1,5 @@
 import { Abas } from './Abas'
+import { CampoCor } from './CampoCor'
 import { Adicionar, Bloco } from './Repetir'
 import { Aviso } from './Aviso'
 import { EscolherFilamento, EscolherImpressora } from './Escolher'
@@ -256,7 +257,7 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
             {p.lines.map((l, k) => (
               <Bloco key={k} titulo={l.color.trim() ? titleCase(l.color.trim()) : `Cor ${k + 1}`} rotuloRemover={`Remover cor ${l.color.trim() || k + 1} da parte ${n + 1}`}
                 onRemover={p.lines.length > 1 ? () => setPart(n, { lines: p.lines.filter((_, i) => i !== k) }) : undefined}>
-                {field('Cor', l.color, (v) => setLine(n, k, { color: v }), undefined, 'corLinha', 'text')}
+                <CampoCor id={`prod-p${n}-l${k}-cor`} info={AJUDA.corLinha} value={l.color} onChange={(v) => setLine(n, k, { color: v })} />
                 <div className="trio">
                   {field('Peça', l.model, (v) => setLine(n, k, { model: v }), 'g', 'pecaG')}
                   {field('Purga', l.flushed, (v) => setLine(n, k, { flushed: v }), 'g', 'purgaG')}

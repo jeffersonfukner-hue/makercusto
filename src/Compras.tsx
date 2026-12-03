@@ -1,4 +1,5 @@
 // Nova compra (Financeiro > Compras): um lugar só para lançar o que foi comprado. Regras em domain/compras.ts.
+import { CampoCor } from './CampoCor'
 import { Adicionar, Bloco } from './Repetir'
 import { useState } from 'react'
 import { Aviso } from './Aviso'
@@ -192,8 +193,7 @@ export function Compras({ mes, hoje, compras, socios, contasFin = [], insumos, l
                   <div className="pair">
                     <div className="field"><Label htmlFor={id('marca')} info={AJUDA.marcaCompra}>Marca (opcional)</Label>
                       <Combo id={id('marca')} value={it.marca} onChange={(v) => setItem(n, { marca: v })} options={marcas} placeholder="Ex.: Voolt3D" /></div>
-                    <div className="field"><Label htmlFor={id('cor')}>Cor</Label>
-                      <Combo id={id('cor')} missing={falta('cor')} value={it.cor} onChange={(v) => setItem(n, { cor: v })} options={cores} placeholder="Ex.: Verde" /></div>
+                    <CampoCor id={id('cor')} missing={falta('cor')} value={it.cor} onChange={(v) => setItem(n, { cor: v })} />
                   </div>
                 )}
                 <div className="pair">

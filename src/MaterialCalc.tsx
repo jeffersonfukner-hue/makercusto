@@ -1,7 +1,8 @@
 // Calculadora > Avançado > Material: total do lote ou por cor, sempre com peça, purga e torre separadas
 // (como o fatiador mostra). A tela soma sozinha; o desperdício fica guardado para as análises.
 import { useState } from 'react'
-import { Combo, Fld, Label, Segmentos } from './Campos'
+import { CampoCor } from './CampoCor'
+import { Fld, Segmentos } from './Campos'
 import { Acao, ICONES } from './Icones'
 import { AJUDA } from './ajuda'
 import { resumoLinhas } from './domain/cost'
@@ -87,10 +88,10 @@ export function MaterialAvancado<F extends MatForm>({ form, setForm, filaments, 
     <Fld id={fid} missing={miss} label={{ model: 'Peça', flushed: 'Purga', tower: 'Torre' }[k]} info={AJUDA[{ model: 'pecaG', flushed: 'purgaG', tower: 'torreG' }[k] as 'pecaG']}
       unit="g" value={value} onChange={on} placeholder={k === 'model' ? '' : '0'} />
   )
-  const busca = (fid: string, value: string, onPick: (v: string) => void, miss?: boolean) => (
-    <div className="field caixa-item">
-      <Label htmlFor={fid} info={AJUDA.buscaFilamento}>Filamento</Label>
-      <Combo id={fid} missing={miss} value={value} onChange={onPick} options={opcoes} placeholder={opcoes.length ? 'Buscar ou digitar' : 'Ex.: PLA Preto'} />
+  // Cor padrão do app (lista pronta + suas cores + cadastrar), com os filamentos e as médias no topo da lista.
+  const busca = (fid: string, value: string, onChange: (v: string) => void, onPick: (v: string) => void, miss?: boolean) => (
+    <div className="caixa-item">
+      <CampoCor id={fid} label="Cor ou filamento" info={AJUDA.buscaFilamento} missing={miss} value={value} onChange={onChange} onPick={onPick} extras={opcoes} placeholder="Buscar ou digitar" />
     </div>
   )
   const linhas = linhasDoForm(form)
@@ -102,7 +103,7 @@ export function MaterialAvancado<F extends MatForm>({ form, setForm, filaments, 
         options={[{ value: 'total', label: 'Total do lote' }, { value: 'cor', label: 'Por cor' }]} />
       {form.matModo === 'total' ? (
         <div className="caixa mat total">
-          {busca(id('matNome'), form.matNome, (v) => { const x = achar(v); set(x ? { matNome: x.color || form.matNome, pricePerKg: t(x.price) } : { matNome: v }) })}
+          {busca(id('matNome'), form.matNome, (v) => set({ matNome: v }), (v) => { const x = achar(v); set(x ? { matNome: x.color || form.matNome, pricePerKg: t(x.price) } : { matNome: v }) })}
           {g('model', form.modelG || form.grams, (v) => set({ modelG: v }), id('cor-0-model'), falta('cor-0-model') || falta('grams'))}
           {g('flushed', form.flushedG, (v) => set({ flushedG: v }))}
           {g('tower', form.towerG, (v) => set({ towerG: v }))}
@@ -111,7 +112,7 @@ export function MaterialAvancado<F extends MatForm>({ form, setForm, filaments, 
       ) : (
         <>
           <div className="caixa mat cor" onKeyDown={enter}>
-            {busca(id('novacor-color'), novo.color, (v) => { const x = achar(v); setNovo(x ? { ...novo, color: x.color || novo.color, price: t(x.price) } : { ...novo, color: v }) })}
+            {busca(id('novacor-color'), novo.color, (v) => setNovo({ ...novo, color: v }), (v) => { const x = achar(v); setNovo(x ? { ...novo, color: x.color || novo.color, price: t(x.price) } : { ...novo, color: v }) })}
             <Fld id={id('novacor-price')} missing={erro === 'price'} label="Preço" info={AJUDA.pricePerKg} unit="R$/kg" value={novo.price} onChange={(v) => setNovo({ ...novo, price: v })} />
             {g('model', novo.model, (v) => setNovo({ ...novo, model: v }), id('novacor-model'), erro === 'model')}
             {g('flushed', novo.flushed, (v) => setNovo({ ...novo, flushed: v }))}
@@ -131,7 +132,7 @@ export function MaterialAvancado<F extends MatForm>({ form, setForm, filaments, 
                     {aberto ? (
                       <div className="caixa-edita">
                         <div className="caixa mat cor edita">
-                          <Fld label="Cor" mode="text" value={c.color} onChange={(v) => setCor(n, { color: v })} maxLength={40} />
+                          <CampoCor id={id(`cor-${n}-color`)} value={c.color} onChange={(v) => setCor(n, { color: v })} />
                           <Fld id={id(`cor-${n}-price`)} missing={falta(`cor-${n}-price`) || ruim(c.price)} label="Preço" unit="R$/kg" value={c.price} onChange={(v) => setCor(n, { price: v })} />
                           {g('model', c.model, (v) => setCor(n, { model: v }), id(`cor-${n}-model`), falta(`cor-${n}-model`) || ruim(c.model))}
                           {g('flushed', c.flushed, (v) => setCor(n, { flushed: v }))}

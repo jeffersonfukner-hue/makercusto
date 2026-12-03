@@ -1,4 +1,5 @@
 import { Financeiro } from './Financeiro'
+import { definirCores } from './CampoCor'
 import { MaterialAvancado, corVazia, linhasDoForm, matDoInput, type CorF, type MatModo } from './MaterialCalc'
 import { Abas } from './Abas'
 import { addConta, addLancamento, normalizarConta, normalizarLancamento, type ContaFixa, type ContaFixaDraft, type Lancamento, type LancamentoDraft } from './domain/financeiro'
@@ -164,6 +165,10 @@ export default function App() {
     addLocal: addBrand, toDraft: ({ id: _id, ...d }) => d })
   const col = useList<Color, ColorDraft>({ read: readColors, write: writeColors, user, api: cloud?.colors ?? null,
     addLocal: addColor, toDraft: ({ id: _id, ...d }) => d })
+  // Campo de cor padrão (CampoCor) em qualquer tela: lista pronta + cores da pessoa, com cadastro rápido.
+  const addCorRef = useRef(col.add)
+  addCorRef.current = col.add
+  useEffect(() => { definirCores(col.items.map((c) => c.name), async (name) => { await addCorRef.current({ name }) }) }, [col.items])
   const stock = useList<Supply, SupplyDraft>({ read: readSupplies, write: writeSupplies, user, api: cloud?.supplies ?? null,
     addLocal: addSupply, toDraft: ({ id: _id, ...d }) => d })
   const cli = useList<Cliente, ClienteDraft>({ read: readClientes, write: writeClientes, user, api: cloud?.clientes ?? null,

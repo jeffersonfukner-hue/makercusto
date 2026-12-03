@@ -1,5 +1,6 @@
 import { Acao, type IconeId } from './Icones'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
 // Janela única do app (cadastro rápido, o que falta, confirmações). Foco preso dentro, Esc fecha, clique fora fecha.
 const FOCAVEIS = 'input, select, textarea, button, [href]'
@@ -25,13 +26,16 @@ export function Modal({ titulo, onClose, children, className = '', foco }: {
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
   }
-  return (
-    <div className="modalback" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
+  // Vai direto para o <body>: a janela pode ter um formulário e abrir de dentro de outro (form dentro de form recarregava a página).
+  // O envio dela também não sobe para o formulário da tela.
+  return createPortal(
+    <div className="modalback" onSubmit={(e) => e.stopPropagation()} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <div className={`modal ${className}`.trim()} role="dialog" aria-modal="true" aria-labelledby={tid} ref={box} onKeyDown={onKey}>
         <h2 id={tid}>{titulo}</h2>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
