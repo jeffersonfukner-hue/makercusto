@@ -294,16 +294,23 @@ export function DateParts({ value, onChange, legend, info, opcional, id, missing
   )
 }
 
-// Escolha do tipo do trabalho (Parte ou Produto final): a mesma na Calculadora e no Produto.
-export function KindPick({ value, onChange }: { value: Kind; onChange: (k: Kind) => void }) {
+/** Seletor de 2 ou 3 opções na altura de um campo (Tipo, Material total ou por cor...). Um só desenho no app. */
+export function Segmentos<T extends string>({ legend, info, value, options, onChange }: {
+  legend: string; info?: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void
+}) {
   return (
     <fieldset className="kind">
-      <legend className="lab">Tipo<Info label="Tipo" text={AJUDA.tipoTrabalho} /></legend>
-      <div className="kindopts">
-        {KINDS.map((k) => (
+      <legend className="lab">{legend}{info && <Info label={legend} text={info} />}</legend>
+      <div className="kindopts" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+        {options.map((k) => (
           <button type="button" key={k.value} aria-pressed={value === k.value} onClick={() => onChange(k.value)}>{k.label}</button>
         ))}
       </div>
     </fieldset>
   )
+}
+
+// Escolha do tipo do trabalho (Parte ou Produto final): a mesma na Calculadora e no Produto.
+export function KindPick({ value, onChange }: { value: Kind; onChange: (k: Kind) => void }) {
+  return <Segmentos legend="Tipo" info={AJUDA.tipoTrabalho} value={value} options={KINDS} onChange={onChange} />
 }

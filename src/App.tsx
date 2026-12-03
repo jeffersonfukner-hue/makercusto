@@ -1,4 +1,5 @@
 import { Financeiro } from './Financeiro'
+import { MaterialAvancado, corVazia, linhasDoForm, matDoInput, type CorF, type MatModo } from './MaterialCalc'
 import { Abas } from './Abas'
 import { addConta, addLancamento, normalizarConta, normalizarLancamento, type ContaFixa, type ContaFixaDraft, type Lancamento, type LancamentoDraft } from './domain/financeiro'
 import { addSocio, normalizarSocio, type Socio, type SocioDraft } from './domain/socios'
@@ -18,7 +19,7 @@ import { Composition } from './Composition'
 import { Dicas } from './Dicas'
 import { Dashboard, type AbaPainel } from './Dashboard'
 import { todasAsLinhas, type Linha } from './domain/trabalhos'
-import { calcParaProduto, produtoParaCalc, calculateCost, faltasCusto, type CostInput, type CostResult } from './domain/cost'
+import { calcParaProduto, produtoParaCalc, calculateCost, faltasCusto, resumoLinhas, type CostInput, type CostResult } from './domain/cost'
 import { BuscaCampo, Cabecalho } from './BuscaCampo'
 import { idCampo, ListaFaltas } from './Pendencias'
 import { useTabEntreCampos } from './Teclado'
@@ -89,6 +90,7 @@ const toForm = (i: CostInput): Form => {
     printerPrice: t(i.printerPrice), lifetimeHours: t(i.lifetimeHours), laborMinutes: t(i.laborMinutes),
     laborRate: t(i.laborRate), failurePct: t(i.failurePct), quantity: t(i.quantity), marginPct: t(i.marginPct),
     soldPrice: i.soldPrice === undefined ? '' : t(i.soldPrice), bought: itensDoInput(i.bought),
+    ...(initial as Pick<Form, 'matModo' | 'modelG' | 'flushedG' | 'towerG' | 'cores'>), ...matDoInput(i.lines),
   }
 }
 
@@ -664,6 +666,8 @@ const initial = {
   printerPrice: '3500', lifetimeHours: '3000', laborMinutes: '10', laborRate: '20',
   failurePct: '10', quantity: '1', marginPct: '50', soldPrice: '',
   bought: [] as ItemF[],
+  // Avançado > Material (src/MaterialCalc.tsx): total com peça, purga e torre, ou por cor.
+  matModo: 'total' as MatModo, modelG: '', flushedG: '', towerG: '', cores: [] as CorF[],
 }
 type Form = typeof initial
 const RASCUNHO = 'makercusto:rascunho-calculadora'
@@ -673,14 +677,15 @@ function lerRascunho(): { form: Form; work: Work } | null {
     if (!r || typeof r.form !== 'object') return null
     const form = { ...initial } as Form
     for (const k of Object.keys(initial) as (keyof Form)[]) {
-      if (k === 'bought') { if (Array.isArray(r.form.bought)) form.bought = r.form.bought } else if (typeof r.form[k] === 'string') (form as Record<string, unknown>)[k] = r.form[k]
+      if (k === 'bought' || k === 'cores') { if (Array.isArray(r.form[k])) (form as Record<string, unknown>)[k] = r.form[k] } else if (typeof r.form[k] === 'string') (form as Record<string, unknown>)[k] = r.form[k]
+      if (form.matModo !== 'total' && form.matModo !== 'cor') form.matModo = 'total'
     }
     const work: Work = r.work && typeof r.work.name === 'string' && (r.work.kind === 'produto' || r.work.kind === 'parte') ? { name: r.work.name, kind: r.work.kind } : { name: '', kind: 'produto' }
     return { form, work }
   } catch { return null }
 }
 const gravarRascunho = (form: Form, work: Work) => { try { armazem.setItem(RASCUNHO, JSON.stringify({ form, work })) } catch { /* sem armazenamento */ } }
-type Field = { key: keyof Form | 'hours'; label: string; unit: string; help: string }
+type Field = { key: Exclude<keyof Form, 'bought' | 'cores' | 'matModo'> | 'hours'; label: string; unit: string; help: string }
 
 const groups: { title: string; fields: Field[] }[] = [
   { title: 'Material', fields: [
@@ -703,7 +708,7 @@ const groups: { title: string; fields: Field[] }[] = [
     { key: 'soldPrice', label: 'Preço que você cobra (opcional)', unit: 'R$/peça', help: AJUDA.soldPrice } ] },
 ]
 
-function toInput(f: Form): CostInput {
+function toInput(f: Form, mode: Mode = 'avancado'): CostInput {
   const sold = num(f.soldPrice)
   return {
     grams: num(f.grams), pricePerKg: num(f.pricePerKg), hours: fromHMS(f.timeH, f.timeM, f.timeS), watts: num(f.watts),
@@ -711,8 +716,11 @@ function toInput(f: Form): CostInput {
     laborMinutes: num(f.laborMinutes), laborRate: num(f.laborRate), failurePct: num(f.failurePct),
     quantity: num(f.quantity), marginPct: num(f.marginPct), soldPrice: f.soldPrice.trim() === '' ? undefined : sold,
     bought: itensParaInput(f.bought),
+    ...(mode === 'avancado' ? comLinhas(f) : {}),
   }
 }
+// Com o material detalhado (Avançado), peso e preço médio saem das cores.
+const comLinhas = (f: Form): Partial<CostInput> => { const l = linhasDoForm(f); if (!l) return {}; const r = resumoLinhas(l); return { lines: l, grams: r.grams, pricePerKg: r.pricePerKg } }
 
 const flat = groups.flatMap((g) => g.fields)
 const byKey = (k: string) => flat.find((f) => f.key === k)!
@@ -724,7 +732,7 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
   user: string | null; filaments: Filament[]; printers: UserPrinter[]; form: Form; setForm: (f: Form) => void; onSave: (name: string, i: CostInput, kind: Kind) => Promise<void>; work: Work; setWork: (w: Work) => void; mode: Mode; setMode: (m: Mode) => void; account: Account
   onAddFilament?: (d: FilamentDraft) => Promise<void>; onAddPrinter?: (d: UserPrinterDraft) => Promise<void>
 }) {
-  const input = inputForMode(toInput(form), mode)
+  const input = inputForMode(toInput(form, mode), mode)
   const faltas = faltasCusto(input)
   const result = faltas.length ? null : calculateCost(input)
   const basic = mode === 'basico'
@@ -766,7 +774,7 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
       </div>
     </fieldset>
   ) : (
-    <Fld key={f.key} id={idCampo('calc', f.key)} missing={faltaEm(faltas, f.key)} label={f.label} info={f.help} unit={f.unit} value={form[f.key as Exclude<keyof Form, 'bought'>]}
+    <Fld key={f.key} id={idCampo('calc', f.key)} missing={faltaEm(faltas, f.key)} label={f.label} info={f.help} unit={f.unit} value={form[f.key]}
       onChange={(v) => { if (f.key === 'pricePerKg') setFil(''); setForm({ ...form, [f.key as keyof Form]: v }) }} />
   )
   // Sem conta não há rolos nem impressoras cadastrados: os seletores somem e fica só o campo.
@@ -814,7 +822,12 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
               {semGcode ? <p className="travado">Importar o G-code do fatiador faz parte do plano Comunidade. <a href="#/planos">Ver planos</a></p> : <ImportGcode uma label="Importar G-code" onResults={([r], extra) => {
                 if (!r) { if (extra.projectName && !work.name.trim()) setWork({ ...work, name: extra.projectName }); return }
                 const { h, m, s: sec } = toHMS(r.hours)
-                setForm({ ...form, grams: String(r.totalG).replace('.', ','), timeH: String(h), timeM: String(m), timeS: String(sec), ...(r.pieces ? { quantity: String(r.pieces) } : {}) })
+                // O G-code traz peça, purga e torre de cada cor: o Básico fica com o total; o Avançado, com o detalhe.
+                const g = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',')
+                const cores = r.tools.map((x) => ({ ...corVazia(form.pricePerKg), color: x.name, model: g(x.modelG), flushed: x.purgeG ? g(x.purgeG) : '', tower: x.towerG ? g(x.towerG) : '' }))
+                const um = cores.length === 1 ? { modelG: cores[0].model, flushedG: cores[0].flushed, towerG: cores[0].tower } : { modelG: '', flushedG: '', towerG: '' }
+                setForm({ ...form, grams: g(r.totalG), timeH: String(h), timeM: String(m), timeS: String(sec), ...(r.pieces ? { quantity: String(r.pieces) } : {}),
+                  ...(cores.length ? { matModo: cores.length > 1 ? 'cor' : 'total', cores, ...um } : {}) })
                 setFil('')
                 if (!work.name.trim()) setWork({ ...work, name: r.name })
               }} />}
@@ -840,9 +853,9 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
             </>
           ) : (
             <div className="cards">
-              <section className="card2"><h2>Material</h2>
-                <div className="pair">{g('Material').map(field)}</div>
-                {filSelect}
+              <section className="card2 full"><h2>Material</h2>
+                <MaterialAvancado form={form} setForm={setForm} filaments={semConta ? null : filaments} fil={fil} onFil={pickFilament}
+                  onNovoFil={onAddFilament ? () => setQuick('fil') : undefined} falta={(k) => faltaEm(faltas, k)} id={(k) => idCampo('calc', k)} />
               </section>
               <section className="card2"><h2>Impressão</h2>
                 {field(g('Impressão')[0])}
@@ -889,6 +902,7 @@ function Details({ r, basic, onSave, work, setWork, salvar }: { r: CostResult; b
         <>
           <h2>Para onde vai o custo <span className="tag mais">Avançado</span></h2>
           <Composition r={r} totalLabel="Total do lote" />
+          {r.grams && r.grams.waste > 0 && <p className="note"><strong>{pct(r.wastePct ?? 0)} do filamento vira purga e torre</strong> ({String(Math.round(r.grams.waste * 10) / 10).replace('.', ',')} g de {String(Math.round((r.grams.model + r.grams.waste) * 10) / 10).replace('.', ',')} g no lote).</p>}
           <div className="price">
             {r.priceIsSuggested ? <p className="note">Informe o preço que você cobra para ver o lucro real.</p> : (
               <div><small>Com o preço que você cobra ({money(r.price)})</small>

@@ -88,11 +88,11 @@ describe('produtoParaCalc (volta do cadastro único)', () => {
     const i = { ...base, quantity: 3, laborMinutes: 10, bought: [{ name: 'Argola', price: 1.5, qty: 2 }] }
     expect(produtoParaCalc(calcParaProduto(i))).toEqual(i)
   })
-  it('produto de várias partes ou com purga não volta', async () => {
+  it('produto de várias partes não volta; lote com purga volta com as cores (Avançado)', async () => {
     const { calcParaProduto, produtoParaCalc } = await import('./cost')
     const p = calcParaProduto(base)
     expect(produtoParaCalc({ ...p, parts: [...p.parts, ...p.parts] })).toBeNull()
-    expect(produtoParaCalc({ ...p, parts: [{ ...p.parts[0], lines: [{ ...p.parts[0].lines[0], flushedG: 2 }] }] })).toBeNull()
+    expect(produtoParaCalc({ ...p, parts: [{ ...p.parts[0], lines: [{ ...p.parts[0].lines[0], flushedG: 2 }] }] })?.lines?.[0].flushedG).toBe(2)
     expect(produtoParaCalc({ ...p, parts: [{ ...p.parts[0], name: 'Tampa' }] })).toBeNull()
   })
 })
