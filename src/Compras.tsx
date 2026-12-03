@@ -1,6 +1,5 @@
 // Nova compra (Financeiro > Compras): um lugar só para lançar o que foi comprado. Regras em domain/compras.ts.
-import { CampoLista } from './CampoLista'
-import { Adicionar, Bloco } from './Repetir'
+import { ItensCompra, paraItem, type FormItem } from './ItensCompra'
 import { useState } from 'react'
 import { Aviso } from './Aviso'
 import { Combo, DateParts, Fld, Label } from './Campos'
@@ -10,8 +9,8 @@ import { ListaFaltas, useConferir } from './Pendencias'
 import { Tabela } from './Tabela'
 import { AJUDA } from './ajuda'
 import {
-  aPrazo, dividirParcelas, ondeComprou, TIPOS_LOCAL, type TipoLocal, totalPago, insumosDaCompra, rolosDaCompra, FORMAS, faltasCompra, itemVazio, somarMeses, totalCompra, totalItem, ultimaCompra,
-  type Compra, type CompraDraft, type FormaPagamento, type ItemCompra, type TipoItem,
+  aPrazo, dividirParcelas, ondeComprou, TIPOS_LOCAL, type TipoLocal, totalPago, insumosDaCompra, rolosDaCompra, FORMAS, faltasCompra, somarMeses, totalCompra,
+  type Compra, type CompraDraft, type FormaPagamento,
 } from './domain/compras'
 import { categoriasUsadas, mesDe, nomeMes, type Lancamento } from './domain/financeiro'
 import { MARKETPLACES, mergeOptions } from './domain/catalogo'
@@ -19,20 +18,11 @@ import type { Socio } from './domain/socios'
 import { nomeContaFin, vencimentoFatura, type ContaFin } from './domain/contasFin'
 import { donoTexto, opcoesContaFin } from './ContasFin'
 import type { Supply } from './domain/supply'
-import { centavosTexto, diaBR, money, paraCentavos } from './format'
+import { diaBR, money, paraCentavos } from './format'
 
-type FormItem = { tipo: TipoItem; qtd: string; preco: string; material: string; marca: string; cor: string; peso: string; nome: string; categoria: string; link: string; porEmbalagem: string }
 type Form = { data: string; tipoLocal: TipoLocal; local: string; loja: string; link: string; contaFinId: string; forma: FormaPagamento; parcelas: string; primeiroVenc: string; socioId: string; devolver: boolean; frete: string; totalComJuros: string; itens: FormItem[] }
-const novoItem = (tipo: TipoItem = 'filamento'): FormItem => {
-  const i = itemVazio(tipo)
-  return { tipo, qtd: '1', preco: '', material: i.material, marca: '', cor: '', peso: '1000', nome: '', categoria: '', link: '', porEmbalagem: '1' }
-}
-const vazio = (data: string): Form => ({ data, tipoLocal: 'marketplace', local: '', loja: '', link: '', contaFinId: '', forma: 'pix', parcelas: '1', primeiroVenc: '', socioId: '', devolver: true, frete: '', totalComJuros: '', itens: [novoItem()] })
+const vazio = (data: string): Form => ({ data, tipoLocal: 'marketplace', local: '', loja: '', link: '', contaFinId: '', forma: 'pix', parcelas: '1', primeiroVenc: '', socioId: '', devolver: true, frete: '', totalComJuros: '', itens: [] })
 const num = (s: string) => (s.trim() === '' ? NaN : Number(s))
-const paraItem = (f: FormItem): ItemCompra => ({
-  tipo: f.tipo, qtd: f.tipo === 'outro' ? 1 : num(f.qtd), precoCents: paraCentavos(f.preco), material: f.material, marca: f.marca, cor: f.cor, pesoG: num(f.peso),
-  nome: f.nome, categoria: f.categoria, link: f.link, porEmbalagem: f.tipo === 'insumo' ? num(f.porEmbalagem) : 1,
-})
 const paraDraft = (f: Form, ref: string): CompraDraft => ({
   ref, data: f.data, tipoLocal: f.tipoLocal, local: f.local, loja: f.tipoLocal === 'marketplace' ? f.loja : '', link: f.link, contaFinId: f.contaFinId, forma: f.forma, parcelas: aPrazo(f.forma) ? num(f.parcelas) : 1, primeiroVenc: aPrazo(f.forma) ? f.primeiroVenc : '',
   socioId: f.socioId, devolver: f.devolver, freteCents: paraCentavos(f.frete, 0), itens: f.itens.map(paraItem), obs: '',
@@ -46,7 +36,6 @@ function juros(f: Form): number {
   return Number.isFinite(pago) && Number.isFinite(base) ? pago - base : NaN
 }
 const novaRef = () => `c-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
-const TIPOS: { value: TipoItem; label: string }[] = [{ value: 'filamento', label: 'Filamento' }, { value: 'insumo', label: 'Insumo (vai para o estoque)' }, { value: 'outro', label: 'Outro (despesa)' }]
 const resumoItens = (c: Compra) => c.itens.map((i) => i.tipo === 'filamento' ? `${i.qtd}× ${[i.material, i.cor, i.marca].filter(Boolean).join(' ')}` : `${i.tipo === 'insumo' ? `${i.qtd}× ` : ''}${i.nome}`).join(', ')
 export const formaTexto = (c: Pick<Compra, 'forma' | 'parcelas'>) => `${FORMAS.find((x) => x.value === c.forma)?.label ?? c.forma}${aPrazo(c.forma) && c.parcelas > 1 ? ` ${c.parcelas}x` : ''}`
 
@@ -75,7 +64,6 @@ export function Compras({ mes, hoje, compras, socios, contasFin = [], insumos, l
     setF(n)
   }
   const cartaoEscolhido = fin(f.contaFinId)?.tipo === 'cartao' ? fin(f.contaFinId) : undefined
-  const setItem = (n: number, p: Partial<FormItem>) => set({ itens: f.itens.map((x, i) => (i === n ? { ...x, ...p } : x)) })
   // Listas prontas (do app) + as da pessoa; o que ela digitar de novo entra na lista dela ao salvar a compra.
   const tl = TIPOS_LOCAL.find((t) => t.value === f.tipoLocal) ?? TIPOS_LOCAL[0]
   const naMarketplace = f.tipoLocal === 'marketplace'
@@ -168,47 +156,8 @@ export function Compras({ mes, hoje, compras, socios, contasFin = [], insumos, l
             </fieldset>
           )}
 
-          <h3>Itens</h3>
-          {f.itens.map((it, n) => {
-            const id = (k: string) => c.id(`item-${n}-${k}`)
-            const falta = (k: string) => c.falta(`item-${n}-${k}`)
-            const ult = it.tipo === 'filamento' ? ultimaCompra(compras, it) : null
-            return (
-              <Bloco key={n} titulo={`Item ${n + 1}`} rotuloRemover={`Remover item ${n + 1}`} onRemover={f.itens.length > 1 ? () => set({ itens: f.itens.filter((_, i) => i !== n) }) : undefined}>
-                <div className="pair">
-                  <Fld label="Tipo"><select value={it.tipo} onChange={(e) => setItem(n, { ...novoItem(e.target.value as TipoItem), qtd: it.qtd, preco: it.preco })}>{TIPOS.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}</select></Fld>
-                  {it.tipo === 'filamento' ? (
-                    <CampoLista tipo="material" id={id('material')} missing={falta('material')} label="Material" value={it.material} onChange={(v) => setItem(n, { material: v })} />
-                  ) : it.tipo === 'insumo' ? (
-                    <div className="field"><Label htmlFor={id('nome')} info={AJUDA.insumoCompra}>Insumo</Label>
-                      <Combo id={id('nome')} missing={falta('nome')} value={it.nome} onChange={(v) => setItem(n, { nome: v })} options={nomesInsumo} placeholder="Ex.: Argola de chaveiro" /></div>
-                  ) : (
-                    <Fld id={id('nome')} missing={falta('nome')} label="O que foi" mode="text" value={it.nome} onChange={(v) => setItem(n, { nome: v })} placeholder="Ex.: espátula, bicos" maxLength={60} />
-                  )}
-                </div>
-                {it.tipo === 'filamento' && (
-                  <div className="pair">
-                    <CampoLista tipo="marca" id={id('marca')} opcional info={AJUDA.marcaCompra} value={it.marca} onChange={(v) => setItem(n, { marca: v })} />
-                    <CampoLista tipo="cor" id={id('cor')} missing={falta('cor')} value={it.cor} onChange={(v) => setItem(n, { cor: v })} />
-                  </div>
-                )}
-                <div className="pair">
-                  {it.tipo !== 'outro' && <Fld id={id('qtd')} missing={falta('qtd')} label={it.tipo === 'filamento' ? 'Quantos rolos' : 'Quantidade'} mode="numeric" value={it.qtd} onChange={(v) => setItem(n, { qtd: v.replace(/\D/g, '').slice(0, 4) })} />}
-                  <Fld id={id('preco')} missing={falta('preco')} label={it.tipo === 'outro' ? 'Valor' : it.tipo === 'filamento' ? 'Preço de cada rolo' : 'Preço de cada'} unit="R$" value={it.preco} onChange={(v) => setItem(n, { preco: v })} />
-                  {it.tipo === 'insumo' && <Fld id={id('porEmbalagem')} missing={falta('porEmbalagem')} label="Unidades em cada" info={AJUDA.porEmbalagem} mode="numeric" value={it.porEmbalagem} onChange={(v) => setItem(n, { porEmbalagem: v.replace(/\D/g, '').slice(0, 5) })} />}
-                  {it.tipo === 'filamento' && <Fld id={id('peso')} missing={falta('peso')} label="Peso do rolo" unit="g" mode="numeric" value={it.peso} onChange={(v) => setItem(n, { peso: v.replace(/\D/g, '').slice(0, 5) })} />}
-                  {it.tipo === 'outro' && (
-                    <div className="field"><Label htmlFor={id('categoria')} info={AJUDA.categoriaDespesa}>Categoria</Label>
-                      <Combo id={id('categoria')} value={it.categoria} onChange={(v) => setItem(n, { categoria: v })} options={categorias} placeholder="Ex.: Peças e ferramentas" /></div>
-                  )}
-                </div>
-                <Fld id={id('link')} missing={falta('link')} label="Link do anúncio (opcional)" info={AJUDA.linkCompra} mode="text" value={it.link} onChange={(v) => setItem(n, { link: v })} placeholder="Cole o link para comprar de novo" maxLength={300} />
-                {ult && <p className="note">Última compra deste filamento: {ult.loja}, {money(ult.precoCents)} o rolo, em {diaBR(ult.data)}{ult.link && <> · <a href={ult.link} target="_blank" rel="noopener noreferrer">abrir anúncio</a></>}.</p>}
-                <p className="note">Total do item: {Number.isFinite(totalItem(paraItem(it))) ? money(totalItem(paraItem(it))) : '-'}</p>
-              </Bloco>
-            )
-          })}
-          <Adicionar onClick={() => set({ itens: [...f.itens, novoItem(f.itens[f.itens.length - 1]?.tipo ?? 'filamento')] })} disabled={f.itens.length >= 30}>Adicionar item</Adicionar>
+          <ItensCompra itens={f.itens} onChange={(itens) => set({ itens })} base={draft} id={c.id} falta={c.falta}
+            nomesInsumo={nomesInsumo} categorias={categorias} compras={compras} />
           <div className="pair">
             <Fld id={c.id('frete')} missing={c.falta('frete')} label="Frete (opcional)" unit="R$" value={f.frete} onChange={(v) => set({ frete: v })} />
             <div className="field"><span className="label">Total da compra</span><strong className="totalcompra">{Number.isFinite(total) ? money(total) : '-'}</strong></div>

@@ -207,6 +207,11 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 ## Como reportar
 Para cada falha: tela, o que fez, o que esperava, o que aconteceu e, se possível, um print.
 
+## 7f. Nova compra com vários itens
+- [ ] Lançar uma nota com 2 rolos e 1 insumo: cada item entra na lista de baixo com o total certo?
+- [ ] Editar um item da lista (lápis) e remover outro (lixeira) funcionam?
+- [ ] Ao salvar, os rolos aparecem em Filamentos e o insumo no Estoque?
+
 ## 7e. Padrões de campo
 - [ ] Em Filamentos, Nova compra e Calculadora (Avançado por cor), o campo de cor mostra a mesma lista e deixa cadastrar uma cor nova?
 - [ ] O tipo de filamento (PLA, PETG...) deixa cadastrar um tipo novo, e ele aparece nas outras telas e em Cadastros > Cores e tipos?

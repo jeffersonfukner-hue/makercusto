@@ -912,3 +912,23 @@ button.caixa-add svg { width: 22px; height: 22px }
 .adj[open] > .cards { border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--raio-campo) var(--raio-campo); padding: 12px; background: var(--panel) }
 .caixa-add .so-celular { display: none }
 @media (max-width: 760px) { .caixa.mat.cor > .caixa-add { display: flex; gap: 8px; justify-content: center; align-items: center } .caixa-add .so-celular { display: inline; font-weight: 600 } }
+
+/* Itens da Nova compra (src/ItensCompra.tsx): caixa de entrada em destaque leve, lista embaixo. */
+.caixanota { margin-top: 14px }
+.caixanota h3 { display: flex; align-items: baseline; gap: 6px }
+.caixa-entrada { border: 1px solid var(--line); border-radius: var(--raio-campo); background: var(--soft); padding: 4px 12px 12px }
+.caixa-entrada .kind { margin-top: 6px }
+.caixa.compra { margin-top: 8px }
+.caixa.compra.fil { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+.caixa.compra.num.filamento, .caixa.compra.num.insumo { grid-template-columns: 96px 120px 136px minmax(0, 1fr) }
+.caixa.compra.num.outro { grid-template-columns: 136px minmax(0, 1fr) }
+.caixa-edita .caixa.compra:first-child { margin-top: 4px }
+button.caixa-addlargo { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin-top: 12px; border-radius: var(--raio-campo) }
+button.caixa-addlargo svg { width: 20px; height: 20px }
+.caixa-vazia.missing { outline: 2px solid var(--warn); outline-offset: 2px; border-radius: var(--raio-campo) }
+@media (max-width: 760px) {
+  .caixa.compra.fil { grid-template-columns: repeat(2, minmax(0, 1fr)) } .caixa.compra.fil > :first-child { grid-column: 1 / -1 }
+  .caixa.compra.num.filamento, .caixa.compra.num.insumo { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .caixa.compra.num > .field:last-child { grid-column: 1 / -1 }
+}
+.caixa-entrada fieldset.kind, .caixa-entrada fieldset.kind legend { background: transparent }
