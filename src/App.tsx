@@ -848,7 +848,9 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
                 <summary><span className="adjtit">Ajustes da oficina</span>
                   {/* O "i" não abre nem fecha a seção: só mostra a explicação. */}
                   <span onClick={(e) => e.preventDefault()}><Info label="Ajustes da oficina" text={AJUDA.ajustesOficina} /></span></summary>
-                <div className="cards">{adjust.map((x) => <section className="card2" key={x.title}><h2>{x.title}</h2>{x.fields.map(field)}</section>)}</div>
+                <div className="cards">{adjust.map((x) => x.title === 'Seu tempo e riscos'
+                  ? <section className="card2 full" key={x.title}><h2>{x.title}</h2><div className="trio">{x.fields.map(field)}</div></section>
+                  : <section className="card2" key={x.title}><h2>{x.title}</h2>{x.fields.map(field)}</section>)}</div>
               </details>
             </>
           ) : (
@@ -864,9 +866,9 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
                 {prnSelect}
                 <div className="pair">{g('Impressora').map(field)}</div>
               </section>
-              <section className="card2"><h2>Seu tempo e riscos</h2>
-                <div className="pair">{g('Seu tempo e riscos').slice(0, 2).map(field)}</div>
-                {field(g('Seu tempo e riscos')[2])}
+              {/* Largura toda, os 3 numa linha: não deixa buraco ao lado de Impressão e Impressora. */}
+              <section className="card2 full"><h2>Seu tempo e riscos</h2>
+                <div className="trio">{g('Seu tempo e riscos').map(field)}</div>
               </section>
               <div className="full"><SecaoItens idPrefixo="calc" itens={form.bought} onChange={(bought) => setForm({ ...form, bought })} supplies={supplies} onAddSupply={onAddSupply} savedParts={savedParts} /></div>
               <section className="card2 full"><h2>Venda <span className="tag mais">Avançado</span></h2>
