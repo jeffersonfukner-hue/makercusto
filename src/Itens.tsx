@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { Adicionar, Bloco } from './Repetir'
 import type { Supply, SupplyDraft } from './domain/supply'
 import type { Bought } from './domain/cost'
 import type { Linha } from './domain/trabalhos'
 import { money } from './format'
 import { AJUDA } from './ajuda'
-import { Fld, Info } from './Campos'
+import { Combo, Fld, Info, Label } from './Campos'
+import { Acao, ICONES } from './Icones'
+import { foldText } from './domain/texto'
 import { QuickSupply } from './Rapido'
 
 // Item comprado como texto de formulário. É o formato único das duas telas (Calculadora e Produto).
@@ -22,64 +23,106 @@ export const itensValidos = (l: unknown): l is ItemF[] => Array.isArray(l) && l.
 // Parte salva entra como item pronto: custo do cálculo salvo, sem margem e sem contar as falhas duas vezes.
 const unitOf = (c: Linha) => c.unit / 100
 
-/** Seção "Itens comprados": a mesma nas duas telas. Mudou aqui, mudou nas duas. */
+/** Seção "Itens comprados": a mesma nas duas telas (Calculadora e Produto). Mudou aqui, mudou nas duas.
+ * Jeito "caixa de loja": em cima um formulário pequeno (item, preço, quantidade e +); embaixo, a lista do que entrou. */
 export function SecaoItens({ itens, onChange, supplies, onAddSupply, savedParts, idPrefixo = 'itens' }: {
-  idPrefixo?: string // ids dos campos: `${idPrefixo}-item-N-name|price|qty` (iguais aos de faltasItens)
+  idPrefixo?: string // ids dos campos da lista: `${idPrefixo}-item-N-name|price|qty` (iguais aos de faltasItens)
   itens: ItemF[]; onChange: (l: ItemF[]) => void; supplies: Supply[]; onAddSupply?: (d: SupplyDraft) => Promise<void>; savedParts: Linha[]
 }) {
-  const [quick, setQuick] = useState<number | null>(null)
-  const pend = useRef<{ name: string; n: number } | null>(null)
-  const ref = useRef(itens)
-  ref.current = itens
+  const vazio: ItemF = { name: '', price: '', qty: '1' }
+  const [novo, setNovo] = useState<ItemF>(vazio)
+  const [erro, setErro] = useState<'name' | 'price' | 'qty' | null>(null)
+  const [editando, setEditando] = useState<number | null>(null)
+  const [quick, setQuick] = useState(false)
+  const pend = useRef<string | null>(null)
+  const ref = useRef(novo)
+  ref.current = novo
   const set = (n: number, p: Partial<ItemF>) => onChange(itens.map((x, i) => (i === n ? { ...x, ...p } : x)))
-  // Depois do cadastro rápido, o item novo já fica escolhido na linha de onde a pessoa saiu.
+  // Depois do cadastro rápido, o item novo já fica escolhido no formulário de cima.
   useEffect(() => {
     const q = pend.current
     if (!q) return
-    const x = supplies.find((y) => y.name === q.name)
-    if (x) { pend.current = null; onChange(ref.current.map((y, i) => (i === q.n ? { ...y, name: x.name, price: t(x.costCents / 100) } : y))) }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const x = supplies.find((y) => y.name === q)
+    if (x) { pend.current = null; setNovo({ ...ref.current, name: x.name, price: t(x.costCents / 100), ref: undefined }) }
   }, [supplies])
-  const addSaved = (id: string) => {
-    const c = savedParts.find((x) => x.id === id)
-    if (c) onChange([...itens, { name: `Parte: ${c.name}`, price: t(unitOf(c)), qty: '1', ref: c.id }])
+  const partes = savedParts.map((c) => ({ nome: `Parte: ${c.name}`, c }))
+  const opcoes = [...supplies.map((q) => q.name), ...partes.map((x) => x.nome)]
+  // Escolher da lista preenche o preço; nome digitado livre também vale (ex.: "Argola", sem cadastro).
+  const escolher = (v: string) => {
+    const sup = supplies.find((q) => foldText(q.name) === foldText(v))
+    const par = partes.find((x) => foldText(x.nome) === foldText(v))
+    if (sup) setNovo({ ...novo, name: sup.name, price: t(sup.costCents / 100), ref: undefined })
+    else if (par) setNovo({ ...novo, name: par.nome, price: t(unitOf(par.c)), ref: par.c.id })
+    else setNovo({ ...novo, name: v, ref: undefined })
   }
+  const invalido = (b: ItemF) => (!b.name.trim() ? 'name' : bad(b.price) || num(b.price) < 0 ? 'price' : !Number.isInteger(num(b.qty)) || num(b.qty) < 1 ? 'qty' : null)
+  const adicionar = () => {
+    const e = invalido(novo)
+    setErro(e)
+    if (e) { document.getElementById(`${idPrefixo}-novo-${e}`)?.focus(); return }
+    onChange([...itens, { ...novo, name: novo.name.trim() }]); setNovo(vazio)
+    window.setTimeout(() => document.getElementById(`${idPrefixo}-novo-name`)?.focus(), 0)
+  }
+  const enter = (e: React.KeyboardEvent) => { if (e.key === 'Enter' && !(e.target as HTMLElement).getAttribute('aria-activedescendant')) { e.preventDefault(); adicionar() } }
+  const total = itens.reduce((s, b) => s + (bad(b.price) || bad(b.qty) ? 0 : Math.round(num(b.price) * 100) * num(b.qty)), 0)
   const fld = (n: number, label: string, key: 'name' | 'price' | 'qty', unit: string | undefined, help: keyof typeof AJUDA, mode: 'decimal' | 'numeric' | 'text') => (
     <Fld id={`${idPrefixo}-item-${n}-${key}`} label={label} info={AJUDA[help]} unit={unit} value={itens[n][key]} onChange={(v) => set(n, { [key]: v })} mode={mode}
       missing={mode === 'text' ? itens[n][key].trim() === '' : bad(itens[n][key])} />
   )
+  const msgErro = { name: 'Escolha ou digite o item.', price: 'Informe o preço de cada (zero ou mais).', qty: 'Quantidade: número inteiro, 1 ou mais.' }
   return (
-    <section className="card2" style={{ marginBottom: 12 }}>
+    <section className="card2 itenscompra" style={{ marginBottom: 12 }}>
       <h2>Itens comprados <Info label="Itens comprados" text={AJUDA.itemComprado} /></h2>
-      {itens.map((b, n) => (
-        <Bloco key={n} titulo={b.name.trim() || `Item ${n + 1}`} rotuloRemover={`Remover ${b.name.trim() || `item ${n + 1}`}`} onRemover={() => onChange(itens.filter((_, i) => i !== n))}>
-          {(supplies.length > 0 || onAddSupply) && <Fld label="Do estoque" info={AJUDA.doEstoque} plus={onAddSupply ? { label: 'Cadastrar novo item de estoque', onClick: () => setQuick(n) } : undefined}>
-            <select value="" onChange={(e) => {
-              const x = supplies.find((q) => q.id === e.target.value)
-              if (x) set(n, { name: x.name, price: t(x.costCents / 100) })
-            }}>
-              <option value="">Escolher item cadastrado</option>
-              {supplies.map((q) => <option key={q.id} value={q.id}>{q.name} ({money(q.costCents)})</option>)}
-            </select>
-          </Fld>}
-          <div className="trio">
-            {fld(n, 'Item', 'name', undefined, 'nomeItem', 'text')}
-            {fld(n, 'Preço de cada', 'price', 'R$', 'precoCada', 'decimal')}
-            {fld(n, 'Quantidade', 'qty', 'un', 'quantidade', 'numeric')}
-          </div>
-          {b.ref && <p className="note">Parte salva. Custo do cálculo salvo, já com as falhas dela.{savedParts.some((c) => c.id === b.ref) && <> <button type="button" className="linkish" onClick={() => { const c = savedParts.find((x) => x.id === b.ref); if (c) set(n, { price: t(unitOf(c)) }) }}>Atualizar</button></>}</p>}
-        </Bloco>
-      ))}
-      <div className="addrow">
-        <Adicionar onClick={() => onChange([...itens, { name: '', price: '', qty: '1' }])}>Adicionar item comprado</Adicionar>
-        {savedParts.length > 0 && (
-          <span className="input"><select aria-label="Adicionar parte salva" value="" onChange={(e) => addSaved(e.target.value)}>
-            <option value="">Adicionar parte salva...</option>
-            {savedParts.map((c) => <option key={c.id} value={c.id}>{c.name} ({money(c.unit)})</option>)}
-          </select></span>
-        )}
+      <div className="caixa" onKeyDown={enter}>
+        <div className="field caixa-item">
+          <Label htmlFor={`${idPrefixo}-novo-name`} info={AJUDA.doEstoque} plus={onAddSupply ? { label: 'Cadastrar novo item de estoque', onClick: () => setQuick(true) } : undefined}>Item</Label>
+          <Combo id={`${idPrefixo}-novo-name`} missing={erro === 'name'} value={novo.name} onChange={escolher} options={opcoes}
+            placeholder={opcoes.length ? 'Buscar no estoque ou digitar' : 'Ex.: Copo de alumínio'} />
+        </div>
+        <Fld id={`${idPrefixo}-novo-price`} missing={erro === 'price'} label="Preço de cada" info={AJUDA.precoCada} unit="R$" value={novo.price} onChange={(v) => setNovo({ ...novo, price: v })} />
+        <Fld id={`${idPrefixo}-novo-qty`} missing={erro === 'qty'} label="Qtd" info={AJUDA.quantidade} mode="numeric" unit="un" value={novo.qty} onChange={(v) => setNovo({ ...novo, qty: v })} />
+        <button type="button" className="primary caixa-add" aria-label="Adicionar item à lista" title="Adicionar item" onClick={adicionar}>{ICONES.mais}</button>
       </div>
-      {quick !== null && onAddSupply && <QuickSupply onAdd={onAddSupply} onClose={() => setQuick(null)} onSaved={(name) => { pend.current = { name, n: quick } }} />}
+      {erro && <p className="loss caixa-erro" role="alert">{msgErro[erro]}</p>}
+      {itens.length === 0 ? (
+        <div className="caixa-vazia">{ICONES.caixa}<span>Nenhum item adicionado</span><small>Ex.: copo de alumínio, argola, ímã ou uma parte já calculada.</small></div>
+      ) : (
+        <ul className="caixa-lista">
+          {itens.map((b, n) => {
+            const aberto = editando === n || invalido(b) !== null
+            const parte = b.ref ? savedParts.find((c) => c.id === b.ref) : undefined
+            return (
+              <li key={n} className={aberto ? 'aberto' : undefined}>
+                {aberto ? (
+                  <div className="caixa-edita">
+                    <div className="trio">
+                      {fld(n, 'Item', 'name', undefined, 'nomeItem', 'text')}
+                      {fld(n, 'Preço de cada', 'price', 'R$', 'precoCada', 'decimal')}
+                      {fld(n, 'Quantidade', 'qty', 'un', 'quantidade', 'numeric')}
+                    </div>
+                    <p className="rowacts">
+                      {invalido(b) === null && <button type="button" onClick={() => setEditando(null)}>Pronto</button>}
+                      <Acao icone="excluir" perigo label={`Remover ${b.name.trim() || `item ${n + 1}`}`} onClick={() => { setEditando(null); onChange(itens.filter((_, i) => i !== n)) }} />
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <span className="caixa-nome">{b.name}{b.ref && <small>Parte salva: custo do cálculo, já com as falhas dela.{parte && <> <button type="button" className="linkish" onClick={() => set(n, { price: t(unitOf(parte)) })}>Atualizar preço</button></>}</small>}</span>
+                    <span className="caixa-qtd">{b.qty} × {money(Math.round(num(b.price) * 100))}</span>
+                    <strong className="caixa-tot">{money(Math.round(num(b.price) * 100) * num(b.qty))}</strong>
+                    <span className="caixa-acts">
+                      <Acao icone="editar" label={`Editar ${b.name}`} onClick={() => setEditando(n)} />
+                      <Acao icone="excluir" perigo label={`Remover ${b.name}`} onClick={() => onChange(itens.filter((_, i) => i !== n))} />
+                    </span>
+                  </>
+                )}
+              </li>
+            )
+          })}
+          <li className="caixa-soma"><span>Total dos itens</span><strong>{money(total)}</strong></li>
+        </ul>
+      )}
+      {quick && onAddSupply && <QuickSupply onAdd={onAddSupply} onClose={() => setQuick(false)} onSaved={(name) => { pend.current = name }} />}
     </section>
   )
 }

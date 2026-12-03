@@ -863,3 +863,24 @@ button.importgrande svg { width: 18px; height: 18px; flex: none }
 /* Info ao lado de um título grande (Calculadora, Financeiro...): um respiro entre a palavra e o "i". */
 h1 > .info, .h1 > .info { margin-left: 10px; vertical-align: middle }
 .matresumo { margin-top: 8px }
+
+/* Itens comprados como "caixa de loja" (src/Itens.tsx): formulário pequeno em cima, lista do que entrou embaixo. */
+.caixa { display: grid; grid-template-columns: minmax(0, 1fr) 130px 100px 48px; gap: 8px; align-items: end }
+.caixa > .field { margin-top: 0 }
+button.caixa-add { width: 48px; height: 48px; min-height: 48px; padding: 0; display: grid; place-items: center; border-radius: var(--raio-campo) }
+button.caixa-add svg { width: 22px; height: 22px }
+@media (max-width: 560px) { .caixa { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 48px } .caixa-item { grid-column: 1 / -1 } }
+.caixa-erro { margin: 6px 0 0; font-size: .85rem }
+.caixa-vazia { display: grid; justify-items: center; gap: 2px; padding: 18px 8px 8px; color: var(--mute); text-align: center }
+.caixa-vazia svg { width: 26px; height: 26px; opacity: .7 } .caixa-vazia span { font-weight: 600; font-size: .9rem } .caixa-vazia small { font-size: .78rem }
+.caixa-lista { list-style: none; margin: 12px 0 0; padding: 0; border: 1px solid var(--line); border-radius: var(--raio-campo); overflow: hidden }
+.caixa-lista > li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 4px 12px; align-items: center; padding: 6px 6px 6px 12px; min-height: 48px; border-top: 1px solid var(--line) }
+.caixa-lista > li:first-child { border-top: 0 }
+.caixa-lista > li:nth-child(even):not(.caixa-soma) { background: var(--zebra) }
+.caixa-lista > li.aberto { display: block; padding: 4px 12px 8px }
+.caixa-nome { min-width: 0; overflow-wrap: anywhere; font-weight: 500 } .caixa-nome small { display: block; color: var(--mute); font-size: .75rem; font-weight: 400 }
+.caixa-qtd { color: var(--mute); font-size: .85rem; white-space: nowrap; font-variant-numeric: tabular-nums }
+.caixa-tot { white-space: nowrap; font-variant-numeric: tabular-nums }
+.caixa-acts { display: flex; gap: 2px }
+.caixa-soma { background: var(--soft); grid-template-columns: 1fr auto !important; padding-right: 12px !important; font-size: .9rem }
+@media (max-width: 420px) { .caixa-lista > li:not(.caixa-soma):not(.aberto) { grid-template-columns: minmax(0, 1fr) auto; } .caixa-qtd { grid-row: 2; } .caixa-tot { grid-row: 2; grid-column: 2 } .caixa-acts { grid-row: 1; grid-column: 2 } }
