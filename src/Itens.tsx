@@ -90,7 +90,6 @@ export function SecaoItens({ itens, onChange, supplies, onAddSupply, savedParts,
         <ul className="caixa-lista">
           {itens.map((b, n) => {
             const aberto = editando === n || invalido(b) !== null
-            const parte = b.ref ? savedParts.find((c) => c.id === b.ref) : undefined
             return (
               <li key={n} className={aberto ? 'aberto' : undefined}>
                 {aberto ? (
@@ -107,7 +106,7 @@ export function SecaoItens({ itens, onChange, supplies, onAddSupply, savedParts,
                   </div>
                 ) : (
                   <>
-                    <span className="caixa-nome">{b.name}{b.ref && <small>Parte salva: custo do cálculo, já com as falhas dela.{parte && <> <button type="button" className="linkish" onClick={() => set(n, { price: t(unitOf(parte)) })}>Atualizar preço</button></>}</small>}</span>
+                    <span className="caixa-nome">{b.name}</span>
                     <span className="caixa-qtd">{b.qty} × {money(Math.round(num(b.price) * 100))}</span>
                     <strong className="caixa-tot">{money(Math.round(num(b.price) * 100) * num(b.qty))}</strong>
                     <span className="caixa-acts">

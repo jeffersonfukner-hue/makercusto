@@ -884,3 +884,31 @@ button.caixa-add svg { width: 22px; height: 22px }
 .caixa-acts { display: flex; gap: 2px }
 .caixa-soma { background: var(--soft); grid-template-columns: 1fr auto !important; padding-right: 12px !important; font-size: .9rem }
 @media (max-width: 420px) { .caixa-lista > li:not(.caixa-soma):not(.aberto) { grid-template-columns: minmax(0, 1fr) auto; } .caixa-qtd { grid-row: 2; } .caixa-tot { grid-row: 2; grid-column: 2 } .caixa-acts { grid-row: 1; grid-column: 2 } }
+/* Material do Avançado no jeito caixa: busca primeiro; gramas e preço pequenos (números curtos) ao lado. */
+.caixa.mat.total { grid-template-columns: minmax(0, 1fr) 92px 92px 92px 128px }
+.caixa.mat.cor { grid-template-columns: minmax(0, 1fr) 128px 92px 92px 92px 48px }
+.caixa.mat.cor.edita { grid-template-columns: minmax(0, 1fr) 128px 92px 92px 92px }
+.caixa.mat .field label, .caixa.mat .field .lab { white-space: nowrap }
+.caixa.mat + .caixa-erro + .caixa-lista, .caixa.mat + .caixa-lista, .caixa.mat + .caixa-vazia { margin-top: 12px }
+@media (max-width: 760px) {
+  .caixa.mat.total, .caixa.mat.cor.edita { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .caixa.mat.cor { grid-template-columns: repeat(2, minmax(0, 1fr)) 48px }
+  .caixa.mat .caixa-item, .caixa.mat.edita > .field:first-child { grid-column: 1 / -1 }
+  .caixa.mat.cor > .field:nth-child(2) { grid-column: 1 / -1 }
+}
+.caixa.mat.total { grid-template-columns: minmax(0, 1fr) 84px 84px 84px 116px }
+.caixa.mat.cor { grid-template-columns: minmax(0, 1fr) 116px 84px 84px 84px 48px }
+.caixa.mat.cor.edita { grid-template-columns: minmax(0, 1fr) 116px 84px 84px 84px }
+@media (max-width: 760px) {
+  .caixa.mat.total, .caixa.mat.cor, .caixa.mat.cor.edita { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .caixa.mat.total > .field:last-child, .caixa.mat.cor > .field:nth-child(2) { grid-column: 1 / -1 }
+  .caixa.mat.cor > .caixa-add { grid-column: 1 / -1; width: 100% }
+  .caixa-lista .caixa-qtd { white-space: normal }
+}
+
+/* Ajustes da oficina: faixa em verde claro (como "Total dos itens"); aberta, vira aba grudada no conteúdo. */
+.adj > summary, .details .adj > summary { background: var(--soft); border-color: var(--line) }
+.adj[open] > summary { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0 }
+.adj[open] > .cards { border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--raio-campo) var(--raio-campo); padding: 12px; background: var(--panel) }
+.caixa-add .so-celular { display: none }
+@media (max-width: 760px) { .caixa.mat.cor > .caixa-add { display: flex; gap: 8px; justify-content: center; align-items: center } .caixa-add .so-celular { display: inline; font-weight: 600 } }

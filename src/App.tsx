@@ -90,7 +90,7 @@ const toForm = (i: CostInput): Form => {
     printerPrice: t(i.printerPrice), lifetimeHours: t(i.lifetimeHours), laborMinutes: t(i.laborMinutes),
     laborRate: t(i.laborRate), failurePct: t(i.failurePct), quantity: t(i.quantity), marginPct: t(i.marginPct),
     soldPrice: i.soldPrice === undefined ? '' : t(i.soldPrice), bought: itensDoInput(i.bought),
-    ...(initial as Pick<Form, 'matModo' | 'modelG' | 'flushedG' | 'towerG' | 'cores'>), ...matDoInput(i.lines),
+    ...(initial as Pick<Form, 'matModo' | 'matNome' | 'modelG' | 'flushedG' | 'towerG' | 'cores'>), ...matDoInput(i.lines),
   }
 }
 
@@ -667,7 +667,7 @@ const initial = {
   failurePct: '10', quantity: '1', marginPct: '50', soldPrice: '',
   bought: [] as ItemF[],
   // Avançado > Material (src/MaterialCalc.tsx): total com peça, purga e torre, ou por cor.
-  matModo: 'total' as MatModo, modelG: '', flushedG: '', towerG: '', cores: [] as CorF[],
+  matModo: 'total' as MatModo, matNome: '', modelG: '', flushedG: '', towerG: '', cores: [] as CorF[],
 }
 type Form = typeof initial
 const RASCUNHO = 'makercusto:rascunho-calculadora'
@@ -825,7 +825,7 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
                 // O G-code traz peça, purga e torre de cada cor: o Básico fica com o total; o Avançado, com o detalhe.
                 const g = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',')
                 const cores = r.tools.map((x) => ({ ...corVazia(form.pricePerKg), color: x.name, model: g(x.modelG), flushed: x.purgeG ? g(x.purgeG) : '', tower: x.towerG ? g(x.towerG) : '' }))
-                const um = cores.length === 1 ? { modelG: cores[0].model, flushedG: cores[0].flushed, towerG: cores[0].tower } : { modelG: '', flushedG: '', towerG: '' }
+                const um = cores.length === 1 ? { matNome: cores[0].color, modelG: cores[0].model, flushedG: cores[0].flushed, towerG: cores[0].tower } : { matNome: '', modelG: '', flushedG: '', towerG: '' }
                 setForm({ ...form, grams: g(r.totalG), timeH: String(h), timeM: String(m), timeS: String(sec), ...(r.pieces ? { quantity: String(r.pieces) } : {}),
                   ...(cores.length ? { matModo: cores.length > 1 ? 'cor' : 'total', cores, ...um } : {}) })
                 setFil('')
@@ -854,8 +854,7 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
           ) : (
             <div className="cards">
               <section className="card2 full"><h2>Material</h2>
-                <MaterialAvancado form={form} setForm={setForm} filaments={semConta ? null : filaments} fil={fil} onFil={pickFilament}
-                  onNovoFil={onAddFilament ? () => setQuick('fil') : undefined} falta={(k) => faltaEm(faltas, k)} id={(k) => idCampo('calc', k)} />
+                <MaterialAvancado form={form} setForm={setForm} filaments={semConta ? null : filaments} falta={(k) => faltaEm(faltas, k)} id={(k) => idCampo('calc', k)} />
               </section>
               <section className="card2"><h2>Impressão</h2>
                 {field(g('Impressão')[0])}

@@ -34,7 +34,7 @@ describe('material por cor na Calculadora (Avançado)', () => {
 })
 
 describe('formulário do material', () => {
-  const f: MatForm = { grams: '50', pricePerKg: '100', matModo: 'total', modelG: '', flushedG: '', towerG: '', cores: [] }
+  const f: MatForm = { grams: '50', pricePerKg: '100', matModo: 'total', matNome: '', modelG: '', flushedG: '', towerG: '', cores: [] }
   it('sem detalhe, fica o peso total do Básico', () => expect(linhasDoForm(f)).toBeNull())
   it('total com purga: peça vazia usa o peso total', () => {
     expect(linhasDoForm({ ...f, flushedG: '3,5' })).toEqual([{ color: '', pricePerKg: 100, modelG: 50, flushedG: 3.5, towerG: 0 }])

@@ -153,6 +153,7 @@ export const AJUDA = {
   vendidasConsig: 'Quantas a loja vendeu desde o último acerto.',
   devolvidasConsig: 'Quantas voltam com você para o estoque de produtos prontos.',
   ajustesOficina: 'Energia, impressora, seu tempo e falhas. Já vêm preenchidos com exemplos: confira com os seus dados uma vez e eles ficam guardados.',
+  buscaFilamento: 'Busque um filamento cadastrado (preenche o preço) ou a média do material, como "Média PLA". Se não achar, digite a cor e o preço.',
   matModo: 'Total do lote: um filamento só, com peça, purga e torre. Por cor: cada cor com o seu preço e os seus gramas, como o fatiador mostra. O app soma tudo e separa o que foi desperdício.',
   pagoComConta: 'Por qual conta ou cartão o dinheiro passou. Serve para acompanhar o saldo de cada conta e montar a fatura de cada cartão. Pode deixar sem informar.',
   recebidoNaConta: 'Em qual conta o dinheiro do pedido caiu. Entra no saldo dessa conta.',
