@@ -1,7 +1,7 @@
 import type { CostInput } from './domain/cost'
 import { addSaved, fromCloudRows, type Kind, type SavedCalc } from './domain/saved'
 import { normalizeFilament, parseFilaments, validateFilament, type Filament, type FilamentDraft } from './domain/filament'
-import { normalizeBrand, parseBrands, parseColors, validateBrand, validateColor, type Brand, type BrandDraft, type Color, type ColorDraft } from './domain/marca'
+import { normalizeBrand, parseBrands, parseColors, parseMaterials, validateBrand, validateColor, validateMaterial, type Brand, type BrandDraft, type Color, type ColorDraft, type Material, type MaterialDraft } from './domain/marca'
 import { titleCase } from './domain/texto'
 import { validatePrinter, type UserPrinter, type UserPrinterDraft } from './domain/printers'
 import { lerSupplier, normalizarSupplier, ordenarSuppliers, validateSupplier, type Supplier, type SupplierDraft } from './domain/supplier'
@@ -194,6 +194,24 @@ export function createCloud(db: Db) {
       async remove(id: string): Promise<void> {
         const { error } = await db.from('cores').delete().eq('id', id)
         if (error) throw new Error('Não foi possível excluir a cor na nuvem.')
+      },
+    },
+    materiais: {
+      async list(): Promise<Material[]> {
+        const { data, error } = await db.from('materiais').select('id, nome').order('nome', { ascending: true })
+        if (error) throw new Error('Não foi possível carregar os tipos de filamento da nuvem.')
+        return parseMaterials(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, name: r.nome }))))
+      },
+      async save(d: MaterialDraft): Promise<void> {
+        const e = validateMaterial(d)
+        if (e.length) throw new Error(e[0])
+        const { error } = await db.from('materiais').insert({ nome: d.name.trim() })
+        if (error?.code === '23505') throw new Error('Você já cadastrou esse tipo.')
+        if (error) throw new Error(limitMsg('tipos de filamento', 50, error, 'Não foi possível salvar o tipo na nuvem.'))
+      },
+      async remove(id: string): Promise<void> {
+        const { error } = await db.from('materiais').delete().eq('id', id)
+        if (error) throw new Error('Não foi possível excluir o tipo na nuvem.')
       },
     },
     // Preferências da conta (hoje só o tema). Melhor esforço: sem a tabela, o tema fica só no aparelho.

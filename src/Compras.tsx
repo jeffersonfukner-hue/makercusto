@@ -1,5 +1,5 @@
 // Nova compra (Financeiro > Compras): um lugar só para lançar o que foi comprado. Regras em domain/compras.ts.
-import { CampoCor } from './CampoCor'
+import { CampoLista } from './CampoLista'
 import { Adicionar, Bloco } from './Repetir'
 import { useState } from 'react'
 import { Aviso } from './Aviso'
@@ -14,8 +14,7 @@ import {
   type Compra, type CompraDraft, type FormaPagamento, type ItemCompra, type TipoItem,
 } from './domain/compras'
 import { categoriasUsadas, mesDe, nomeMes, type Lancamento } from './domain/financeiro'
-import { MATERIALS } from './domain/filament'
-import { BRANDS, COLORS, MARKETPLACES, mergeOptions } from './domain/catalogo'
+import { MARKETPLACES, mergeOptions } from './domain/catalogo'
 import type { Socio } from './domain/socios'
 import { nomeContaFin, vencimentoFatura, type ContaFin } from './domain/contasFin'
 import { donoTexto, opcoesContaFin } from './ContasFin'
@@ -82,8 +81,6 @@ export function Compras({ mes, hoje, compras, socios, contasFin = [], insumos, l
   const naMarketplace = f.tipoLocal === 'marketplace'
   const locais = naMarketplace ? MARKETPLACES : mergeOptions([], [...listas.fornecedores, ...compras.filter((x) => x.tipoLocal === f.tipoLocal).map((x) => x.local)])
   const lojas = [...new Set(compras.filter((x) => x.local.toLowerCase() === f.local.trim().toLowerCase()).map((x) => x.loja).filter(Boolean))]
-  const marcas = mergeOptions(BRANDS, listas.marcas)
-  const cores = mergeOptions(COLORS, listas.cores)
   const nomesInsumo = insumos.map((s) => s.name)
   const categorias = categoriasUsadas(lancs, [])
   const parcelas = aPrazo(f.forma) && Number.isFinite(pago) && pago > 0 ? dividirParcelas(pago, Math.max(1, num(f.parcelas) || 1)) : []
@@ -181,7 +178,7 @@ export function Compras({ mes, hoje, compras, socios, contasFin = [], insumos, l
                 <div className="pair">
                   <Fld label="Tipo"><select value={it.tipo} onChange={(e) => setItem(n, { ...novoItem(e.target.value as TipoItem), qtd: it.qtd, preco: it.preco })}>{TIPOS.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}</select></Fld>
                   {it.tipo === 'filamento' ? (
-                    <Fld id={id('material')} missing={falta('material')} label="Material"><select value={it.material} onChange={(e) => setItem(n, { material: e.target.value })}>{MATERIALS.map((m) => <option key={m}>{m}</option>)}</select></Fld>
+                    <CampoLista tipo="material" id={id('material')} missing={falta('material')} label="Material" value={it.material} onChange={(v) => setItem(n, { material: v })} />
                   ) : it.tipo === 'insumo' ? (
                     <div className="field"><Label htmlFor={id('nome')} info={AJUDA.insumoCompra}>Insumo</Label>
                       <Combo id={id('nome')} missing={falta('nome')} value={it.nome} onChange={(v) => setItem(n, { nome: v })} options={nomesInsumo} placeholder="Ex.: Argola de chaveiro" /></div>
@@ -191,9 +188,8 @@ export function Compras({ mes, hoje, compras, socios, contasFin = [], insumos, l
                 </div>
                 {it.tipo === 'filamento' && (
                   <div className="pair">
-                    <div className="field"><Label htmlFor={id('marca')} info={AJUDA.marcaCompra}>Marca (opcional)</Label>
-                      <Combo id={id('marca')} value={it.marca} onChange={(v) => setItem(n, { marca: v })} options={marcas} placeholder="Ex.: Voolt3D" /></div>
-                    <CampoCor id={id('cor')} missing={falta('cor')} value={it.cor} onChange={(v) => setItem(n, { cor: v })} />
+                    <CampoLista tipo="marca" id={id('marca')} opcional info={AJUDA.marcaCompra} value={it.marca} onChange={(v) => setItem(n, { marca: v })} />
+                    <CampoLista tipo="cor" id={id('cor')} missing={falta('cor')} value={it.cor} onChange={(v) => setItem(n, { cor: v })} />
                   </div>
                 )}
                 <div className="pair">

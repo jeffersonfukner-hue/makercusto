@@ -1,13 +1,13 @@
 import { Acao } from './Icones'
+import { CampoLista } from './CampoLista'
 import { Aviso } from './Aviso'
 import { Tabela } from './Tabela'
 import { BotaoExcluir } from './Janela'
 import { AJUDA } from './ajuda'
 import { useMemo, useState } from 'react'
-import { Combo, Fld, Label, QuickAdd } from './Campos'
+import { Fld } from './Campos'
 import { canonical } from './domain/catalogo'
-import { supplierVazio, type Supplier, type SupplierDraft } from './domain/supplier'
-import { foldText, titleCase } from './domain/texto'
+import type { Supplier, SupplierDraft } from './domain/supplier'
 import { faltasSupply, isLow, stockValueCents, withQty, type Supply, type SupplyDraft } from './domain/supply'
 import { money } from './format'
 import { ListaFaltas, useConferir } from './Pendencias'
@@ -21,7 +21,6 @@ export function Estoque({ list, suppliers, onAdd, onUpdate, onRemove, onAddSuppl
 }) {
   const [f, setF] = useState(empty)
   const [note, setNote] = useState('')
-  const [modal, setModal] = useState<string | null>(null)
   const supplierOpts = useMemo(() => suppliers.map((s) => s.name), [suppliers])
   const set = (k: keyof ReturnType<typeof empty>) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
   const draft = (): SupplyDraft => ({ name: f.name, category: f.category, supplier: canonical(supplierOpts, f.supplier), qty: f.qty.trim() === '' ? NaN : Number(f.qty), min: f.min.trim() === '' ? NaN : Number(f.min), costCents: f.cost.trim() === '' ? NaN : toCents(f.cost) })
@@ -45,10 +44,7 @@ export function Estoque({ list, suppliers, onAdd, onUpdate, onRemove, onAddSuppl
             <Fld id={c.id('name')} missing={c.falta('name')} label="Nome" info={AJUDA.nomeItem} mode="text" value={f.name} onChange={(v) => setF({ ...f, name: v })} placeholder="Ex.: Copo de alumínio" />
             <Fld id={c.id('category')} missing={c.falta('category')} label="Categoria (opcional)" info={AJUDA.categoria} mode="text" value={f.category} onChange={(v) => setF({ ...f, category: v })} placeholder="Ex.: Canecas" />
           </div>
-          <div className="field">
-            <Label htmlFor={c.id('supplier')} info={AJUDA.fornecedor} plus={onAddSupplier ? { label: 'Cadastrar novo fornecedor', onClick: () => setModal('') } : undefined}>Fornecedor (opcional)</Label>
-            <Combo id={c.id('supplier')} value={f.supplier} onChange={(v) => setF({ ...f, supplier: v })} options={supplierOpts} onCreate={onAddSupplier ? (t) => setModal(t) : undefined} />
-          </div>
+          <CampoLista tipo="fornecedor" id={c.id('supplier')} opcional info={AJUDA.fornecedor} value={f.supplier} onChange={(v) => setF({ ...f, supplier: v })} />
           <div className="trio">
             <Fld id={c.id('cost')} missing={c.falta('cost')} label="Custo de cada" info={AJUDA.custoUnidade} unit="R$" value={f.cost} onChange={(v) => setF({ ...f, cost: v })} />
             <Fld id={c.id('qty')} missing={c.falta('qty')} label="Quantidade agora" info={AJUDA.qtdAgora} mode="numeric" unit="un" value={f.qty} onChange={(v) => setF({ ...f, qty: v })} />
@@ -84,12 +80,6 @@ export function Estoque({ list, suppliers, onAdd, onUpdate, onRemove, onAddSuppl
         )}
         <p className="note">Entrada e saída são feitas aqui, na mão. A baixa automática acontece ao registrar uma produção no Painel: os itens comprados do produto saem daqui (pelo mesmo nome).</p>
       </section>
-      {modal !== null && onAddSupplier && <QuickAdd title="Novo fornecedor" label="Nome do fornecedor" placeholder="Ex.: Masterprint" initial={modal}
-        onSave={async (n) => {
-          const existing = supplierOpts.find((o) => foldText(o) === foldText(n))
-          if (!existing) await onAddSupplier({ ...supplierVazio(), name: titleCase(n) })
-          setF({ ...f, supplier: existing ?? titleCase(n) })
-        }} onClose={() => setModal(null)} />}
     </div>
   )
 }

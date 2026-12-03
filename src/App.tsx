@@ -1,5 +1,5 @@
 import { Financeiro } from './Financeiro'
-import { definirCores } from './CampoCor'
+import { definirLista } from './CampoLista'
 import { MaterialAvancado, corVazia, linhasDoForm, matDoInput, type CorF, type MatModo } from './MaterialCalc'
 import { Abas } from './Abas'
 import { addConta, addLancamento, normalizarConta, normalizarLancamento, type ContaFixa, type ContaFixaDraft, type Lancamento, type LancamentoDraft } from './domain/financeiro'
@@ -45,18 +45,18 @@ import { BotaoIcone, ICONES, MenuIcone } from './Icones'
 import { addSaved, KINDS, summarize, type Kind, type SavedCalc } from './domain/saved'
 import { money, numero, pct } from './format'
 import { fromHMS, toHMS } from './domain/time'
-import { addFilament, filamentLabel, pricePerKg, rolosDisponiveis, type Filament, type FilamentDraft } from './domain/filament'
+import { MATERIALS, addFilament, filamentLabel, pricePerKg, rolosDisponiveis, type Filament, type FilamentDraft } from './domain/filament'
 import { addPrinter, type UserPrinter, type UserPrinterDraft } from './domain/printers'
 import { addSavedProduct, type ProductInput, type SavedProduct } from './domain/product'
 import { addSupplier, normalizarSupplier, type Supplier, type SupplierDraft } from './domain/supplier'
-import { addBrand, addColor, type Brand, type BrandDraft, type Color, type ColorDraft } from './domain/marca'
+import { addBrand, addColor, addMaterial, type Brand, type BrandDraft, type Color, type ColorDraft, type Material, type MaterialDraft } from './domain/marca'
 import { addSupply, type Supply, type SupplyDraft } from './domain/supply'
 import { AJUDA } from './ajuda'
 import { Fld, Info, KindPick } from './Campos'
 import { ImportGcode } from './ImportGcode'
 import { QuickFilament, QuickPrinter } from './Rapido'
 import { Estoque } from './Estoque'
-import { Cores } from './Cores'
+import { Cores, TiposFilamento } from './Cores'
 import { Filamentos } from './Filamentos'
 import { Marcas } from './Marcas'
 import { Fornecedores } from './Fornecedores'
@@ -68,7 +68,7 @@ import { SecaoItens, itensDoInput, itensParaInput, type ItemF } from './Itens'
 import { useList } from './useList'
 import { ESSENTIAL, inputForMode, type Mode } from './modes'
 import { cloud, onUser, signInWithGoogle, signOut, supabase, type Perfil } from './supabase'
-import { readBrands, readColors, writeBrands, writeColors, readFilaments, readMode, readPrinters, readProducts, readSaved, readStartPage, readSuppliers, readSupplies, readClientes, writeClientes, readPedidos, writePedidos, readProntos, writeProntos, readCanais, writeCanais, readImposto, writeImposto, readReserva, writeReserva, readConsig, writeConsig, readLancamentos, writeLancamentos, readContas, writeContas, readSocios, writeSocios, readCompras, writeCompras, readContasFin, writeContasFin, writeFilaments, writeMode, writePrinters, writeProducts, writeSaved, writeStartPage, writeSuppliers, writeSupplies } from './storage'
+import { readBrands, readColors, writeBrands, writeColors, readFilaments, readMode, readPrinters, readProducts, readSaved, readStartPage, readSuppliers, readSupplies, readClientes, writeClientes, readPedidos, writePedidos, readProntos, writeProntos, readCanais, writeCanais, readImposto, writeImposto, readReserva, writeReserva, readConsig, writeConsig, readLancamentos, writeLancamentos, readContas, writeContas, readSocios, writeSocios, readCompras, writeCompras, readMateriais, writeMateriais, readContasFin, writeContasFin, writeFilaments, writeMode, writePrinters, writeProducts, writeSaved, writeStartPage, writeSuppliers, writeSupplies } from './storage'
 
 const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(',', '.')))
 
@@ -166,11 +166,17 @@ export default function App() {
   const col = useList<Color, ColorDraft>({ read: readColors, write: writeColors, user, api: cloud?.colors ?? null,
     addLocal: addColor, toDraft: ({ id: _id, ...d }) => d })
   // Campo de cor padrão (CampoCor) em qualquer tela: lista pronta + cores da pessoa, com cadastro rápido.
-  const addCorRef = useRef(col.add)
-  addCorRef.current = col.add
-  useEffect(() => { definirCores(col.items.map((c) => c.name), async (name) => { await addCorRef.current({ name }) }) }, [col.items])
   const stock = useList<Supply, SupplyDraft>({ read: readSupplies, write: writeSupplies, user, api: cloud?.supplies ?? null,
     addLocal: addSupply, toDraft: ({ id: _id, ...d }) => d })
+  const mat = useList<Material, MaterialDraft>({ read: readMateriais, write: writeMateriais, user, api: cloud?.materiais ?? null,
+    addLocal: addMaterial, toDraft: ({ id: _id, ...d }) => d })
+  // Listas padrão (CampoLista) em qualquer tela: a pronta do app + a da pessoa, com cadastro rápido. Uma tabela por lista.
+  const addRef = useRef({ col: col.add, brd: brd.add, sup: sup.add, mat: mat.add })
+  addRef.current = { col: col.add, brd: brd.add, sup: sup.add, mat: mat.add }
+  useEffect(() => { definirLista('cor', col.items.map((c) => c.name), async (name) => { await addRef.current.col({ name }) }) }, [col.items])
+  useEffect(() => { definirLista('marca', brd.items.map((c) => c.name), async (name) => { await addRef.current.brd({ name, site: '' }) }) }, [brd.items])
+  useEffect(() => { definirLista('fornecedor', sup.items.map((c) => c.name), async (name) => { await addRef.current.sup({ ...supplierVazio(), name }) }) }, [sup.items])
+  useEffect(() => { definirLista('material', mat.items.map((c) => c.name), async (name) => { await addRef.current.mat({ name }) }) }, [mat.items])
   const cli = useList<Cliente, ClienteDraft>({ read: readClientes, write: writeClientes, user, api: cloud?.clientes ?? null,
     addLocal: addCliente, toDraft: ({ id: _id, ...d }) => d })
   const ped = useList<Pedido, PedidoDraft>({ read: readPedidos, write: writePedidos, user, api: cloud?.pedidos ?? null,
@@ -195,6 +201,7 @@ export default function App() {
     for (const i of c.itens.filter((x) => x.tipo === 'filamento')) {
       if (!tem([...BRANDS, ...brd.items.map((b) => b.name)], i.marca)) await brd.add({ name: i.marca, site: '' })
       if (!tem([...COLORS, ...col.items.map((x) => x.name)], i.cor)) await col.add({ name: i.cor })
+      if (!tem([...MATERIALS, ...mat.items.map((x) => x.name)], i.material)) await mat.add({ name: i.material })
     }
     for (const r of rolosDaCompra(c)) await fil.add(r)
     for (const i of insumosDaCompra(c)) {
@@ -382,9 +389,10 @@ export default function App() {
     return (
       <main className="wrap" data-tab="pagina">
         <Nav route="cores" account={account} />
-        <Cabecalho titulo="Cores" ajuda="Cores além da lista de sugestões. Elas aparecem na busca ao cadastrar um filamento." />
+        <Cabecalho titulo="Cores e tipos de filamento" ajuda="Cores e tipos além das listas prontas do app. Aparecem em todo campo de cor e de tipo de filamento do app." />
         <ImportBar count={col.localCount} what="cores" onImport={col.importLocal} />
         <Cores list={col.items} onAdd={col.add} onRemove={col.remove} msg={col.msg} />
+        <TiposFilamento list={mat.items} onAdd={mat.add} onRemove={mat.remove} msg={mat.msg} />
       </main>
     )
   }
@@ -584,7 +592,7 @@ function Nav({ route, account }: { route: string; account?: Account }) {
           <a href="#/prontos" aria-current={cur('prontos')} onClick={close}>Produtos prontos</a>
           <a href="#/filamentos" aria-current={cur('filamentos')} onClick={close}>Filamentos</a>
           <a href="#/marcas" aria-current={cur('marcas')} onClick={close}>Marcas</a>
-          <a href="#/cores" aria-current={cur('cores')} onClick={close}>Cores</a>
+          <a href="#/cores" aria-current={cur('cores')} onClick={close}>Cores e tipos</a>
           <a href="#/fornecedores" aria-current={cur('fornecedores')} onClick={close}>Fornecedores</a>
           <a href="#/estoque" aria-current={cur('estoque')} onClick={close}>Estoque de insumos</a>
           <a href="#/impressoras" aria-current={cur('impressoras')} onClick={close}>Impressoras</a>

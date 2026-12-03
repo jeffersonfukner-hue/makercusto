@@ -29,6 +29,24 @@ Regra do projeto: **cada coisa existe em um lugar só.** Mudou ali, muda em tudo
 | Card de configuração (checklist de ajustes, Limpar, Ver por quê, Ver prints, variações por fatiador) | `Dicas.tsx` (`CardDica`), dados em `dicas.ts` | tela Dicas |
 | Tema claro e escuro (botão lua/sol) | `Temas.tsx` + bloco `:root[data-tema="oficina"]` em `styles.css` | o app inteiro |
 
+## Checklist de todo formulário novo (conferir ANTES de entregar)
+Campo novo nunca nasce solto. Para cada campo, usar o componente da lista abaixo; se não houver, criar o componente aqui e registrar.
+| Campo | Componente | Regra |
+|---|---|---|
+| Cor | `CampoLista tipo="cor"` (`CampoLista.tsx`; `CampoCor` é o mesmo) | Uma tabela só (`cores`). Lista pronta do app (não se altera) + cores da pessoa, com "+ Cadastrar" |
+| Tipo de filamento (material) | `CampoLista tipo="material"` | Tabela `materiais`. Lista pronta (PLA, PETG...) + tipos da pessoa, com "+" |
+| Marca | `CampoLista tipo="marca"` | Tabela `marcas`. Lista pronta + da pessoa, com "+" |
+| Fornecedor | `CampoLista tipo="fornecedor"` | Tabela `fornecedores`, com "+" |
+| Data | `DateParts` (`Campos.tsx`); em janela, `QuickForm` com `kind: 'date'` | Campo DD/MM/AAAA + calendário com mês e ano. Nunca `type="date"` |
+| Escolher filamento ou impressora cadastrados | `Escolher.tsx` | Primeira opção "Escolher da lista (opcional)": o valor continua digitável no campo ao lado |
+| Lista que cresce dentro do formulário | "caixa de loja" (`Itens.tsx` `SecaoItens`, `MaterialCalc.tsx`): busca + números pequenos + "+" em cima, lista com editar, remover e total embaixo | Itens comprados, material por cor. Blocos com lixeira no topo e "+ Adicionar" tracejado (`Repetir.tsx`) onde a caixa não couber |
+| Duas ou três opções (Tipo, Total/Por cor) | `Segmentos` (`Campos.tsx`) | Altura de um campo; explicação no "i", nunca texto solto embaixo |
+| Abas | `Abas.tsx` | Mesmo desenho do Financeiro, grudadas no conteúdo |
+| Janela | `Modal` (`Janela.tsx`) | Abre no `<body>`: pode ter formulário dentro de formulário sem recarregar a página |
+| Explicação | "i" (`Info`) ao lado da etiqueta ou do título | Nada de texto de apoio repetindo o "i" |
+| Botão de salvar no fim | `button.primary.salvarfim` | Largura toda, com ícone |
+| Valor digitado novo em lista (ex.: loja, marca, cor na compra) | ao salvar, entra na lista da pessoa | As listas do app nunca mudam (no máximo são copiadas) |
+
 ## Unificações feitas (lista antiga de repetições, conferida em 29/11/2026)
 - Janela e confirmação: `Janela.tsx` (`Modal`, `BotaoExcluir`, `BotaoConfirmar`). Nenhuma tela usa `confirm()` nem fundo de janela próprio.
 - Listas e tabelas: `ListaItens.tsx` e `Tabela.tsx` (vira cartão no celular).

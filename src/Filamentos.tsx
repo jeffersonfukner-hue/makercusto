@@ -1,15 +1,15 @@
 import { Acao } from './Icones'
-import { CampoCor } from './CampoCor'
+import { CampoLista } from './CampoLista'
 import { Aviso } from './Aviso'
 import { Tabela } from './Tabela'
 import { BotaoExcluir } from './Janela'
 import { useMemo, useState } from 'react'
-import { DateParts, Combo, Fld, Info, Label, QuickAdd } from './Campos'
+import { DateParts, Fld, Info } from './Campos'
 import { AJUDA } from './ajuda'
 import { BRANDS, COLORS, canonical, mergeOptions } from './domain/catalogo'
-import { MATERIALS, STATUS_ROLO, faltasFilament, generateName, lastPurchase, lastTemps, pricePerKg, statusDe, type Filament, type FilamentDraft, type StatusRolo } from './domain/filament'
+import { STATUS_ROLO, faltasFilament, generateName, lastPurchase, lastTemps, pricePerKg, statusDe, type Filament, type FilamentDraft, type StatusRolo } from './domain/filament'
 import type { Brand, BrandDraft, Color, ColorDraft } from './domain/marca'
-import { supplierVazio, type Supplier, type SupplierDraft } from './domain/supplier'
+import type { Supplier, SupplierDraft } from './domain/supplier'
 import { foldText, titleCase } from './domain/texto'
 import { diaBR, money, numero, reais } from './format'
 import { restanteG, vigencias, VIGENCIA_LABEL } from './domain/consumo'
@@ -20,7 +20,6 @@ const toCents = (s: string) => Math.round(Number(s.replace(',', '.')) * 100)
 const comma = (n: number) => String(n).replace('.', ',')
 const empty = () => ({ supplier: '', brand: '', material: 'PLA', color: '', price: '', weight: '1000', boughtAt: today(), nozzle: '', bed: '' })
 type Form = ReturnType<typeof empty>
-type Kind = 'supplier' | 'brand' | 'color'
 
 export function Filamentos({ list, suppliers = [], brands = [], colors = [], onAdd, onRemove, onUpdate, onAddSupplier, onAddBrand, onAddColor, msg: cloudMsg }: {
   onUpdate?: (f: Filament) => Promise<void>
@@ -35,7 +34,6 @@ export function Filamentos({ list, suppliers = [], brands = [], colors = [], onA
   const [name, setName] = useState('')
   const [priceAuto, setPriceAuto] = useState(false)
   const [tempAuto, setTempAuto] = useState(false)
-  const [modal, setModal] = useState<{ kind: Kind; initial: string } | null>(null)
 
   const supplierOpts = useMemo(() => suppliers.map((s) => s.name), [suppliers])
   const brandOpts = useMemo(() => mergeOptions(BRANDS, brands.map((b) => b.name)), [brands])
@@ -89,23 +87,6 @@ export function Filamentos({ list, suppliers = [], brands = [], colors = [], onA
     setMsg('Dados copiados. O nome ganha o próximo código. Confira o preço e salve como novo rolo.')
   }
 
-  // Cadastro rápido: se o nome já existe na lista, só escolhe; senão cadastra e escolhe.
-  const quick = async (kind: Kind, typed: string) => {
-    const opts = kind === 'supplier' ? supplierOpts : kind === 'brand' ? brandOpts : colorOpts
-    const existing = opts.find((o) => foldText(o) === foldText(typed))
-    if (existing) { change({ [kind]: existing } as Partial<Form>); return }
-    const nm = titleCase(typed)
-    if (kind === 'supplier') await onAddSupplier?.({ ...supplierVazio(), name: nm })
-    else if (kind === 'brand') await onAddBrand?.({ name: nm, site: '' })
-    else await onAddColor?.({ name: nm })
-    change({ [kind]: nm } as Partial<Form>)
-  }
-  const plus = (kind: Kind, label: string, has: boolean) => has ? { label, onClick: () => setModal({ kind, initial: '' }) } : undefined
-  const onCreate = (kind: Kind, has: boolean) => has ? (typed: string) => setModal({ kind, initial: typed }) : undefined
-  const titles: Record<Kind, [string, string, string]> = {
-    supplier: ['Novo fornecedor', 'Nome do fornecedor', 'Ex.: Masterprint'], brand: ['Nova marca', 'Nome da marca', 'Ex.: Voolt3D'], color: ['Nova cor', 'Nome da cor', 'Ex.: Azul Bebê'],
-  }
-
   return (
     <div className="dash">
       <section className="card">
@@ -113,21 +94,12 @@ export function Filamentos({ list, suppliers = [], brands = [], colors = [], onA
         <p className="note">Comprou filamento? Lance em <a href="#/financeiro">Financeiro &gt; Compras</a>: os rolos entram aqui sozinhos, com a loja e a forma de pagamento. Use este cadastro para rolos que você já tinha.</p>
         <form onSubmit={(e) => { e.preventDefault(); void save() }} noValidate>
           <div className="pair">
-          <div className="field">
-            <Label htmlFor="f-material" info={AJUDA.material}>Material</Label>
-            <span className="input"><select id="f-material" value={f.material} onChange={(e) => change({ material: e.target.value })}>{MATERIALS.map((m) => <option key={m}>{m}</option>)}</select></span>
-          </div>
-          <CampoCor id="f-cor" label="Cor (opcional)" info={AJUDA.cor} value={f.color} onChange={(v) => change({ color: v })} />
+          <CampoLista tipo="material" id="f-material" label="Material" info={AJUDA.material} value={f.material} onChange={(v) => change({ material: v })} />
+          <CampoLista tipo="cor" id="f-cor" opcional info={AJUDA.cor} value={f.color} onChange={(v) => change({ color: v })} />
           </div>
           <div className="pair">
-          <div className="field">
-            <Label htmlFor="f-marca" info={AJUDA.marca} plus={plus('brand', 'Cadastrar nova marca', !!onAddBrand)}>Marca (opcional)</Label>
-            <Combo id="f-marca" value={f.brand} onChange={(v) => change({ brand: v })} options={brandOpts} placeholder="Ex.: Masterprint" onCreate={onCreate('brand', !!onAddBrand)} />
-          </div>
-          <div className="field">
-            <Label htmlFor="f-forn" info={AJUDA.fornecedor} plus={plus('supplier', 'Cadastrar novo fornecedor', !!onAddSupplier)}>Fornecedor (opcional)</Label>
-            <Combo id="f-forn" value={f.supplier} onChange={(v) => change({ supplier: v })} options={supplierOpts} onCreate={onCreate('supplier', !!onAddSupplier)} />
-          </div>
+          <CampoLista tipo="marca" id="f-marca" opcional info={AJUDA.marca} value={f.brand} onChange={(v) => change({ brand: v })} />
+          <CampoLista tipo="fornecedor" id="f-forn" opcional info={AJUDA.fornecedor} value={f.supplier} onChange={(v) => change({ supplier: v })} />
           </div>
           <div className="field">
             <div className="lab">
@@ -181,8 +153,6 @@ export function Filamentos({ list, suppliers = [], brands = [], colors = [], onA
         )}
         <p className="note">Cada compra é um registro, com o preço que você pagou. O preço do rolo vale enquanto ele é gasto; quando acaba, vale o do próximo da mesma cor <Info label="Preço vale" text={AJUDA.vigenciaPreco} /> Os cálculos já salvos não mudam.</p>
       </section>
-      {modal && <QuickAdd title={titles[modal.kind][0]} label={titles[modal.kind][1]} placeholder={titles[modal.kind][2]} initial={modal.initial}
-        onSave={(n) => quick(modal.kind, n)} onClose={() => setModal(null)} />}
     </div>
   )
 }

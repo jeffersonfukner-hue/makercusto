@@ -206,3 +206,8 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 
 ## Como reportar
 Para cada falha: tela, o que fez, o que esperava, o que aconteceu e, se possível, um print.
+
+## 7e. Padrões de campo
+- [ ] Em Filamentos, Nova compra e Calculadora (Avançado por cor), o campo de cor mostra a mesma lista e deixa cadastrar uma cor nova?
+- [ ] O tipo de filamento (PLA, PETG...) deixa cadastrar um tipo novo, e ele aparece nas outras telas e em Cadastros > Cores e tipos?
+- [ ] Salvar um cadastro rápido (cor, item de estoque) aberto de dentro da Calculadora não recarrega a página?

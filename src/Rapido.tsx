@@ -1,8 +1,9 @@
 // Cadastros rápidos (o "+" ao lado da etiqueta). Cada um pede só o essencial e devolve o nome salvo,
 // para a tela de origem escolher o item novo e a pessoa continuar de onde parou.
+import { useLista } from './CampoLista'
 import { AJUDA } from './ajuda'
 import { QuickForm } from './Campos'
-import { MATERIALS, faltasFilament, type FilamentDraft } from './domain/filament'
+import { faltasFilament, type FilamentDraft } from './domain/filament'
 import { faltasPrinter, type UserPrinterDraft } from './domain/printers'
 import { faltasSupply, type SupplyDraft } from './domain/supply'
 import { titleCase } from './domain/texto'
@@ -16,11 +17,12 @@ const prnDraft = (v: V): UserPrinterDraft => ({ name: titleCase(v.name), watts: 
 const supDraft = (v: V): SupplyDraft => ({ name: titleCase(v.name), category: '', qty: Math.round(num(v.qty)), min: 0, costCents: cents(v.cost), supplier: '' })
 
 export function QuickFilament({ onAdd, onSaved, onClose }: { onAdd: (d: FilamentDraft) => Promise<void>; onSaved: (name: string) => void; onClose: () => void }) {
+  const tipos = useLista('material').opcoes // lista padrão: a do app + os tipos que a pessoa cadastrou
   return (
     <QuickForm title="Novo filamento" onClose={onClose} note="Só o essencial. Cor, marca, fornecedor e temperaturas você completa depois, em Filamentos."
       fields={[
         { key: 'name', label: 'Nome', info: AJUDA.nomeFilamento },
-        { key: 'material', label: 'Material', info: AJUDA.material, kind: 'select', options: [...MATERIALS], initial: 'PLA' },
+        { key: 'material', label: 'Material', info: AJUDA.material, kind: 'select', options: tipos, initial: 'PLA' },
         { key: 'price', label: 'Preço pago no rolo', info: AJUDA.precoRolo, kind: 'number', unit: 'R$' },
         { key: 'weight', label: 'Peso do rolo', info: AJUDA.pesoRolo, kind: 'number', unit: 'g', initial: '1000' },
       ]}

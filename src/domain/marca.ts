@@ -62,3 +62,28 @@ export function parseColors(raw: string | null): Color[] {
   if (!raw) return []
   try { const d = JSON.parse(raw); return Array.isArray(d) ? d.filter(isColor).slice(0, MAX_COLORS) : [] } catch { return [] }
 }
+
+// Tipos de filamento da pessoa (além da lista pronta MATERIALS). Só o nome, escrito como a pessoa digitou (PLA+, PETG-CF...).
+export interface Material { id: string; name: string }
+export type MaterialDraft = Omit<Material, 'id'>
+export const MAX_MATERIAIS = 50
+export function faltasMaterial(d: MaterialDraft): Falta[] {
+  const l: Falta[] = []; const e = checar(l)
+  e('name', !d.name.trim(), 'Dê um nome ao tipo de filamento.')
+  e('name', d.name.trim().length > 20, 'Tipo de filamento com até 20 letras.')
+  return l
+}
+export const validateMaterial = (d: MaterialDraft): string[] => mensagens(faltasMaterial(d))
+export function addMaterial(list: Material[], d: MaterialDraft, id: string): Material[] {
+  const e = validateMaterial(d)
+  if (e.length) throw new Error(e[0])
+  if (list.length >= MAX_MATERIAIS) throw new Error(`Limite de ${MAX_MATERIAIS} tipos. Exclua algum.`)
+  const name = d.name.trim().replace(/\s+/g, ' ')
+  if (list.some((c) => foldText(c.name) === foldText(name))) throw new Error('Você já cadastrou esse tipo.')
+  return [...list, { id, name }].sort((a, c) => a.name.localeCompare(c.name, 'pt-BR'))
+}
+const isMaterial = (x: any): x is Material => !!x && typeof x.id === 'string' && typeof x.name === 'string' && validateMaterial(x).length === 0
+export function parseMaterials(raw: string | null): Material[] {
+  if (!raw) return []
+  try { const d = JSON.parse(raw); return Array.isArray(d) ? d.filter(isMaterial).slice(0, MAX_MATERIAIS) : [] } catch { return [] }
+}
