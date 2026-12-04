@@ -522,3 +522,9 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Nova compra à vista: "Anexar comprovante (PDF ou foto)". Preenche a data e a conta de onde saiu (pelo banco do comprovante, se ainda não escolhida), avisa se o valor não bate com o total e, ao salvar, guarda o comprovante ligado à compra (`compra:<ref>`), fora da fila "A identificar". Excluir a compra devolve o comprovante para a fila. Não aparece em crédito e boleto.
 - Cores, Tipos de filamento e Marcas: lista do app com busca e "Copiar" para criar a variação própria (fechada até buscar ou "Ver todas").
 
+## Formulário + lista (03/12/2026, pedido do dono)
+- Telas com formulário e lista: no computador (a partir de 1024 px) ficam lado a lado. A lista tem a altura do formulário e rola sozinha, sem lista infinita embaixo. No celular, uma embaixo da outra.
+- Clicar num item abre a ficha em modo leitura no lugar do formulário, com "Editar", "Excluir" e "Novo". Se houver alteração sem salvar, pergunta: Salvar e continuar, Descartar ou Voltar.
+- Item salvo (novo ou editado): a lista rola até ele e ele pisca por uns 2 segundos (sem animação para quem pede menos movimento).
+- Primeira tela: Financeiro > Lançamentos. Lançamento que veio de uma compra abre em leitura e manda editar pela compra.
+

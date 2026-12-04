@@ -20,6 +20,7 @@ Ponto de partida para um chat novo: ler AGENTS.md, docs/PERFIL.md, docs/PADROES.
 - Contas e cartões, fatura do cartão e conferência com o banco.
 
 ## Próximos (combinados)
+- Levar o padrão formulário + lista (FormLista.tsx, já em Lançamentos) para: Contas fixas, Compras, Bancos e cartões, Sócios, Estoque, Filamentos, Impressoras, Fornecedores, Cores, Tipos, Marcas, Clientes, Canais.
 - Os 3 combinados de 03/12 foram entregues. Próximo passo: escolher um item de "Depois" ou responder o teste guiado (7d a 7h).
 
 ## Depois (ideias aprovadas, sem data)

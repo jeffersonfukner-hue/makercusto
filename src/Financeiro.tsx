@@ -12,8 +12,9 @@ import { Aviso } from './Aviso'
 import { Combo, DateParts, Fld, Label, QuickForm, type QuickField } from './Campos'
 import { ContasFin, opcoesContaFin } from './ContasFin'
 import { nomeContaFin, type ContaFin, type ContaFinDraft } from './domain/contasFin'
-import { Acao } from './Icones'
-import { BotaoExcluir } from './Janela'
+import { Acao, ICONES } from './Icones'
+import { BotaoConfirmar, BotaoExcluir } from './Janela'
+import { Ficha, FormComLista, irParaTopo, ListaLateral, useDestaque, useTrocaSegura } from './FormLista'
 import { Numeros } from './Numeros'
 import { ListaFaltas, useConferir } from './Pendencias'
 import { Tabela } from './Tabela'
@@ -172,22 +173,29 @@ function Lancamentos({ mes, hoje, lancs, contas, contasFin, filamentos, socios, 
 }) {
   const dataPadrao = mesDe(hoje) === mes ? hoje : `${mes}-01`
   const [f, setF] = useState<FormLanc>(() => lancVazio(dataPadrao))
-  const [editando, setEditando] = useState<string | null>(null)
+  // Padrão formulário + lista (FormLista.tsx): novo, ver (ficha em leitura) ou editar.
+  const [modo, setModo] = useState<{ tipo: 'novo' } | { tipo: 'ver' | 'editar'; id: string }>({ tipo: 'novo' })
+  const [base, setBase] = useState<FormLanc>(f) // como o formulário estava ao abrir: diferente disso = alteração sem salvar
   const [nota, setNota] = useState('')
+  const editando = modo.tipo === 'editar' ? modo.id : null
   const draft = paraLanc(f)
   const c = useConferir(faltasLancamento(draft), 'lanc')
-  const salvar = async () => {
-    if (!c.conferir()) { setNota(''); return }
+  const dest = useDestaque(lancs.map((l) => l.id))
+  const carregar = (x: FormLanc) => { setF(x); setBase(x); setNota(''); c.limpar() }
+  const salvar = async (): Promise<boolean> => {
+    if (!c.conferir()) { setNota(''); irParaTopo('lanc-form'); return false }
     try {
-      if (editando) await onUpdate({ id: editando, ...draft }); else await onAdd(draft)
-      setF(lancVazio(f.data)); setEditando(null); setNota('Salvo.')
-    } catch (e) { setNota((e as Error).message) }
+      if (editando) { await onUpdate({ id: editando, ...draft }); setBase(f); setModo({ tipo: 'ver', id: editando }); setNota('Alterações salvas.'); irParaTopo('ficha-topo'); dest.destacar(editando) }
+      else { dest.antesDeCriar(); await onAdd(draft); const n = lancVazio(f.data); setF(n); setBase(n); setNota('Salvo. Ele está piscando na lista.') }
+      c.limpar(); return true
+    } catch (e) { dest.cancelar(); setNota((e as Error).message); return false }
   }
-  const editar = (l: Lancamento) => {
-    setF({ tipo: l.tipo, data: l.data, valor: centavosTexto(l.valorCents), categoria: l.categoria, descricao: l.descricao, contaId: l.contaId, referente: l.referente,
-      socioId: l.socioId, devolver: l.devolver || !l.socioId, vence: l.vence, contaFinId: l.contaFinId })
-    setEditando(l.id); setNota(''); c.limpar(); window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
+  const troca = useTrocaSegura(modo.tipo !== 'ver' && JSON.stringify(f) !== JSON.stringify(base), salvar)
+  const paraForm = (l: Lancamento): FormLanc => ({ tipo: l.tipo, data: l.data, valor: centavosTexto(l.valorCents), categoria: l.categoria, descricao: l.descricao, contaId: l.contaId, referente: l.referente,
+    socioId: l.socioId, devolver: l.devolver || !l.socioId, vence: l.vence, contaFinId: l.contaFinId })
+  const abrir = (id: string) => troca.pedir(() => { setModo({ tipo: 'ver', id }); setNota(''); c.limpar(); irParaTopo('ficha-topo') })
+  const editar = (l: Lancamento) => { carregar(paraForm(l)); setModo({ tipo: 'editar', id: l.id }); irParaTopo('lanc-form') }
+  const novo = () => troca.pedir(() => { carregar(lancVazio(dataPadrao)); setModo({ tipo: 'novo' }); irParaTopo('lanc-form') })
   type Linha = { id: string; data: string; descricao: string; categoria: string; valor: number; lanc?: Lancamento }
   const nomeConta = (id: string) => contas.find((x) => x.id === id)?.nome
   const nomeSocio = (id: string) => socios.find((x) => x.id === id)?.nome ?? 'sócio removido'
@@ -207,9 +215,36 @@ function Lancamentos({ mes, hoje, lancs, contas, contasFin, filamentos, socios, 
       categoria: l.tipo === 'aporte' ? `Aporte: ${l.categoria}` : l.categoria, valor: l.valorCents, lanc: l })),
     ...filamentos.filter((x) => !x.compraId && mesDe(x.boughtAt) === mes).map((x) => ({ id: `fil-${x.id}`, data: x.boughtAt, descricao: `${x.name} (cadastro de filamentos)`, categoria: CATEGORIA_FILAMENTO, valor: x.priceCents })),
   ].sort((a, b) => b.data.localeCompare(a.data))
+  const aberta = modo.tipo === 'ver' ? linhas.find((x) => x.id === modo.id) : undefined
+  const fin = (id: string) => contasFin.find((x) => x.id === id)
+  const fichaLanc = (x: Linha) => {
+    const l = x.lanc
+    const daCompra = !!l?.compraId
+    return (
+      <Ficha titulo={l ? TIPO_ROTULO[l.tipo] : 'Filamento cadastrado'} linhas={[
+        { rotulo: 'Valor', valor: <strong>{money(x.valor)}</strong> },
+        { rotulo: l?.aPagar ? 'Vence em' : l?.tipo === 'aporte' ? 'Data' : 'Pago em', valor: diaBR(l?.aPagar && l.vence ? l.vence : x.data) },
+        { rotulo: 'Categoria', valor: x.categoria },
+        { rotulo: 'Descrição', valor: l ? l.descricao : x.descricao },
+        { rotulo: 'Conta fixa', valor: l?.contaId ? nomeConta(l.contaId) ?? 'conta fixa' : '' },
+        { rotulo: l?.tipo === 'despesa' ? 'Pago por' : 'Sócio', valor: l?.socioId ? nomeSocio(l.socioId) : l?.tipo === 'despesa' ? 'Caixa da empresa' : '' },
+        { rotulo: l?.tipo === 'aporte' ? 'Entrou na conta' : 'Pago com', valor: l && fin(l.contaFinId) ? nomeContaFin(fin(l.contaFinId)!) : '' },
+        { rotulo: 'Volta para o sócio', valor: l?.socioId && (l.tipo === 'despesa' || l.tipo === 'aporte') ? (l.devolver ? `Sim${l.vence && !l.aPagar ? `, até ${diaBR(l.vence)}` : ''}` : 'Não, investimento') : '' },
+        { rotulo: 'Situação', valor: l?.aPagar ? 'A pagar (marque em Contas)' : '' },
+      ]} acoes={<>
+        {l && !daCompra && <button type="button" className="primary" onClick={() => editar(l)}>Editar</button>}
+        {l && !daCompra && <BotaoConfirmar label="Excluir" classe="danger" titulo={`Excluir lançamento de ${money(x.valor)}?`} texto="Não dá para desfazer." acao="Excluir"
+          onConfirm={() => { onRemove(l.id); setModo({ tipo: 'novo' }) }} />}
+        <button type="button" onClick={novo}>{ICONES.mais}<span>Novo lançamento</span></button>
+      </>}>
+        {daCompra && <p className="note">Veio de uma compra. Para mudar, edite ou exclua a compra na aba Compras.</p>}
+        {!l && <p className="note">Rolo lançado no cadastro de filamentos. <a href="#/filamentos">Abrir Filamentos</a></p>}
+      </Ficha>
+    )
+  }
   return (
-    <>
-      <section className="card2">
+    <FormComLista form={aberta ? fichaLanc(aberta) : (
+      <section className="card2" id="lanc-form" tabIndex={-1}>
         <h2>{editando ? 'Editar lançamento' : 'Novo lançamento'}</h2>
         <form onSubmit={(e) => { e.preventDefault(); void salvar() }} noValidate>
           <fieldset className="startpref"><legend>O que foi</legend>
@@ -277,22 +312,22 @@ function Lancamentos({ mes, hoje, lancs, contas, contasFin, filamentos, socios, 
           <ListaFaltas faltas={c.mostrar} prefixo="lanc" />
           <p className="rowacts">
             <button type="submit" className="primary">{editando ? 'Salvar alterações' : 'Salvar lançamento'}</button>
-            {editando && <button type="button" onClick={() => { setF(lancVazio(dataPadrao)); setEditando(null); c.limpar() }}>Cancelar edição</button>}
+            {editando && <button type="button" onClick={() => troca.pedir(() => { setModo({ tipo: 'ver', id: editando }); c.limpar() })}>Cancelar edição</button>}
           </p>
           <Aviso info={nota} />
         </form>
       </section>
+    )} lista={
       <section className="card2">
-        <h2>Lançamentos de {nomeMes(mes)}</h2>
+        <h2>Lançamentos de {nomeMes(mes)} <span className="note">({linhas.length})</span></h2>
+        {modo.tipo === 'ver' && <Aviso info={nota} />}
         {linhas.length ? (
-          <Tabela chave={(x) => x.id} linhas={linhas} colunas={[
-            { titulo: 'Data', cel: (x) => diaBR(x.data) }, { titulo: 'Descrição', cel: (x) => x.descricao || '-' },
-            { titulo: 'Categoria', cel: (x) => x.categoria }, { titulo: 'Valor', cel: (x) => money(x.valor), cls: () => 'num' },
-          ]} acoes={(x) => x.lanc?.compraId ? <span className="note">{x.lanc.aPagar ? 'a pagar' : 'da compra'}</span> : x.lanc ? <><Acao icone="editar" label={`Editar lançamento de ${diaBR(x.data)}`} onClick={() => editar(x.lanc!)} /><BotaoExcluir nome={`lançamento de ${money(x.valor)}`} onConfirm={() => onRemove(x.id)} /></>
-            : <a className="acao" href="#/filamentos" aria-label="Abrir cadastro de filamentos" title="Abrir cadastro de filamentos">›</a>} />
+          <ListaLateral ativo={modo.tipo === 'novo' ? null : modo.id} destaque={dest.destaque} onAbrir={abrir} rotulo={(x) => `Abrir lançamento: ${linhas.find((k) => k.id === x.id)?.descricao}`}
+            itens={linhas.map((x) => ({ id: x.id, titulo: x.descricao || '-', sub: `${diaBR(x.data)} · ${x.categoria}`, valor: money(x.valor),
+              nota: x.lanc?.compraId ? (x.lanc.aPagar ? 'a pagar' : 'da compra') : !x.lanc ? 'filamentos' : undefined }))} />
         ) : <p className="note">Nada lançado neste mês. Compras de filamento entram aqui sozinhas, pela data da compra.</p>}
       </section>
-    </>
+    } janela={troca.janela} />
   )
 }
 

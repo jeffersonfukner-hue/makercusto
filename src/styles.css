@@ -937,7 +937,7 @@ button.caixa-addlargo svg { width: 20px; height: 20px }
 :root { --foco-bg: color-mix(in srgb, var(--panel) 95%, #1b2227) }
 :root[data-tema="oficina"] { --foco-bg: color-mix(in srgb, var(--panel) 92%, #ffffff) }
 .card, .card2, .bloco, .caixa-entrada { transition: background-color .18s ease, box-shadow .18s ease }
-:is(.card, .card2):focus-within:not(:has(:is(.card, .card2):focus-within)) { background: var(--foco-bg); box-shadow: inset 3px 0 0 var(--main) }
+:is(.card, .card2):not(.ficha):focus-within:not(:has(:is(.card, .card2):focus-within)) { background: var(--foco-bg); box-shadow: inset 3px 0 0 var(--main) }
 @media (prefers-reduced-motion: reduce) { .card, .card2, .bloco, .caixa-entrada { transition: none } }
 :is(.card, .card2) :is(fieldset, .tempo) { background: transparent }
 
@@ -988,3 +988,33 @@ button.caixa-addlargo svg { width: 20px; height: 20px }
 .comp-topo, .comp-anexo { display: flex; justify-content: space-between; align-items: center; gap: 8px }
 .comp-sug { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0 } .comp-sug button { margin: 0; min-height: 40px; font-size: .88rem }
 .comp-anexo { margin: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px }
+
+/* Formulário + lista (FormLista.tsx): no computador lado a lado; a lista tem o tamanho do formulário e rola sozinha. */
+.formlista { display: grid; grid-template-columns: minmax(0, 1fr) }
+.formlista > * { min-width: 0 }
+.formlista-lista > .formlista-rola > .card2 > h2 { position: sticky; top: 0; z-index: 1; background: var(--panel); padding: 6px 0; margin: -6px 0 0 }
+@media (min-width: 1024px) {
+  .formlista { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: stretch }
+  .formlista-lista { position: relative; min-height: 420px; border-left: 1px solid var(--line) }
+  .formlista-rola { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain }
+  .formlista-rola > .card2 { min-height: 100%; border: 0; border-radius: 0 }
+  .formlista-form > .card2 { height: 100% }
+}
+.lateral { list-style: none; margin: 6px 0 0; padding: 0 }
+.lateral li { border-bottom: 1px solid var(--line) } .lateral li:last-child { border-bottom: 0 }
+.lateral li:nth-child(even) { background: var(--zebra, transparent) }
+.lateral-item { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 10px; margin: 0; padding: 8px 6px; border: 0; border-radius: 0; background: transparent; color: var(--ink); text-align: left; font-weight: 400; min-height: 44px }
+.lateral-item:hover { background: var(--soft) }
+.lateral li.on { background: var(--soft); box-shadow: inset 3px 0 0 var(--main) }
+.lateral-txt { min-width: 0; overflow-wrap: anywhere } .lateral-txt strong { display: block; font-weight: 500 }
+.lateral small { display: block; color: var(--mute); font-size: .75rem }
+.lateral-val { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600 }
+.ficha-dados { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin: 6px 0 10px }
+.ficha-dados > div { display: grid; grid-template-columns: minmax(110px, 38%) minmax(0, 1fr); gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line) }
+.ficha-dados dt { color: var(--mute); font-size: .85rem } .ficha-dados dd { margin: 0; overflow-wrap: anywhere }
+.ficha:focus { outline: none }
+.ficha .rowacts button { display: inline-flex; align-items: center; gap: 6px }
+.lateral li.pisca { animation: pisca .8s ease-in-out 3 }
+@keyframes pisca { 0%, 100% { background: transparent } 50% { background: var(--soft); box-shadow: inset 3px 0 0 var(--main) } }
+@media (prefers-reduced-motion: reduce) { .lateral li.pisca { animation: none; background: var(--soft) } }
+.formlista-form > .card2 { scroll-margin-top: calc(var(--navh, 0px) + 72px) }

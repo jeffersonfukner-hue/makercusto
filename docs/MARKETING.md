@@ -22,6 +22,8 @@ Lista viva para usar depois em landing page, tutorial e vídeo. Sempre que entra
 - **Comprovante na compra**: anexe o PDF ou a foto do Pix e o app preenche data e conta, confere o valor e guarda o comprovante ligado à compra (o arquivo não fica salvo).
 - Calendário próprio nas datas, "i" de ajuda em todo campo, aviso do que falta com um toque que leva até o campo.
 - Seção que você está editando fica em destaque (ajuda a voltar de onde parou).
+- **Tudo numa tela só**: formulário de um lado e a lista do outro. Um toque abre o item para conferir; "Editar" para mudar. Sem pular de tela em tela e sem perder o que estava digitando (o app pergunta antes).
+- **Você vê onde o item entrou**: ao salvar, a lista vai até o lançamento novo e ele pisca por uns segundos, mesmo no meio da ordem por data.
 - Funciona no celular (a partir de 320 px), tablet e computador; tema claro e tema escuro (Oficina).
 - **Calculadora rápida** sempre à mão no topo: contas soltas com histórico, e o resultado vai direto para o campo que você estava preenchendo.
 - Modo demonstração com dados de exemplo para conhecer sem cadastrar nada.
