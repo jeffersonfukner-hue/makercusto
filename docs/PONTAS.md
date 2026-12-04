@@ -11,6 +11,9 @@ Ponto de partida para um chat novo: ler AGENTS.md, docs/PERFIL.md, docs/PADROES.
 - Teste guiado (docs/QA.md): seções 7d a 7h sem resposta.
 - Fora do app: registrar o domínio makercusto.com.br, consultar a marca no INPI, confirmar a variação de logo com contorno.
 
+## Para conversar (antes de implementar)
+- Produto com partes no centro da calculadora (03/12/2026, ideia do dono): criar o produto (ex.: Troféu Microfone Antigo com Clave de Sol), registrar as partes que serão impressas (Microfone, Engate, Suporte, Clave de Sol), calcular cada parte e montar o produto final. Variações do mesmo produto (Presépio monocor x multicor) com custos próprios. "Calcular custo" vindo de um pedido sem custo deve cair nesse fluxo. Proposta de solução enviada no chat; esperando o dono alinhar.
+
 ## Feitos, mas só testados aqui (testar no uso)
 - Categorias (estoque e despesas) e nome do insumo na compra como lista com "+".
 - Anexar comprovante direto na Nova compra (à vista).
