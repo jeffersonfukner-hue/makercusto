@@ -1,4 +1,6 @@
 import { Financeiro } from './Financeiro'
+import { PaginaPerfil } from './Perfil'
+import { CalcRapida } from './CalcRapida'
 import { definirLista } from './CampoLista'
 import { MaterialAvancado, corVazia, linhasDoForm, matDoInput, type CorF, type MatModo } from './MaterialCalc'
 import { Abas } from './Abas'
@@ -41,7 +43,7 @@ import { addPronto, type Pronto, type ProntoDraft } from './domain/prontos'
 import { faltaEm } from './domain/faltas'
 import { IconeMarca, Logo } from './Logo'
 import { aplicarTemaDaConta, registrarGuardarTema, TemaSeletor } from './Temas'
-import { BotaoIcone, ICONES, MenuIcone } from './Icones'
+import { BotaoIcone, ICONES } from './Icones'
 import { addSaved, KINDS, summarize, type Kind, type SavedCalc } from './domain/saved'
 import { money, numero, pct } from './format'
 import { fromHMS, toHMS } from './domain/time'
@@ -80,7 +82,7 @@ function useRoute() {
     return () => removeEventListener('hashchange', on)
   }, [])
   const r = hash.replace(/^#\/?/, '')
-  return (['painel', 'filamentos', 'produto', 'impressoras', 'fornecedores', 'marcas', 'cores', 'estoque', 'inicio', 'dicas', 'qa', 'clientes', 'pedidos', 'prontos', 'canais', 'consignacao', 'planos', 'financeiro'] as const).find((x) => x === r) ?? 'calculadora'
+  return (['painel', 'filamentos', 'produto', 'impressoras', 'fornecedores', 'marcas', 'cores', 'estoque', 'inicio', 'dicas', 'qa', 'clientes', 'pedidos', 'prontos', 'canais', 'consignacao', 'planos', 'financeiro', 'perfil'] as const).find((x) => x === r) ?? 'calculadora'
 }
 
 type Work = { name: string; kind: Kind }
@@ -340,6 +342,16 @@ export default function App() {
       </main>
     )
   }
+  if (route === 'perfil') {
+    return (
+      <main className="wrap">
+        <Nav route="perfil" account={account} />
+        <Cabecalho titulo="Meu perfil" />
+        <PaginaPerfil nome={perfil?.nome ?? ''} email={semConta ? null : user} foto={perfil?.foto ?? null} plano={assinatura ? nomePlano(assinatura.efetivo) : 'Grátis'}
+          fundador={fundadorAtual} onEntrar={account?.signIn} onSair={account?.signOut} />
+      </main>
+    )
+  }
   if (route === 'planos') {
     return (
       <main className="wrap">
@@ -551,6 +563,23 @@ let donoAtual = false
 let carregandoAtual = false
 let fundadorAtual = false
 
+/** Ferramentas do topo: calculadora rápida, tema claro/escuro e a bolinha do perfil. */
+function Ferramentas({ account, abrirCalc }: { account?: Account; abrirCalc: () => void }) {
+  return (
+    <span className="ferr">
+      <BotaoIcone icone={ICONES.calculadora} label="Calculadora rápida" onClick={abrirCalc} />
+      <TemaSeletor />
+      {account && (account.user
+        ? <a className="perfilbtn" href="#/perfil" aria-label={`Meu perfil: ${account.perfil?.nome || account.user}`} title="Meu perfil">
+            {account.perfil?.foto
+              ? <img className="avatar" src={account.perfil.foto} alt="" referrerPolicy="no-referrer" />
+              : <span className="avatar" aria-hidden="true">{(account.perfil?.nome || account.user).slice(0, 1).toUpperCase()}</span>}
+          </a>
+        : <BotaoIcone icone={ICONES.usuario} label="Entrar com Google" onClick={account.signIn} />)}
+    </span>
+  )
+}
+
 function Nav({ route, account }: { route: string; account?: Account }) {
   const assinatura = assinaturaAtual
   const ref = useRef<HTMLElement>(null)
@@ -566,6 +595,19 @@ function Nav({ route, account }: { route: string; account?: Account }) {
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
+  // Calculadora rápida: guarda o último campo de texto em foco, para "Usar no campo".
+  const [calc, setCalc] = useState(false)
+  const [campoCalc, setCampoCalc] = useState<HTMLInputElement | null>(null)
+  const ultimoCampo = useRef<HTMLInputElement | null>(null)
+  useEffect(() => {
+    const foco = (e: FocusEvent) => {
+      const t = e.target
+      if (t instanceof HTMLInputElement && !t.closest('.calcrapida') && !t.readOnly && ['text', 'search', ''].includes(t.type)) ultimoCampo.current = t
+    }
+    document.addEventListener('focusin', foco)
+    return () => document.removeEventListener('focusin', foco)
+  }, [])
+  const abrirCalc = () => { setCampoCalc(ultimoCampo.current?.isConnected ? ultimoCampo.current : null); setCalc((v) => !v) }
   const cur = (r: string) => (route === r ? 'page' : undefined)
   const close = (e: { currentTarget: Element }) => e.currentTarget.closest('details')?.removeAttribute('open')
   const registers = ['filamentos', 'marcas', 'cores', 'fornecedores', 'estoque', 'impressoras', 'clientes', 'prontos', 'consignacao']
@@ -603,19 +645,14 @@ function Nav({ route, account }: { route: string; account?: Account }) {
       </details>
       <a className="navitem sodesktop" href="#/planos" aria-current={cur('planos')}>{ICONES.planos}<span>Planos</span></a>
       </div>
+      {/* Celular: as ferramentas ficam na barra de cima. Computador: elas vão para o cabeçalho do topo e aqui fica só o Sair. */}
       <span className="navtools">
-        <TemaSeletor />
-        {account && (account.user
-          ? <MenuIcone icone={account.perfil?.foto
-                ? <img className="avatar" src={account.perfil.foto} alt="" referrerPolicy="no-referrer" />
-                : <span className="avatar" aria-hidden="true">{(account.perfil?.nome || account.user).slice(0, 1).toUpperCase()}</span>} label={`Conta: ${account.perfil?.nome || account.user}`}>
-              {(fechar) => <><span className="who">{account.perfil?.nome && <strong>{account.perfil.nome}</strong>}<span>{account.user}</span>{fundadorAtual && <span className="tag selo">Fundador</span>}</span><a role="menuitem" href="#/planos" onClick={fechar}>Planos</a><button type="button" role="menuitem" onClick={() => { fechar(); account.signOut() }}>Sair</button></>}
-            </MenuIcone>
-          : <BotaoIcone icone={ICONES.usuario} label="Entrar com Google" onClick={account.signIn} />)}
-        {account?.user && <span className="quem"><strong>{account.perfil?.nome?.split(' ')[0] || account.user.split('@')[0]}</strong>
-          <small>{assinatura ? nomePlano(assinatura.efetivo) : ''}{fundadorAtual ? ' · Fundador' : ''}</small></span>}
+        <span className="ferr-celular"><Ferramentas account={account} abrirCalc={abrirCalc} /></span>
+        {account?.user && <button type="button" className="navitem sair" onClick={account.signOut}>{ICONES.sair}<span>Sair</span></button>}
       </span>
     </nav>
+    <header className="topo" aria-label="Ferramentas"><Ferramentas account={account} abrirCalc={abrirCalc} /></header>
+    {calc && <CalcRapida campo={campoCalc} onFechar={() => { setCalc(false); campoCalc?.focus() }} />}
     {emDemo() && <AvisoDemo />}
     {account && !account.user && !carregandoAtual && <AvisoConta onEntrar={account.signIn} />}
     {(!account || account.user) && <AvisoPlano assinatura={assinatura} />}

@@ -24,6 +24,8 @@ export const ICONES = {
   excluir: <svg {...P}><path d="M4 7h16" /><path d="M9 7V4.5h6V7" /><path d="M6 7l1 13h10l1-13" /><path d="M10 11v5.5M14 11v5.5" /></svg>,
   abrir: <svg {...P}><path d="M14 4h6v6" /><path d="M20 4l-8.5 8.5" /><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>,
   duplicar: <svg {...P}><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" /></svg>,
+  fechar: <svg {...P}><path d="M6 6l12 12M18 6L6 18" /></svg>,
+  sair: <svg {...P}><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10" /></svg>,
   mais: <svg {...P}><path d="M12 5v14M5 12h14" /></svg>,
   menos: <svg {...P}><path d="M5 12h14" /></svg>,
   mensagem: <svg {...P}><path d="M4.5 19.5l1.2-3.6A7.5 7.5 0 1 1 8.3 18.4z" /><path d="M9 11h.01M12 11h.01M15 11h.01" /></svg>,

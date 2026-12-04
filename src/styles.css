@@ -940,3 +940,42 @@ button.caixa-addlargo svg { width: 20px; height: 20px }
 :is(.card, .card2):focus-within:not(:has(:is(.card, .card2):focus-within)) { background: var(--foco-bg); box-shadow: inset 3px 0 0 var(--main) }
 @media (prefers-reduced-motion: reduce) { .card, .card2, .bloco, .caixa-entrada { transition: none } }
 :is(.card, .card2) :is(fieldset, .tempo) { background: transparent }
+
+/* Cabeçalho do topo (computador): calculadora rápida, tema e a bolinha do perfil. No celular as mesmas ferramentas ficam na barra de cima. */
+.topo { display: none }
+.ferr { display: flex; align-items: center; gap: 4px }
+.navtools .sair { display: none }
+.perfilbtn { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; text-decoration: none }
+.perfilbtn:focus-visible { outline: 2px solid var(--main); outline-offset: 2px }
+.perfilbtn .avatar { width: 32px; height: 32px }
+@media (min-width: 900px) {
+  .topo { display: flex; justify-content: flex-end; align-items: center; position: sticky; top: 0; z-index: 30; min-height: 52px; margin: 0 0 6px;
+    background: var(--page); border-bottom: 1px solid var(--line) }
+  .navtools .ferr-celular { display: none }
+  .navtools .sair { display: flex; width: 100%; border: 0; background: transparent; cursor: pointer; color: var(--mute) }
+  .navtools .sair:hover { color: var(--ink) }
+}
+
+/* Calculadora rápida flutuante (src/CalcRapida.tsx). */
+.calcrapida { position: fixed; z-index: 1000; top: 60px; right: 24px; width: 300px; max-height: calc(100vh - 80px); overflow: auto;
+  background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--raio); box-shadow: 0 12px 40px #0003; padding: 8px 12px 12px }
+@media (max-width: 899px) { .calcrapida { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 85vh; border-radius: var(--raio) var(--raio) 0 0 } }
+.calcrapida-topo { display: flex; justify-content: space-between; align-items: center; min-height: 40px }
+.calcrapida-conta { width: 100%; min-height: 48px; font-size: 1.15rem; text-align: right; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--raio-campo); background: var(--field); color: var(--ink); font-variant-numeric: tabular-nums }
+.calcrapida-conta:focus-visible { outline: 2px solid var(--main); outline-offset: 1px }
+.calcrapida-res { text-align: right; margin: 4px 2px 8px; min-height: 1.4em; color: var(--mute); font-variant-numeric: tabular-nums } .calcrapida-res strong { color: var(--ink); font-size: 1.1rem }
+.calcrapida-teclas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px }
+.calcrapida-teclas button { min-height: 44px; margin: 0; padding: 0; font-size: 1.05rem; border-radius: var(--raio-campo); background: var(--field); border: 1px solid var(--line); color: var(--ink) }
+.calcrapida-teclas button.op { color: var(--main); font-weight: 700 } .calcrapida-teclas button.fn { color: var(--mute) }
+.calcrapida-teclas button.igual { grid-column: 1 / -1; background: var(--main); color: var(--on-main); border-color: var(--main); font-weight: 700 }
+.calcrapida-acoes { display: flex; gap: 8px; margin: 10px 0 0 } .calcrapida-acoes button { flex: 1; margin: 0 }
+.calcrapida-hist { margin-top: 10px } .calcrapida-hist summary { cursor: pointer; font-weight: 600; font-size: .9rem; min-height: 32px; display: flex; align-items: center }
+.calcrapida-hist ul { list-style: none; margin: 4px 0; padding: 0 } .calcrapida-hist li + li { border-top: 1px solid var(--line) }
+.calcrapida-hist li button { display: flex; justify-content: space-between; gap: 8px; width: 100%; min-height: 40px; margin: 0; padding: 4px 6px; border: 0; background: transparent; color: var(--mute); text-align: left; font-variant-numeric: tabular-nums }
+.calcrapida-hist li button strong { color: var(--ink); white-space: nowrap } .calcrapida-hist li button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+
+/* Meu perfil */
+.perfil-topo { display: flex; align-items: center; gap: 14px; margin: 6px 0 10px } .perfil-topo div { display: flex; flex-direction: column; min-width: 0 } .perfil-topo span { color: var(--mute); overflow-wrap: anywhere }
+.avatar.grande { width: 64px; height: 64px; font-size: 1.6rem }
+.perfil-dados { margin: 0 } .perfil-dados div { display: grid; grid-template-columns: 90px 1fr; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line) } .perfil-dados dt { color: var(--mute) } .perfil-dados dd { margin: 0 }
+.perfil-sair { background: transparent; border: 1px solid var(--line-strong); color: var(--ink) }
