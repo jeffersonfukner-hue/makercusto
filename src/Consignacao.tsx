@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Adicionar, Bloco } from './Repetir'
-import { Abas } from './Abas'
+import { Ficha, FormComLista, irParaTopo, ListaLateral, TituloLista, useDestaque } from './FormLista'
+import { ICONES } from './Icones'
 import { Aviso } from './Aviso'
 import { DateParts, Fld, Label, QuickForm } from './Campos'
 import { BotaoConfirmar, Modal } from './Janela'
@@ -33,7 +34,10 @@ export function ConsignacaoTela({ list, lojas, prontos, pedidos, imposto, onAdd,
   onAddLoja?: (d: CanalDraft) => Promise<void>; msg: string
 }) {
   const hoje = hojeISO()
-  const [aba, setAba] = useState<'loja' | 'nova' | 'encerradas'>('loja')
+  const [filtro, setFiltro] = useState<'abertas' | 'encerradas' | 'todas'>('abertas')
+  // Padrão formulário + lista: a remessa aberta aparece em leitura no lugar do formulário; a nova em andamento fica guardada.
+  const [aberta, setAberta] = useState<string | null>(null)
+  const dest = useDestaque(list.map((x) => x.id))
   const [f, setF] = useState<Form>(() => vazio(lojas[0]?.id))
   const [nota, setNota] = useState('')
   const [acerto, setAcerto] = useState<Consignacao | null>(null)
@@ -52,11 +56,12 @@ export function ConsignacaoTela({ list, lojas, prontos, pedidos, imposto, onAdd,
   const salvar = async () => {
     if (!c.conferir()) { setNota(''); return }
     try {
+      dest.antesDeCriar()
       await onAdd(draft)
       await onProntos(draft.itens.flatMap((i, n) => { const p = prontos.find((x) => x.id === f.itens[n].pronto); return p ? [comQtd(p, p.qtd - i.qtd)] : [] }))
       setNota(`Remessa #${draft.numero} salva: ${pecas(draft.itens.reduce((s, i) => s + i.qtd, 0))} em ${draft.canalNome}.`)
-      setF(vazio(f.canalId)); c.limpar(); setAba('loja')
-    } catch (e) { setNota((e as Error).message) }
+      setF(vazio(f.canalId)); c.limpar(); if (filtro === 'encerradas') setFiltro('abertas')
+    } catch (e) { dest.cancelar(); setNota((e as Error).message) }
   }
   // Devolve ao estoque de produtos prontos (cria o item se ele foi apagado no meio do caminho).
   const devolver = async (itens: { nome: string; qtd: number; custoCents?: number; precoCents?: number }[]) => {
@@ -71,30 +76,35 @@ export function ConsignacaoTela({ list, lojas, prontos, pedidos, imposto, onAdd,
   }
   const excluir = async (x: Consignacao) => {
     await devolver(x.itens.map((i) => ({ nome: i.nome, qtd: naLoja(i), custoCents: i.custoCents, precoCents: i.precoCents })))
-    onRemove(x.id)
+    onRemove(x.id); setAberta(null)
   }
 
   const abertas = list.filter((x) => x.status === 'aberta')
   const encerradas = list.filter((x) => x.status === 'encerrada')
   const sit = abertas.map(situacao)
   const vencidas = abertas.filter((x) => acertoVencido(x, hoje))
-  const cartao = (x: Consignacao) => {
+  const visiveis = filtro === 'abertas' ? abertas : filtro === 'encerradas' ? encerradas : list
+  const remessa = aberta ? list.find((x) => x.id === aberta) : undefined
+  const abrir = (id: string) => { setAberta(id); irParaTopo('cons-ficha') }
+  const ficha = (x: Consignacao) => {
     const s = situacao(x)
     return (
-      <li key={x.id} className={`pedido${acertoVencido(x, hoje) ? ' atrasado' : ''}`}>
-        <div className="pedtopo"><strong>#{x.numero} · {x.canalNome}</strong><span className="chip">{x.status === 'aberta' ? `${s.pecasNaLoja} na loja` : 'Encerrada'}</span>
-          <small className={acertoVencido(x, hoje) ? 'loss' : ''}>Deixado em {diaBR(x.data)} · {x.status === 'aberta' ? `acerto ${acertoVencido(x, hoje) ? 'vencido em' : 'em'} ${diaBR(x.acertoEm)}` : `encerrada em ${diaBR(x.acertoEm)}`}</small></div>
+      <Ficha id="cons-ficha" titulo={`Remessa #${x.numero} · ${x.canalNome}`} linhas={[
+        { rotulo: 'Situação', valor: x.status === 'aberta' ? `${s.pecasNaLoja} peças na loja` : 'Encerrada' },
+        { rotulo: 'Deixado em', valor: diaBR(x.data) },
+        { rotulo: x.status === 'aberta' ? 'Acerto em' : 'Encerrada em', valor: <span className={acertoVencido(x, hoje) ? 'loss' : undefined}>{diaBR(x.acertoEm)}{acertoVencido(x, hoje) ? ' (vencido)' : ''}</span> },
+        { rotulo: 'Na loja', valor: `${money(s.valorNaLoja)} a preço de venda` }, { rotulo: 'Recebido', valor: money(s.recebido) },
+        { rotulo: 'Observações', valor: x.obs },
+      ]} acoes={<>
+        {x.status === 'aberta' && <button type="button" className="primary" onClick={() => setAcerto(x)}>Fazer acerto</button>}
+        {x.status === 'aberta' && <BotaoConfirmar label="Excluir" classe="danger" titulo={`Excluir a remessa #${x.numero}?`} texto="As peças que ainda estão na loja voltam para Produtos prontos. Os acertos já feitos continuam nos pedidos." acao="Excluir" onConfirm={() => void excluir(x)} />}
+        <button type="button" onClick={() => setAberta(null)}>{ICONES.mais}<span>Nova remessa</span></button>
+      </>}>
         <Tabela chave={(i) => i.nome} linhas={x.itens} colunas={[
           { titulo: 'Peça', cel: (i) => i.nome }, { titulo: 'Preço na loja', cel: (i) => money(i.precoCents) }, { titulo: 'Deixadas', cel: (i) => i.qtd },
           { titulo: 'Vendidas', cel: (i) => i.vendidas }, { titulo: 'Devolvidas', cel: (i) => i.devolvidas }, { titulo: 'Na loja', cel: (i) => <strong>{naLoja(i)}</strong> }]} />
-        <p className="note">Na loja: {money(s.valorNaLoja)} a preço de venda. Recebido até agora: {money(s.recebido)}.{parada(x, hoje) ? ` Há ${diasNaLoja(x, hoje)} dias na loja: vale trocar as peças ou levar para outra loja.` : ''}</p>
-        {x.status === 'aberta' && (
-          <div className="rowacts pedacoes">
-            <button type="button" className="primary" onClick={() => setAcerto(x)}>Fazer acerto</button>
-            <BotaoConfirmar label={`Excluir a remessa ${x.numero}`} icone="excluir" titulo={`Excluir a remessa #${x.numero}?`} texto="As peças que ainda estão na loja voltam para Produtos prontos. Os acertos já feitos continuam nos pedidos." acao="Excluir" onConfirm={() => void excluir(x)} />
-          </div>
-        )}
-      </li>
+        {parada(x, hoje) && <p className="note">Há {diasNaLoja(x, hoje)} dias na loja: vale trocar as peças ou levar para outra loja.</p>}
+      </Ficha>
     )
   }
 
@@ -106,18 +116,9 @@ export function ConsignacaoTela({ list, lojas, prontos, pedidos, imposto, onAdd,
         { valor: money(sit.reduce((t, s) => t + s.valorNaLoja, 0)), rotulo: 'a preço de venda' },
         { valor: vencidas.length, rotulo: 'acertos vencidos', ruim: vencidas.length > 0 },
       ]} />
-      <Abas rotulo="Consignação" ativa={aba} onChange={setAba} abas={[{ chave: 'loja', titulo: 'Nas lojas', contagem: abertas.length }, { chave: 'nova', titulo: 'Nova remessa', pendente: aba === 'nova' && c.mostrar.length > 0 }, { chave: 'encerradas', titulo: 'Encerradas', contagem: encerradas.length }]} />
       <Aviso erro={msg} />
-      <Aviso info={nota} />
-      <div role="tabpanel" id="painel-loja" aria-labelledby="tab-loja" hidden={aba !== 'loja'}>
-        {!abertas.length ? <section className="card2"><p className="note">Nenhuma peça em loja agora.</p><p><button type="button" className="primary" onClick={() => setAba('nova')}>Nova remessa</button></p></section>
-          : <ul className="pedidos">{abertas.map(cartao)}</ul>}
-      </div>
-      <div role="tabpanel" id="painel-encerradas" aria-labelledby="tab-encerradas" hidden={aba !== 'encerradas'}>
-        {!encerradas.length ? <p className="note">Nenhuma remessa encerrada.</p> : <ul className="pedidos">{encerradas.map(cartao)}</ul>}
-      </div>
-      <div role="tabpanel" id="painel-nova" aria-labelledby="tab-nova" hidden={aba !== 'nova'} data-tab="nova">
-        <form className="card2" onSubmit={(e) => { e.preventDefault(); void salvar() }} noValidate>
+      <FormComLista form={remessa ? ficha(remessa) : (
+        <form className="card2" id="cons-form" tabIndex={-1} onSubmit={(e) => { e.preventDefault(); void salvar() }} noValidate>
           <h2>Nova remessa #{draft.numero}</h2>
           <div className="trio">
             <div className="field">
@@ -153,8 +154,25 @@ export function ConsignacaoTela({ list, lojas, prontos, pedidos, imposto, onAdd,
           )}
           <ListaFaltas faltas={c.mostrar} prefixo="cons" />
           <p><button type="submit" className="primary">Salvar remessa</button></p>
+          <Aviso info={nota} />
         </form>
-      </div>
+      )} lista={
+        <section className="card2">
+          <TituloLista titulo="Remessas" n={visiveis.length} />
+          <div className="modes qafiltro" role="group" aria-label="Mostrar remessas">
+            {([['abertas', `Nas lojas (${abertas.length})`], ['encerradas', `Encerradas (${encerradas.length})`], ['todas', 'Todas']] as const).map(([v, l]) => (
+              <button type="button" key={v} aria-pressed={filtro === v} onClick={() => setFiltro(v)}>{l}</button>
+            ))}
+          </div>
+          {remessa && <Aviso info={nota} />}
+          {!visiveis.length ? <p className="note">{filtro === 'abertas' ? 'Nenhuma peça em loja agora. Monte a remessa no formulário ao lado.' : 'Nenhuma remessa aqui.'}</p> : (
+            <ListaLateral ativo={aberta} destaque={dest.destaque} onAbrir={abrir} rotulo={(k) => { const x = list.find((y) => y.id === k.id); return `Abrir remessa ${x?.numero} da ${x?.canalNome}` }}
+              itens={visiveis.map((x) => { const s = situacao(x); return { id: x.id, titulo: `#${x.numero} · ${x.canalNome}`,
+                sub: `deixado em ${diaBR(x.data)} · ${x.status === 'aberta' ? `acerto ${diaBR(x.acertoEm)}` : 'encerrada'}`,
+                valor: x.status === 'aberta' ? `${s.pecasNaLoja} na loja` : money(s.recebido), nota: acertoVencido(x, hoje) ? <span className="loss">acerto vencido</span> : x.status === 'aberta' ? money(s.valorNaLoja) : 'recebido' } })} />
+          )}
+        </section>
+      } />
 
       {acerto && <AcertoJanela c={acerto} canal={lojas.find((l) => l.id === acerto.canalId) ?? lojas.find((l) => l.nome === acerto.canalNome)} imposto={imposto} onClose={() => setAcerto(null)}
         onConfirm={async (lanc, data, proximo) => {

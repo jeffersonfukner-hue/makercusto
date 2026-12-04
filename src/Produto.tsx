@@ -32,19 +32,19 @@ import { ImportGcode } from './ImportGcode'
 import type { GcodeResult } from './domain/gcode'
 
 type LineF = { color: string; fil: string; price: string; model: string; flushed: string; tower: string }
-type PartF = { name: string; h: string; m: string; s: string; pieces: string; per: string; lines: LineF[] }
+type PartF = { name: string; h: string; m: string; s: string; pieces: string; per: string; finish?: string; lines: LineF[] }
 type BoughtF = ItemF
 type ShopF = { watts: string; tariff: string; printerPrice: string; life: string; laborMin: string; laborRate: string; fail: string; margin: string; sold: string }
 type State = { parts: PartF[]; bought: BoughtF[]; shop: ShopF; printer: string }
 
 const newLine = (): LineF => ({ color: '', fil: '', price: '', model: '', flushed: '', tower: '' })
-const newPart = (): PartF => ({ name: '', h: '0', m: '0', s: '0', pieces: '1', per: '1', lines: [newLine()] })
+const newPart = (): PartF => ({ name: '', h: '0', m: '0', s: '0', pieces: '1', per: '1', finish: '0', lines: [newLine()] })
 const initial = (): State => ({
   parts: [newPart()], bought: [], printer: '',
   shop: { watts: '150', tariff: '1,03', printerPrice: '3500', life: '3000', laborMin: '10', laborRate: '20', fail: '10', margin: '50', sold: '' },
 })
 // Campos obrigatórios: quando vazios ou inválidos, ficam em laranja.
-const REQUIRED = new Set(['Nome da parte', 'Peças por impressão', 'Peças por produto', 'Preço do filamento', 'Item', 'Preço de cada', 'Quantidade', 'Consumo médio', 'Tarifa de energia', 'Preço da impressora', 'Vida útil estimada', 'Seu tempo por produto', 'Valor da sua hora', 'Impressões que falham', 'Margem desejada'])
+const REQUIRED = new Set(['Nome da parte', 'Peças por impressão', 'Peças por produto', 'Preço do filamento', 'Item', 'Preço de cada', 'Quantidade', 'Consumo médio', 'Tarifa de energia', 'Preço da impressora', 'Vida útil estimada', 'Montagem do produto', 'Acabamento por peça', 'Valor da sua hora', 'Impressões que falham', 'Margem desejada'])
 const bad = (v: string) => v.trim() === '' || Number.isNaN(Number(v.replace(',', '.')))
 // Leva a pessoa ao primeiro campo laranja, já selecionado para só digitar.
 const goTo = (el: HTMLElement, openTab: (t: Tab) => void) => irParaCampo(el, (t) => openTab(t as Tab))
@@ -62,7 +62,7 @@ const t = (n: number) => String(n).replace('.', ',')
 export function toInput(s: State): ProductInput {
   return {
     parts: s.parts.map((p) => ({
-      name: p.name, hours: fromHMS(p.h, p.m, p.s), piecesPerPrint: num(p.pieces), perProduct: num(p.per),
+      name: p.name, hours: fromHMS(p.h, p.m, p.s), piecesPerPrint: num(p.pieces), perProduct: num(p.per), finishMinutes: (p.finish ?? '').trim() === '' ? 0 : num(p.finish!),
       lines: p.lines.map((l) => ({ color: l.color, pricePerKg: num(l.price), modelG: grams(l.model), flushedG: grams(l.flushed), towerG: grams(l.tower) })),
     })),
     bought: s.bought.map((b) => ({ name: b.name, price: num(b.price), qty: num(b.qty) })),
@@ -77,7 +77,7 @@ export function fromInput(i: ProductInput): State {
     printer: '',
     parts: i.parts.map((p) => {
       const { h, m, s } = toHMS(p.hours)
-      return { name: p.name, h: String(h), m: String(m), s: String(s), pieces: String(p.piecesPerPrint), per: String(p.perProduct),
+      return { name: p.name, h: String(h), m: String(m), s: String(s), pieces: String(p.piecesPerPrint), per: String(p.perProduct), finish: t(p.finishMinutes ?? 0),
         lines: p.lines.map((l) => ({ color: l.color, fil: '', price: t(l.pricePerKg), model: t(l.modelG), flushed: t(l.flushedG), tower: t(l.towerG) })) }
     }),
     bought: i.bought.map((b) => ({ name: b.name, price: t(b.price), qty: String(b.qty) })),
@@ -252,6 +252,7 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
               </fieldset>
               {field('Peças por impressão', p.pieces, (v) => setPart(n, { pieces: v }), 'un', 'pecasPorImpressao', 'numeric')}
               {field('Peças por produto', p.per, (v) => setPart(n, { per: v }), 'un', 'pecasPorProduto', 'numeric')}
+              {field('Acabamento por peça', p.finish ?? '0', (v) => setPart(n, { finish: v }), 'min', 'acabamentoParte', 'numeric')}
             </div>
             <h3>Cores e peso (do fatiador)</h3>
             {p.lines.map((l, k) => (
@@ -317,7 +318,7 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
         <div role="tabpanel" id="painel-venda" aria-labelledby="tab-venda" data-tab="venda" hidden={tab !== 'venda'}>
           <section className="card2"><h2>Seu tempo, riscos e venda</h2>
             <div className="pair">
-              {field('Seu tempo por produto', s.shop.laborMin, (v) => setShop({ laborMin: v }), 'min', 'laborProduto')}
+              {field('Montagem do produto', s.shop.laborMin, (v) => setShop({ laborMin: v }), 'min', 'laborProduto')}
               {field('Valor da sua hora', s.shop.laborRate, (v) => setShop({ laborRate: v }), 'R$/h', 'laborRate')}
               {field('Impressões que falham', s.shop.fail, (v) => setShop({ fail: v }), '%', 'failurePct')}
               {field('Margem desejada', s.shop.margin, (v) => setShop({ margin: v }), '%', 'marginPct')}
@@ -360,10 +361,10 @@ function Result({ r, input, name, setName, save, msg, kind, setKind }: { kind: K
         <h2>Para onde vai o custo</h2>
         <Tabela chave={(_, i) => String(i)} linhas={r.parts} colunas={[
           { titulo: 'Parte', cel: (p) => p.name }, { titulo: 'Filamento', cel: (p) => money(p.material) }, { titulo: 'Purga e torre', cel: (p) => money(p.waste) },
-          { titulo: 'Energia e máquina', cel: (p) => money(p.energy + p.machine) }, { titulo: 'Subtotal', cel: (p) => <strong>{money(p.subtotal)}</strong> }]} />
+          { titulo: 'Energia e máquina', cel: (p) => money(p.energy + p.machine) }, { titulo: 'Acabamento', cel: (p) => money(p.finish) }, { titulo: 'Subtotal', cel: (p) => <strong>{money(p.subtotal)}</strong> }]} />
         <ul className="sum">
           <li><span>Itens comprados</span><strong>{money(r.bought)}</strong></li>
-          <li><span>Seu tempo</span><strong>{money(r.labor)}</strong></li>
+          <li><span>Montagem</span><strong>{money(r.assembly)}</strong></li>
           <li><span>Falhas</span><strong>{money(r.failure)}</strong></li>
           <li className="tot"><span>Total do produto</span><strong>{money(r.total)}</strong></li>
         </ul>

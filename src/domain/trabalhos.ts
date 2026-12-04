@@ -60,3 +60,52 @@ export function todasAsLinhas(calcs: SavedCalc[], produtos: SavedProduct[]): Lin
   for (const p of produtos) { try { out.push(linhaDeProduto(p)) } catch { /* ignora */ } }
   return out.sort((a, b) => Date.parse(b.savedAt) - Date.parse(a.savedAt))
 }
+
+// Parte reaproveitada (opção A, 04/12/2026): o produto que usa uma parte salva ("Parte: Suporte" nos itens) sempre
+// usa o custo mais novo dela. Quando o custo muda, o produto muda junto e o app avisa o que aconteceu com a margem.
+// O histórico dos pedidos não muda: cada pedido guarda o custo do dia em que foi feito.
+export interface MudancaParte {
+  produto: string; partes: string[]
+  custoAntes: number; custoDepois: number // centavos
+  precoProprio: boolean // true: a pessoa definiu o preço (a margem muda); false: o preço sugerido acompanha o custo
+  margemAntes: number; margemDepois: number // 0 a 1, no preço praticado
+  precoAntes: number; precoDepois: number
+}
+const PARTE = /^Parte:\s*(.+)$/i
+
+function trocarPartes<T extends { input: { bought?: { name: string; price: number; qty: number }[] } }>(x: T, custo: Map<string, number>): { item: T; partes: string[] } {
+  const partes: string[] = []
+  const bought = (x.input.bought ?? []).map((b) => {
+    const m = PARTE.exec(b.name.trim()); if (!m) return b
+    const c = custo.get(foldText(m[1].trim())); if (c === undefined) return b
+    if (Math.round(b.price * 100) === c) return b
+    partes.push(m[1].trim())
+    return { ...b, price: c / 100 }
+  })
+  return { item: partes.length ? { ...x, input: { ...x.input, bought } } : x, partes }
+}
+
+/** Linhas com as partes reaproveitadas no custo mais novo, os produtos e cálculos já atualizados e o que mudou (só a versão mais nova de cada um). */
+export function comPartesAtuais(calcs: SavedCalc[], produtos: SavedProduct[]): { linhas: Linha[]; calcs: SavedCalc[]; produtos: SavedProduct[]; mudancas: MudancaParte[] } {
+  const antes = todasAsLinhas(calcs, produtos)
+  // Custo mais novo de cada parte (mesmo nome = mesma parte; a versão mais nova vale).
+  const custo = new Map<string, number>()
+  for (const l of antes) if (l.kind === 'parte') { const k = foldText(l.name.trim()); if (!custo.has(k)) custo.set(k, l.unit) } // antes vem da mais nova para a mais antiga
+  if (!custo.size) return { linhas: antes, calcs, produtos, mudancas: [] }
+  const mudou = new Map<string, string[]>()
+  const calcs2 = calcs.map((c) => { const r = trocarPartes(c, custo); if (r.partes.length) mudou.set(c.id, r.partes); return r.item })
+  const produtos2 = produtos.map((p) => { const r = trocarPartes(p, custo); if (r.partes.length) mudou.set(p.id, r.partes); return r.item })
+  if (!mudou.size) return { linhas: antes, calcs, produtos, mudancas: [] }
+  const linhas = todasAsLinhas(calcs2, produtos2)
+  const maisNova = new Set<string>(); const vistos = new Set<string>()
+  for (const l of linhas) { const k = `${l.kind}|${foldText(l.name.trim())}`; if (!vistos.has(k)) { vistos.add(k); maisNova.add(l.id) } } // linhas já vêm da mais nova para a mais antiga
+  const mudancas: MudancaParte[] = []
+  for (const [id, partes] of mudou) {
+    if (!maisNova.has(id)) continue
+    const a = antes.find((l) => l.id === id); const d = linhas.find((l) => l.id === id)
+    if (!a || !d || a.unit === d.unit) continue
+    mudancas.push({ produto: d.name, partes, custoAntes: a.unit, custoDepois: d.unit, precoProprio: !d.priceIsSuggested,
+      margemAntes: a.price > 0 ? (a.price - a.unit) / a.price : 0, margemDepois: d.price > 0 ? (d.price - d.unit) / d.price : 0, precoAntes: a.price, precoDepois: d.price })
+  }
+  return { linhas, calcs: calcs2, produtos: produtos2, mudancas }
+}

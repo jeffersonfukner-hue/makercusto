@@ -1,14 +1,14 @@
-import { Acao, AcaoLink } from './Icones'
+import { ICONES } from './Icones'
+import { AcoesFicha, Ficha, FormComLista, ListaLateral, TituloLista, useFormLista } from './FormLista'
 import { Adicionar, Bloco } from './Repetir'
 import { nomeContaFin, type ContaFin } from './domain/contasFin'
-import { useEffect, useMemo, useState } from 'react'
-import { Abas } from './Abas'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Aviso } from './Aviso'
 import { Combo, DateParts, Fld, Info, Label, QuickForm } from './Campos'
 import { enderecoVazio } from './domain/endereco'
-import { BotaoConfirmar, BotaoExcluir, Modal } from './Janela'
+import { BotaoConfirmar, Modal } from './Janela'
 import { Numeros } from './Numeros'
-import { ListaFaltas, useConferir } from './Pendencias'
+import { ListaFaltas } from './Pendencias'
 import { AJUDA } from './ajuda'
 import { linkWhatsApp, type Cliente, type ClienteDraft } from './domain/clientes'
 import {
@@ -66,13 +66,19 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, co
   onAddCliente?: (d: ClienteDraft) => Promise<void>; onProntos: (alterados: Pronto[]) => Promise<void>; msg: string
 }) {
   const hoje = hojeISO()
-  const [aba, setAba] = useState<'lista' | 'novo'>('lista')
+  const fl0 = useRef<Pedido | null>(null) // pedido em edição, para a conferência usar o número e as baixas dele
   const [filtro, setFiltro] = useState<Filtro>('abertos')
   const canalPadrao = (canais.find((c) => c.tipo === 'direta') ?? canais[0])?.id ?? ''
-  const [f, setF] = useState<Form>(() => vazio(canalPadrao))
-  const [editando, setEditando] = useState<Pedido | null>(null)
+  // Padrão formulário + lista (FormLista.tsx): o pedido aberto aparece em leitura no lugar do formulário.
+  const draftDe = (x: Form, p: Pedido | null) => paraDraft(x, p?.numero ?? proximoNumero(list), p?.baixas ?? [], canais.find((k) => k.id === x.canalId), imposto)
+  const fl = useFormLista<Form, Pedido>({ itens: list, vazio: () => vazio(canalPadrao), paraForm: doPedido, prefixo: 'ped',
+    faltas: (x) => faltasPedido(draftDe(x, fl0.current)),
+    gravar: async (x, id) => { const p = id ? list.find((k) => k.id === id) ?? null : null; if (p) await onUpdate({ ...draftDe(x, p), id: p.id }); else await onAdd(draftDe(x, null)) },
+    depoisDeNovo: (x) => vazio(x.canalId) })
+  const { f, setF, c, nota, setNota } = fl
+  const editando = fl.editando ? list.find((k) => k.id === fl.editando) ?? null : null
+  fl0.current = editando
   const contasRec = contasFin.filter((x) => x.tipo === 'conta' && !x.dono && (x.ativa || x.id === f.contaFinId)).map((x) => ({ value: x.id, label: nomeContaFin(x) }))
-  const [nota, setNota] = useState('')
   const [rapido, setRapido] = useState<string | null>(null) // janela de cliente novo aberta (com o nome digitado)
   const [pendente, setPendente] = useState<string | null>(null) // cliente recém-cadastrado, à espera do id
   const [baixa, setBaixa] = useState<Pedido | null>(null)
@@ -83,7 +89,6 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, co
   const numero = editando?.numero ?? proximoNumero(list)
   const canal = canais.find((c) => c.id === f.canalId)
   const draft = paraDraft(f, numero, editando?.baixas ?? [], canal, imposto)
-  const c = useConferir(faltasPedido(draft), 'ped')
   const tot = totais({ ...draft, itens: draft.itens.map((i) => ({ ...i, qtd: i.qtd || 0, precoCents: i.precoCents || 0 })) })
   // Preço de um produto salvo no canal: na venda direta, o preço que você cobra; nos outros, o preço que mantém a margem do produto.
   const precoNoCanal = (l: Linha, c: Canal | undefined) => {
@@ -114,16 +119,9 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, co
     const x = clientes.find((y) => foldText(y.nome) === foldText(nome))
     setF({ ...f, clienteNome: x?.nome ?? nome, clienteId: x?.id ?? '' })
   }
-  const salvar = async () => {
-    if (!c.conferir()) { setNota(''); return }
-    try {
-      if (editando) await onUpdate({ ...draft, id: editando.id }); else await onAdd(draft)
-      setNota(editando ? `Pedido #${numero} atualizado.` : `Pedido #${numero} salvo.`)
-      setF(vazio(f.canalId)); setEditando(null); c.limpar(); setAba('lista'); setFiltro('abertos')
-    } catch (e) { setNota((e as Error).message) }
-  }
-  const editar = (p: Pedido) => { setF(doPedido(p)); setEditando(p); setNota(''); c.limpar(); setAba('novo') }
-  const novo = () => { setF(vazio(canalPadrao)); setEditando(null); setNota(''); c.limpar(); setAba('novo') }
+  // Pedido salvo fora do filtro atual: mostra todos, para ele aparecer piscando na lista.
+  const salvar = async () => { if (!aberto(f.status) && filtro === 'abertos') setFiltro('todos'); await fl.salvar() }
+  const novo = fl.novo
   // Veio do botão "Novo pedido" do Painel: já abre o formulário.
   useEffect(() => { try { if (sessionStorage.getItem('makercusto:novo-pedido')) { sessionStorage.removeItem('makercusto:novo-pedido'); novo() } } catch { /* sem armazenamento */ } }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -154,6 +152,31 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, co
     : filtro === 'entregues' ? p.status === 'entregue' : p.status === 'cancelado')
   const cliente = (p: Pedido) => clientes.find((x) => x.id === p.clienteId) ?? clientes.find((x) => foldText(x.nome) === foldText(p.clienteNome))
 
+  const ficha = (p: Pedido) => {
+    const tt = totais(p); const prox = proximoStatus(p.status); const cl = cliente(p)
+    const wa = cl && linkWhatsApp(cl.telefone)
+    const msgWa = p.status === 'pronto' ? `Olá ${p.clienteNome.split(' ')[0]}! Seu pedido #${p.numero} está pronto.` : `Olá ${p.clienteNome.split(' ')[0]}! Sobre o seu pedido #${p.numero}:`
+    const podeBaixar = !p.baixas.length && p.status !== 'cancelado' && previaBaixa(p, prontos).sai.length > 0
+    return (
+      <Ficha id={fl.fichaId} titulo={`Pedido #${p.numero} · ${p.clienteNome}`} linhas={[
+        { rotulo: 'Situação', valor: <span className={`pill st-${atrasado(p, hoje) ? 'atrasado' : p.status}`}>{atrasado(p, hoje) ? 'Atrasado' : rotuloStatus(p.status)}</span> },
+        { rotulo: 'Itens', valor: <ul className="fichaitens">{p.itens.map((i, n) => <li key={n}>{i.qtd} × {i.nome} <span className="note">{money(i.precoCents)} cada</span></li>)}</ul> },
+        { rotulo: 'Canal', valor: [p.canalNome, p.origem].filter(Boolean).join(' · ') }, { rotulo: 'Pedido em', valor: diaBR(p.data) },
+        { rotulo: 'Entrega', valor: textoEntrega(p, hoje) }, { rotulo: 'Total', valor: <strong>{money(tt.total)}</strong> },
+        { rotulo: 'Recebido', valor: p.status === 'cancelado' ? '' : tt.aReceber > 0 ? <span className="loss">{money(p.recebidoCents)} (falta {money(tt.aReceber)})</span> : 'pago' },
+        { rotulo: 'Lucro', valor: `${money(tt.lucro)} (margem de ${pct(tt.margem)}, já sem taxas e imposto)` },
+        { rotulo: 'Estoque de prontos', valor: p.baixas.length ? `saiu: ${p.baixas.map((b) => `${b.qtd} ${b.nome}`).join(', ')}` : '' },
+        { rotulo: 'Observações', valor: p.obs },
+      ]} acoes={<>
+        {prox && <button type="button" className="primary" onClick={() => void mudarStatus(p, prox)}>{VERBO[prox]}</button>}
+        {tt.aReceber > 0 && p.status !== 'cancelado' && <button type="button" onClick={() => void onUpdate({ ...p, recebidoCents: tt.total })}>{ICONES.dinheiro}<span>Recebi tudo</span></button>}
+        {podeBaixar && <button type="button" onClick={() => setBaixa(p)}>{ICONES.caixa}<span>Tirar do estoque de prontos</span></button>}
+        {p.baixas.length > 0 && <BotaoConfirmar label="Devolver ao estoque" titulo="Devolver as peças ao estoque?" texto="As peças que saíram para este pedido voltam para o estoque de produtos prontos." acao="Devolver" perigoso={false} onConfirm={() => void devolver(p)} />}
+        {wa && <a className="botao" href={`${wa}?text=${encodeURIComponent(msgWa)}`} target="_blank" rel="noopener noreferrer">{ICONES.mensagem}<span>WhatsApp</span></a>}
+        <AcoesFicha nome={`pedido #${p.numero}`} onEditar={() => fl.editar(p)} onExcluir={async () => { if (p.baixas.length) await onProntos(devolverBaixa(prontos, p.baixas)); onRemove(p.id); fl.fechar() }} onNovo={novo} novoLabel="Novo pedido" />
+      </>} />
+    )
+  }
   return (
     <>
       <Numeros itens={[
@@ -168,58 +191,9 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, co
             { titulo: 'Taxas e imposto', cel: (x) => money(x.taxas) }, { titulo: 'Lucro', cel: (x) => <strong className={x.lucro < 0 ? 'loss' : ''}>{money(x.lucro)}</strong> }]} />
         </details>
       )}
-      <Abas rotulo="Pedidos" ativa={aba} onChange={(k) => (k === 'novo' && aba !== 'novo' ? novo() : setAba(k))}
-        abas={[{ chave: 'lista', titulo: 'Pedidos', contagem: r.abertos }, { chave: 'novo', titulo: editando ? `Editar #${editando.numero}` : 'Novo pedido', pendente: aba === 'novo' && c.mostrar.length > 0 }]} />
-
-      <div role="tabpanel" id="painel-lista" aria-labelledby="tab-lista" hidden={aba !== 'lista'}>
-        <div className="modes qafiltro" role="group" aria-label="Mostrar pedidos">
-          {([['abertos', 'Em aberto'], ['atrasados', 'Atrasados'], ['entregues', 'Entregues'], ['cancelados', 'Cancelados'], ['todos', 'Todos']] as const).map(([v, l]) => (
-            <button type="button" key={v} aria-pressed={filtro === v} onClick={() => setFiltro(v)}>{l}</button>
-          ))}
-        </div>
-        <Aviso erro={msg} />
-        <Aviso info={aviso || (aba === 'lista' ? nota : '')} />
-        {!visiveis.length ? (
-          <section className="card2"><p className="note">{list.length ? 'Nenhum pedido neste filtro.' : 'Nenhum pedido ainda.'}</p>
-            <p><button type="button" className="primary" onClick={novo}>Novo pedido</button></p></section>
-        ) : (
-          <ul className="pedidos">
-            {visiveis.map((p) => {
-              const tt = totais(p); const prox = proximoStatus(p.status); const cl = cliente(p)
-              const wa = cl && linkWhatsApp(cl.telefone)
-              const msgWa = p.status === 'pronto' ? `Olá ${p.clienteNome.split(' ')[0]}! Seu pedido #${p.numero} está pronto.` : `Olá ${p.clienteNome.split(' ')[0]}! Sobre o seu pedido #${p.numero}:`
-              const podeBaixar = !p.baixas.length && p.status !== 'cancelado' && previaBaixa(p, prontos).sai.length > 0
-              return (
-                <li key={p.id} className={`pedido st-${p.status}${atrasado(p, hoje) ? ' atrasado' : ''}`}>
-                  <div className="pedtopo">
-                    <strong>#{p.numero} · {p.clienteNome}</strong>
-                    <span className={`pill st-${atrasado(p, hoje) ? 'atrasado' : p.status}`}>{atrasado(p, hoje) ? 'Atrasado' : rotuloStatus(p.status)}</span>
-                  </div>
-                  <p className="pedmeta">{[p.itens.map((i) => `${i.qtd} × ${i.nome}`).join(', '), [p.canalNome, p.origem].filter(Boolean).join(' · '), textoEntrega(p, hoje).toLowerCase()].filter(Boolean).join(' · ')}</p>
-                  <div className="pedvalor">
-                    <strong>{money(tt.total)}</strong>
-                    {p.status !== 'cancelado' && (tt.aReceber > 0 ? <span className="loss">falta {money(tt.aReceber)}</span> : <span>pago</span>)}
-                    <span title={`Margem de ${pct(tt.margem)}, já sem taxas e imposto`}>lucro {money(tt.lucro)}</span>
-                    {p.baixas.length > 0 && <span className="chip" title={`Saiu do estoque de prontos: ${p.baixas.map((b) => `${b.qtd} ${b.nome}`).join(', ')}`}>saiu do estoque</span>}
-                  </div>
-                  <div className="pedacoes">
-                    {prox && <button type="button" className="avancar" onClick={() => void mudarStatus(p, prox)}>{VERBO[prox]}</button>}
-                    <span className="espaco" />
-                    {tt.aReceber > 0 && p.status !== 'cancelado' && <Acao icone="dinheiro" label={`Recebi tudo do pedido ${p.numero}`} onClick={() => void onUpdate({ ...p, recebidoCents: tt.total })} />}
-                    {podeBaixar && <Acao icone="caixa" label="Tirar do estoque de prontos" onClick={() => setBaixa(p)} />}
-                    {p.baixas.length > 0 && <BotaoConfirmar label="Devolver ao estoque de prontos" icone="desfazer" titulo="Devolver as peças ao estoque?" texto="As peças que saíram para este pedido voltam para o estoque de produtos prontos." acao="Devolver" perigoso={false} onConfirm={() => void devolver(p)} />}
-                    {wa && <AcaoLink icone="mensagem" label="Mandar mensagem no WhatsApp" href={`${wa}?text=${encodeURIComponent(msgWa)}`} />}
-                    <Acao icone="editar" label={`Editar pedido ${p.numero}`} onClick={() => editar(p)} />
-                    <BotaoExcluir nome={`pedido #${p.numero}`} onConfirm={async () => { if (p.baixas.length) await onProntos(devolverBaixa(prontos, p.baixas)); onRemove(p.id) }} />
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </div>
-
-      <div role="tabpanel" id="painel-novo" aria-labelledby="tab-novo" hidden={aba !== 'novo'} data-tab="novo">
+      <FormComLista larga janela={fl.troca.janela} form={fl.aberto ? ficha(fl.aberto) : (
+        <section className="card2" id={fl.formId} tabIndex={-1}>
+          <h2>{editando ? `Editar pedido #${editando.numero}` : `Novo pedido #${numero}`}</h2>
         <form className="form pedform" onSubmit={(e) => { e.preventDefault(); void salvar() }} noValidate>
           <div className="cards">
             <section className="card2"><h2>Cliente e datas</h2>
@@ -336,12 +310,32 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, co
           </div>
           <ListaFaltas faltas={c.mostrar} prefixo="ped" />
           <p className="rowacts">
-            <button type="submit" className="primary">{editando ? `Salvar pedido #${numero}` : `Salvar pedido #${numero}`}</button>
-            {editando && <button type="button" onClick={() => { setF(vazio()); setEditando(null); c.limpar(); setAba('lista') }}>Cancelar edição</button>}
+            <button type="submit" className="primary">{`Salvar pedido #${numero}`}</button>
+            {editando && <button type="button" onClick={fl.cancelar}>Cancelar edição</button>}
           </p>
-          <Aviso info={aba === 'novo' ? nota : ''} />
+          <Aviso info={nota} />
         </form>
-      </div>
+        </section>
+      )} lista={
+        <section className="card2">
+          <TituloLista titulo="Pedidos" n={visiveis.length} />
+          <div className="modes qafiltro" role="group" aria-label="Mostrar pedidos">
+            {([['abertos', 'Em aberto'], ['atrasados', 'Atrasados'], ['entregues', 'Entregues'], ['cancelados', 'Cancelados'], ['todos', 'Todos']] as const).map(([v, l]) => (
+              <button type="button" key={v} aria-pressed={filtro === v} onClick={() => setFiltro(v)}>{l}</button>
+            ))}
+          </div>
+          <Aviso erro={msg} />
+          <Aviso info={aviso || (fl.aberto ? nota : '')} />
+          {!visiveis.length ? <p className="note">{list.length ? 'Nenhum pedido neste filtro.' : 'Nenhum pedido ainda. Preencha o formulário ao lado.'}</p> : (
+            <ListaLateral ativo={fl.modo.tipo === 'novo' ? null : fl.modo.id} destaque={fl.dest.destaque} onAbrir={fl.abrir} rotulo={(k) => { const p = list.find((x) => x.id === k.id); return `Abrir pedido ${p?.numero} de ${p?.clienteNome}` }}
+              itens={visiveis.map((p) => {
+                const tt = totais(p); const st = atrasado(p, hoje) ? 'atrasado' : p.status
+                return { id: p.id, titulo: `#${p.numero} · ${p.clienteNome}`, sub: `${p.itens.map((i) => `${i.qtd} × ${i.nome}`).join(', ')} · ${textoEntrega(p, hoje).toLowerCase()}`,
+                  valor: money(tt.total), nota: <><span className={`pill st-${st}`}>{atrasado(p, hoje) ? 'Atrasado' : rotuloStatus(p.status)}</span>{p.status !== 'cancelado' && tt.aReceber > 0 && <span className="loss"> falta {money(tt.aReceber)}</span>}</> }
+              })} />
+          )}
+        </section>
+      } />
 
       {baixa && (() => {
         const { sai, falta } = previaBaixa(baixa, prontos)

@@ -1,3 +1,4 @@
+import { AvisoPartes } from './AvisoPartes'
 import { Financeiro } from './Financeiro'
 import { addComprovante, ligadoACompra, type Comprovante, type ComprovanteDraft } from './domain/comprovante'
 import { PaginaPerfil } from './Perfil'
@@ -22,7 +23,7 @@ import type { VagaFundador } from './domain/fundadores'
 import { Composition } from './Composition'
 import { Dicas } from './Dicas'
 import { Dashboard, type AbaPainel } from './Dashboard'
-import { todasAsLinhas, type Linha } from './domain/trabalhos'
+import { comPartesAtuais, type Linha } from './domain/trabalhos'
 import { calcParaProduto, produtoParaCalc, calculateCost, faltasCusto, resumoLinhas, type CostInput, type CostResult } from './domain/cost'
 import { BuscaCampo, Cabecalho } from './BuscaCampo'
 import { idCampo, ListaFaltas } from './Pendencias'
@@ -295,7 +296,9 @@ export default function App() {
   }
 
 
-  const linhas = todasAsLinhas(saved, prod.items)
+  // Partes reaproveitadas sempre no custo mais novo (opção A): produtos e cálculos que as usam já vêm atualizados.
+  const atual = comPartesAtuais(saved, prod.items)
+  const linhas = atual.linhas
   const partes = linhas.filter((l) => l.kind === 'parte')
   const rolos = rolosDisponiveis(fil.items)
   const [aberto, setAberto] = useState<SavedProduct | null>(null)
@@ -305,11 +308,11 @@ export default function App() {
   const calcularProduto = (nome: string) => { setForm(initial); setWork({ name: nome, kind: 'produto' }); location.hash = '#/calculadora' }
   const abrirLinha = (l: Linha) => {
     if (l.origem === 'calculo') {
-      const c = saved.find((x) => x.id === l.id)
+      const c = atual.calcs.find((x) => x.id === l.id)
       if (c) { setForm(toForm(c.input)); setWork({ name: c.name, kind: c.kind === 'parte' ? 'parte' : 'produto' }); location.hash = '#/calculadora' }
       return
     }
-    const p = prod.items.find((x) => x.id === l.id)
+    const p = atual.produtos.find((x) => x.id === l.id)
     if (!p) return
     // Salvo pela Calculadora (um lote simples) volta para a Calculadora; o resto abre no Produto.
     const lote = produtoParaCalc(p.input)
@@ -513,6 +516,7 @@ export default function App() {
       <main className="wrap">
         <Nav route="produto" account={account} />
         <ImportBar count={prod.localCount} what="produtos" onImport={prod.importLocal} />
+        <AvisoPartes mudancas={atual.mudancas} />
         <Produto filaments={rolos} printers={prn.items} supplies={stock.items} linhas={linhas} msg={avisoExcluir || prod.msg}
           semCusto={produtosSemCusto(ped.items, linhas.map((l) => l.name))} onCalcular={calcularProduto}
           semGcode={!!plano && !pode(plano, 'gcode')}
@@ -538,6 +542,7 @@ export default function App() {
             {(!plano || pode(plano, 'painel')) && <button type="button" onClick={() => setAbaPainel('producao')}>Registrar produção</button>}
             {(!plano || pode(plano, 'pedidos')) && <a className="btnlink primary" href="#/pedidos" onClick={() => { try { sessionStorage.setItem('makercusto:novo-pedido', '1') } catch { /* sem armazenamento */ } }}>Novo pedido</a>}
           </>} />
+        <AvisoPartes mudancas={atual.mudancas} />
         <ImportBar count={localCalcs} what="cálculos" onImport={importCalcs} />
         <Aviso erro={cloudMsg} />
         <Dashboard jobs={linhas} onOpen={abrirLinha} onDelete={apagarLinhas} aviso={avisoExcluir} aba={abaPainel} onAba={setAbaPainel} rolos={fil.items} onProduzir={fil.updateMany} historico={user && cloud ? cloud.producoes : null} soResumo={!!plano && !pode(plano, 'painel')} pedidos={!plano || pode(plano, 'pedidos') ? ped.items : null}

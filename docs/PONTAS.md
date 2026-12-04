@@ -12,11 +12,13 @@ Ponto de partida para um chat novo: ler AGENTS.md, docs/PERFIL.md, docs/PADROES.
 - Fora do app: registrar o domínio makercusto.com.br, consultar a marca no INPI, confirmar a variação de logo com contorno.
 
 ## Para conversar (antes de implementar)
-- Produto com partes no centro da calculadora (03/12/2026, ideia do dono): criar o produto (ex.: Troféu Microfone Antigo com Clave de Sol), registrar as partes que serão impressas (Microfone, Engate, Suporte, Clave de Sol), calcular cada parte e montar o produto final. Variações do mesmo produto (Presépio monocor x multicor) com custos próprios. "Calcular custo" vindo de um pedido sem custo deve cair nesse fluxo. Proposta de solução enviada no chat; esperando o dono alinhar.
+- Produto com partes no centro da calculadora (03/12/2026, ideia do dono): criar o produto (ex.: Troféu Microfone Antigo com Clave de Sol), registrar as partes que serão impressas (Microfone, Engate, Suporte, Clave de Sol), calcular cada parte e montar o produto final. Variações do mesmo produto (Presépio monocor x multicor) com custos próprios. "Calcular custo" vindo de um pedido sem custo deve cair nesse fluxo. Respostas do dono fechadas (04/12): impressora por parte, acabamento por parte + montagem (feito), parte reaproveitada atualiza sozinha com aviso (feito). Falta: plano do fluxo produto primeiro + variações lado a lado (docs) para aprovação; G-codes do presépio para testar a leitura do suporte.
   - Respostas do dono (03/12): cada parte pode ter a sua impressora (ex.: logos na A1 Mini enquanto a caneca imprime na Kobra X), e a mesma peça pode ir para outra impressora.
   - Comparar variações lado a lado (inteiro x em partes, monocor x multicor) com insights: custo, lucro, tempo de máquina e filamento jogado fora (suporte, purga, torre). O leitor de G-code já identifica o tipo de cada trecho (;TYPE / ; FEATURE): dá para separar o suporte. Falta conferir com G-codes reais (Bambu, Orca, Cura).
 
 ## Feitos, mas só testados aqui (testar no uso)
+- Pedidos e Consignação no padrão formulário + lista.
+- Acabamento por parte + montagem do produto; parte reaproveitada atualiza o produto e avisa a margem.
 - Formulário + lista em todas as telas de cadastro (ficha em leitura, Editar, pergunta antes de descartar, item salvo piscando).
 - Categorias (estoque e despesas) e nome do insumo na compra como lista com "+".
 - Anexar comprovante direto na Nova compra (à vista).

@@ -19,18 +19,21 @@ export interface Part {
   piecesPerPrint: number // quantas peças saem de uma impressão (ex.: 4 brasões na mesma placa)
   perProduct: number // quantas dessas peças cada produto usa
   lines: ColorLine[]
+  finishMinutes?: number // acabamento de cada peça desta parte (tirar da mesa, limpar suporte, lixar), em minutos
 }
 export interface ProductInput {
   parts: Part[]
   bought: Bought[]
   watts: number; tariff: number; printerPrice: number; lifetimeHours: number
-  laborMinutes: number; laborRate: number; failurePct: number; marginPct: number
+  laborMinutes: number // montagem do produto (juntar as partes, colar, embalar); o acabamento de cada parte fica na parte
+  laborRate: number; failurePct: number; marginPct: number
   soldPrice?: number
 }
-export interface PartCost { name: string; material: number; waste: number; energy: number; machine: number; subtotal: number }
+export interface PartCost { name: string; material: number; waste: number; energy: number; machine: number; finish: number; subtotal: number }
 export interface ProductResult {
   parts: PartCost[]
   bought: number; labor: number; failure: number
+  assembly: number; finishing: number // labor = montagem + acabamento das partes
   total: number; suggestedPrice: number; price: number; priceIsSuggested: boolean
   profit: number; margin: number; markup: number; profitPerHour: number
   grams: { model: number; waste: number } // por produto
@@ -56,9 +59,10 @@ export function validateProduct(i: ProductInput): string[] {
       if (![l.modelG, l.flushedG, l.towerG].every((x) => x >= 0)) e.push(`${w}${c}: os pesos devem ser zero ou mais.`)
     }
     if (p.lines.length && p.lines.every((l) => lineGrams(l) <= 0)) e.push(`${w}: informe o peso de pelo menos uma cor.`)
+    if (p.finishMinutes !== undefined && !(p.finishMinutes >= 0)) e.push(`${w}: o acabamento deve ser zero ou mais minutos.`)
   })
   e.push(...validateBought(i.bought))
-  for (const [v, label] of [[i.watts, 'Potência'], [i.tariff, 'Tarifa'], [i.printerPrice, 'Preço da impressora'], [i.laborMinutes, 'Tempo de trabalho'], [i.laborRate, 'Valor da hora']] as const) {
+  for (const [v, label] of [[i.watts, 'Potência'], [i.tariff, 'Tarifa'], [i.printerPrice, 'Preço da impressora'], [i.laborMinutes, 'Tempo de montagem'], [i.laborRate, 'Valor da hora']] as const) {
     if (!(v >= 0)) e.push(`${label} deve ser zero ou mais.`)
   }
   if (!(i.lifetimeHours > 0)) e.push('Vida útil da impressora deve ser maior que zero.')
@@ -90,13 +94,17 @@ export function calculateProduct(i: ProductInput): ProductResult {
     const waste = r(wasteC * share)
     const energy = r((i.watts / 1000) * p.hours * toCents(i.tariff) * share)
     const machine = r((toCents(i.printerPrice) / i.lifetimeHours) * p.hours * share)
-    return { name: p.name.trim(), material, waste, energy, machine, subtotal: material + waste + energy + machine }
+    // Acabamento: minutos por peça × peças que o produto usa, no valor da sua hora.
+    const finish = r(((p.finishMinutes ?? 0) * p.perProduct / 60) * toCents(i.laborRate))
+    return { name: p.name.trim(), material, waste, energy, machine, finish, subtotal: material + waste + energy + machine + finish }
   })
 
   const bought = boughtCost(i.bought)
-  const labor = r((i.laborMinutes / 60) * toCents(i.laborRate))
-  const printed = parts.reduce((s, p) => s + p.subtotal, 0)
-  const base = printed + labor
+  const assembly = r((i.laborMinutes / 60) * toCents(i.laborRate))
+  const finishing = parts.reduce((s, p) => s + p.finish, 0)
+  const labor = assembly + finishing
+  const printed = parts.reduce((s, p) => s + p.subtotal, 0) // já inclui o acabamento de cada parte
+  const base = printed + assembly
   // Falha: as peças boas absorvem as perdas das impressões e do trabalho. Itens comprados ficam de fora.
   const withFailure = r(base / (1 - i.failurePct / 100))
   const total = withFailure + bought
@@ -106,7 +114,7 @@ export function calculateProduct(i: ProductInput): ProductResult {
   const profit = price - total
   const spent = modelG + wasteG
   return {
-    parts, bought, labor, failure: withFailure - base,
+    parts, bought, labor, assembly, finishing, failure: withFailure - base,
     total, suggestedPrice, price, priceIsSuggested, profit,
     margin: price > 0 ? profit / price : 0,
     markup: total > 0 ? profit / total : 0,
@@ -119,7 +127,7 @@ export function calculateProduct(i: ProductInput): ProductResult {
 
 // Valores de partida (exemplo do brasão do print do fatiador): 3 cores, purga e torre separadas.
 export const emptyLine = (): ColorLine => ({ color: '', pricePerKg: 0, modelG: 0, flushedG: 0, towerG: 0 })
-export const emptyPart = (): Part => ({ name: '', hours: 0, piecesPerPrint: 1, perProduct: 1, lines: [emptyLine()] })
+export const emptyPart = (): Part => ({ name: '', hours: 0, piecesPerPrint: 1, perProduct: 1, lines: [emptyLine()], finishMinutes: 0 })
 
 // Produtos salvos (local e nuvem).
 export interface SavedProduct { id: string; name: string; savedAt: string; input: ProductInput; kind?: 'parte' | 'produto' }

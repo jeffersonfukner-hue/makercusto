@@ -1020,3 +1020,9 @@ button.caixa-addlargo svg { width: 20px; height: 20px }
 .formlista-form > .card2 { scroll-margin-top: calc(var(--navh, 0px) + 72px) }
 .ficha .rowacts.inline { display: inline-flex; margin: 0 0 0 8px; vertical-align: middle; gap: 4px }
 @media (min-width: 1024px) { .formlista.larga { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) } }
+.ficha .rowacts a.botao { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; min-height: 32px; border-radius: 7px; border: 1px solid var(--line); background: var(--field); color: var(--ink); font-size: .88rem; font-weight: 500; text-decoration: none }
+.ficha .rowacts a.botao:hover { background: var(--soft) }
+.fichaitens { margin: 0; padding-left: 1.1em } .fichaitens li { margin: 2px 0 }
+.lateral-val .pill { font-size: .72rem }
+.avisopartes ul { margin: 4px 0; padding-left: 1.1em } .avisopartes li { margin: 4px 0 } .avisopartes.ruim { box-shadow: inset 3px 0 0 var(--loss, #c2410c) }
+.formlista-rola .modes { margin: 6px 0 4px; padding: 3px } .formlista-rola .modes button { font-size: .82rem; padding: 4px 10px; min-height: 30px }
