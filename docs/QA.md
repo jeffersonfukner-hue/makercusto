@@ -207,6 +207,12 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 ## Como reportar
 Para cada falha: tela, o que fez, o que esperava, o que aconteceu e, se possível, um print.
 
+## 7h. Comprovantes de pagamento
+- [ ] Em Financeiro > Lançamentos, importar o PDF ou a foto de um comprovante Pix lê valor, data e destino?
+- [ ] A conta de onde saiu (ex.: Nubank) aparece certa?
+- [ ] Ele sugere o lançamento de mesmo valor? Ligar marca como pago?
+- [ ] Importar o mesmo comprovante de novo avisa que já foi importado?
+
 ## 7g. Importar nota fiscal
 - [ ] Em Financeiro > Compras, "Importar nota fiscal" com o PDF de uma nota do Mercado Livre preenche loja, data, frete e itens?
 - [ ] Item sem cor na nota já aparece aberto para completar?

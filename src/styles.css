@@ -982,3 +982,8 @@ button.caixa-addlargo svg { width: 20px; height: 20px }
 /* Nova compra: importar nota fiscal, no mesmo desenho do Importar G-code. */
 .importnota { display: flex; flex-direction: column; margin: 4px 0 12px } .importnota button.importgrande { min-height: 48px; justify-content: center; gap: 8px; width: 100% }
 .importnota .note { margin: 6px 0 0 }
+/* Comprovantes (Financeiro > Lançamentos) */
+.comprovantes button.importgrande { width: 100%; min-height: 48px; justify-content: center; gap: 8px }
+.comprovantes .caixa-lista { margin-top: 10px }
+.comp-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px }
+.comp-sug { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0 } .comp-sug button { margin: 0; min-height: 40px; font-size: .88rem }

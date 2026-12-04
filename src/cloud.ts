@@ -8,6 +8,7 @@ import { lerSupplier, normalizarSupplier, ordenarSuppliers, validateSupplier, ty
 import { normalizeSupply, validateSupply, type Supply, type SupplyDraft } from './domain/supply'
 import { validarResposta, type RespostaQA } from './domain/qa'
 import { normalizarContaFin, parseContasFin, validarContaFin, type ContaFin, type ContaFinDraft } from './domain/contasFin'
+import { parseComprovantes, validarComprovante, type Comprovante, type ComprovanteDraft } from './domain/comprovante'
 import { normalizarCompra, parseCompras, validarCompra, type Compra, type CompraDraft } from './domain/compras'
 import { normalizarSocio, parseSocios, validarSocio, type Socio, type SocioDraft } from './domain/socios'
 import { normalizarConta, normalizarLancamento, parseContas, parseLancamentos, validarConta, validarLancamento, type ContaFixa, type ContaFixaDraft, type Lancamento, type LancamentoDraft } from './domain/financeiro'
@@ -54,6 +55,8 @@ export const filamentoParaLinha = (d: FilamentDraft) => {
   return { nome: n.name, fornecedor: n.supplier, marca: n.brand, material: n.material, cor: n.color, preco_centavos: n.priceCents, peso_g: n.weightG, comprado_em: n.boughtAt,
     temp_bico: n.nozzleC ?? null, temp_mesa: n.bedC ?? null, ...(n.compraId ? { compra_id: n.compraId } : {}) }
 }
+const comprovanteParaLinha = (c: ComprovanteDraft) => ({ valor_centavos: c.valorCents, data: c.data, hora: c.hora, tipo: c.tipo, destino: c.destino, origem: c.origem,
+  instituicao_origem: c.instituicaoOrigem, doc_origem: c.docOrigem, id_transacao: c.idTransacao, conta_fin_id: c.contaFinId, lancamento_id: c.lancamentoId })
 export const lancParaLinha = (l: LancamentoDraft) => ({ data: l.data, tipo: l.tipo, descricao: l.descricao, categoria: l.categoria, valor_centavos: l.valorCents, conta_id: l.contaId, referente: l.referente,
   socio_id: l.socioId, devolver: l.devolver, vence: l.vence, a_pagar: l.aPagar, compra_id: l.compraId, conta_fin_id: l.contaFinId, pago_com_id: l.pagoComId })
 const contaFinParaLinha = (c: ContaFinDraft) => ({ tipo: c.tipo, nome: c.nome, banco: c.banco, dono: c.dono, bandeira: c.bandeira, final: c.final, fechamento: c.fechamento,
@@ -196,6 +199,28 @@ export function createCloud(db: Db) {
       async remove(id: string): Promise<void> {
         const { error } = await db.from('cores').delete().eq('id', id)
         if (error) throw new Error('Não foi possível excluir a cor na nuvem.')
+      },
+    },
+    comprovantes: {
+      async list(): Promise<Comprovante[]> {
+        const { data, error } = await db.from('comprovantes').select('id, valor_centavos, data, hora, tipo, destino, origem, instituicao_origem, doc_origem, id_transacao, conta_fin_id, lancamento_id').order('data', { ascending: false })
+        if (error) throw new Error('Não foi possível carregar os comprovantes da nuvem.')
+        return parseComprovantes(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, valorCents: Number(r.valor_centavos), data: r.data, hora: r.hora, tipo: r.tipo, destino: r.destino, origem: r.origem,
+          instituicaoOrigem: r.instituicao_origem, docOrigem: r.doc_origem, idTransacao: r.id_transacao, contaFinId: r.conta_fin_id, lancamentoId: r.lancamento_id }))))
+      },
+      async save(d: ComprovanteDraft): Promise<void> {
+        const e = validarComprovante(d); if (e.length) throw new Error(e[0])
+        const { error } = await db.from('comprovantes').insert(comprovanteParaLinha(d))
+        if (error?.code === '23505') throw new Error('Esse comprovante já foi importado.')
+        if (error) throw new Error(limitMsg('comprovantes', 2000, error, 'Não foi possível salvar o comprovante na nuvem.'))
+      },
+      async update(id: string, c: Comprovante): Promise<void> {
+        const { error } = await db.from('comprovantes').update(comprovanteParaLinha(c)).eq('id', id)
+        if (error) throw new Error('Não foi possível atualizar o comprovante na nuvem.')
+      },
+      async remove(id: string): Promise<void> {
+        const { error } = await db.from('comprovantes').delete().eq('id', id)
+        if (error) throw new Error('Não foi possível excluir o comprovante na nuvem.')
       },
     },
     materiais: {

@@ -26,6 +26,5 @@ Lista viva para usar depois em landing page, tutorial e vídeo. Sempre que entra
 - Modo demonstração com dados de exemplo para conhecer sem cadastrar nada.
 
 ## Em breve (ideias aprovadas)
-- Ler comprovante de pagamento (Pix, TED) e marcar como pago, com fila de comprovantes a identificar.
 - Créditos de IA no plano Pro (ler comprovantes e notas com IA), com compra de créditos extras.
 - Análises (BI): comparar placas, desperdício por configuração, lucro por produto e canal.

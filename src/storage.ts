@@ -49,6 +49,9 @@ export function writeStartPage(v: 'calculadora' | 'inicio') { try { armazem.setI
 import { parseBrands, parseColors, parseMaterials, type Brand, type Color, type Material } from './domain/marca'
 export const readBrands = () => rd<Brand>('makercusto:marcas', parseBrands)
 export const writeBrands = (l: Brand[]) => wr('makercusto:marcas', l)
+import { parseComprovantes, type Comprovante } from './domain/comprovante'
+export const readComprovantes = (): Comprovante[] => rd('makercusto:comprovantes', parseComprovantes)
+export const writeComprovantes = (l: Comprovante[]) => wr('makercusto:comprovantes', l)
 export const readMateriais = () => rd<Material>('makercusto:materiais', parseMaterials)
 export const writeMateriais = (l: Material[]) => wr('makercusto:materiais', l)
 export const readColors = () => rd<Color>('makercusto:cores', parseColors)

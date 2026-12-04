@@ -1,5 +1,7 @@
 // Controle financeiro (Pro): resultado do mês em dinheiro real, lançamentos (despesas, aportes, retiradas e devoluções), contas fixas do mês e sócios.
 // Regras e contas em domain/financeiro.ts; decisões em docs/PLANO_FINANCEIRO.md.
+import { Comprovantes } from './Comprovantes'
+import type { Comprovante, ComprovanteDraft } from './domain/comprovante'
 import { armazem } from './armazem'
 import { useEffect, useState } from 'react'
 import { Abas } from './Abas'
@@ -49,13 +51,14 @@ const sinal = (c: number) => (c < 0 ? `- ${money(-c)}` : money(c))
 export function Financeiro({ pedidos, filamentos, lancs, contas, onAddLanc, onUpdateLanc, onRemoveLanc, onAddConta, onUpdateConta, onRemoveConta,
   socios = [], onAddSocio = async () => {}, onUpdateSocio = async () => {}, onRemoveSocio = () => {},
   producoes = null, insumos = [], reserva = 10, onReserva = () => {},
-  compras = [], listas = { marcas: [], cores: [], fornecedores: [] }, onCompra = async () => {}, onExcluirCompra = async () => {}, onPagarParcela = async () => {}, contasFin = [], onAddContaFin = async () => {}, onUpdateContaFin = async () => {}, onRemoveContaFin = () => {}, msg, hoje = hojeISO() }: {
+  compras = [], listas = { marcas: [], cores: [], fornecedores: [] }, onCompra = async () => {}, onExcluirCompra = async () => {}, onPagarParcela = async () => {}, contasFin = [], onAddContaFin = async () => {}, onUpdateContaFin = async () => {}, onRemoveContaFin = () => {}, comprovantes = [], onAddComp = async () => {}, onUpdateComp = async () => {}, onRemoveComp = () => {}, msg, hoje = hojeISO() }: {
   pedidos: Pedido[]; filamentos: Filament[]; lancs: Lancamento[]; contas: ContaFixa[]
   onAddLanc: (d: LancamentoDraft) => Promise<void>; onUpdateLanc: (l: Lancamento) => Promise<void>; onRemoveLanc: (id: string) => void
   onAddConta: (d: ContaFixaDraft) => Promise<void>; onUpdateConta: (c: ContaFixa) => Promise<void>; onRemoveConta: (id: string) => void
   socios?: Socio[]; onAddSocio?: (d: SocioDraft) => Promise<void>; onUpdateSocio?: (x: Socio) => Promise<void>; onRemoveSocio?: (id: string) => void
   producoes?: ApiRegistros; insumos?: Supply[]; reserva?: number; onReserva?: (n: number) => void
   compras?: Compra[]; listas?: { marcas: string[]; cores: string[]; fornecedores: string[] }; onCompra?: (d: CompraDraft) => Promise<void>; onExcluirCompra?: (c: Compra) => Promise<void>; onPagarParcela?: (l: Lancamento[], data: string, contaFinId: string) => Promise<void>
+  comprovantes?: Comprovante[]; onAddComp?: (d: ComprovanteDraft) => Promise<void>; onUpdateComp?: (c: Comprovante) => Promise<void>; onRemoveComp?: (id: string) => void
   contasFin?: ContaFin[]; onAddContaFin?: (d: ContaFinDraft) => Promise<void>; onUpdateContaFin?: (c: ContaFin) => Promise<void>; onRemoveContaFin?: (id: string) => void
   msg: string; hoje?: string
 }) {
@@ -110,6 +113,7 @@ export function Financeiro({ pedidos, filamentos, lancs, contas, onAddLanc, onUp
         <Resultado r={r} antes={antes.sobrou} mesAntes={nomeMes(somarMes(mes, -1))} aportes={aportesDoMes(lancs, mes)} aDevolver={aDevolver} />
       </div>
       <div role="tabpanel" id="painel-lancamentos" aria-labelledby="tab-lancamentos" hidden={aba !== 'lancamentos'}>
+        <Comprovantes lista={comprovantes} lancs={lancs} contasFin={contasFin} categorias={categorias} onAdd={onAddComp} onUpdate={onUpdateComp} onRemove={onRemoveComp} onUpdateLanc={onUpdateLanc} onAddLanc={onAddLanc} />
         <Lancamentos mes={mes} hoje={hoje} lancs={lancs} contas={contas} contasFin={contasFin} filamentos={filamentos} categorias={categorias} socios={socios} resumo={resumo}
           irSocios={() => setAba('socios')} onAdd={onAddLanc} onUpdate={onUpdateLanc} onRemove={onRemoveLanc} />
       </div>

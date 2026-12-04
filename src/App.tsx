@@ -1,4 +1,5 @@
 import { Financeiro } from './Financeiro'
+import { addComprovante, type Comprovante, type ComprovanteDraft } from './domain/comprovante'
 import { PaginaPerfil } from './Perfil'
 import { CalcRapida } from './CalcRapida'
 import { definirLista } from './CampoLista'
@@ -70,7 +71,7 @@ import { SecaoItens, itensDoInput, itensParaInput, type ItemF } from './Itens'
 import { useList } from './useList'
 import { ESSENTIAL, inputForMode, type Mode } from './modes'
 import { cloud, onUser, signInWithGoogle, signOut, supabase, type Perfil } from './supabase'
-import { readBrands, readColors, writeBrands, writeColors, readFilaments, readMode, readPrinters, readProducts, readSaved, readStartPage, readSuppliers, readSupplies, readClientes, writeClientes, readPedidos, writePedidos, readProntos, writeProntos, readCanais, writeCanais, readImposto, writeImposto, readReserva, writeReserva, readConsig, writeConsig, readLancamentos, writeLancamentos, readContas, writeContas, readSocios, writeSocios, readCompras, writeCompras, readMateriais, writeMateriais, readContasFin, writeContasFin, writeFilaments, writeMode, writePrinters, writeProducts, writeSaved, writeStartPage, writeSuppliers, writeSupplies } from './storage'
+import { readBrands, readColors, writeBrands, writeColors, readFilaments, readMode, readPrinters, readProducts, readSaved, readStartPage, readSuppliers, readSupplies, readClientes, writeClientes, readPedidos, writePedidos, readProntos, writeProntos, readCanais, writeCanais, readImposto, writeImposto, readReserva, writeReserva, readConsig, writeConsig, readLancamentos, writeLancamentos, readContas, writeContas, readSocios, writeSocios, readCompras, writeCompras, readMateriais, writeMateriais, readComprovantes, writeComprovantes, readContasFin, writeContasFin, writeFilaments, writeMode, writePrinters, writeProducts, writeSaved, writeStartPage, writeSuppliers, writeSupplies } from './storage'
 
 const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(',', '.')))
 
@@ -170,6 +171,8 @@ export default function App() {
   // Campo de cor padrão (CampoCor) em qualquer tela: lista pronta + cores da pessoa, com cadastro rápido.
   const stock = useList<Supply, SupplyDraft>({ read: readSupplies, write: writeSupplies, user, api: cloud?.supplies ?? null,
     addLocal: addSupply, toDraft: ({ id: _id, ...d }) => d })
+  const cmp = useList<Comprovante, ComprovanteDraft>({ read: readComprovantes, write: writeComprovantes, user, api: cloud?.comprovantes ?? null,
+    addLocal: addComprovante, toDraft: ({ id: _id, ...d }) => d })
   const mat = useList<Material, MaterialDraft>({ read: readMateriais, write: writeMateriais, user, api: cloud?.materiais ?? null,
     addLocal: addMaterial, toDraft: ({ id: _id, ...d }) => d })
   // Listas padrão (CampoLista) em qualquer tela: a pronta do app + a da pessoa, com cadastro rápido. Uma tabela por lista.
@@ -440,6 +443,7 @@ export default function App() {
           producoes={user && cloud ? cloud.producoes : null} insumos={stock.items} reserva={reserva} onReserva={setReserva}
           compras={com.items} listas={{ marcas: brd.items.map((b) => b.name), cores: col.items.map((x) => x.name), fornecedores: sup.items.map((x) => x.name) }} onCompra={registrarCompra} onExcluirCompra={excluirCompra} onPagarParcela={pagarParcela}
           socios={soc.items} onAddSocio={soc.add} onUpdateSocio={(x) => soc.update({ id: x.id, ...normalizarSocio(x) })} onRemoveSocio={soc.remove}
+          comprovantes={cmp.items} onAddComp={cmp.add} onUpdateComp={(x) => cmp.update(x)} onRemoveComp={cmp.remove}
           contasFin={cfn.items} onAddContaFin={cfn.add} onUpdateContaFin={(x) => cfn.update({ id: x.id, ...normalizarContaFin(x) })} onRemoveContaFin={cfn.remove}
           msg={lan.msg || cfx.msg || soc.msg || com.msg || cfn.msg || fil.msg || stock.msg} />
       </main>
