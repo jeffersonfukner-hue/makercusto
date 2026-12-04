@@ -12,14 +12,15 @@ Ponto de partida para um chat novo: ler AGENTS.md, docs/PERFIL.md, docs/PADROES.
 - Fora do app: registrar o domínio makercusto.com.br, consultar a marca no INPI, confirmar a variação de logo com contorno.
 
 ## Feitos, mas só testados aqui (testar no uso)
+- Categorias (estoque e despesas) e nome do insumo na compra como lista com "+".
+- Anexar comprovante direto na Nova compra (à vista).
+- Copiar da lista do app em Cores, Tipos de filamento e Marcas.
 - Leitura de comprovante por foto (baixa o leitor da internet na 1ª vez; aqui o download é bloqueado).
 - Importar nota em XML (testado com XML de exemplo, não com um real).
 - Contas e cartões, fatura do cartão e conferência com o banco.
 
 ## Próximos (combinados)
-- Categoria do Estoque e dos itens de compra como lista padrão com "+"; nome do insumo na compra com "+".
-- Anexar comprovante direto na Nova compra (hoje liga pela fila).
-- Copiar um item da lista pronta do app para criar uma variação própria.
+- Os 3 combinados de 03/12 foram entregues. Próximo passo: escolher um item de "Depois" ou responder o teste guiado (7d a 7h).
 
 ## Depois (ideias aprovadas, sem data)
 - Análises (BI): comparar placas (peças por placa x purga x tempo), desperdício por configuração, lucro por produto e canal.

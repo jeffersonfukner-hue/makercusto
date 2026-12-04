@@ -1,5 +1,5 @@
 import { Aviso } from './Aviso'
-import { ListaItens } from './ListaItens'
+import { ListaItens, ListaPronta, copiarParaCampo } from './ListaItens'
 import { AJUDA } from './ajuda'
 import { Fld } from './Campos'
 import { useState } from 'react'
@@ -29,6 +29,7 @@ export function Cores({ list, onAdd, onRemove, msg }: { list: Color[]; onAdd: (d
       </section>
       <ListaItens titulo="Minhas cores" msg={msg} onRemove={onRemove} itens={list.map((c) => ({ id: c.id, nome: c.name }))}
         vazio={`Nenhuma cor sua ainda. A lista de sugestões tem ${COLORS.length} cores e acabamentos, incluindo dual color e silk. Cadastre aqui só as que não estão nela.`} />
+      <ListaPronta titulo="Cores do app" itens={COLORS} info={AJUDA.listaPronta} onCopiar={(n) => { setName(n); c.limpar(); copiarParaCampo(c.id('name')) }} />
     </div>
   )
 }
@@ -55,6 +56,7 @@ export function TiposFilamento({ list, onAdd, onRemove, msg }: { list: Material[
       </section>
       <ListaItens titulo="Meus tipos de filamento" msg={msg} onRemove={onRemove} itens={list.map((c) => ({ id: c.id, nome: c.name }))}
         vazio={`Nenhum tipo seu ainda. A lista pronta tem ${MATERIALS.length - 1} tipos (${MATERIALS.filter((m) => m !== 'Outro').join(', ')}). Cadastre aqui só os que não estão nela.`} />
+      <ListaPronta titulo="Tipos do app" itens={MATERIALS.filter((m) => m !== 'Outro')} info={AJUDA.listaPronta} onCopiar={(n) => { setName(n); c.limpar(); copiarParaCampo(c.id('name')) }} />
     </div>
   )
 }

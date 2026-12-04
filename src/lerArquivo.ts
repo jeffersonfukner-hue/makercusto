@@ -21,3 +21,11 @@ export async function linhasDoPdf(arquivo: File): Promise<string[]> {
   }
   return out
 }
+
+/** Texto de um comprovante: PDF pelo texto que ele já tem; foto pela leitura de texto (OCR) no próprio navegador, sem custo. */
+export async function textoDoComprovante(a: File): Promise<string> {
+  if (a.type === 'application/pdf' || /\.pdf$/i.test(a.name)) return (await linhasDoPdf(a)).join('\n')
+  const { createWorker } = await import('tesseract.js')
+  const w = await createWorker('por')
+  try { return (await w.recognize(a)).data.text } finally { await w.terminate() }
+}

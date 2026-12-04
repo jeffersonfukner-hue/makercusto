@@ -1,11 +1,11 @@
 import { Financeiro } from './Financeiro'
-import { addComprovante, type Comprovante, type ComprovanteDraft } from './domain/comprovante'
+import { addComprovante, ligadoACompra, type Comprovante, type ComprovanteDraft } from './domain/comprovante'
 import { PaginaPerfil } from './Perfil'
 import { CalcRapida } from './CalcRapida'
-import { definirLista } from './CampoLista'
+import { definirLista, definirListaDoUso } from './CampoLista'
 import { MaterialAvancado, corVazia, linhasDoForm, matDoInput, type CorF, type MatModo } from './MaterialCalc'
 import { Abas } from './Abas'
-import { addConta, addLancamento, normalizarConta, normalizarLancamento, type ContaFixa, type ContaFixaDraft, type Lancamento, type LancamentoDraft } from './domain/financeiro'
+import { addConta, addLancamento, categoriasUsadas, normalizarConta, normalizarLancamento, type ContaFixa, type ContaFixaDraft, type Lancamento, type LancamentoDraft } from './domain/financeiro'
 import { addSocio, normalizarSocio, type Socio, type SocioDraft } from './domain/socios'
 import { addContaFin, normalizarContaFin, type ContaFin, type ContaFinDraft } from './domain/contasFin'
 import { foldText } from './domain/texto'
@@ -194,6 +194,9 @@ export default function App() {
   const canais = can.items.length ? can.items : CANAIS_SUGERIDOS.map((c, i) => ({ id: `sug-${i}`, ...c }))
   const lan = useList<Lancamento, LancamentoDraft>({ read: readLancamentos, write: writeLancamentos, user, api: cloud?.lancamentos ?? null,
     addLocal: addLancamento, toDraft: ({ id: _id, ...d }) => d })
+  // Listas que nascem do uso (CampoLista): categorias do estoque e das despesas, nomes de insumo.
+  useEffect(() => { definirListaDoUso('categoriaEstoque', stock.items.map((s) => s.category)) }, [stock.items])
+  useEffect(() => { definirListaDoUso('insumo', stock.items.map((s) => s.name)) }, [stock.items])
   const com = useList<Compra, CompraDraft>({ read: readCompras, write: writeCompras, user, api: cloud?.compras ?? null,
     addLocal: addCompra, toDraft: ({ id: _id, ...d }) => d })
   // Nova compra: grava a compra e, ligados pelo ref, os rolos, a entrada no estoque e os lançamentos (pagos ou a pagar).
@@ -226,6 +229,8 @@ export default function App() {
       const s = stock.items.find((x) => foldText(x.name.trim()) === foldText(i.nome.trim()))
       if (s) await stock.update({ ...s, qty: Math.max(0, s.qty - i.qtd) })
     }
+    // Comprovante anexado na compra volta para a fila "A identificar" (não se perde).
+    for (const x of cmp.items.filter((x) => x.lancamentoId === ligadoACompra(c.ref))) await cmp.update({ ...x, lancamentoId: '' })
     await com.remove(c.id)
   }
   const pagarParcela = async (lancs: Lancamento[], data: string, contaFinId = '') => { for (const l of lancs) await lan.update({ ...l, aPagar: false, data, pagoComId: contaFinId }) }
@@ -235,6 +240,7 @@ export default function App() {
     addLocal: addSocio, toDraft: ({ id: _id, ...d }) => d })
   const cfx = useList<ContaFixa, ContaFixaDraft>({ read: readContas, write: writeContas, user, api: cloud?.contasFixas ?? null,
     addLocal: addConta, toDraft: ({ id: _id, ...d }) => d })
+  useEffect(() => { definirListaDoUso('categoriaDespesa', categoriasUsadas(lan.items, cfx.items)) }, [lan.items, cfx.items])
   const con = useList<Consignacao, ConsignacaoDraft>({ read: readConsig, write: writeConsig, user, api: cloud?.consignacoes ?? null,
     addLocal: addConsig, toDraft: ({ id: _id, ...d }) => d })
   // Canal novo quando a pessoa ainda usa os sugeridos: grava os sugeridos antes, para eles não sumirem dos pedidos.

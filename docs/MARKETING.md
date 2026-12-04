@@ -18,7 +18,8 @@ Lista viva para usar depois em landing page, tutorial e vídeo. Sempre que entra
 - Consignação, produtos prontos, canais de venda com taxas por faixa.
 
 ## Experiência premium
-- Padrão único em todo o app: listas prontas (cores, tipos de filamento, marcas) + as suas, com cadastro na hora.
+- Padrão único em todo o app: listas prontas (cores, tipos de filamento, marcas, categorias, insumos) + as suas, com cadastro na hora. Copie um item da lista do app para criar sua variação.
+- **Comprovante na compra**: anexe o PDF ou a foto do Pix e o app preenche data e conta, confere o valor e guarda o comprovante ligado à compra (o arquivo não fica salvo).
 - Calendário próprio nas datas, "i" de ajuda em todo campo, aviso do que falta com um toque que leva até o campo.
 - Seção que você está editando fica em destaque (ajuda a voltar de onde parou).
 - Funciona no celular (a partir de 320 px), tablet e computador; tema claro e tema escuro (Oficina).

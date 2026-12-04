@@ -70,3 +70,6 @@ export function previaInsumos(estoque: Supply[], itens: { nome: string; qtd: num
   }
   return { sai, falta }
 }
+
+/** Categorias sugeridas para o estoque de insumos (hipótese editável: a pessoa cria as dela com "+"). */
+export const CATEGORIAS_ESTOQUE = ['Argolas e chaveiros', 'Ímãs', 'Iluminação (LED)', 'Canecas e copos', 'Parafusos e fixação', 'Embalagem', 'Etiquetas e adesivos', 'Outros'] as const

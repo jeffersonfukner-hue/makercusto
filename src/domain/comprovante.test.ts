@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { contaDoComprovante, lerComprovante, sugestoesVinculo } from './comprovante'
+import { avisoValorComprovante, contaDoComprovante, lerComprovante, ligadoACompra, sugestoesVinculo } from './comprovante'
 
 // Texto de um comprovante Pix do Nubank (como sai do PDF ou da leitura da foto), com dados fictícios.
 const nubank = `Comprovante de pagamento
@@ -39,5 +39,18 @@ describe('comprovante de pagamento', () => {
   it('data no formato 03/12/2026 e texto que não é comprovante', () => {
     expect(lerComprovante('Comprovante de transferência\nValor: R$ 1.250,00\nData: 03/12/2026 às 10:15\nTED')).toMatchObject({ valorCents: 125000, data: '2026-12-03', tipo: 'ted' })
     expect(lerComprovante('Lista de compras\nleite')).toBeNull()
+  })
+})
+
+describe('comprovante anexado na compra', () => {
+  it('liga pela referência da compra, dentro do limite do banco', () => {
+    expect(ligadoACompra('abc')).toBe('compra:abc')
+    expect(ligadoACompra('x'.repeat(80)).length).toBe(60)
+  })
+  it('avisa só quando o valor não bate', () => {
+    expect(avisoValorComprovante({ valorCents: 7890 }, 7890)).toBe('')
+    expect(avisoValorComprovante({ valorCents: 7890 }, NaN)).toBe('')
+    expect(avisoValorComprovante({ valorCents: 8890 }, 7890)).toContain('10,00 a mais')
+    expect(avisoValorComprovante({ valorCents: 6890 }, 7890)).toContain('10,00 a menos')
   })
 })

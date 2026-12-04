@@ -5,18 +5,13 @@ import { Aviso } from './Aviso'
 import { Info, QuickForm } from './Campos'
 import { ICONES, Acao } from './Icones'
 import { AJUDA } from './ajuda'
-import { contaDoComprovante, lerComprovante, sugestoesVinculo, type Comprovante, type ComprovanteDraft } from './domain/comprovante'
+import { avisoValorComprovante, contaDoComprovante, lerComprovante, sugestoesVinculo, type Comprovante, type ComprovanteDraft, type DadosComprovante } from './domain/comprovante'
 import { nomeContaFin, type ContaFin } from './domain/contasFin'
 import type { Lancamento, LancamentoDraft } from './domain/financeiro'
 import { diaBR, money } from './format'
 
-/** Texto do arquivo: PDF pelo texto que ele já tem; foto pela leitura de texto (OCR) no próprio navegador, sem custo. */
-async function textoDoArquivo(a: File): Promise<string> {
-  if (a.type === 'application/pdf' || /\.pdf$/i.test(a.name)) return (await (await import('./lerArquivo')).linhasDoPdf(a)).join('\n')
-  const { createWorker } = await import('tesseract.js')
-  const w = await createWorker('por')
-  try { return (await w.recognize(a)).data.text } finally { await w.terminate() }
-}
+const textoDoArquivo = async (a: File) => (await import('./lerArquivo')).textoDoComprovante(a)
+const ERRO_LEITURA = 'não consegui ler agora. A leitura de foto baixa o leitor na primeira vez: confira a internet e tente de novo.'
 const TIPO = { pix: 'Pix', ted: 'TED', boleto: 'Boleto', cartao: 'Cartão', outro: 'Pagamento' } as const
 
 export function Comprovantes({ lista, lancs, contasFin, categorias, onAdd, onUpdate, onRemove, onUpdateLanc, onAddLanc }: {
@@ -47,7 +42,7 @@ export function Comprovantes({ lista, lancs, contasFin, categorias, onAdd, onUpd
         ids.add(d.idTransacao)
         await onAdd({ ...d, contaFinId: contaDoComprovante(d, contasFin)?.id ?? '', lancamentoId: '' })
         ok.push(`${money(d.valorCents)} em ${diaBR(d.data)}`)
-      } catch (e) { erro.push(`${a.name}: ${(e as Error)?.message || 'não consegui ler agora. A leitura de foto baixa o leitor na primeira vez: confira a internet e tente de novo.'}`) }
+      } catch (e) { erro.push(`${a.name}: ${(e as Error)?.message || ERRO_LEITURA}`) }
     }
     setLendo('')
     if (ref.current) ref.current.value = ''
@@ -89,7 +84,7 @@ export function Comprovantes({ lista, lancs, contasFin, categorias, onAdd, onUpd
         <p className="note">{lista.length - pendentes.length} já ligados a lançamentos. <button type="button" className="linkish" onClick={() => setVerTodos(!verTodos)}>{verTodos ? 'Esconder' : 'Ver'}</button></p>
       )}
       {verTodos && <ul className="caixa-lista">{lista.filter((c) => c.lancamentoId).map((c) => (
-        <li key={c.id}><span className="caixa-nome">{money(c.valorCents)} · {TIPO[c.tipo]} em {diaBR(c.data)}<small>{c.destino}{c.idTransacao && ` · ID ${c.idTransacao}`}</small></span>
+        <li key={c.id}><span className="caixa-nome">{money(c.valorCents)} · {TIPO[c.tipo]} em {diaBR(c.data)}<small>{c.destino}{c.idTransacao && ` · ID ${c.idTransacao}`}{c.lancamentoId.startsWith('compra:') && ' · anexado na compra'}</small></span>
           <span /><span /><span className="caixa-acts"><Acao icone="desfazer" label="Desligar do lançamento" onClick={() => void onUpdate({ ...c, lancamentoId: '' })} /></span></li>))}</ul>}
       {criando && (
         <QuickForm title={`Despesa de ${money(criando.valorCents)}`} note={`Paga em ${diaBR(criando.data)}${conta(criando.contaFinId) ? `, saiu de ${nomeContaFin(conta(criando.contaFinId)!)}` : ''}.`}
@@ -103,5 +98,47 @@ export function Comprovantes({ lista, lancs, contasFin, categorias, onAdd, onUpd
           }} onClose={() => setCriando(null)} />
       )}
     </section>
+  )
+}
+
+/**
+ * Anexar o comprovante direto num formulário (Nova compra): lê o arquivo, mostra o que leu e avisa se o valor não bate.
+ * Quem usa decide o que fazer com os dados (preencher data e conta, ligar ao salvar).
+ */
+export function AnexoComprovante({ valor, pagoCents, jaImportados, contasFin, onLido, onTirar }: {
+  valor: DadosComprovante | null; pagoCents: number; jaImportados: Set<string>; contasFin: ContaFin[]
+  onLido: (d: DadosComprovante) => void; onTirar: () => void
+}) {
+  const [lendo, setLendo] = useState(false)
+  const [erro, setErro] = useState('')
+  const ref = useRef<HTMLInputElement>(null)
+  const ler = async (a: File | undefined) => {
+    if (!a) return
+    setLendo(true); setErro('')
+    try {
+      const d = lerComprovante(await textoDoArquivo(a))
+      if (!d) setErro('Não achei valor e data. Se for foto, tente uma mais nítida ou o PDF do banco.')
+      else if (d.idTransacao && jaImportados.has(d.idTransacao)) setErro('Esse comprovante já foi importado.')
+      else onLido(d)
+    } catch (e) { setErro(`Não li o arquivo: ${(e as Error)?.message || ERRO_LEITURA}`) }
+    setLendo(false)
+    if (ref.current) ref.current.value = ''
+  }
+  const conta = valor ? contaDoComprovante(valor, contasFin) : undefined
+  const aviso = valor ? avisoValorComprovante(valor, pagoCents) : ''
+  return (
+    <div className="importnota anexocomp">
+      <span className="lab importlab">Comprovante de pagamento (opcional)<Info label="Comprovante da compra" text={AJUDA.comprovanteCompra} /></span>
+      {valor ? (
+        <p className="comp-anexo"><span className="caixa-nome">{money(valor.valorCents)} · {TIPO[valor.tipo]} em {diaBR(valor.data)}{valor.hora && ` ${valor.hora}`}
+          <small>{valor.destino ? `Para ${valor.destino}` : 'Destino não lido'}{conta ? ` · saiu de ${nomeContaFin(conta)}` : ''}</small></span>
+          <Acao icone="excluir" perigo label="Tirar o comprovante" onClick={onTirar} /></p>
+      ) : (
+        <button type="button" className="importgrande" onClick={() => ref.current?.click()} disabled={lendo}>{ICONES.abrir}<span>{lendo ? 'Lendo...' : 'Anexar comprovante (PDF ou foto)'}</span></button>
+      )}
+      <input ref={ref} type="file" accept="application/pdf,.pdf,image/*" hidden onChange={(e) => void ler(e.target.files?.[0])} />
+      <Aviso erro={erro} />
+      {aviso && <p className="loss" role="status">{aviso}</p>}
+    </div>
   )
 }

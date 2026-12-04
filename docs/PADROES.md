@@ -37,6 +37,9 @@ Campo novo nunca nasce solto. Para cada campo, usar o componente da lista abaixo
 | Tipo de filamento (material) | `CampoLista tipo="material"` | Tabela `materiais`. Lista pronta (PLA, PETG...) + tipos da pessoa, com "+" |
 | Marca | `CampoLista tipo="marca"` | Tabela `marcas`. Lista pronta + da pessoa, com "+" |
 | Fornecedor | `CampoLista tipo="fornecedor"` | Tabela `fornecedores`, com "+" |
+| Categoria do estoque | `CampoLista tipo="categoriaEstoque"` | Lista pronta (`CATEGORIAS_ESTOQUE`, `domain/supply.ts`) + as usadas no estoque, com "+" |
+| Categoria de despesa | `CampoLista tipo="categoriaDespesa"` | Lista pronta (`CATEGORIAS`, `domain/financeiro.ts`) + as usadas em lançamentos e contas, com "+". Lançamentos, contas fixas e itens "Outro" da compra |
+| Insumo (nome) | `CampoLista tipo="insumo"` | Nomes do estoque, com "+". O novo entra no estoque ao salvar a compra |
 | Data | `DateParts` (`Campos.tsx`); em janela, `QuickForm` com `kind: 'date'` | Campo DD/MM/AAAA + calendário com mês e ano. Nunca `type="date"` |
 | Escolher filamento ou impressora cadastrados | `Escolher.tsx` | Primeira opção "Escolher da lista (opcional)": o valor continua digitável no campo ao lado |
 | Lista que cresce dentro do formulário | "caixa de loja" (`Itens.tsx` `SecaoItens`, `MaterialCalc.tsx`): busca + números pequenos + "+" em cima, lista com editar, remover e total embaixo | Itens comprados, material por cor. Blocos com lixeira no topo e "+ Adicionar" tracejado (`Repetir.tsx`) onde a caixa não couber |
@@ -46,6 +49,9 @@ Campo novo nunca nasce solto. Para cada campo, usar o componente da lista abaixo
 | Explicação | "i" (`Info`) ao lado da etiqueta ou do título | Nada de texto de apoio repetindo o "i" |
 | Botão de salvar no fim | `button.primary.salvarfim` | Largura toda, com ícone |
 | Valor digitado novo em lista (ex.: loja, marca, cor na compra) | ao salvar, entra na lista da pessoa | As listas do app nunca mudam (no máximo são copiadas) |
+| Lista que nasce do uso (categorias, insumo) | `definirListaDoUso` (`CampoLista.tsx`), chamado no `App` | Sem tabela própria: a lista da pessoa é o que já foi salvo; o "+" guarda o nome até salvar o registro |
+| Copiar da lista pronta do app | `ListaPronta` + `copiarParaCampo` (`ListaItens.tsx`) | Fechada até buscar ou "Ver todas"; copiar leva o nome ao formulário. Cores, tipos de filamento e marcas |
+| Anexar comprovante num formulário | `AnexoComprovante` (`Comprovantes.tsx`); leitura em `lerArquivo.ts` (`textoDoComprovante`) | Nova compra à vista; a fila de Comprovantes usa a mesma leitura |
 
 ## Unificações feitas (lista antiga de repetições, conferida em 29/11/2026)
 - Janela e confirmação: `Janela.tsx` (`Modal`, `BotaoExcluir`, `BotaoConfirmar`). Nenhuma tela usa `confirm()` nem fundo de janela próprio.

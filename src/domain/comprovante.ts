@@ -104,3 +104,12 @@ export const addComprovante = (l: Comprovante[], d: ComprovanteDraft, id: string
   if (d.idTransacao && l.some((x) => x.idTransacao === d.idTransacao)) throw new Error('Esse comprovante já foi importado.')
   return [{ ...d, id }, ...l].slice(0, MAX_COMPROVANTES)
 }
+
+/** Comprovante anexado na Nova compra: fica ligado à compra (não a um lançamento só), fora da fila "A identificar". */
+export const ligadoACompra = (ref: string) => `compra:${ref}`.slice(0, 60)
+/** Aviso quando o valor do comprovante não bate com o que a compra diz que foi pago (vazio se bate). */
+export function avisoValorComprovante(c: Pick<DadosComprovante, 'valorCents'>, pagoCents: number): string {
+  if (!Number.isFinite(pagoCents) || pagoCents <= 0 || c.valorCents === pagoCents) return ''
+  const dif = c.valorCents - pagoCents
+  return `O comprovante tem ${(Math.abs(dif) / 100).toFixed(2).replace('.', ',')} ${dif > 0 ? 'a mais' : 'a menos'} que o total da compra. Confira frete e itens.`
+}

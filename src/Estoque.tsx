@@ -42,7 +42,7 @@ export function Estoque({ list, suppliers, onAdd, onUpdate, onRemove, onAddSuppl
         <form onSubmit={(e) => { e.preventDefault(); void save() }} noValidate>
           <div className="pair">
             <Fld id={c.id('name')} missing={c.falta('name')} label="Nome" info={AJUDA.nomeItem} mode="text" value={f.name} onChange={(v) => setF({ ...f, name: v })} placeholder="Ex.: Copo de alumínio" />
-            <Fld id={c.id('category')} missing={c.falta('category')} label="Categoria (opcional)" info={AJUDA.categoria} mode="text" value={f.category} onChange={(v) => setF({ ...f, category: v })} placeholder="Ex.: Canecas" />
+            <CampoLista tipo="categoriaEstoque" id={c.id('category')} missing={c.falta('category')} opcional info={AJUDA.categoria} value={f.category} onChange={(v) => setF({ ...f, category: v })} />
           </div>
           <CampoLista tipo="fornecedor" id={c.id('supplier')} opcional info={AJUDA.fornecedor} value={f.supplier} onChange={(v) => setF({ ...f, supplier: v })} />
           <div className="trio">

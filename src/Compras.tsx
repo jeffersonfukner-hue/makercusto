@@ -16,12 +16,13 @@ import {
   aPrazo, dividirParcelas, ondeComprou, TIPOS_LOCAL, type TipoLocal, totalPago, insumosDaCompra, rolosDaCompra, FORMAS, faltasCompra, somarMeses, totalCompra,
   type Compra, type CompraDraft, type FormaPagamento,
 } from './domain/compras'
-import { categoriasUsadas, mesDe, nomeMes, type Lancamento } from './domain/financeiro'
+import { mesDe, nomeMes, type Lancamento } from './domain/financeiro'
+import { AnexoComprovante } from './Comprovantes'
+import { avisoValorComprovante, contaDoComprovante, ligadoACompra, type Comprovante, type ComprovanteDraft, type DadosComprovante } from './domain/comprovante'
 import { MARKETPLACES, mergeOptions } from './domain/catalogo'
 import type { Socio } from './domain/socios'
 import { nomeContaFin, vencimentoFatura, type ContaFin } from './domain/contasFin'
 import { donoTexto, opcoesContaFin } from './ContasFin'
-import type { Supply } from './domain/supply'
 import { centavosTexto, diaBR, money, paraCentavos } from './format'
 
 type Form = { chaveNf: string; data: string; tipoLocal: TipoLocal; local: string; loja: string; link: string; contaFinId: string; forma: FormaPagamento; parcelas: string; primeiroVenc: string; socioId: string; devolver: boolean; frete: string; totalComJuros: string; itens: FormItem[] }
@@ -54,11 +55,14 @@ const novaRef = () => `c-${Date.now().toString(36)}-${Math.random().toString(36)
 const resumoItens = (c: Compra) => c.itens.map((i) => i.tipo === 'filamento' ? `${i.qtd}× ${[i.material, i.cor, i.marca].filter(Boolean).join(' ')}` : `${i.tipo === 'insumo' ? `${i.qtd}× ` : ''}${i.nome}`).join(', ')
 export const formaTexto = (c: Pick<Compra, 'forma' | 'parcelas'>) => `${FORMAS.find((x) => x.value === c.forma)?.label ?? c.forma}${aPrazo(c.forma) && c.parcelas > 1 ? ` ${c.parcelas}x` : ''}`
 
-export function Compras({ mes, hoje, compras, socios, contasFin = [], insumos, lancs, listas, onSalvar, onExcluir }: {
-  mes: string; hoje: string; compras: Compra[]; socios: Socio[]; contasFin?: ContaFin[]; insumos: Supply[]; lancs: Lancamento[]
+export function Compras({ mes, hoje, compras, socios, contasFin = [], listas, onSalvar, onExcluir, comprovantes = [], onAnexarComp }: {
+  mes: string; hoje: string; compras: Compra[]; socios: Socio[]; contasFin?: ContaFin[]
   listas: { marcas: string[]; cores: string[]; fornecedores: string[] }
   onSalvar: (d: CompraDraft) => Promise<void>; onExcluir: (c: Compra) => Promise<void>
+  comprovantes?: Comprovante[]; onAnexarComp?: (d: ComprovanteDraft) => Promise<void>
 }) {
+  // Comprovante anexado (só à vista): lido no aparelho, ligado à compra ao salvar.
+  const [comp, setComp] = useState<DadosComprovante | null>(null)
   const [f, setF] = useState<Form>(() => vazio(mesDe(hoje) === mes ? hoje : `${mes}-01`))
   const [ref, setRef] = useState(novaRef)
   const [nota, setNota] = useState('')
@@ -115,8 +119,6 @@ export function Compras({ mes, hoje, compras, socios, contasFin = [], insumos, l
   const naMarketplace = f.tipoLocal === 'marketplace'
   const locais = naMarketplace ? MARKETPLACES : mergeOptions([], [...listas.fornecedores, ...compras.filter((x) => x.tipoLocal === f.tipoLocal).map((x) => x.local)])
   const lojas = [...new Set(compras.filter((x) => x.local.toLowerCase() === f.local.trim().toLowerCase()).map((x) => x.loja).filter(Boolean))]
-  const nomesInsumo = insumos.map((s) => s.name)
-  const categorias = categoriasUsadas(lancs, [])
   const parcelas = aPrazo(f.forma) && Number.isFinite(pago) && pago > 0 ? dividirParcelas(pago, Math.max(1, num(f.parcelas) || 1)) : []
   // Salvar em dois passos: confere (mostra o que vai acontecer) e confirma. Resultado sempre visível: salvo ou o erro.
   const conferir = () => { setNota(''); setErro(''); if (c.conferir()) setConferindo(true) }
@@ -124,12 +126,18 @@ export function Compras({ mes, hoje, compras, socios, contasFin = [], insumos, l
     setSalvando(true); setErro('')
     try {
       await onSalvar(draft)
+      let semComp = ''
+      if (comp && onAnexarComp && !aPrazo(draft.forma)) {
+        try { await onAnexarComp({ ...comp, contaFinId: draft.contaFinId || contaDoComprovante(comp, contasFin)?.id || '', lancamentoId: ligadoACompra(draft.ref) }) }
+        catch (e) { semComp = ` O comprovante não foi guardado: ${(e as Error).message} Importe de novo em Lançamentos.` }
+      }
+      setComp(null)
       const [prox, ...resto] = fila
       setF(prox ? { ...prox.form, forma: f.forma, contaFinId: f.contaFinId, socioId: f.socioId, devolver: f.devolver } : vazio(f.data)); setRef(novaRef()); c.limpar(); setConferindo(false)
       setFila(resto)
       if (prox) setAvisoNota(`Próxima nota: ${prox.nome}. Confira e salve.${resto.length ? ` Faltam ${resto.length} depois desta.` : ''}`)
       else setAvisoNota('')
-      setNota(`Compra salva: ${money(pago)} em ${ondeComprou(draft)}. Rolos, estoque e lançamentos já foram atualizados.${mesDe(draft.data) !== mes ? ` Ela aparece na lista de ${nomeMes(mesDe(draft.data))}.` : ''}`)
+      setNota(`Compra salva: ${money(pago)} em ${ondeComprou(draft)}. Rolos, estoque e lançamentos já foram atualizados.${comp && !semComp && !aPrazo(draft.forma) ? ' Comprovante ligado.' : ''}${mesDe(draft.data) !== mes ? ` Ela aparece na lista de ${nomeMes(mesDe(draft.data))}.` : ''}${semComp}`)
       window.setTimeout(() => document.getElementById('compra-aviso')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50)
     } catch (e) { window.setTimeout(() => document.getElementById('compra-aviso')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); setErro(`Não foi salva: ${(e as Error).message} Se o erro continuar, recarregue a página (pode ser versão antiga do app).`) } finally { setSalvando(false) }
   }
@@ -141,6 +149,7 @@ export function Compras({ mes, hoje, compras, socios, contasFin = [], insumos, l
       aPrazo(draft.forma) ? `${parcelas.length}× no ${cartaoEscolhido ? nomeContaFin(cartaoEscolhido) : FORMAS.find((x) => x.value === draft.forma)?.label.toLowerCase()}, a partir de ${diaBR(draft.primeiroVenc)}${draft.socioId ? '' : cartaoEscolhido ? ' (entra na fatura, em Contas)' : ' (vai para Contas a pagar)'}` : `pago em ${diaBR(draft.data)}${fin(draft.contaFinId) ? ` com ${nomeContaFin(fin(draft.contaFinId)!)}` : ''}`,
       rolos ? `${rolos} ${rolos === 1 ? 'rolo entra' : 'rolos entram'} em Filamentos` : '',
       ...est.map((i) => `${i.qtd} × ${i.nome} ${i.qtd === 1 ? 'entra' : 'entram'} no estoque (${money(i.custoCents)} cada)`),
+      comp && !aPrazo(draft.forma) ? `comprovante de ${money(comp.valorCents)} (${diaBR(comp.data)}) fica ligado a esta compra${avisoValorComprovante(comp, pago) ? '. Atenção: o valor não bate com o total' : ''}` : '',
       draft.socioId ? `pago por ${socios.find((s) => s.id === draft.socioId)?.nome ?? 'sócio'}${draft.devolver ? ', a devolver' : ', como investimento'}` : '',
     ].filter(Boolean)
     return partes
@@ -186,6 +195,16 @@ export function Compras({ mes, hoje, compras, socios, contasFin = [], insumos, l
               </select>
             </Fld>
           )}
+          {onAnexarComp && !aPrazo(f.forma) && (
+            <AnexoComprovante valor={comp} pagoCents={pago} contasFin={contasFin} jaImportados={new Set(comprovantes.map((x) => x.idTransacao).filter(Boolean))}
+              onTirar={() => setComp(null)}
+              onLido={(d) => {
+                setComp(d)
+                // À vista: a data do pagamento é a da compra; a conta de onde saiu vem do banco do comprovante, se ainda não foi escolhida.
+                const conta = contaDoComprovante(d, contasFin)
+                set({ data: d.data, ...(!f.contaFinId && conta ? { contaFinId: conta.id } : {}) })
+              }} />
+          )}
           <div className="pair">
             <Fld label="Forma de pagamento" info={AJUDA.formaPagamento}>
               <select value={f.forma} onChange={(e) => set({ forma: e.target.value as FormaPagamento })}>{FORMAS.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}</select>
@@ -215,7 +234,7 @@ export function Compras({ mes, hoje, compras, socios, contasFin = [], insumos, l
           )}
 
           <ItensCompra itens={f.itens} onChange={(itens) => set({ itens })} base={draft} id={c.id} falta={c.falta}
-            nomesInsumo={nomesInsumo} categorias={categorias} compras={compras} />
+            compras={compras} />
           <div className="pair">
             <Fld id={c.id('frete')} missing={c.falta('frete')} label="Frete (opcional)" unit="R$" value={f.frete} onChange={(v) => set({ frete: v })} />
             <div className="field"><span className="label">Total da compra</span><strong className="totalcompra">{Number.isFinite(total) ? money(total) : '-'}</strong></div>

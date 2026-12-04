@@ -1,5 +1,5 @@
 import { Aviso } from './Aviso'
-import { ListaItens } from './ListaItens'
+import { ListaItens, ListaPronta, copiarParaCampo } from './ListaItens'
 import { AJUDA } from './ajuda'
 import { Fld } from './Campos'
 import { useState } from 'react'
@@ -42,6 +42,7 @@ export function Marcas({ list, onAdd, onRemove, msg }: { list: Brand[]; onAdd: (
       <ListaItens titulo="Minhas marcas" msg={msg} onRemove={onRemove}
         vazio={`Nenhuma marca sua ainda. Você pode escolher as ${BRANDS.length} marcas da lista de sugestões direto no cadastro de filamentos. Cadastre aqui só as que não estão nela, ou para guardar site e temperaturas.`}
         itens={list.map((b) => ({ id: b.id, nome: b.name, detalhe: <>{b.nozzleC === undefined && b.bedC === undefined ? 'sem temperaturas' : `${b.nozzleC ?? '?'} / ${b.bedC ?? '?'} °C`}{b.site && <> · <a href={link(b.site)} target="_blank" rel="noopener noreferrer">site</a></>}</> }))} />
+      <ListaPronta titulo="Marcas do app" itens={BRANDS} info={AJUDA.listaPronta} onCopiar={(n) => { setF({ ...empty(), name: n }); c.limpar(); copiarParaCampo(c.id('name')) }} />
     </div>
   )
 }

@@ -2,7 +2,7 @@
 // lista do que entrou embaixo, com editar, remover e total. Serve para lançar uma nota com vários itens.
 import { useState } from 'react'
 import { CampoLista } from './CampoLista'
-import { Combo, Fld, Label, Segmentos } from './Campos'
+import { Fld, Segmentos } from './Campos'
 import { Acao, ICONES } from './Icones'
 import { AJUDA } from './ajuda'
 import { faltasCompra, itemVazio, totalItem, ultimaCompra, type Compra, type CompraDraft, type ItemCompra, type TipoItem } from './domain/compras'
@@ -25,9 +25,9 @@ export const descricaoItem = (i: Pick<FormItem, 'tipo' | 'material' | 'cor' | 'm
     : i.tipo === 'insumo' ? `${i.nome}${Number(i.porEmbalagem) > 1 ? ` (com ${i.porEmbalagem} un.)` : ''}` : `${i.nome}${i.categoria ? ` · ${i.categoria}` : ''}`
 
 /** Campos de um item. `pre` monta os ids (ex.: item-2-cor), para a lista do que falta levar até eles. */
-function CamposItem({ it, set, id, falta, nomesInsumo, categorias, compras }: {
+function CamposItem({ it, set, id, falta, compras }: {
   it: FormItem; set: (p: Partial<FormItem>) => void; id: (k: string) => string; falta: (k: string) => boolean
-  nomesInsumo: string[]; categorias: string[]; compras: Compra[]
+  compras: Compra[]
 }) {
   const ult = it.tipo === 'filamento' && it.cor.trim() ? ultimaCompra(compras, it) : null
   const digitos = (v: string, n: number) => v.replace(/\D/g, '').slice(0, n)
@@ -40,13 +40,11 @@ function CamposItem({ it, set, id, falta, nomesInsumo, categorias, compras }: {
           <CampoLista tipo="marca" id={id('marca')} opcional info={AJUDA.marcaCompra} value={it.marca} onChange={(v) => set({ marca: v })} />
         </div>
       ) : it.tipo === 'insumo' ? (
-        <div className="field"><Label htmlFor={id('nome')} info={AJUDA.insumoCompra}>Insumo</Label>
-          <Combo id={id('nome')} missing={falta('nome')} value={it.nome} onChange={(v) => set({ nome: v })} options={nomesInsumo} placeholder="Buscar no estoque ou digitar" /></div>
+        <CampoLista tipo="insumo" id={id('nome')} missing={falta('nome')} info={AJUDA.insumoCompra} value={it.nome} onChange={(v) => set({ nome: v })} />
       ) : (
         <div className="pair">
           <Fld id={id('nome')} missing={falta('nome')} label="O que foi" mode="text" value={it.nome} onChange={(v) => set({ nome: v })} placeholder="Ex.: espátula, bicos" maxLength={60} />
-          <div className="field"><Label htmlFor={id('categoria')} info={AJUDA.categoriaDespesa}>Categoria</Label>
-            <Combo id={id('categoria')} value={it.categoria} onChange={(v) => set({ categoria: v })} options={categorias} placeholder="Ex.: Peças e ferramentas" /></div>
+          <CampoLista tipo="categoriaDespesa" id={id('categoria')} info={AJUDA.categoriaDespesa} value={it.categoria} onChange={(v) => set({ categoria: v })} placeholder="Ex.: Peças e ferramentas" />
         </div>
       )}
       <div className={`caixa compra num ${it.tipo}`}>
@@ -61,11 +59,11 @@ function CamposItem({ it, set, id, falta, nomesInsumo, categorias, compras }: {
   )
 }
 
-export function ItensCompra({ itens, onChange, base, id, falta, nomesInsumo, categorias, compras }: {
+export function ItensCompra({ itens, onChange, base, id, falta, compras }: {
   itens: FormItem[]; onChange: (l: FormItem[]) => void
   base: CompraDraft // a compra em edição, para validar o item com as mesmas regras (faltasCompra)
   id: (k: string) => string; falta: (k: string) => boolean // da compra: item-N-campo e "itens"
-  nomesInsumo: string[]; categorias: string[]; compras: Compra[]
+  compras: Compra[]
 }) {
   const [novo, setNovo] = useState<FormItem>(() => novoItem())
   const [erros, setErros] = useState<string[]>([])
@@ -93,7 +91,7 @@ export function ItensCompra({ itens, onChange, base, id, falta, nomesInsumo, cat
         <Segmentos legend="Tipo do item" info={AJUDA.tipoItemCompra} value={novo.tipo} options={TIPOS}
           onChange={(t) => { setErros([]); setNovo({ ...novoItem(t), qtd: novo.qtd, preco: novo.preco, link: novo.link }) }} />
         <CamposItem it={novo} set={(p) => { setErros([]); setNovo({ ...novo, ...p }) }} id={(k) => id(`novo-${k}`)} falta={(k) => erros.includes(k)}
-          nomesInsumo={nomesInsumo} categorias={categorias} compras={compras} />
+          compras={compras} />
         <button type="button" className="primary caixa-addlargo" onClick={adicionar}>{ICONES.mais}<span>Adicionar à compra</span></button>
         {msgErro && <p className="loss caixa-erro" role="alert">{msgErro}</p>}
       </div>
@@ -113,7 +111,7 @@ export function ItensCompra({ itens, onChange, base, id, falta, nomesInsumo, cat
                 {aberto ? (
                   <div className="caixa-edita">
                     <CamposItem it={it} set={(p) => onChange(itens.map((x, i) => (i === n ? { ...x, ...p } : x)))} id={(k) => id(pre(k))} falta={(k) => falta(pre(k))}
-                      nomesInsumo={nomesInsumo} categorias={categorias} compras={compras} />
+                      compras={compras} />
                     <p className="rowacts">
                       {faltasDo(it).length === 0 && <button type="button" onClick={() => setEditando(null)}>Pronto</button>}
                       <Acao icone="excluir" perigo label={`Remover ${nome}`} onClick={() => { setEditando(null); onChange(itens.filter((_, i) => i !== n)) }} />

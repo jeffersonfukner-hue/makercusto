@@ -1,5 +1,6 @@
 // Controle financeiro (Pro): resultado do mês em dinheiro real, lançamentos (despesas, aportes, retiradas e devoluções), contas fixas do mês e sócios.
 // Regras e contas em domain/financeiro.ts; decisões em docs/PLANO_FINANCEIRO.md.
+import { CampoLista } from './CampoLista'
 import { Comprovantes } from './Comprovantes'
 import type { Comprovante, ComprovanteDraft } from './domain/comprovante'
 import { armazem } from './armazem'
@@ -114,14 +115,14 @@ export function Financeiro({ pedidos, filamentos, lancs, contas, onAddLanc, onUp
       </div>
       <div role="tabpanel" id="painel-lancamentos" aria-labelledby="tab-lancamentos" hidden={aba !== 'lancamentos'}>
         <Comprovantes lista={comprovantes} lancs={lancs} contasFin={contasFin} categorias={categorias} onAdd={onAddComp} onUpdate={onUpdateComp} onRemove={onRemoveComp} onUpdateLanc={onUpdateLanc} onAddLanc={onAddLanc} />
-        <Lancamentos mes={mes} hoje={hoje} lancs={lancs} contas={contas} contasFin={contasFin} filamentos={filamentos} categorias={categorias} socios={socios} resumo={resumo}
+        <Lancamentos mes={mes} hoje={hoje} lancs={lancs} contas={contas} contasFin={contasFin} filamentos={filamentos} socios={socios} resumo={resumo}
           irSocios={() => setAba('socios')} onAdd={onAddLanc} onUpdate={onUpdateLanc} onRemove={onRemoveLanc} />
       </div>
       <div role="tabpanel" id="painel-compras" aria-labelledby="tab-compras" hidden={aba !== 'compras'}>
-        <Compras mes={mes} hoje={hoje} compras={compras} socios={socios} contasFin={contasFin} insumos={insumos} lancs={lancs} listas={listas} onSalvar={onCompra} onExcluir={onExcluirCompra} />
+        <Compras mes={mes} hoje={hoje} compras={compras} socios={socios} contasFin={contasFin} listas={listas} comprovantes={comprovantes} onAnexarComp={onAddComp} onSalvar={onCompra} onExcluir={onExcluirCompra} />
       </div>
       <div role="tabpanel" id="painel-contas" aria-labelledby="tab-contas" hidden={aba !== 'contas'}>
-        <Contas mes={mes} hoje={hoje} doMes={doMes} contas={contas} categorias={categorias} onPagar={onAddLanc} onDesfazer={onRemoveLanc} parcelas={parcelas} onPagarParcela={onPagarParcela} contasEmpresa={contasEmpresa}
+        <Contas mes={mes} hoje={hoje} doMes={doMes} contas={contas} onPagar={onAddLanc} onDesfazer={onRemoveLanc} parcelas={parcelas} onPagarParcela={onPagarParcela} contasEmpresa={contasEmpresa}
           onAdd={onAddConta} onUpdate={onUpdateConta} onRemove={onRemoveConta} />
       </div>
       <div role="tabpanel" id="painel-bancos" aria-labelledby="tab-bancos" hidden={aba !== 'bancos'}>
@@ -165,8 +166,8 @@ function Resultado({ r, antes, mesAntes, aportes, aDevolver }: { r: ReturnType<t
   )
 }
 
-function Lancamentos({ mes, hoje, lancs, contas, contasFin, filamentos, categorias, socios, resumo, irSocios, onAdd, onUpdate, onRemove }: {
-  mes: string; hoje: string; lancs: Lancamento[]; contas: ContaFixa[]; contasFin: ContaFin[]; filamentos: Filament[]; categorias: string[]; socios: Socio[]; resumo: ResumoSocio[]
+function Lancamentos({ mes, hoje, lancs, contas, contasFin, filamentos, socios, resumo, irSocios, onAdd, onUpdate, onRemove }: {
+  mes: string; hoje: string; lancs: Lancamento[]; contas: ContaFixa[]; contasFin: ContaFin[]; filamentos: Filament[]; socios: Socio[]; resumo: ResumoSocio[]
   irSocios: () => void; onAdd: (d: LancamentoDraft) => Promise<void>; onUpdate: (l: Lancamento) => Promise<void>; onRemove: (id: string) => void
 }) {
   const dataPadrao = mesDe(hoje) === mes ? hoje : `${mes}-01`
@@ -268,10 +269,7 @@ function Lancamentos({ mes, hoje, lancs, contas, contasFin, filamentos, categori
           )}
           <div className="pair">
             {f.tipo === 'despesa' && (
-              <div className="field">
-                <Label htmlFor={c.id('categoria')} info={AJUDA.categoriaDespesa}>Categoria</Label>
-                <Combo id={c.id('categoria')} missing={c.falta('categoria')} value={f.categoria} onChange={(v) => setF({ ...f, categoria: v })} options={categorias} placeholder="Ex.: Embalagem" />
-              </div>
+              <CampoLista tipo="categoriaDespesa" id={c.id('categoria')} missing={c.falta('categoria')} info={AJUDA.categoriaDespesa} value={f.categoria} onChange={(v) => setF({ ...f, categoria: v })} placeholder="Ex.: Embalagem" />
             )}
             <Fld id={c.id('descricao')} missing={c.falta('descricao')} label="Descrição (opcional)" info={AJUDA.descricaoLancamento} mode="text" value={f.descricao} onChange={(v) => setF({ ...f, descricao: v })}
               placeholder={f.tipo === 'despesa' ? 'Ex.: caixas para envio' : f.tipo === 'aporte' ? 'Ex.: impressora Bambu A1' : f.tipo === 'devolucao' ? 'Ex.: filamentos do cartão' : 'Ex.: pró-labore de dezembro'} maxLength={80} />
@@ -298,8 +296,8 @@ function Lancamentos({ mes, hoje, lancs, contas, contasFin, filamentos, categori
   )
 }
 
-function Contas({ mes, hoje, doMes, contas, categorias, onPagar, onDesfazer, onAdd, onUpdate, onRemove, parcelas, onPagarParcela, contasEmpresa }: {
-  mes: string; hoje: string; doMes: ContaDoMes[]; contas: ContaFixa[]; categorias: string[]
+function Contas({ mes, hoje, doMes, contas, onPagar, onDesfazer, onAdd, onUpdate, onRemove, parcelas, onPagarParcela, contasEmpresa }: {
+  mes: string; hoje: string; doMes: ContaDoMes[]; contas: ContaFixa[]
   parcelas: ParcelaAPagar[]; onPagarParcela: (l: Lancamento[], data: string, contaFinId: string) => Promise<void>; contasEmpresa: Opcao[]
   onPagar: (d: LancamentoDraft) => Promise<void>; onDesfazer: (id: string) => void
   onAdd: (d: ContaFixaDraft) => Promise<void>; onUpdate: (c: ContaFixa) => Promise<void>; onRemove: (id: string) => void
@@ -360,10 +358,7 @@ function Contas({ mes, hoje, doMes, contas, categorias, onPagar, onDesfazer, onA
         <form onSubmit={(e) => { e.preventDefault(); void salvar() }} noValidate>
           <div className="pair">
             <Fld id={c.id('nome')} missing={c.falta('nome')} label="Nome" info={AJUDA.nomeConta} mode="text" value={f.nome} onChange={(v) => setF({ ...f, nome: v })} placeholder="Ex.: Conta de luz" maxLength={40} />
-            <div className="field">
-              <Label htmlFor={c.id('categoria')} info={AJUDA.categoriaDespesa}>Categoria</Label>
-              <Combo id={c.id('categoria')} missing={c.falta('categoria')} value={f.categoria} onChange={(v) => setF({ ...f, categoria: v })} options={categorias} placeholder="Ex.: Energia" />
-            </div>
+            <CampoLista tipo="categoriaDespesa" id={c.id('categoria')} missing={c.falta('categoria')} info={AJUDA.categoriaDespesa} value={f.categoria} onChange={(v) => setF({ ...f, categoria: v })} placeholder="Ex.: Energia" />
           </div>
           <div className="pair">
             <Fld id={c.id('valor')} missing={c.falta('valor')} label="Valor previsto" info={AJUDA.valorConta} unit="R$" value={f.valor} onChange={(v) => setF({ ...f, valor: v })} />
