@@ -5,6 +5,7 @@ import { useState, useSyncExternalStore } from 'react'
 import { Combo, Label, QuickAdd } from './Campos'
 import { BRANDS, COLORS, mergeOptions } from './domain/catalogo'
 import { MATERIALS } from './domain/filament'
+import { foldText, titleCase } from './domain/texto'
 
 export type TipoLista = 'cor' | 'marca' | 'fornecedor' | 'material'
 type Lista = { nomes: string[]; add?: (nome: string) => Promise<void> }
@@ -52,9 +53,11 @@ export function CampoLista({ tipo, id, value, onChange, label, info, missing, pl
         onCreate={add ? (typed) => setNovo(typed) : undefined} />
       {novo !== null && add && <QuickAdd title={tx.titulo} label={tx.label} placeholder={tx.ex} initial={novo}
         onSave={async (n) => {
-          const ja = todas.find((o) => o.toLowerCase() === n.trim().toLowerCase())
-          if (!ja) await add(n.trim())
-          onChange(ja ?? n.trim())
+          // Mesmo jeito de gravar das listas: nomes com inicial maiúscula (tipo de filamento fica como digitado: PLA+, PETG-CF).
+          const nome = tipo === 'material' ? n.trim() : titleCase(n.trim())
+          const ja = todas.find((o) => foldText(o) === foldText(nome))
+          if (!ja) await add(nome)
+          onChange(ja ?? nome)
         }} onClose={() => setNovo(null)} />}
     </div>
   )

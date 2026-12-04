@@ -98,13 +98,13 @@ for (const s of sizes) {
   ok((await page.inputValue('#f-forn')) === 'Fornecedor com Nome Bem Comprido', 'fornecedor não foi escolhido')
   ok((await page.inputValue('#fil-name')) === 'PLA Preto Fosco Voolt3D 001', `nome gerado inesperado: ${await page.inputValue('#fil-name')}`)
   ok(/75/.test(await page.getByRole('textbox', { name: 'Preço pago no rolo', exact: true }).inputValue()), 'último preço do fornecedor não foi preenchido')
-  await page.click('button[aria-label="Cadastrar nova marca"]')
+  await page.click('button[aria-label="Cadastrar: marca"]')
   await page.waitForSelector('[role=dialog]')
   ok(await page.evaluate(() => document.activeElement?.closest('[role=dialog]') !== null), 'foco não foi para a janela de cadastro')
   await page.screenshot({ path: `${OUT}/${s.n}-fluxo-2-cadastro-rapido.png` })
   await page.keyboard.press('Escape')
   ok((await page.locator('[role=dialog]').count()) === 0, 'Esc não fechou a janela')
-  await page.click('button[aria-label="Cadastrar nova marca"]')
+  await page.click('button[aria-label="Cadastrar: marca"]')
   await page.fill('[role=dialog] input', 'minha marca nova'); await page.keyboard.press('Enter')
   await page.waitForSelector('[role=dialog]', { state: 'detached' })
   ok((await page.inputValue('#f-marca')) === 'Minha Marca Nova', `cadastro rápido não escolheu a marca: ${await page.inputValue('#f-marca')}`)
@@ -138,7 +138,8 @@ for (const s of sizes) {
   ok(await btn.count() === 1, 'Calculadora não listou o tempo que falta')
   if (await btn.count()) { await btn.click(); await page.waitForTimeout(700); ok((await foco()) === 'calc-hours', `clique não levou ao tempo (foco: ${await foco()})`) }
   await page.screenshot({ path: `${OUT}/${s.n}-fluxo-4-o-que-falta.png`, fullPage: true })
-  // Tab pula de campo em campo, sem parar no "i" nem no "+".
+  // Tab pula de campo em campo, sem parar no "i" nem no "+" (no Básico: no Avançado o material é a caixa por cor).
+  await page.click('[role=tab]:has-text("Básico")'); await page.waitForTimeout(200)
   await page.locator('#calc-grams').focus(); await page.keyboard.press('Tab')
   ok((await foco()) === 'calc-pricePerKg', `Tab do peso não foi ao preço (foco: ${await foco()})`)
   await page.keyboard.press('Tab')
@@ -275,7 +276,7 @@ for (const s of sizes) {
   // O cálculo feito sem conta continua depois de recarregar (volta do login do Google).
   await page.fill('#calc-grams', '77'); await page.reload(); await page.waitForTimeout(250)
   ok(await page.inputValue('#calc-grams') === '77', 'o cálculo sem conta se perdeu ao recarregar')
-  await page.click('.modes button:has-text("Básico")'); await page.waitForTimeout(150)
+  await page.click('[role=tab]:has-text("Básico")'); await page.waitForTimeout(150)
   ok(await page.locator('.chamadaavancado').count() === 1, 'básico: faltou o quadro do que o Avançado traz')
   await page.screenshot({ path: `${OUT}/${s.n}-fluxo-25-basico-chamada-avancado.png`, fullPage: true })
   await page.screenshot({ path: `${OUT}/${s.n}-fluxo-16-sem-conta-calculadora.png`, fullPage: true })

@@ -1,0 +1,30 @@
+# Marketing: o que o MakerCusto tem de diferente
+
+Lista viva para usar depois em landing page, tutorial e vídeo. Sempre que entrar algo que vende o app, registrar aqui (regra 11 do AGENTS.md). Só o que já está no app; ideias ficam marcadas como "em breve".
+
+## Custo e preço
+- Calculadora em dois modos: **Básico** (rápido: peso, preço, tempo) e **Avançado** (lucro real, detalhado).
+- **Importa o G-code** do fatiador (Bambu, Orca, Cura, Prusa, Creality): peso, tempo, peças e cores se preenchem sozinhos.
+- **Material por cor com purga e torre separadas**: o app mostra quanto do filamento virou desperdício (%), e isso entra no custo.
+- Sugestão de preço do filamento pela **média do que você comprou** (ex.: "Média PLA").
+- Falhas de impressão entram no custo (as peças boas pagam as que falharam).
+- Itens comprados (argola, caixa, ímã) e partes já calculadas entram no produto, no jeito "caixa de loja".
+
+## Gestão do negócio
+- Pedidos com venda em dólar (cotação e valor recebido), frete grátis ou cobrado.
+- Compras: uma nota com vários itens; rolos entram em Filamentos e insumos no estoque sozinhos; parcelado no cartão com juros.
+- **Contas e cartões**: saldo de cada conta, conferência com o banco, fatura de cada cartão com "Paguei a fatura".
+- **Sócios**: quem pagou o quê, o que é investimento e o que volta para o sócio.
+- Consignação, produtos prontos, canais de venda com taxas por faixa.
+
+## Experiência premium
+- Padrão único em todo o app: listas prontas (cores, tipos de filamento, marcas) + as suas, com cadastro na hora.
+- Calendário próprio nas datas, "i" de ajuda em todo campo, aviso do que falta com um toque que leva até o campo.
+- Seção que você está editando fica em destaque (ajuda a voltar de onde parou).
+- Funciona no celular (a partir de 320 px), tablet e computador; tema claro e tema escuro (Oficina).
+- Modo demonstração com dados de exemplo para conhecer sem cadastrar nada.
+
+## Em breve (ideias aprovadas)
+- Ler comprovante de pagamento (Pix, TED) e marcar como pago, com fila de comprovantes a identificar.
+- Créditos de IA no plano Pro (ler comprovantes e notas com IA), com compra de créditos extras.
+- Análises (BI): comparar placas, desperdício por configuração, lucro por produto e canal.

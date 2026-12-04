@@ -932,3 +932,11 @@ button.caixa-addlargo svg { width: 20px; height: 20px }
   .caixa.compra.num > .field:last-child { grid-column: 1 / -1 }
 }
 .caixa-entrada fieldset.kind, .caixa-entrada fieldset.kind legend { background: transparent }
+
+/* Seção em edição em destaque (pedido do dono): onde está o cursor, o fundo escurece um pouco no tema claro e clareia no escuro. */
+:root { --foco-bg: color-mix(in srgb, var(--panel) 95%, #1b2227) }
+:root[data-tema="oficina"] { --foco-bg: color-mix(in srgb, var(--panel) 92%, #ffffff) }
+.card, .card2, .bloco, .caixa-entrada { transition: background-color .18s ease, box-shadow .18s ease }
+:is(.card, .card2):focus-within:not(:has(:is(.card, .card2):focus-within)) { background: var(--foco-bg); box-shadow: inset 3px 0 0 var(--main) }
+@media (prefers-reduced-motion: reduce) { .card, .card2, .bloco, .caixa-entrada { transition: none } }
+:is(.card, .card2) :is(fieldset, .tempo) { background: transparent }
