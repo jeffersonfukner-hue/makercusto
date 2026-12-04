@@ -17,6 +17,7 @@ Exemplos que guiam o plano:
 - **Troféu Microfone Antigo com Clave de Sol**: 4 partes (Microfone, Engate, Suporte, Clave de Sol), impressas separadas e montadas.
 - **Caneca personalizada**: a caneca na Kobra X e as logos na A1 Mini, ao mesmo tempo.
 - **Presépio**: inteiro (muito suporte) x em partes (menos suporte, mais montagem) x multicor.
+- **Caneca do Flamengo** (caso real do dono, 04/12): uma família com 3 variações, Branca, Preta e Dourada, cada uma com cores diferentes na base, no corpo, na borda e nas logos (3 logos, 2 iguais). Duas impressoras (Kobra X A1 e Kobra X A2) e um rolo de cada cor (vermelho, preto, dourado, branco).
 
 ## 2. Como fica (visão de quem usa)
 
@@ -61,6 +62,10 @@ A Calculadora continua para o cálculo rápido de uma impressão (sem conta, sem
 **Diferencial forte (fase 3):**
 - Variações e a comparação lado a lado com o resumo em frases.
 - Suporte separado do G-code (depende dos G-codes do dono para conferir).
+
+**Ideia nova do caso da caneca (04/12), a confirmar com o dono:**
+- "Dá para fazer com o que eu tenho?": para cada variação, quantas peças o filamento restante de cada rolo permite e qual cor acaba primeiro (o app já guarda o restante de cada rolo).
+- Com 2 impressoras e 1 rolo de cada cor, as duas não imprimem a mesma cor ao mesmo tempo: mostrar, por variação, que cores cada parte usa, para planejar o que vai em cada máquina. Uma fila de impressão por impressora fica para depois.
 
 **Pode esperar:**
 - Escolher a variação no pedido (dá para escolher pelo nome completo até lá).
