@@ -77,6 +77,11 @@ A Calculadora continua para o cálculo rápido de uma impressão (sem conta, sem
 2. **Impressora por parte**: escolha na parte, custo de energia e desgaste por parte, "Duplicar parte". Produtos antigos sem mudança de custo.
 3. **Variações**: "Criar variação", comparação lado a lado, resumo em frases. Suporte do G-code entra aqui, depois de conferir com os arquivos reais.
 4. **Depois**: variação no pedido; "Transformar em produto" na Calculadora.
+5. **Proposta, a confirmar: produção por impressora** (caso real do dono, 04/12). Hoje ele divide o trabalho à mão para não deixar máquina parada: base de 2 cores na A1 e base de 1 cor na A2 hoje; amanhã a mesma base preta vai para a A1 e a A2 fica com o troféu que vai para os Estados Unidos. Ideia:
+   - Fila de cada impressora (hoje, amanhã), montada com as partes dos pedidos em aberto ("faltam 6 bases pretas para o pedido #12").
+   - Aviso de cor: as duas impressoras não podem usar o mesmo rolo ao mesmo tempo; o app mostra o conflito e quanto resta no rolo.
+   - Ao marcar "imprimi", o custo usa a impressora que de fato imprimiu (a impressora da parte é só a sugestão), e o rolo é descontado.
+   - Liga com o que já existe: pedidos, "Registrar produção" do Painel, restante de cada rolo e produtos prontos.
 
 Cada fase é entregue inteira, com testes, checagem visual e o roteiro do que testar.
 
