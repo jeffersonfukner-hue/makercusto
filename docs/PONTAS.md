@@ -1,0 +1,33 @@
+# Pontas soltas (03/12/2026)
+
+Ponto de partida para um chat novo: ler AGENTS.md, docs/PERFIL.md, docs/PADROES.md e este arquivo. Histórico completo em docs/DECISOES.md.
+
+## Esperando o dono
+- Notas que faltam do Jean (eram 15 rolos, vieram 10) e o comprovante da Kobra X (nº de parcelas e cartão do Jean). As 4 compras lançadas estão como crédito 1x provisório.
+- Cor dos 2 rolos PLA+ da PGHB ("A Definir" em Filamentos).
+- Investimento em equipamento (impressora) deve sair do resultado do mês? Hoje entra como despesa em Equipamentos.
+- "Nome do trabalho" aparece também no cartão de salvar da Calculadora: deixar só um?
+- Filtros em pílula (Pedidos, Teste guiado) devem virar abas?
+- Teste guiado (docs/QA.md): seções 7d a 7h sem resposta.
+- Fora do app: registrar o domínio makercusto.com.br, consultar a marca no INPI, confirmar a variação de logo com contorno.
+
+## Feitos, mas só testados aqui (testar no uso)
+- Leitura de comprovante por foto (baixa o leitor da internet na 1ª vez; aqui o download é bloqueado).
+- Importar nota em XML (testado com XML de exemplo, não com um real).
+- Contas e cartões, fatura do cartão e conferência com o banco.
+
+## Próximos (combinados)
+- Categoria do Estoque e dos itens de compra como lista padrão com "+"; nome do insumo na compra com "+".
+- Anexar comprovante direto na Nova compra (hoje liga pela fila).
+- Copiar um item da lista pronta do app para criar uma variação própria.
+
+## Depois (ideias aprovadas, sem data)
+- Análises (BI): comparar placas (peças por placa x purga x tempo), desperdício por configuração, lucro por produto e canal.
+- Sugestão de compra; aviso no Painel de devolução a sócio e contas vencendo.
+- Importar extrato do banco (OFX/CSV); levar para a nuvem contas e cartões guardados só no aparelho.
+- Créditos de IA no Pro (ler notas e comprovantes difíceis), com compra de créditos extras.
+- Produção: desfazer registro, histórico na nuvem, ajustar consumo do rolo à mão.
+- Pedidos: lembrete de atraso, recibo/orçamento, relatório por período e cliente.
+- Cobrança (provedor e preço), biblioteca de fichas e catálogo de STL.
+- Cadastro único de pessoas e empresas (cliente e fornecedor).
+- Marketing: usar docs/MARKETING.md para landing page, tutorial e vídeo.
