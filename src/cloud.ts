@@ -49,11 +49,16 @@ const clienteParaLinha = (c: ClienteDraft) => ({ nome: c.nome, telefone: c.telef
 // Fornecedor: dados da empresa em JSON; o responsável também na coluna contato (dado antigo).
 const fornecedorParaLinha = (d: SupplierDraft) => ({ nome: d.name, site: d.site, obs: d.notes, dados: d.dados, contato: d.dados.responsavel })
 
-const lancParaLinha = (l: LancamentoDraft) => ({ data: l.data, tipo: l.tipo, descricao: l.descricao, categoria: l.categoria, valor_centavos: l.valorCents, conta_id: l.contaId, referente: l.referente,
+export const filamentoParaLinha = (d: FilamentDraft) => {
+  const n = normalizeFilament(d)
+  return { nome: n.name, fornecedor: n.supplier, marca: n.brand, material: n.material, cor: n.color, preco_centavos: n.priceCents, peso_g: n.weightG, comprado_em: n.boughtAt,
+    temp_bico: n.nozzleC ?? null, temp_mesa: n.bedC ?? null, ...(n.compraId ? { compra_id: n.compraId } : {}) }
+}
+export const lancParaLinha = (l: LancamentoDraft) => ({ data: l.data, tipo: l.tipo, descricao: l.descricao, categoria: l.categoria, valor_centavos: l.valorCents, conta_id: l.contaId, referente: l.referente,
   socio_id: l.socioId, devolver: l.devolver, vence: l.vence, a_pagar: l.aPagar, compra_id: l.compraId, conta_fin_id: l.contaFinId, pago_com_id: l.pagoComId })
 const contaFinParaLinha = (c: ContaFinDraft) => ({ tipo: c.tipo, nome: c.nome, banco: c.banco, dono: c.dono, bandeira: c.bandeira, final: c.final, fechamento: c.fechamento,
   vencimento: c.vencimento, saldo_inicial_centavos: c.saldoInicialCents, saldo_desde: c.saldoDesde || null, ativa: c.ativa })
-const compraParaLinha = (c: CompraDraft) => ({ ref: c.ref, data: c.data, tipo_local: c.tipoLocal, local: c.local, link: c.link, conta_fin_id: c.contaFinId, loja: c.loja, forma: c.forma, parcelas: c.parcelas, primeiro_venc: c.primeiroVenc,
+export const compraParaLinha = (c: CompraDraft) => ({ ref: c.ref, data: c.data, tipo_local: c.tipoLocal, local: c.local, link: c.link, conta_fin_id: c.contaFinId, chave_nf: c.chaveNf ?? '', loja: c.loja, forma: c.forma, parcelas: c.parcelas, primeiro_venc: c.primeiroVenc,
   socio_id: c.socioId, devolver: c.devolver, frete_centavos: c.freteCents, juros_centavos: c.jurosCents, itens: c.itens, obs: c.obs })
 const socioParaLinha = (x: SocioDraft) => ({ nome: x.nome, participacao: x.participacao, ativo: x.ativo })
 const contaParaLinha = (c: ContaFixaDraft) => ({ nome: c.nome, categoria: c.categoria, valor_centavos: c.valorCents, dia: c.dia, ativa: c.ativa, desde: c.desde, dia_util: c.diaUtil })
@@ -75,10 +80,7 @@ export function createCloud(db: Db) {
       async save(d: FilamentDraft): Promise<void> {
         const e = validateFilament(d)
         if (e.length) throw new Error(e[0])
-        const n = normalizeFilament(d)
-        const { error } = await db.from('filamentos').insert({ nome: n.name, fornecedor: n.supplier, marca: n.brand, material: n.material,
-          cor: n.color, preco_centavos: n.priceCents, peso_g: n.weightG, comprado_em: n.boughtAt,
-          temp_bico: n.nozzleC ?? null, temp_mesa: n.bedC ?? null, ...(n.compraId ? { compra_id: n.compraId } : {}) })
+        const { error } = await db.from('filamentos').insert(filamentoParaLinha(d))
         if (error) throw new Error(limitMsg('filamentos', 100, error, 'Não foi possível salvar o filamento na nuvem.'))
       },
       // Depois de cadastrado, só o status e o consumo do rolo mudam.
@@ -372,15 +374,16 @@ export function createCloud(db: Db) {
     },
     compras: {
       async list(): Promise<Compra[]> {
-        const { data, error } = await db.from('compras').select('id, ref, data, tipo_local, local, loja, link, conta_fin_id, forma, parcelas, primeiro_venc, socio_id, devolver, frete_centavos, juros_centavos, itens, obs')
+        const { data, error } = await db.from('compras').select('id, ref, data, tipo_local, local, loja, link, conta_fin_id, chave_nf, forma, parcelas, primeiro_venc, socio_id, devolver, frete_centavos, juros_centavos, itens, obs')
         if (error) throw new Error('Não foi possível carregar as compras da nuvem.')
-        return parseCompras(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, ref: r.ref, data: r.data, tipoLocal: r.tipo_local, local: r.local, link: r.link ?? '', contaFinId: r.conta_fin_id ?? '', loja: r.loja, forma: r.forma, parcelas: r.parcelas,
+        return parseCompras(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, ref: r.ref, data: r.data, tipoLocal: r.tipo_local, local: r.local, link: r.link ?? '', contaFinId: r.conta_fin_id ?? '', chaveNf: r.chave_nf ?? '', loja: r.loja, forma: r.forma, parcelas: r.parcelas,
           primeiroVenc: r.primeiro_venc, socioId: r.socio_id, devolver: r.devolver, freteCents: r.frete_centavos, jurosCents: r.juros_centavos ?? 0, itens: r.itens, obs: r.obs }))))
       },
       async save(d: CompraDraft): Promise<void> {
         const e = validarCompra(d)
         if (e.length) throw new Error(e[0])
         const { error } = await db.from('compras').insert(compraParaLinha(normalizarCompra(d)))
+        if (error?.code === '23505' && d.chaveNf) throw new Error('Essa nota fiscal já foi lançada em outra compra.')
         if (error) throw new Error(limitMsg('compras', 2000, error, 'Não foi possível salvar a compra na nuvem.'))
       },
       async remove(id: string): Promise<void> {

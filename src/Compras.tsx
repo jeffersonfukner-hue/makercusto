@@ -1,8 +1,12 @@
 // Nova compra (Financeiro > Compras): um lugar só para lançar o que foi comprado. Regras em domain/compras.ts.
-import { ItensCompra, paraItem, type FormItem } from './ItensCompra'
-import { useState } from 'react'
+import { ItensCompra, novoItem, paraItem, type FormItem } from './ItensCompra'
+import { useLista } from './CampoLista'
+import { lerNota, lerNotaXml, marketplaceDaNota, sugerirItem, type Nota } from './domain/notaFiscal'
+import { titleCase } from './domain/texto'
+import { ICONES } from './Icones'
+import { useRef, useState } from 'react'
 import { Aviso } from './Aviso'
-import { Combo, DateParts, Fld, Label } from './Campos'
+import { Combo, DateParts, Fld, Info, Label } from './Campos'
 import { Acao } from './Icones'
 import { BotaoExcluir } from './Janela'
 import { ListaFaltas, useConferir } from './Pendencias'
@@ -18,16 +22,27 @@ import type { Socio } from './domain/socios'
 import { nomeContaFin, vencimentoFatura, type ContaFin } from './domain/contasFin'
 import { donoTexto, opcoesContaFin } from './ContasFin'
 import type { Supply } from './domain/supply'
-import { diaBR, money, paraCentavos } from './format'
+import { centavosTexto, diaBR, money, paraCentavos } from './format'
 
-type Form = { data: string; tipoLocal: TipoLocal; local: string; loja: string; link: string; contaFinId: string; forma: FormaPagamento; parcelas: string; primeiroVenc: string; socioId: string; devolver: boolean; frete: string; totalComJuros: string; itens: FormItem[] }
-const vazio = (data: string): Form => ({ data, tipoLocal: 'marketplace', local: '', loja: '', link: '', contaFinId: '', forma: 'pix', parcelas: '1', primeiroVenc: '', socioId: '', devolver: true, frete: '', totalComJuros: '', itens: [] })
+type Form = { chaveNf: string; data: string; tipoLocal: TipoLocal; local: string; loja: string; link: string; contaFinId: string; forma: FormaPagamento; parcelas: string; primeiroVenc: string; socioId: string; devolver: boolean; frete: string; totalComJuros: string; itens: FormItem[] }
+const vazio = (data: string): Form => ({ chaveNf: '', data, tipoLocal: 'marketplace', local: '', loja: '', link: '', contaFinId: '', forma: 'pix', parcelas: '1', primeiroVenc: '', socioId: '', devolver: true, frete: '', totalComJuros: '', itens: [] })
 const num = (s: string) => (s.trim() === '' ? NaN : Number(s))
 const paraDraft = (f: Form, ref: string): CompraDraft => ({
-  ref, data: f.data, tipoLocal: f.tipoLocal, local: f.local, loja: f.tipoLocal === 'marketplace' ? f.loja : '', link: f.link, contaFinId: f.contaFinId, forma: f.forma, parcelas: aPrazo(f.forma) ? num(f.parcelas) : 1, primeiroVenc: aPrazo(f.forma) ? f.primeiroVenc : '',
+  ref, chaveNf: f.chaveNf, data: f.data, tipoLocal: f.tipoLocal, local: f.local, loja: f.tipoLocal === 'marketplace' ? f.loja : '', link: f.link, contaFinId: f.contaFinId, forma: f.forma, parcelas: aPrazo(f.forma) ? num(f.parcelas) : 1, primeiroVenc: aPrazo(f.forma) ? f.primeiroVenc : '',
   socioId: f.socioId, devolver: f.devolver, freteCents: paraCentavos(f.frete, 0), itens: f.itens.map(paraItem), obs: '',
   jurosCents: juros(f),
 })
+/** Nota fiscal lida vira o formulário da compra: data, marketplace, loja, frete e os itens (filamento, insumo ou equipamento). */
+function notaParaForm(n: Nota, arquivo: string, base: Form, listas: { cores: string[]; materiais: string[]; marcas: string[] }): Form {
+  const mk = marketplaceDaNota(n, arquivo)
+  const t = (c: number) => centavosTexto(c)
+  const itens: FormItem[] = n.itens.map((i) => {
+    const s = sugerirItem(i, listas)
+    return { ...novoItem(s.tipo), qtd: String(s.qtd), preco: t(s.unitCents), material: s.material || 'PLA', cor: s.cor, marca: s.marca, peso: s.pesoG ? String(s.pesoG) : '1000', nome: s.nome, categoria: s.categoria }
+  })
+  return { ...base, chaveNf: n.chave, data: n.data || base.data, tipoLocal: mk ? 'marketplace' : 'online', local: mk || titleCase(n.emitente.toLowerCase()), loja: mk ? titleCase(n.emitente.toLowerCase()) : '',
+    frete: n.freteCents ? t(n.freteCents) : '', itens, totalComJuros: '' }
+}
 /** Juros = total pago com juros (se informado) menos o valor da compra. Negativo vira erro na validação. */
 function juros(f: Form): number {
   if (!aPrazo(f.forma) || !f.totalComJuros.trim()) return 0
@@ -50,6 +65,37 @@ export function Compras({ mes, hoje, compras, socios, contasFin = [], insumos, l
   const [salvando, setSalvando] = useState(false)
   const [conferindo, setConferindo] = useState(false)
   const [erro, setErro] = useState('')
+  // Importar nota fiscal (PDF do DANFE ou XML): cada nota vira uma compra para conferir. Várias de uma vez entram numa fila.
+  const [fila, setFila] = useState<{ form: Form; nome: string }[]>([])
+  const [lendo, setLendo] = useState(false)
+  const [avisoNota, setAvisoNota] = useState('')
+  const arquivoRef = useRef<HTMLInputElement>(null)
+  const listasNota = { cores: useLista('cor').opcoes, materiais: useLista('material').opcoes, marcas: useLista('marca').opcoes }
+  const importar = async (arquivos: FileList | null) => {
+    if (!arquivos?.length) return
+    setLendo(true); setAvisoNota(''); setNota(''); setErro('')
+    const novas: { form: Form; nome: string }[] = []
+    const problemas: string[] = []
+    const vistas = new Set(compras.map((x) => x.chaveNf).filter(Boolean))
+    for (const a of [...arquivos].slice(0, 30)) {
+      try {
+        const xml = /\.xml$/i.test(a.name) || a.type.includes('xml')
+        const n = xml ? lerNotaXml(await a.text()) : lerNota(await (await import('./lerArquivo')).linhasDoPdf(a))
+        if (!n || !n.itens.length) { problemas.push(`${a.name}: não parece uma nota fiscal (DANFE/NF-e).`); continue }
+        if (vistas.has(n.chave)) { problemas.push(`${a.name}: essa nota já foi lançada.`); continue }
+        vistas.add(n.chave)
+        novas.push({ form: notaParaForm(n, a.name, vazio(f.data), listasNota), nome: `${n.emitente} (${diaBR(n.data)})` })
+      } catch { problemas.push(`${a.name}: não foi possível ler o arquivo.`) }
+    }
+    setLendo(false)
+    if (arquivoRef.current) arquivoRef.current.value = ''
+    if (novas.length) {
+      const [p, ...resto] = novas
+      setF({ ...p.form, forma: f.forma, contaFinId: f.contaFinId, socioId: f.socioId, devolver: f.devolver }); setRef(novaRef()); c.limpar(); setConferindo(false)
+      setFila([...fila, ...resto])
+    }
+    setAvisoNota([novas.length ? `${novas.length === 1 ? 'Nota lida' : `${novas.length} notas lidas`}: confira os itens (a cor nem sempre vem na nota) e diga como foi pago.${novas.length > 1 ? ' Ao salvar, a próxima entra sozinha.' : ''}` : '', ...problemas].filter(Boolean).join(' '))
+  }
   const draft = paraDraft(f, ref)
   const c = useConferir(faltasCompra(draft), 'compra')
   const total = totalCompra(draft)
@@ -78,7 +124,11 @@ export function Compras({ mes, hoje, compras, socios, contasFin = [], insumos, l
     setSalvando(true); setErro('')
     try {
       await onSalvar(draft)
-      setF(vazio(f.data)); setRef(novaRef()); c.limpar(); setConferindo(false)
+      const [prox, ...resto] = fila
+      setF(prox ? { ...prox.form, forma: f.forma, contaFinId: f.contaFinId, socioId: f.socioId, devolver: f.devolver } : vazio(f.data)); setRef(novaRef()); c.limpar(); setConferindo(false)
+      setFila(resto)
+      if (prox) setAvisoNota(`Próxima nota: ${prox.nome}. Confira e salve.${resto.length ? ` Faltam ${resto.length} depois desta.` : ''}`)
+      else setAvisoNota('')
       setNota(`Compra salva: ${money(pago)} em ${ondeComprou(draft)}. Rolos, estoque e lançamentos já foram atualizados.${mesDe(draft.data) !== mes ? ` Ela aparece na lista de ${nomeMes(mesDe(draft.data))}.` : ''}`)
       window.setTimeout(() => document.getElementById('compra-aviso')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50)
     } catch (e) { window.setTimeout(() => document.getElementById('compra-aviso')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); setErro(`Não foi salva: ${(e as Error).message} Se o erro continuar, recarregue a página (pode ser versão antiga do app).`) } finally { setSalvando(false) }
@@ -100,6 +150,14 @@ export function Compras({ mes, hoje, compras, socios, contasFin = [], insumos, l
     <>
       <section className="card2">
         <h2>Nova compra</h2>
+        {/* Nota fiscal: lida no aparelho e descartada; da nota fica só a chave (44 números), para não lançar duas vezes. */}
+        <div className="importnota">
+          <span className="lab importlab">Nota fiscal (opcional)<Info label="Importar nota fiscal" text={AJUDA.importarNota} /></span>
+          <button type="button" className="importgrande" onClick={() => arquivoRef.current?.click()} disabled={lendo}>{ICONES.abrir}<span>{lendo ? 'Lendo...' : 'Importar nota fiscal (PDF ou XML)'}</span></button>
+          <input ref={arquivoRef} type="file" accept="application/pdf,.pdf,.xml,text/xml,application/xml" multiple hidden onChange={(e) => void importar(e.target.files)} />
+          {f.chaveNf && <p className="note">Da nota nº {f.chaveNf.slice(25, 34).replace(/^0+/, '')}.{fila.length ? ` ${fila.length} na fila.` : ''} <button type="button" className="linkish" onClick={() => { setF(vazio(f.data)); setFila([]); setAvisoNota('') }}>Descartar</button></p>}
+          <Aviso info={avisoNota} />
+        </div>
         <form onSubmit={(e) => { e.preventDefault(); conferir() }} onChange={() => setConferindo(false)} noValidate>
           <div className="pair">
             <Fld id={c.id('tipoLocal')} missing={c.falta('tipoLocal')} label="Onde comprou" info={AJUDA.ondeComprou}>

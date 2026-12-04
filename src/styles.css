@@ -979,3 +979,6 @@ button.caixa-addlargo svg { width: 20px; height: 20px }
 .avatar.grande { width: 64px; height: 64px; font-size: 1.6rem }
 .perfil-dados { margin: 0 } .perfil-dados div { display: grid; grid-template-columns: 90px 1fr; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line) } .perfil-dados dt { color: var(--mute) } .perfil-dados dd { margin: 0 }
 .perfil-sair { background: transparent; border: 1px solid var(--line-strong); color: var(--ink) }
+/* Nova compra: importar nota fiscal, no mesmo desenho do Importar G-code. */
+.importnota { display: flex; flex-direction: column; margin: 4px 0 12px } .importnota button.importgrande { min-height: 48px; justify-content: center; gap: 8px; width: 100% }
+.importnota .note { margin: 6px 0 0 }

@@ -207,6 +207,12 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 ## Como reportar
 Para cada falha: tela, o que fez, o que esperava, o que aconteceu e, se possível, um print.
 
+## 7g. Importar nota fiscal
+- [ ] Em Financeiro > Compras, "Importar nota fiscal" com o PDF de uma nota do Mercado Livre preenche loja, data, frete e itens?
+- [ ] Item sem cor na nota já aparece aberto para completar?
+- [ ] Escolhendo várias notas, ao salvar uma a próxima entra sozinha?
+- [ ] Importar de novo uma nota já lançada avisa que ela já foi lançada?
+
 ## 7f. Nova compra com vários itens
 - [ ] Lançar uma nota com 2 rolos e 1 insumo: cada item entra na lista de baixo com o total certo?
 - [ ] Editar um item da lista (lápis) e remover outro (lixeira) funcionam?

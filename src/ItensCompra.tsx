@@ -104,7 +104,7 @@ export function ItensCompra({ itens, onChange, base, id, falta, nomesInsumo, cat
           {itens.map((it, n) => {
             const pre = (k: string) => `item-${n}-${k}`
             const comFalta = ['qtd', 'preco', 'cor', 'material', 'peso', 'nome', 'porEmbalagem', 'link'].some((k) => falta(pre(k)))
-            const aberto = editando === n || comFalta
+            const aberto = editando === n || comFalta || faltasDo(it).length > 0 // item que veio incompleto (ex.: nota sem a cor) já abre para completar
             const nome = descricaoItem(it)
             const qtd = it.tipo === 'outro' ? 1 : Number(it.qtd)
             const tot = totalItem(paraItem(it))

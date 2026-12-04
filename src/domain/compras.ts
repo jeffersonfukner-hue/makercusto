@@ -39,6 +39,7 @@ export interface Compra {
   loja: string // dentro do marketplace, de qual loja (vendedor) veio; vazio fora de marketplace
   link: string // link da compra (pedido no marketplace ou na loja), opcional
   contaFinId: string // pago com: conta ou cartão cadastrado ('' = não informado)
+  chaveNf?: string // chave de acesso da nota fiscal importada (44 dígitos): a mesma nota não entra duas vezes
   forma: FormaPagamento; parcelas: number; primeiroVenc: string
   socioId: string; devolver: boolean; freteCents: number; itens: ItemCompra[]; obs: string
   jurosCents: number // acréscimo do parcelamento (total pago no cartão menos o valor da compra); vira despesa "Juros e tarifas"
@@ -64,6 +65,7 @@ export function faltasCompra(d: CompraDraft): Falta[] {
   e('local', !d.local.trim() || d.local.trim().length > 60, d.tipoLocal === 'marketplace' ? 'Escolha o marketplace.' : d.tipoLocal === 'direta' ? 'Informe o vendedor (até 60 letras).' : 'Informe o nome da loja (até 60 letras).')
   e('loja', d.loja.trim().length > 60, 'Loja com até 60 letras.')
   e('linkCompra', (d.link ?? '').length > 300, 'Link da compra muito longo.')
+  e('chaveNf', !!d.chaveNf && !/^\d{44}$/.test(d.chaveNf), 'Chave da nota fiscal inválida.')
   e('itens', !d.itens.length, 'Adicione pelo menos um item.')
   e('itens', d.itens.length > MAX_ITENS, `Até ${MAX_ITENS} itens por compra.`)
   d.itens.forEach((i, n) => {
@@ -109,7 +111,7 @@ const ehCompra = (x: any): x is Compra => !!x && typeof x.id === 'string' && typ
 const comLocal = (x: any) => {
   if (!x || typeof x !== 'object') return x
   const y = typeof x.local !== 'string' ? { ...x, local: x.loja ?? '', loja: '' } : x
-  return { jurosCents: 0, link: '', contaFinId: '', tipoLocal: ehMarketplace(y.local ?? '') ? 'marketplace' : 'fisica', ...y, itens: Array.isArray(y.itens) ? y.itens.map((i: any) => ({ porEmbalagem: 1, ...i })) : y.itens }
+  return { jurosCents: 0, link: '', contaFinId: '', chaveNf: '', tipoLocal: ehMarketplace(y.local ?? '') ? 'marketplace' : 'fisica', ...y, itens: Array.isArray(y.itens) ? y.itens.map((i: any) => ({ porEmbalagem: 1, ...i })) : y.itens }
 }
 export function parseCompras(raw: string | null): Compra[] {
   try { const d = JSON.parse(raw ?? '[]'); return Array.isArray(d) ? ordenarCompras(d.map(comLocal).filter(ehCompra)).slice(0, MAX_COMPRAS) : [] } catch { return [] }
