@@ -1018,3 +1018,5 @@ button.caixa-addlargo svg { width: 20px; height: 20px }
 @keyframes pisca { 0%, 100% { background: transparent } 50% { background: var(--soft); box-shadow: inset 3px 0 0 var(--main) } }
 @media (prefers-reduced-motion: reduce) { .lateral li.pisca { animation: none; background: var(--soft) } }
 .formlista-form > .card2 { scroll-margin-top: calc(var(--navh, 0px) + 72px) }
+.ficha .rowacts.inline { display: inline-flex; margin: 0 0 0 8px; vertical-align: middle; gap: 4px }
+@media (min-width: 1024px) { .formlista.larga { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) } }

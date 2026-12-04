@@ -19,7 +19,7 @@ describe('telas novas', () => {
     const html = renderToString(<Filamentos list={l} onAdd={asyncNoop} onRemove={noop} msg="" />)
     expect(html).toContain('PLA Preto 001'); expect(html).toContain('PLA Preto 002')
     expect(html).toMatch(/R\$\s75,00/); expect(html).toMatch(/R\$\s68,00/)
-    expect(html).toContain('data-label="Preço por kg"')
+    expect(html).toContain('/kg'); expect(html).toContain('Abrir rolo PLA Preto 002') // lista ao lado; detalhes na ficha
   })
   it('impressoras: catálogo com fonte e botão de clonar', () => {
     const html = renderToString(<Impressoras list={[]} onAdd={asyncNoop} onRemove={noop} msg="" />)
@@ -63,14 +63,14 @@ describe('telas: fornecedores, estoque e landing', () => {
     expect(renderToString(<Fornecedores list={[]} onAdd={asyncNoop} onUpdate={asyncNoop} onRemove={noop} msg="" />)).toContain('Nenhum fornecedor cadastrado')
     const l = addSupplier([], { ...supplierVazio(), name: 'Masterprint', site: 'exemplo.com' }, 'a')
     const html = renderToString(<Fornecedores list={l} onAdd={asyncNoop} onUpdate={asyncNoop} onRemove={noop} msg="" />)
-    expect(html).toContain('Masterprint'); expect(html).toContain('https://exemplo.com')
+    expect(html).toContain('Masterprint'); expect(html).toContain('Abrir fornecedor Masterprint') // site e contato ficam na ficha
   })
   it('estoque: valor parado, aviso de baixo e botões de entrada e saída', () => {
     const l = addSupply(addSupply([], { name: 'Copo de alumínio', category: '', supplier: '', qty: 2, min: 5, costCents: 1250 }, 'a'), { name: 'LED', category: '', supplier: '', qty: 100, min: 10, costCents: 35 }, 'b')
     const html = renderToString(<Estoque list={l} suppliers={[]} onAdd={asyncNoop} onUpdate={asyncNoop} onRemove={noop} msg="" />).replace(/<!-- -->/g, '')
     expect(html).toContain('Estoque baixo'); expect(html).toContain('Copo de Alumínio (2)')
     expect(html).toMatch(/R\$\s60,00/) // 2 x 12,50 + 100 x 0,35
-    expect(html).toContain('Tirar 1 de LED'); expect(html).toContain('Colocar 10 em LED')
+    expect(html).toContain('Abrir LED'); expect(html).toContain('100 un') // entrada e saída ficam na ficha do item
   })
   it('landing: promessa, planos honestos e sem formulário quando não há nuvem', () => {
     expect(renderToString(<LandingHero />)).toContain('Quanto custa de verdade')

@@ -2,11 +2,14 @@
 // com a lista do tamanho do formulário e rolagem própria (nada de lista infinita embaixo). No celular, um embaixo do outro.
 // Clicar num item abre a ficha em modo leitura; "Editar" passa para o formulário. Mexeu e não salvou? Pergunta antes de trocar.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Modal } from './Janela'
+import { BotaoConfirmar, Modal } from './Janela'
+import { ICONES } from './Icones'
+import { useConferir } from './Pendencias'
+import type { Falta } from './domain/faltas'
 
-export function FormComLista({ form, lista, janela }: { form: ReactNode; lista: ReactNode; janela?: ReactNode }) {
+export function FormComLista({ form, lista, janela, larga }: { form: ReactNode; lista: ReactNode; janela?: ReactNode; larga?: boolean }) {
   return (
-    <div className="formlista">
+    <div className={larga ? 'formlista larga' : 'formlista'}>
       <div className="formlista-form">{form}</div>
       <div className="formlista-lista"><div className="formlista-rola">{lista}</div></div>
       {janela}
@@ -32,9 +35,9 @@ export function ListaLateral({ itens, ativo, destaque, onAbrir, rotulo }: {
 }
 
 /** Ficha em modo leitura: rótulo e valor; linhas vazias somem. As ações (Editar, Excluir, Novo) ficam embaixo. */
-export function Ficha({ titulo, linhas, acoes, children }: { titulo: string; linhas: { rotulo: string; valor: ReactNode }[]; acoes?: ReactNode; children?: ReactNode }) {
+export function Ficha({ titulo, linhas, acoes, children, id = 'ficha-topo' }: { titulo: string; linhas: { rotulo: string; valor: ReactNode }[]; acoes?: ReactNode; children?: ReactNode; id?: string }) {
   return (
-    <section className="card2 ficha" id="ficha-topo" tabIndex={-1}>
+    <section className="card2 ficha" id={id} tabIndex={-1}>
       <h2>{titulo}</h2>
       <dl className="ficha-dados">{linhas.filter((l) => l.valor !== '' && l.valor !== null && l.valor !== undefined).map((l) => (
         <div key={l.rotulo}><dt>{l.rotulo}</dt><dd>{l.valor}</dd></div>))}</dl>
@@ -96,3 +99,60 @@ export function useDestaque(ids: string[]) {
   }, [destaque])
   return { destaque, antesDeCriar: () => { antes.current = new Set(ids) }, cancelar: () => { antes.current = null }, destacar: setDestaque }
 }
+
+type Modo = { tipo: 'novo' } | { tipo: 'ver' | 'editar'; id: string }
+/**
+ * Tudo que uma tela "formulário + lista" precisa, num lugar só: modo (novo, ver, editar), o formulário e como ele estava
+ * ao abrir (para saber se há alteração sem salvar), a conferência dos campos, salvar, abrir, editar, novo, cancelar,
+ * a pergunta antes de trocar e o destaque do item salvo.
+ * `gravar(f, id)`: id null = item novo. `depoisDeNovo(f)` monta o formulário vazio seguinte (ex.: mantém a data).
+ */
+export function useFormLista<F, T extends { id: string }>(o: {
+  itens: T[]; vazio: () => F; paraForm: (t: T) => F; faltas: (f: F) => Falta[]; prefixo: string
+  gravar: (f: F, id: string | null) => Promise<void>; depoisDeNovo?: (f: F) => F
+}) {
+  const [f, setF] = useState<F>(o.vazio)
+  const [base, setBase] = useState<F>(f)
+  const [modo, setModo] = useState<Modo>({ tipo: 'novo' })
+  const [nota, setNota] = useState('')
+  const c = useConferir(o.faltas(f), o.prefixo)
+  const dest = useDestaque(o.itens.map((x) => x.id))
+  const formId = `${o.prefixo}-form`
+  const fichaId = `${o.prefixo}-ficha`
+  const editando = modo.tipo === 'editar' ? modo.id : null
+  const aberto = modo.tipo === 'ver' ? o.itens.find((x) => x.id === modo.id) : undefined
+  const carregar = (x: F) => { setF(x); setBase(x); setNota(''); c.limpar() }
+  const salvar = async (): Promise<boolean> => {
+    if (!c.conferir()) { setNota(''); return false }
+    try {
+      if (editando) { await o.gravar(f, editando); setBase(f); setModo({ tipo: 'ver', id: editando }); setNota('Alterações salvas.'); irParaTopo(fichaId); dest.destacar(editando) }
+      else { dest.antesDeCriar(); await o.gravar(f, null); const n = o.depoisDeNovo ? o.depoisDeNovo(f) : o.vazio(); setF(n); setBase(n); setNota('Salvo. Ele está piscando na lista.') }
+      c.limpar(); return true
+    } catch (e) { dest.cancelar(); setNota((e as Error).message); return false }
+  }
+  const troca = useTrocaSegura(modo.tipo !== 'ver' && JSON.stringify(f) !== JSON.stringify(base), salvar)
+  return {
+    f, setF, c, nota, setNota, modo, editando, aberto, troca, dest, formId, fichaId, salvar,
+    /** Abre a ficha (modo leitura) do item. */
+    abrir: (id: string) => troca.pedir(() => { setModo({ tipo: 'ver', id }); setNota(''); c.limpar(); irParaTopo(fichaId) }),
+    editar: (t: T) => { carregar(o.paraForm(t)); setModo({ tipo: 'editar', id: t.id }); irParaTopo(formId) },
+    novo: () => troca.pedir(() => { carregar(o.vazio()); setModo({ tipo: 'novo' }); irParaTopo(formId) }),
+    cancelar: () => troca.pedir(() => { if (editando) setModo({ tipo: 'ver', id: editando }); c.limpar() }),
+    /** Depois de excluir o item aberto. */
+    fechar: () => setModo({ tipo: 'novo' }),
+    /** Carregar um formulário pronto como item novo (ex.: copiar, nota importada). */
+    preencher: (x: F) => { setF(x); setModo({ tipo: 'novo' }) },
+  }
+}
+
+/** Botões padrão da ficha: Editar, Excluir (com confirmação) e Novo. */
+export function AcoesFicha({ nome, onEditar, onExcluir, onNovo, novoLabel = 'Novo' }: { nome: string; onEditar?: () => void; onExcluir?: () => void; onNovo: () => void; novoLabel?: string }) {
+  return <>
+    {onEditar && <button type="button" className="primary" onClick={onEditar}>{ICONES.editar}<span>Editar</span></button>}
+    {onExcluir && <BotaoConfirmar label="Excluir" classe="danger" titulo={`Excluir "${nome}"?`} texto="Não dá para desfazer." acao="Excluir" onConfirm={onExcluir} />}
+    <button type="button" onClick={onNovo}>{ICONES.mais}<span>{novoLabel}</span></button>
+  </>
+}
+
+/** Título da lista lateral com a contagem. */
+export const TituloLista = ({ titulo, n }: { titulo: string; n: number }) => <h2>{titulo} <span className="note">({n})</span></h2>

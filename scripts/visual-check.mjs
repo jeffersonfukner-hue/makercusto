@@ -116,11 +116,15 @@ for (const s of sizes) {
   await page.click('.calpop button[aria-label="28/04/2025"]')
   await page.click('button:has-text("Salvar rolo")')
   await page.waitForSelector('text=Salvo.')
-  ok(await page.locator('td[data-label="Nome"]', { hasText: 'PLA Preto Fosco Minha Marca Nova 001' }).count() === 1, 'rolo salvo não apareceu com o nome gerado')
-  ok(await page.locator('td[data-label="Compra"]', { hasText: '28/04/2025' }).count() === 1, `data salva inesperada`)
+  // Padrão formulário + lista: o rolo novo pisca na lista; abrir mostra a ficha em leitura.
+  const novo = page.locator('.lateral-item', { hasText: 'PLA Preto Fosco Minha Marca Nova 001' })
+  ok(await novo.count() === 1, 'rolo salvo não apareceu na lista com o nome gerado')
+  ok(await page.locator('.lateral li.pisca').count() === 1, 'rolo salvo não ficou em destaque na lista')
+  await novo.click(); await page.waitForTimeout(200)
+  ok(await page.locator('.ficha dd', { hasText: '28/04/2025' }).count() === 1, `data salva inesperada`)
   await page.screenshot({ path: `${OUT}/${s.n}-fluxo-3-salvo.png`, fullPage: true })
   ok((await overflow()) <= 1, 'tela após salvar com rolagem horizontal')
-  ok(await page.locator('.vig-agora').count() >= 1, 'coluna "Preço vale" sem rolo em vigor')
+  ok(await page.locator('.vig-agora').count() >= 1, 'ficha sem "Preço vale" do rolo em vigor')
 
   // O que falta com clique até o campo: cadastro (salvar vazio) e Calculadora (campo apagado).
   const foco = () => page.evaluate(() => document.activeElement?.id ?? '')
@@ -179,7 +183,8 @@ for (const s of sizes) {
   await page.goto(base + '#/clientes'); await page.waitForTimeout(200)
   await page.fill('#cli-nome', 'ana souza'); await page.fill('#cli-telefone', '(43) 99999-0000')
   await page.click('button:has-text("Salvar cliente")'); await page.waitForTimeout(200)
-  ok(await page.locator('.jobs a.acao[href^="https://wa.me/5543999990000"]').count() === 1, 'cliente: botão de WhatsApp não apareceu')
+  await page.locator('.lateral-item', { hasText: 'Ana Souza' }).click(); await page.waitForTimeout(200)
+  ok(await page.locator('.ficha a[href^="https://wa.me/5543999990000"]').count() === 1, 'cliente: link de WhatsApp não apareceu na ficha')
   await page.goto(base + '#/prontos'); await page.waitForTimeout(200)
   await page.fill('#pronto-nome', 'Chaveiro Azul'); await page.fill('#pronto-qtd', '5'); await page.fill('#pronto-custo', '3'); await page.fill('#pronto-preco', '15')
   await page.click('button:has-text("Salvar produto pronto")'); await page.waitForTimeout(200)

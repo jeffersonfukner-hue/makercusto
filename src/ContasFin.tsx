@@ -3,9 +3,9 @@
 import { useState } from 'react'
 import { Aviso } from './Aviso'
 import { Combo, DateParts, Fld, Label, QuickForm } from './Campos'
-import { Acao } from './Icones'
-import { BotaoExcluir } from './Janela'
-import { ListaFaltas, useConferir } from './Pendencias'
+import { ICONES } from './Icones'
+import { AcoesFicha, Ficha, FormComLista, ListaLateral, TituloLista, useFormLista } from './FormLista'
+import { ListaFaltas } from './Pendencias'
 import { Tabela } from './Tabela'
 import { AJUDA } from './ajuda'
 import { BANCOS, BANDEIRAS, contaFinVazia, faltasContaFin, movimentosConta, nomeContaFin, saldoConta, type ContaFin, type ContaFinDraft, type TipoContaFin } from './domain/contasFin'
@@ -35,89 +35,57 @@ export function ContasFin({ hoje, lista, socios, lancs, pedidos, compras, fatura
   hoje: string; lista: ContaFin[]; socios: Socio[]; lancs: Lancamento[]; pedidos: Pedido[]; compras: Compra[]; faturas: ParcelaAPagar[]
   onAdd: (d: ContaFinDraft) => Promise<void>; onUpdate: (c: ContaFin) => Promise<void>; onRemove: (id: string) => void
 }) {
-  const [f, setF] = useState<Form>(() => vazio('conta', hoje))
-  const [editando, setEditando] = useState<string | null>(null)
-  const [nota, setNota] = useState('')
-  const [aberta, setAberta] = useState<string | null>(null)
   const [conferindo, setConferindo] = useState<ContaFin | null>(null)
   const [conferida, setConferida] = useState('')
-  const draft = paraDraft(f)
-  const c = useConferir(faltasContaFin(draft), 'contafin')
+  const fl = useFormLista<Form, ContaFin>({ itens: lista, vazio: () => vazio('conta', hoje), faltas: (x) => faltasContaFin(paraDraft(x)), prefixo: 'contafin',
+    paraForm: (x) => ({ tipo: x.tipo, nome: x.nome, banco: x.banco, dono: x.dono, bandeira: x.bandeira, final: x.final, fechamento: x.fechamento ? String(x.fechamento) : '', vencimento: x.vencimento ? String(x.vencimento) : '',
+      saldo: centavosTexto(Math.abs(x.saldoInicialCents)), negativo: x.saldoInicialCents < 0, saldoDesde: x.saldoDesde || hoje, ativa: x.ativa }),
+    gravar: (x, id) => (id ? onUpdate({ id, ...paraDraft(x) }) : onAdd(paraDraft(x))), depoisDeNovo: (x) => vazio(x.tipo, hoje) })
+  const { f, setF, c, editando, nota } = fl
   const set = (p: Partial<Form>) => setF({ ...f, ...p })
   const cartao = f.tipo === 'cartao'
-  const salvar = async () => {
-    if (!c.conferir()) { setNota(''); return }
-    try {
-      if (editando) await onUpdate({ id: editando, ...draft }); else await onAdd(draft)
-      setF(vazio(f.tipo, hoje)); setEditando(null); setNota('Salvo.')
-    } catch (e) { setNota((e as Error).message) }
-  }
-  const editar = (x: ContaFin) => {
-    setF({ tipo: x.tipo, nome: x.nome, banco: x.banco, dono: x.dono, bandeira: x.bandeira, final: x.final, fechamento: x.fechamento ? String(x.fechamento) : '', vencimento: x.vencimento ? String(x.vencimento) : '',
-      saldo: centavosTexto(Math.abs(x.saldoInicialCents)), negativo: x.saldoInicialCents < 0, saldoDesde: x.saldoDesde || hoje, ativa: x.ativa })
-    setEditando(x.id); setNota(''); c.limpar()
-    window.setTimeout(() => document.getElementById(c.id('banco'))?.focus(), 50)
-  }
   // Conta ou cartão já usado em compra, lançamento ou pedido não pode ser excluído (só desativado), para não perder o histórico.
   const emUso = (id: string) => lancs.some((l) => l.contaFinId === id || l.pagoComId === id) || pedidos.some((p) => p.contaFinId === id) || compras.some((x) => x.contaFinId === id)
-  const contas = lista.filter((x) => x.tipo === 'conta')
-  const cartoes = lista.filter((x) => x.tipo === 'cartao')
   const doCartao = (id: string) => faturas.filter((p) => p.cartaoId === id)
   const bancos = mergeOptions(BANCOS, lista.map((x) => x.banco))
+  const ordenada = [...lista.filter((x) => x.tipo === 'conta'), ...lista.filter((x) => x.tipo === 'cartao')]
+  const ficha = (x: ContaFin) => {
+    const ehCartao = x.tipo === 'cartao'
+    const saldo = saldoConta(x, lancs, pedidos)
+    const movs = ehCartao ? [] : movimentosConta(x, lancs, pedidos)
+    const prox = doCartao(x.id)[0]
+    return (
+      <Ficha id={fl.fichaId} titulo={`${nomeContaFin(x)}${x.ativa ? '' : ' (parado)'}`} linhas={[
+        { rotulo: 'Tipo', valor: ehCartao ? 'Cartão de crédito' : 'Conta no banco' }, { rotulo: 'De quem', valor: donoTexto(x.dono, socios) },
+        { rotulo: 'Saldo hoje', valor: ehCartao ? '' : <strong className={saldo < 0 ? 'loss' : undefined}>{sinal(saldo)}</strong> },
+        { rotulo: 'Fecha / vence', valor: ehCartao && x.fechamento ? `dia ${x.fechamento} / dia ${x.vencimento}` : '' },
+        { rotulo: 'Próxima fatura', valor: ehCartao ? (prox ? `${money(prox.valor)} em ${diaBR(prox.vence)}` : x.dono ? 'paga pelo sócio' : 'nada em aberto') : '' },
+      ]} acoes={<>
+        {!ehCartao && <button type="button" onClick={() => { setConferida(''); setConferindo(x) }}>{ICONES.dinheiro}<span>Conferir com o banco</span></button>}
+        <AcoesFicha nome={nomeContaFin(x)} onEditar={() => fl.editar(x)} onExcluir={emUso(x.id) ? undefined : () => { onRemove(x.id); fl.fechar() }} onNovo={fl.novo} novoLabel="Nova conta ou cartão" />
+      </>}>
+        <Aviso info={conferida} />
+        {emUso(x.id) && <p className="note">Já foi usado, então não pode ser excluído (para não perder o histórico). Para parar de usar, edite e desmarque "Em uso".</p>}
+        {ehCartao && <p className="note">As faturas da empresa aparecem em Contas, com o "Paguei a fatura". Compras no cartão de um sócio entram como pagas por ele (e a devolver, se for o caso).</p>}
+        {!ehCartao && <>
+          <h3>Movimentos desde {diaBR(x.saldoDesde)}</h3>
+          <p className="note">Saldo em {diaBR(x.saldoDesde)}: <strong>{sinal(x.saldoInicialCents)}</strong>.</p>
+          {movs.length ? (
+            <Tabela chave={(m) => `${m.data}-${m.descricao}-${m.valor}`} linhas={movs} colunas={[
+              { titulo: 'Data', cel: (m) => diaBR(m.data) }, { titulo: 'O que foi', cel: (m) => m.descricao },
+              { titulo: 'Valor', cel: (m) => sinal(m.valor), cls: (m) => (m.valor < 0 ? 'num loss' : 'num') },
+            ]} />
+          ) : <p className="note">Nenhum movimento ainda. Escolha esta conta em "Pago com" nas compras e lançamentos e em "Recebido na conta" nos pedidos.</p>}
+        </>}
+      </Ficha>
+    )
+  }
   return (
     <>
-      <section className="card2">
-        <h2>Contas no banco</h2>
-        {contas.length ? (
-          <Tabela chave={(x) => x.id} linhas={contas} colunas={[
-            { titulo: 'Conta', cel: (x) => `${nomeContaFin(x)}${x.ativa ? '' : ' (parada)'}` }, { titulo: 'De quem', cel: (x) => donoTexto(x.dono, socios) },
-            { titulo: 'Saldo hoje', cel: (x) => sinal(saldoConta(x, lancs, pedidos)), cls: (x) => (saldoConta(x, lancs, pedidos) < 0 ? 'num loss' : 'num') },
-          ]} acoes={(x) => <>
-            <Acao icone="dinheiro" label={`Conferir saldo de ${nomeContaFin(x)} com o banco`} onClick={() => { setConferida(''); setConferindo(x) }} />
-            <button type="button" className="textbtn" aria-expanded={aberta === x.id} onClick={() => setAberta(aberta === x.id ? null : x.id)}>{aberta === x.id ? 'Fechar' : 'Movimentos'}</button>
-          </>} />
-        ) : <p className="note">Nenhuma conta cadastrada. Cadastre abaixo a conta da empresa com o saldo de um dia e o app acompanha o saldo a partir dele.</p>}
-        <Aviso info={conferida} />
-        {contas.filter((x) => x.id === aberta).map((x) => {
-          const movs = movimentosConta(x, lancs, pedidos)
-          return (
-            <div key={x.id}>
-              <h3>Movimentos de {nomeContaFin(x)} desde {diaBR(x.saldoDesde)}</h3>
-              <p className="note">Saldo em {diaBR(x.saldoDesde)}: <strong>{sinal(x.saldoInicialCents)}</strong>.</p>
-              {movs.length ? (
-                <Tabela chave={(m) => `${m.data}-${m.descricao}-${m.valor}`} linhas={movs} colunas={[
-                  { titulo: 'Data', cel: (m) => diaBR(m.data) }, { titulo: 'O que foi', cel: (m) => m.descricao },
-                  { titulo: 'Valor', cel: (m) => sinal(m.valor), cls: (m) => (m.valor < 0 ? 'num loss' : 'num') },
-                ]} />
-              ) : <p className="note">Nenhum movimento ainda. Escolha esta conta em "Pago com" nas compras e lançamentos e em "Recebido na conta" nos pedidos.</p>}
-            </div>
-          )
-        })}
-      </section>
-      {conferindo && (
-        <QuickForm title={`Conferir: ${nomeContaFin(conferindo)}`} note={`Pelo app, o saldo hoje é ${sinal(saldoConta(conferindo, lancs, pedidos))}. Digite o saldo que o banco mostra.`}
-          fields={[{ key: 'banco', label: 'Saldo no banco', unit: 'R$', kind: 'number', info: AJUDA.saldoBanco }]}
-          validar={(v) => (Number.isFinite(paraCentavos(v.banco ?? '')) ? [] : [{ campo: 'banco', msg: 'Informe o saldo do banco (use - se estiver negativo).' }])}
-          onSave={async (v) => {
-            const dif = paraCentavos(v.banco) - saldoConta(conferindo, lancs, pedidos)
-            setConferida(dif === 0 ? `${nomeContaFin(conferindo)}: bateu certinho com o banco.`
-              : `${nomeContaFin(conferindo)}: o banco tem ${money(Math.abs(dif))} ${dif > 0 ? 'a mais' : 'a menos'} que o app. Veja os movimentos: falta lançar ${dif > 0 ? 'alguma entrada (pedido recebido ou aporte)' : 'alguma saída (despesa, tarifa, fatura)'}, ou a conta não foi escolhida em algum lançamento.`)
-          }} onClose={() => setConferindo(null)} />
-      )}
-      <section className="card2">
-        <h2>Cartões de crédito</h2>
-        {cartoes.length ? (
-          <Tabela chave={(x) => x.id} linhas={cartoes} colunas={[
-            { titulo: 'Cartão', cel: (x) => `${nomeContaFin(x)}${x.ativa ? '' : ' (parado)'}` }, { titulo: 'De quem', cel: (x) => donoTexto(x.dono, socios) },
-            { titulo: 'Fecha / vence', cel: (x) => (x.fechamento ? `dia ${x.fechamento} / dia ${x.vencimento}` : '-') },
-            { titulo: 'Próxima fatura', cel: (x) => { const p = doCartao(x.id)[0]; return p ? `${money(p.valor)} em ${diaBR(p.vence)}` : x.dono ? 'paga pelo sócio' : '-' }, cls: () => 'num' },
-          ]} />
-        ) : <p className="note">Nenhum cartão cadastrado. Cadastre o da empresa e os dos sócios que pagam coisas do negócio.</p>}
-        <p className="note">As faturas da empresa aparecem em Contas, com o "Paguei a fatura". Compras no cartão de um sócio entram como pagas por ele (e a devolver, se for o caso).</p>
-      </section>
-      <section className="card2">
+      <FormComLista janela={fl.troca.janela} form={fl.aberto ? ficha(fl.aberto) : (
+      <section className="card2" id={fl.formId} tabIndex={-1}>
         <h2>{editando ? 'Editar conta ou cartão' : 'Nova conta ou cartão'}</h2>
-        <form onSubmit={(e) => { e.preventDefault(); void salvar() }} noValidate>
+        <form onSubmit={(e) => { e.preventDefault(); void fl.salvar() }} noValidate>
           {!editando && (
             <fieldset className="startpref"><legend>O que é</legend>
               <label><input type="radio" name="tipocontafin" checked={!cartao} onChange={() => set({ tipo: 'conta' })} /> Conta no banco</label>
@@ -163,23 +131,34 @@ export function ContasFin({ hoje, lista, socios, lancs, pedidos, compras, fatura
           <ListaFaltas faltas={c.mostrar} prefixo="contafin" />
           <p className="rowacts">
             <button type="submit" className="primary">{editando ? 'Salvar alterações' : cartao ? 'Salvar cartão' : 'Salvar conta'}</button>
-            {editando && <button type="button" onClick={() => { setF(vazio(f.tipo, hoje)); setEditando(null); c.limpar() }}>Cancelar edição</button>}
+            {editando && <button type="button" onClick={fl.cancelar}>Cancelar edição</button>}
           </p>
           <Aviso info={nota} />
         </form>
       </section>
-      {lista.length > 0 && (
+      )} lista={
         <section className="card2">
-          <h2>Cadastrados ({lista.length})</h2>
-          <Tabela chave={(x) => x.id} linhas={lista} colunas={[
-            { titulo: 'Nome', cel: (x) => nomeContaFin(x) }, { titulo: 'Tipo', cel: (x) => (x.tipo === 'cartao' ? 'Cartão' : 'Conta') },
-            { titulo: 'De quem', cel: (x) => donoTexto(x.dono, socios) }, { titulo: 'Situação', cel: (x) => (x.ativa ? 'Em uso' : 'Parado') },
-          ]} acoes={(x) => <>
-            <Acao icone="editar" label={`Editar ${nomeContaFin(x)}`} onClick={() => editar(x)} />
-            {emUso(x.id) ? <span className="note">em uso</span> : <BotaoExcluir nome={nomeContaFin(x)} onConfirm={() => onRemove(x.id)} />}
-          </>} />
-          <p className="note">Conta ou cartão já usado não pode ser excluído, para não perder o histórico. Edite e desmarque "Em uso".</p>
+          <TituloLista titulo="Contas e cartões" n={lista.length} />
+          {fl.aberto && <Aviso info={nota} />}
+          {!lista.length ? <p className="note">Nenhuma conta ou cartão ainda. Cadastre a conta da empresa com o saldo de um dia (o app acompanha o saldo a partir dele) e os cartões da empresa e dos sócios.</p> : (
+            <ListaLateral ativo={fl.modo.tipo === 'novo' ? null : fl.modo.id} destaque={fl.dest.destaque} onAbrir={fl.abrir} rotulo={(x) => `Abrir ${nomeContaFin(lista.find((k) => k.id === x.id)!)}`}
+              itens={ordenada.map((x) => {
+                if (x.tipo === 'cartao') { const p = doCartao(x.id)[0]; return { id: x.id, titulo: `${nomeContaFin(x)}${x.ativa ? '' : ' (parado)'}`, sub: `Cartão · ${donoTexto(x.dono, socios)}`, valor: p ? money(p.valor) : undefined, nota: p ? `fatura ${diaBR(p.vence)}` : undefined } }
+                const sd = saldoConta(x, lancs, pedidos)
+                return { id: x.id, titulo: `${nomeContaFin(x)}${x.ativa ? '' : ' (parada)'}`, sub: `Conta · ${donoTexto(x.dono, socios)}`, valor: <span className={sd < 0 ? 'loss' : undefined}>{sinal(sd)}</span>, nota: 'saldo hoje' }
+              })} />
+          )}
         </section>
+      } />
+      {conferindo && (
+        <QuickForm title={`Conferir: ${nomeContaFin(conferindo)}`} note={`Pelo app, o saldo hoje é ${sinal(saldoConta(conferindo, lancs, pedidos))}. Digite o saldo que o banco mostra.`}
+          fields={[{ key: 'banco', label: 'Saldo no banco', unit: 'R$', kind: 'number', info: AJUDA.saldoBanco }]}
+          validar={(v) => (Number.isFinite(paraCentavos(v.banco ?? '')) ? [] : [{ campo: 'banco', msg: 'Informe o saldo do banco (use - se estiver negativo).' }])}
+          onSave={async (v) => {
+            const dif = paraCentavos(v.banco) - saldoConta(conferindo, lancs, pedidos)
+            setConferida(dif === 0 ? `${nomeContaFin(conferindo)}: bateu certinho com o banco.`
+              : `${nomeContaFin(conferindo)}: o banco tem ${money(Math.abs(dif))} ${dif > 0 ? 'a mais' : 'a menos'} que o app. Veja os movimentos: falta lançar ${dif > 0 ? 'alguma entrada (pedido recebido ou aporte)' : 'alguma saída (despesa, tarifa, fatura)'}, ou a conta não foi escolhida em algum lançamento.`)
+          }} onClose={() => setConferindo(null)} />
       )}
     </>
   )

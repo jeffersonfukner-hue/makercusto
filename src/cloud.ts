@@ -178,6 +178,15 @@ export function createCloud(db: Db) {
         if (error?.code === '23505') throw new Error('Você já cadastrou essa marca.')
         if (error) throw new Error(limitMsg('marcas', 100, error, 'Não foi possível salvar a marca na nuvem.'))
       },
+      async update(id: string, b: Brand): Promise<void> {
+        const { id: _id, ...d } = b
+        const e = validateBrand(d)
+        if (e.length) throw new Error(e[0])
+        const n = normalizeBrand(d)
+        const { error } = await db.from('marcas').update({ nome: n.name, site: n.site, temp_bico: d.nozzleC ?? null, temp_mesa: d.bedC ?? null }).eq('id', id)
+        if (error?.code === '23505') throw new Error('Você já cadastrou essa marca.')
+        if (error) throw new Error('Não foi possível atualizar a marca na nuvem.')
+      },
       async remove(id: string): Promise<void> {
         const { error } = await db.from('marcas').delete().eq('id', id)
         if (error) throw new Error('Não foi possível excluir a marca na nuvem.')
@@ -618,6 +627,12 @@ export function createCloud(db: Db) {
         if (e.length) throw new Error(e[0])
         const { error } = await db.from('impressoras').insert({ nome: titleCase(d.name).slice(0, 60), dados: { watts: d.watts, priceCents: d.priceCents, lifetimeHours: d.lifetimeHours } })
         if (error) throw new Error(limitMsg('impressoras', 20, error, 'Não foi possível salvar a impressora na nuvem.'))
+      },
+      async update(id: string, p: UserPrinter): Promise<void> {
+        const e = validatePrinter(p)
+        if (e.length) throw new Error(e[0])
+        const { error } = await db.from('impressoras').update({ nome: titleCase(p.name).slice(0, 60), dados: { watts: p.watts, priceCents: p.priceCents, lifetimeHours: p.lifetimeHours } }).eq('id', id)
+        if (error) throw new Error('Não foi possível atualizar a impressora na nuvem.')
       },
       async remove(id: string): Promise<void> {
         const { error } = await db.from('impressoras').delete().eq('id', id)

@@ -527,4 +527,6 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Clicar num item abre a ficha em modo leitura no lugar do formulário, com "Editar", "Excluir" e "Novo". Se houver alteração sem salvar, pergunta: Salvar e continuar, Descartar ou Voltar.
 - Item salvo (novo ou editado): a lista rola até ele e ele pisca por uns 2 segundos (sem animação para quem pede menos movimento).
 - Primeira tela: Financeiro > Lançamentos. Lançamento que veio de uma compra abre em leitura e manda editar pela compra.
+- 03/12/2026: padrão aplicado em todas as telas de cadastro (aprovado pelo dono sem testar). Ficha em leitura com Editar onde dá para editar; Filamentos não edita o rolo inteiro (status e restante mudam na ficha, "Novo rolo igual" copia); Compras não edita (exclui e lança de novo), e a compra em andamento fica guardada enquanto se olha outra; Cores e Tipos só têm nome (ficha com Excluir). Impressoras e Marcas ganharam edição na nuvem. Pedidos e Consignação ficam como estão: já têm aba de lista com filtros.
+- 03/12/2026: o componente antigo `ListaItens` saiu; a lista pronta do app (`ListaPronta`) continua em `ListaItens.tsx`.
 

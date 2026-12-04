@@ -8,12 +8,13 @@ import { useRef, useState } from 'react'
 import { Aviso } from './Aviso'
 import { Combo, DateParts, Fld, Info, Label } from './Campos'
 import { Acao } from './Icones'
-import { BotaoExcluir } from './Janela'
+import { BotaoConfirmar } from './Janela'
+import { Ficha, FormComLista, irParaTopo, ListaLateral, TituloLista, useDestaque } from './FormLista'
 import { ListaFaltas, useConferir } from './Pendencias'
 import { Tabela } from './Tabela'
 import { AJUDA } from './ajuda'
 import {
-  aPrazo, dividirParcelas, ondeComprou, TIPOS_LOCAL, type TipoLocal, totalPago, insumosDaCompra, rolosDaCompra, FORMAS, faltasCompra, somarMeses, totalCompra,
+  aPrazo, dividirParcelas, ondeComprou, TIPOS_LOCAL, type TipoLocal, totalPago, insumosDaCompra, rolosDaCompra, FORMAS, faltasCompra, somarMeses, totalCompra, totalItem,
   type Compra, type CompraDraft, type FormaPagamento,
 } from './domain/compras'
 import { mesDe, nomeMes, type Lancamento } from './domain/financeiro'
@@ -68,6 +69,9 @@ export function Compras({ mes, hoje, compras, socios, contasFin = [], listas, on
   const [nota, setNota] = useState('')
   const [salvando, setSalvando] = useState(false)
   const [conferindo, setConferindo] = useState(false)
+  // Padrão formulário + lista: a compra aberta aparece em leitura no lugar do formulário; a compra em andamento fica guardada.
+  const [aberta, setAberta] = useState<string | null>(null)
+  const dest = useDestaque(compras.map((x) => x.id))
   const [erro, setErro] = useState('')
   // Importar nota fiscal (PDF do DANFE ou XML): cada nota vira uma compra para conferir. Várias de uma vez entram numa fila.
   const [fila, setFila] = useState<{ form: Form; nome: string }[]>([])
@@ -125,6 +129,7 @@ export function Compras({ mes, hoje, compras, socios, contasFin = [], listas, on
   const salvar = async () => {
     setSalvando(true); setErro('')
     try {
+      dest.antesDeCriar()
       await onSalvar(draft)
       let semComp = ''
       if (comp && onAnexarComp && !aPrazo(draft.forma)) {
@@ -139,7 +144,7 @@ export function Compras({ mes, hoje, compras, socios, contasFin = [], listas, on
       else setAvisoNota('')
       setNota(`Compra salva: ${money(pago)} em ${ondeComprou(draft)}. Rolos, estoque e lançamentos já foram atualizados.${comp && !semComp && !aPrazo(draft.forma) ? ' Comprovante ligado.' : ''}${mesDe(draft.data) !== mes ? ` Ela aparece na lista de ${nomeMes(mesDe(draft.data))}.` : ''}${semComp}`)
       window.setTimeout(() => document.getElementById('compra-aviso')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50)
-    } catch (e) { window.setTimeout(() => document.getElementById('compra-aviso')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); setErro(`Não foi salva: ${(e as Error).message} Se o erro continuar, recarregue a página (pode ser versão antiga do app).`) } finally { setSalvando(false) }
+    } catch (e) { dest.cancelar(); window.setTimeout(() => document.getElementById('compra-aviso')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); setErro(`Não foi salva: ${(e as Error).message} Se o erro continuar, recarregue a página (pode ser versão antiga do app).`) } finally { setSalvando(false) }
   }
   const resumoConfirmar = () => {
     const rolos = rolosDaCompra(draft).length
@@ -154,10 +159,33 @@ export function Compras({ mes, hoje, compras, socios, contasFin = [], listas, on
     ].filter(Boolean)
     return partes
   }
-  const doMes = compras.filter((x) => mesDe(x.data) === mes)
+  const doMes = compras.filter((x) => mesDe(x.data) === mes).sort((a, b) => b.data.localeCompare(a.data))
+  const pagamentoTexto = (x: Compra) => `${formaTexto(x)}${fin(x.contaFinId) ? ` · ${nomeContaFin(fin(x.contaFinId)!)}` : ''}${x.socioId ? ` · ${donoTexto(x.socioId, socios)}` : ''}`
+  const compraAberta = aberta ? compras.find((x) => x.id === aberta) : undefined
+  const abrir = (id: string) => { setAberta(id); irParaTopo('compra-ficha') }
+  const voltar = () => { setAberta(null); irParaTopo('compra-form') }
+  const ficha = (x: Compra) => (
+    <Ficha id="compra-ficha" titulo={`Compra em ${ondeComprou(x)}`} linhas={[
+      { rotulo: 'Data', valor: diaBR(x.data) }, { rotulo: 'Total', valor: <strong>{money(totalCompra(x))}</strong> },
+      { rotulo: 'Pagamento', valor: pagamentoTexto(x) },
+      { rotulo: 'Link', valor: x.link && <a href={x.link} target="_blank" rel="noopener noreferrer">abrir o pedido</a> },
+      { rotulo: 'Nota fiscal', valor: x.chaveNf ? `nº ${x.chaveNf.slice(25, 34).replace(/^0+/, '')}` : '' },
+    ]} acoes={<>
+      <BotaoConfirmar label="Excluir" classe="danger" titulo={`Excluir a compra de ${money(totalCompra(x))}?`} acao="Excluir"
+        texto="Tira os lançamentos dela, os rolos que ainda não foram usados e devolve o estoque. Não dá para desfazer." onConfirm={() => { void onExcluir(x); setAberta(null) }} />
+      <button type="button" onClick={voltar}>{ICONES.mais}<span>{f.itens.length || f.local ? 'Voltar à compra em andamento' : 'Nova compra'}</span></button>
+    </>}>
+      <h3>Itens</h3>
+      <ul className="caixa-lista">{x.itens.map((i, n) => (
+        <li key={n}><span className="caixa-nome">{i.tipo === 'filamento' ? `${i.material} ${i.cor}${i.marca ? ` ${i.marca}` : ''}` : i.nome}<small>{i.tipo === 'filamento' ? 'Filamento' : i.tipo === 'insumo' ? 'Insumo' : i.categoria || 'Despesa'}</small></span>
+          <span className="caixa-qtd">{i.qtd} × {money(i.precoCents)}</span><strong className="caixa-tot">{money(totalItem(i))}</strong><span /></li>))}</ul>
+      <p className="note">Para corrigir uma compra, exclua e lance de novo.</p>
+    </Ficha>
+  )
   return (
     <>
-      <section className="card2">
+      <FormComLista larga form={compraAberta ? ficha(compraAberta) : (
+      <section className="card2" id="compra-form" tabIndex={-1}>
         <h2>Nova compra</h2>
         {/* Nota fiscal: lida no aparelho e descartada; da nota fica só a chave (44 números), para não lançar duas vezes. */}
         <div className="importnota">
@@ -262,17 +290,15 @@ export function Compras({ mes, hoje, compras, socios, contasFin = [], listas, on
           <div id="compra-aviso"><Aviso info={nota} erro={erro} /></div>
         </form>
       </section>
-      <section className="card2">
-        <h2>Compras de {nomeMes(mes)}</h2>
-        {doMes.length ? (
-          <Tabela chave={(x) => x.id} linhas={doMes} colunas={[
-            { titulo: 'Data', cel: (x) => diaBR(x.data) }, { titulo: 'Onde', cel: (x) => x.link ? <a href={x.link} target="_blank" rel="noopener noreferrer">{ondeComprou(x)}</a> : ondeComprou(x) },
-            { titulo: 'Itens', cel: (x) => resumoItens(x) }, { titulo: 'Pagamento', cel: (x) => `${formaTexto(x)}${fin(x.contaFinId) ? ` · ${nomeContaFin(fin(x.contaFinId)!)}` : ''}${x.socioId ? ` · ${donoTexto(x.socioId, socios)}` : ''}` },
-            { titulo: 'Total', cel: (x) => money(totalCompra(x)), cls: () => 'num' },
-          ]} acoes={(x) => <BotaoExcluir nome={`compra de ${money(totalCompra(x))} em ${ondeComprou(x)}`} onConfirm={() => void onExcluir(x)} />} />
-        ) : <p className="note">Nenhuma compra lançada neste mês.</p>}
-        <p className="note">Excluir a compra tira os lançamentos dela, os rolos que ainda não foram usados e devolve o estoque. Para corrigir uma compra, exclua e lance de novo.</p>
-      </section>
+      )} lista={
+        <section className="card2">
+          <TituloLista titulo={`Compras de ${nomeMes(mes)}`} n={doMes.length} />
+          {doMes.length ? (
+            <ListaLateral ativo={aberta} destaque={dest.destaque} onAbrir={abrir} rotulo={(k) => `Abrir compra ${doMes.find((x) => x.id === k.id) ? ondeComprou(doMes.find((x) => x.id === k.id)!) : ''}`}
+              itens={doMes.map((x) => ({ id: x.id, titulo: ondeComprou(x), sub: `${diaBR(x.data)} · ${resumoItens(x)}`, valor: money(totalCompra(x)), nota: formaTexto(x) }))} />
+          ) : <p className="note">Nenhuma compra lançada neste mês.</p>}
+        </section>
+      } />
     </>
   )
 }

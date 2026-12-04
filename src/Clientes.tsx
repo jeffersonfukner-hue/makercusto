@@ -1,44 +1,41 @@
-import { Acao, AcaoLink } from './Icones'
 import { CampoDocumento, CamposContato, CamposEndereco } from './CamposCadastro'
 import { linkMapa, resumoEndereco } from './domain/endereco'
-import { useState } from 'react'
 import { Aviso } from './Aviso'
 import { Fld } from './Campos'
-import { ListaItens } from './ListaItens'
-import { ListaFaltas, useConferir } from './Pendencias'
+import { AcoesFicha, Ficha, FormComLista, ListaLateral, TituloLista, useFormLista } from './FormLista'
+import { ListaFaltas } from './Pendencias'
 import { AJUDA } from './ajuda'
 import { clienteVazio, faltasCliente, linkWhatsApp, type Cliente, type ClienteDraft } from './domain/clientes'
 import { historicoCliente, type Pedido } from './domain/pedidos'
 import { diaBR, money } from './format'
 
-/** Clientes: cadastro completo (contato, CPF ou CNPJ e endereço) com o histórico de pedidos de cada um. Editar troca os dados no lugar. */
+/** Clientes: cadastro completo (contato, CPF ou CNPJ e endereço) com o histórico de pedidos de cada um. */
 export function Clientes({ list, pedidos, onAdd, onUpdate, onRemove, msg }: {
   list: Cliente[]; pedidos: Pedido[]; onAdd: (d: ClienteDraft) => Promise<void>; onUpdate: (c: Cliente) => Promise<void>; onRemove: (id: string) => void; msg: string
 }) {
-  const [f, setF] = useState<ClienteDraft>(clienteVazio)
-  const [editando, setEditando] = useState<string | null>(null)
-  const [nota, setNota] = useState('')
-  const c = useConferir(faltasCliente(f), 'cli')
-  const salvar = async () => {
-    if (!c.conferir()) { setNota(''); return }
-    try {
-      if (editando) await onUpdate({ id: editando, ...f }); else await onAdd(f)
-      setF(clienteVazio()); setEditando(null); setNota('Salvo.')
-    } catch (e) { setNota((e as Error).message) }
-  }
-  const editar = (x: Cliente) => {
-    const { id, ...d } = x
-    setF(d); setEditando(id); setNota(''); c.limpar()
-    window.setTimeout(() => document.getElementById(c.id('nome'))?.focus(), 50)
-  }
+  const fl = useFormLista<ClienteDraft, Cliente>({ itens: list, vazio: clienteVazio, paraForm: ({ id: _id, ...d }) => d, faltas: faltasCliente, prefixo: 'cli',
+    gravar: (f, id) => (id ? onUpdate({ id, ...f }) : onAdd(f)) })
+  const { f, setF, c } = fl
   const fld = (k: 'nome' | 'obs', label: string, info: string, placeholder?: string) => (
     <Fld id={c.id(k)} missing={c.falta(k)} label={label} info={info} mode="text" value={f[k]} onChange={(v) => setF({ ...f, [k]: v })} placeholder={placeholder} />
   )
+  const ficha = (x: Cliente) => {
+    const h = historicoCliente(pedidos, x.id, x.nome); const wa = linkWhatsApp(x.telefone); const mapa = linkMapa(x.endereco)
+    return (
+      <Ficha id={fl.fichaId} titulo={x.nome} linhas={[
+        { rotulo: 'Telefone', valor: x.telefone && <>{x.telefone}{wa && <> · <a href={wa} target="_blank" rel="noopener noreferrer">WhatsApp</a></>}</> },
+        { rotulo: 'E-mail', valor: x.email }, { rotulo: 'CPF ou CNPJ', valor: x.documento },
+        { rotulo: 'Endereço', valor: resumoEndereco(x.endereco) && <>{resumoEndereco(x.endereco)}{mapa && <> · <a href={mapa} target="_blank" rel="noopener noreferrer">mapa</a></>}</> },
+        { rotulo: 'Observações', valor: x.obs },
+        { rotulo: 'Pedidos', valor: h.pedidos > 0 ? `${h.pedidos}, ${money(h.comprado)} comprados, último em ${diaBR(h.ultimo)}` : 'nenhum ainda' },
+      ]} acoes={<AcoesFicha nome={x.nome} onEditar={() => fl.editar(x)} onExcluir={() => { onRemove(x.id); fl.fechar() }} onNovo={fl.novo} novoLabel="Novo cliente" />} />
+    )
+  }
   return (
-    <div className="dash">
-      <section className="card">
-        <h2>{editando ? 'Editar cliente' : 'Novo cliente'}</h2>
-        <form onSubmit={(e) => { e.preventDefault(); void salvar() }} noValidate>
+    <FormComLista janela={fl.troca.janela} form={fl.aberto ? ficha(fl.aberto) : (
+      <section className="card2" id={fl.formId} tabIndex={-1}>
+        <h2>{fl.editando ? 'Editar cliente' : 'Novo cliente'}</h2>
+        <form onSubmit={(e) => { e.preventDefault(); void fl.salvar() }} noValidate>
           <div className="pair">
             {fld('nome', 'Nome', AJUDA.nomeCliente, 'Ex.: Ana Souza')}
             <CampoDocumento valor={f.documento} onChange={(v) => setF({ ...f, documento: v })} conf={c} />
@@ -48,25 +45,25 @@ export function Clientes({ list, pedidos, onAdd, onUpdate, onRemove, msg }: {
           <CamposEndereco valor={f.endereco} onChange={(e) => setF({ ...f, endereco: e })} conf={c} />
           <ListaFaltas faltas={c.mostrar} prefixo="cli" />
           <p className="rowacts">
-            <button type="submit" className="primary">{editando ? 'Salvar alterações' : 'Salvar cliente'}</button>
-            {editando && <button type="button" onClick={() => { setF(clienteVazio()); setEditando(null); c.limpar() }}>Cancelar edição</button>}
+            <button type="submit" className="primary">{fl.editando ? 'Salvar alterações' : 'Salvar cliente'}</button>
+            {fl.editando && <button type="button" onClick={fl.cancelar}>Cancelar edição</button>}
           </p>
-          <Aviso info={nota} />
+          <Aviso info={fl.nota} />
         </form>
       </section>
-      <ListaItens titulo={`Meus clientes (${list.length})`} msg={msg} onRemove={onRemove}
-        vazio="Nenhum cliente ainda. Cadastre aqui ou direto no pedido, pelo +."
-        acoes={(id) => {
-          const x = list.find((y) => y.id === id)!
-          const wa = linkWhatsApp(x.telefone)
-          const mapa = linkMapa(x.endereco)
-          return <>{wa && <AcaoLink icone="mensagem" label={`WhatsApp de ${x.nome}`} href={wa} />}{mapa && <AcaoLink icone="mapa" label={`Endereço de ${x.nome} no mapa`} href={mapa} />}<Acao icone="editar" label={`Editar ${x.nome}`} onClick={() => editar(x)} /></>
-        }}
-        itens={list.map((x) => {
-          const h = historicoCliente(pedidos, x.id, x.nome)
-          const contato = [x.telefone, x.email, resumoEndereco(x.endereco)].filter(Boolean).join(' · ')
-          return { id: x.id, nome: x.nome, detalhe: <>{contato || 'sem contato'}{h.pedidos > 0 ? ` · ${h.pedidos} ${h.pedidos === 1 ? 'pedido' : 'pedidos'}, ${money(h.comprado)} comprados, último em ${diaBR(h.ultimo)}` : ' · sem pedidos'}</> }
-        })} />
-    </div>
+    )} lista={
+      <section className="card2">
+        <TituloLista titulo="Meus clientes" n={list.length} />
+        <Aviso erro={msg} info={fl.aberto ? fl.nota : ''} />
+        {!list.length ? <p className="note">Nenhum cliente ainda. Cadastre aqui ou direto no pedido, pelo +.</p> : (
+          <ListaLateral ativo={fl.modo.tipo === 'novo' ? null : fl.modo.id} destaque={fl.dest.destaque} onAbrir={fl.abrir} rotulo={(x) => `Abrir cliente ${list.find((k) => k.id === x.id)?.nome}`}
+            itens={list.map((x) => {
+              const h = historicoCliente(pedidos, x.id, x.nome)
+              return { id: x.id, titulo: x.nome, sub: [x.telefone, x.endereco.cidade].filter(Boolean).join(' · ') || undefined,
+                valor: h.pedidos ? money(h.comprado) : undefined, nota: h.pedidos ? `${h.pedidos} ${h.pedidos === 1 ? 'pedido' : 'pedidos'}` : undefined }
+            })} />
+        )}
+      </section>
+    } />
   )
 }

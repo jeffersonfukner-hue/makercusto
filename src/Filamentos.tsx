@@ -1,8 +1,7 @@
-import { Acao } from './Icones'
+import { ICONES } from './Icones'
 import { CampoLista } from './CampoLista'
 import { Aviso } from './Aviso'
-import { Tabela } from './Tabela'
-import { BotaoExcluir } from './Janela'
+import { AcoesFicha, Ficha, FormComLista, irParaTopo, ListaLateral, TituloLista, useFormLista } from './FormLista'
 import { useMemo, useState } from 'react'
 import { DateParts, Fld, Info } from './Campos'
 import { AJUDA } from './ajuda'
@@ -13,7 +12,7 @@ import type { Supplier, SupplierDraft } from './domain/supplier'
 import { foldText, titleCase } from './domain/texto'
 import { diaBR, money, numero, reais } from './format'
 import { restanteG, vigencias, VIGENCIA_LABEL } from './domain/consumo'
-import { ListaFaltas, useConferir } from './Pendencias'
+import { ListaFaltas } from './Pendencias'
 
 const today = () => new Date().toISOString().slice(0, 10)
 const toCents = (s: string) => Math.round(Number(s.replace(',', '.')) * 100)
@@ -28,8 +27,6 @@ export function Filamentos({ list, suppliers = [], brands = [], colors = [], onA
   onAddSupplier?: (d: SupplierDraft) => Promise<void>; onAddBrand?: (d: BrandDraft) => Promise<void>; onAddColor?: (d: ColorDraft) => Promise<void>
   msg: string
 }) {
-  const [f, setF] = useState<Form>(empty)
-  const [msg, setMsg] = useState('')
   const [customName, setCustomName] = useState(false)
   const [name, setName] = useState('')
   const [priceAuto, setPriceAuto] = useState(false)
@@ -39,6 +36,13 @@ export function Filamentos({ list, suppliers = [], brands = [], colors = [], onA
   const brandOpts = useMemo(() => mergeOptions(BRANDS, brands.map((b) => b.name)), [brands])
   const colorOpts = useMemo(() => [...new Map([...colors.map((c) => c.name), ...COLORS].map((c) => [foldText(c), c])).values()], [colors])
 
+  // Padrão formulário + lista (FormLista.tsx). O rolo não se edita inteiro (status e restante mudam na ficha); "Novo rolo igual" copia.
+  const fl = useFormLista<Form, Filament>({ itens: list, vazio: empty, paraForm: () => empty(), faltas: (x) => faltasFilament(draftDe(x)), prefixo: 'fil',
+    gravar: async (x) => { await onAdd(draftDe(x)); setPriceAuto(true); setTempAuto(false); setCustomName(false); setName('') },
+    // Próximo rolo costuma ser da mesma compra: mantém fornecedor, marca, material, preço e peso.
+    depoisDeNovo: (x) => { const d = draftDe(x); return { ...empty(), supplier: d.supplier, brand: d.brand, material: x.material, price: x.price, weight: x.weight } } })
+  const { f, setF, c } = fl
+  const msg = fl.nota; const setMsg = fl.setNota
   const autoName = generateName(list, { material: f.material, color: f.color, brand: f.brand })
 
   // Escolher fornecedor, marca, material ou cor puxa o último preço daquele fornecedor e as temperaturas já usadas.
@@ -57,7 +61,7 @@ export function Filamentos({ list, suppliers = [], brands = [], colors = [], onA
   const last = lastPurchase(list, f)
   const vig = useMemo(() => vigencias(list), [list])
 
-  const draft = (): FilamentDraft => {
+  function draftDe(f: Form): FilamentDraft {
     const clean = { supplier: canonical(supplierOpts, f.supplier), brand: canonical(brandOpts, f.brand), color: canonical(colorOpts, f.color) }
     return {
       name: customName ? titleCase(name) : generateName(list, { material: f.material, color: clean.color, brand: clean.brand }),
@@ -68,31 +72,45 @@ export function Filamentos({ list, suppliers = [], brands = [], colors = [], onA
       boughtAt: f.boughtAt,
     }
   }
-  const c = useConferir(faltasFilament(draft()), 'fil')
-  const save = async () => {
-    if (!c.conferir()) { setMsg(''); return }
-    try {
-      const d = draft()
-      const clean = { supplier: d.supplier, brand: d.brand }
-      await onAdd(d)
-      // Próximo rolo costuma ser da mesma compra: mantém fornecedor, marca, material, preço e peso.
-      setF({ ...empty(), supplier: clean.supplier, brand: clean.brand, material: f.material, price: f.price, weight: f.weight })
-      setPriceAuto(true); setTempAuto(false); setCustomName(false); setName(''); setMsg('Salvo.'); c.limpar()
-    } catch (e) { setMsg((e as Error).message) }
-  }
   const repeat = (r: Filament) => {
-    setF({ supplier: r.supplier, brand: r.brand, nozzle: r.nozzleC === undefined ? '' : String(r.nozzleC), bed: r.bedC === undefined ? '' : String(r.bedC), material: r.material, color: r.color,
+    fl.preencher({ supplier: r.supplier, brand: r.brand, nozzle: r.nozzleC === undefined ? '' : String(r.nozzleC), bed: r.bedC === undefined ? '' : String(r.bedC), material: r.material, color: r.color,
       price: comma(r.priceCents / 100), weight: String(r.weightG), boughtAt: today() })
     setCustomName(false); setPriceAuto(true); setTempAuto(false)
     setMsg('Dados copiados. O nome ganha o próximo código. Confira o preço e salve como novo rolo.')
+    irParaTopo(fl.formId)
+  }
+  const statusSel = (r: Filament) => onUpdate ? (
+    <select className="statusrolo" aria-label={`Status de ${r.name}`} value={statusDe(r)} onChange={(e) => void onUpdate({ ...r, status: e.target.value as StatusRolo })}>
+      {STATUS_ROLO.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+    </select>) : (STATUS_ROLO.find((o) => o.value === statusDe(r))?.label ?? 'Novo')
+  const restante = (r: Filament) => onUpdate ? (
+    <span className="input restante"><input aria-label={`Restante de ${r.name}`} inputMode="numeric" key={`${r.id}-${r.usedG ?? 0}`} defaultValue={restanteG(r)}
+      onBlur={(e) => { const v = Number(e.target.value.replace(',', '.')); if (Number.isFinite(v) && v >= 0 && v <= r.weightG && Math.round(r.weightG - v) !== (r.usedG ?? 0)) void onUpdate({ ...r, usedG: Math.round(r.weightG - v), status: r.weightG - v <= 0 ? 'acabou' : statusDe(r) === 'acabou' ? 'em_uso' : r.status }); else e.target.value = String(restanteG(r)) }} /><i>g</i></span>
+  ) : `${numero(restanteG(r), 0)} g`
+  const ficha = (r: Filament) => {
+    const v = vig.get(r.id) ?? 'fila'
+    return (
+      <Ficha id={fl.fichaId} titulo={r.name} linhas={[
+        { rotulo: 'Marca e material', valor: [r.brand, r.material, r.color].filter(Boolean).join(' ') }, { rotulo: 'Fornecedor', valor: r.supplier },
+        { rotulo: 'Rolo', valor: `${money(r.priceCents)} · ${r.weightG} g` }, { rotulo: 'Preço por kg', valor: <strong>{reais(pricePerKg(r))}</strong> },
+        { rotulo: 'Preço vale', valor: <span className={`vig vig-${v}`}>{VIGENCIA_LABEL[v]}</span> },
+        { rotulo: 'Temp. bico/mesa', valor: r.nozzleC === undefined && r.bedC === undefined ? '' : `${r.nozzleC ?? '?'} / ${r.bedC ?? '?'} °C` },
+        { rotulo: 'Compra', valor: diaBR(r.boughtAt) }, { rotulo: 'Status', valor: statusSel(r) }, { rotulo: 'Restante', valor: restante(r) },
+      ]} acoes={<>
+        <button type="button" className="primary" onClick={() => repeat(r)}>{ICONES.duplicar}<span>Novo rolo igual</span></button>
+        <AcoesFicha nome={r.name} onExcluir={() => { onRemove(r.id); fl.fechar() }} onNovo={fl.novo} novoLabel="Novo rolo" />
+      </>}>
+        <p className="note">Status e restante mudam aqui mesmo. O preço do rolo vale enquanto ele é gasto; quando acaba, vale o do próximo da mesma cor <Info label="Preço vale" text={AJUDA.vigenciaPreco} /></p>
+      </Ficha>
+    )
   }
 
   return (
-    <div className="dash">
-      <section className="card">
+    <FormComLista janela={fl.troca.janela} form={fl.aberto ? ficha(fl.aberto) : (
+      <section className="card2" id={fl.formId} tabIndex={-1}>
         <h2>Novo rolo</h2>
         <p className="note">Comprou filamento? Lance em <a href="#/financeiro">Financeiro &gt; Compras</a>: os rolos entram aqui sozinhos, com a loja e a forma de pagamento. Use este cadastro para rolos que você já tinha.</p>
-        <form onSubmit={(e) => { e.preventDefault(); void save() }} noValidate>
+        <form onSubmit={(e) => { e.preventDefault(); void fl.salvar() }} noValidate>
           <div className="pair">
           <CampoLista tipo="material" id="f-material" label="Material" info={AJUDA.material} value={f.material} onChange={(v) => change({ material: v })} />
           <CampoLista tipo="cor" id="f-cor" opcional info={AJUDA.cor} value={f.color} onChange={(v) => change({ color: v })} />
@@ -129,30 +147,16 @@ export function Filamentos({ list, suppliers = [], brands = [], colors = [], onA
           <Aviso info={msg} />
         </form>
       </section>
-      <section className="card wide">
-        <h2>Meus filamentos</h2>
-        <Aviso erro={cloudMsg} />
-        {!list.length ? (
-          <p>Nenhum rolo cadastrado. Cadastre um e ele aparece na calculadora (modo Avançado).</p>
-        ) : (
-          <Tabela chave={(r) => r.id} linhas={list} colunas={[
-            { titulo: 'Nome', cel: (r) => r.name }, { titulo: 'Marca e material', cel: (r) => [r.brand, r.material, r.color].filter(Boolean).join(' ') },
-            { titulo: 'Fornecedor', cel: (r) => r.supplier || '-' },
-            { titulo: 'Temp. bico/mesa', cel: (r) => (r.nozzleC === undefined && r.bedC === undefined ? '-' : `${r.nozzleC ?? '?'} / ${r.bedC ?? '?'} °C`) },
-            { titulo: 'Compra', cel: (r) => diaBR(r.boughtAt) },
-            { titulo: 'Status', cel: (r) => onUpdate ? (
-              <select className="statusrolo" aria-label={`Status de ${r.name}`} value={statusDe(r)} onChange={(e) => void onUpdate({ ...r, status: e.target.value as StatusRolo })}>
-                {STATUS_ROLO.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </select>) : (STATUS_ROLO.find((o) => o.value === statusDe(r))?.label ?? 'Novo') },
-            { titulo: 'Rolo', cel: (r) => `${money(r.priceCents)} · ${r.weightG} g` }, { titulo: 'Restante', cel: (r) => onUpdate ? (
-              <span className="input restante"><input aria-label={`Restante de ${r.name}`} inputMode="numeric" key={`${r.id}-${r.usedG ?? 0}`} defaultValue={restanteG(r)}
-                onBlur={(e) => { const v = Number(e.target.value.replace(',', '.')); if (Number.isFinite(v) && v >= 0 && v <= r.weightG && Math.round(r.weightG - v) !== (r.usedG ?? 0)) void onUpdate({ ...r, usedG: Math.round(r.weightG - v), status: r.weightG - v <= 0 ? 'acabou' : statusDe(r) === 'acabou' ? 'em_uso' : r.status }); else e.target.value = String(restanteG(r)) }} /><i>g</i></span>
-            ) : `${numero(restanteG(r), 0)} g` }, { titulo: 'Preço por kg', cel: (r) => <strong>{reais(pricePerKg(r))}</strong> },
-            { titulo: 'Preço vale', cel: (r) => { const v = vig.get(r.id) ?? 'fila'; return <span className={`vig vig-${v}`}>{VIGENCIA_LABEL[v]}</span> } }]}
-            acoes={(r) => <><Acao icone="duplicar" label={`Novo rolo igual a ${r.name}`} onClick={() => repeat(r)} /><BotaoExcluir nome={r.name} onConfirm={() => onRemove(r.id)} /></>} />
+    )} lista={
+      <section className="card2">
+        <TituloLista titulo="Meus filamentos" n={list.length} />
+        <Aviso erro={cloudMsg} info={fl.aberto ? msg : ''} />
+        {!list.length ? <p className="note">Nenhum rolo cadastrado. Cadastre um e ele aparece na calculadora (modo Avançado).</p> : (
+          <ListaLateral ativo={fl.modo.tipo === 'novo' ? null : fl.modo.id} destaque={fl.dest.destaque} onAbrir={fl.abrir} rotulo={(x) => `Abrir rolo ${list.find((r) => r.id === x.id)?.name}`}
+            itens={list.map((r) => ({ id: r.id, titulo: r.name, sub: `${[r.brand, r.supplier].filter(Boolean).join(' · ') || r.material} · ${diaBR(r.boughtAt)}`,
+              valor: `${reais(pricePerKg(r))}/kg`, nota: `${numero(restanteG(r), 0)} g · ${VIGENCIA_LABEL[vig.get(r.id) ?? 'fila']}` }))} />
         )}
-        <p className="note">Cada compra é um registro, com o preço que você pagou. O preço do rolo vale enquanto ele é gasto; quando acaba, vale o do próximo da mesma cor <Info label="Preço vale" text={AJUDA.vigenciaPreco} /> Os cálculos já salvos não mudam.</p>
       </section>
-    </div>
+    } />
   )
 }

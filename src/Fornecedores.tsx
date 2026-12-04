@@ -1,41 +1,38 @@
 import { Aviso } from './Aviso'
-import { ListaItens } from './ListaItens'
 import { AJUDA } from './ajuda'
 import { Fld } from './Campos'
-import { useState } from 'react'
-import { Acao, AcaoLink } from './Icones'
 import { CamposEmpresa } from './CamposCadastro'
+import { AcoesFicha, Ficha, FormComLista, ListaLateral, TituloLista, useFormLista } from './FormLista'
 import { faltasSupplier, supplierVazio, type Supplier, type SupplierDraft } from './domain/supplier'
 import { linkWhatsApp } from './domain/clientes'
 import { linkMapa, resumoEndereco } from './domain/endereco'
-import { ListaFaltas, useConferir } from './Pendencias'
+import { ListaFaltas } from './Pendencias'
+
+const link = (s: string) => (/^https?:\/\//i.test(s) ? s : `https://${s}`)
 
 /** Fornecedores: cadastro completo (CPF ou CNPJ, responsável, contato e endereço). No "+" das outras telas, só o nome. */
 export function Fornecedores({ list, onAdd, onUpdate, onRemove, msg }: {
   list: Supplier[]; onAdd: (d: SupplierDraft) => Promise<void>; onUpdate: (s: Supplier) => Promise<void>; onRemove: (id: string) => void; msg: string
 }) {
-  const [f, setF] = useState<SupplierDraft>(supplierVazio)
-  const [editando, setEditando] = useState<string | null>(null)
-  const [note, setNote] = useState('')
-  const c = useConferir(faltasSupplier(f), 'forn')
-  const save = async () => {
-    if (!c.conferir()) { setNote(''); return }
-    try {
-      if (editando) await onUpdate({ id: editando, ...f }); else await onAdd(f)
-      setF(supplierVazio()); setEditando(null); setNote('Salvo.')
-    } catch (e) { setNote((e as Error).message) }
+  const fl = useFormLista<SupplierDraft, Supplier>({ itens: list, vazio: supplierVazio, paraForm: ({ id: _id, ...d }) => d, faltas: faltasSupplier, prefixo: 'forn',
+    gravar: (f, id) => (id ? onUpdate({ id, ...f }) : onAdd(f)) })
+  const { f, setF, c } = fl
+  const ficha = (x: Supplier) => {
+    const d = x.dados; const wa = linkWhatsApp(d.telefone); const mapa = linkMapa(d.endereco)
+    return (
+      <Ficha id={fl.fichaId} titulo={x.name} linhas={[
+        { rotulo: 'CPF ou CNPJ', valor: d.documento }, { rotulo: 'Responsável', valor: d.responsavel },
+        { rotulo: 'Telefone', valor: d.telefone && <>{d.telefone}{wa && <> · <a href={wa} target="_blank" rel="noopener noreferrer">WhatsApp</a></>}</> },
+        { rotulo: 'E-mail', valor: d.email }, { rotulo: 'Endereço', valor: resumoEndereco(d.endereco) && <>{resumoEndereco(d.endereco)}{mapa && <> · <a href={mapa} target="_blank" rel="noopener noreferrer">mapa</a></>}</> },
+        { rotulo: 'Site', valor: x.site && <a href={link(x.site)} target="_blank" rel="noopener noreferrer">{x.site}</a> }, { rotulo: 'Observações', valor: x.notes },
+      ]} acoes={<AcoesFicha nome={x.name} onEditar={() => fl.editar(x)} onExcluir={() => { onRemove(x.id); fl.fechar() }} onNovo={fl.novo} novoLabel="Novo fornecedor" />} />
+    )
   }
-  const editar = (x: Supplier) => {
-    const { id, ...d } = x
-    setF(d); setEditando(id); setNote(''); c.limpar()
-    window.setTimeout(() => document.getElementById(c.id('name'))?.focus(), 50)
-  }
-  const link = (s: string) => (/^https?:\/\//i.test(s) ? s : `https://${s}`)
   return (
-    <div className="dash">
-      <section className="card">
-        <h2>{editando ? 'Editar fornecedor' : 'Novo fornecedor'}</h2>
-        <form onSubmit={(e) => { e.preventDefault(); void save() }} noValidate>
+    <FormComLista janela={fl.troca.janela} form={fl.aberto ? ficha(fl.aberto) : (
+      <section className="card2" id={fl.formId} tabIndex={-1}>
+        <h2>{fl.editando ? 'Editar fornecedor' : 'Novo fornecedor'}</h2>
+        <form onSubmit={(e) => { e.preventDefault(); void fl.salvar() }} noValidate>
           <div className="pair">
             <Fld id={c.id('name')} missing={c.falta('name')} label="Nome" info={AJUDA.nomeFornecedor} mode="text" value={f.name} onChange={(v) => setF({ ...f, name: v })} placeholder="Ex.: Masterprint" />
             <Fld id={c.id('site')} missing={c.falta('site')} label="Site (opcional)" info={AJUDA.site} mode="text" value={f.site} onChange={(v) => setF({ ...f, site: v })} placeholder="exemplo.com.br" />
@@ -44,24 +41,21 @@ export function Fornecedores({ list, onAdd, onUpdate, onRemove, msg }: {
           <CamposEmpresa valor={f.dados} onChange={(d) => setF({ ...f, dados: d })} conf={c} />
           <ListaFaltas faltas={c.mostrar} prefixo="forn" />
           <p className="rowacts">
-            <button type="submit" className="primary">{editando ? 'Salvar alterações' : 'Salvar fornecedor'}</button>
-            {editando && <button type="button" onClick={() => { setF(supplierVazio()); setEditando(null); c.limpar() }}>Cancelar edição</button>}
+            <button type="submit" className="primary">{fl.editando ? 'Salvar alterações' : 'Salvar fornecedor'}</button>
+            {fl.editando && <button type="button" onClick={fl.cancelar}>Cancelar edição</button>}
           </p>
-          <Aviso info={note} />
+          <Aviso info={fl.nota} />
         </form>
       </section>
-      <ListaItens titulo={`Meus fornecedores (${list.length})`} msg={msg} onRemove={onRemove} vazio="Nenhum fornecedor cadastrado. Eles aparecem como sugestão ao cadastrar filamentos e itens de estoque."
-        acoes={(id) => {
-          const x = list.find((y) => y.id === id)!
-          const wa = linkWhatsApp(x.dados.telefone)
-          const mapa = linkMapa(x.dados.endereco)
-          return <>{wa && <AcaoLink icone="mensagem" label={`WhatsApp de ${x.name}`} href={wa} />}{mapa && <AcaoLink icone="mapa" label={`Endereço de ${x.name} no mapa`} href={mapa} />}<Acao icone="editar" label={`Editar ${x.name}`} onClick={() => editar(x)} /></>
-        }}
-        itens={list.map((s) => {
-          const d = s.dados
-          const linha = [d.documento, d.responsavel, d.telefone, d.email, resumoEndereco(d.endereco), s.notes].filter(Boolean).join(' · ')
-          return { id: s.id, nome: s.name, detalhe: <>{linha || 'sem detalhes'}{s.site && <> · <a href={link(s.site)} target="_blank" rel="noopener noreferrer">site</a></>}</> }
-        })} />
-    </div>
+    )} lista={
+      <section className="card2">
+        <TituloLista titulo="Meus fornecedores" n={list.length} />
+        <Aviso erro={msg} info={fl.aberto ? fl.nota : ''} />
+        {!list.length ? <p className="note">Nenhum fornecedor cadastrado. Eles aparecem como sugestão ao cadastrar filamentos e itens de estoque.</p> : (
+          <ListaLateral ativo={fl.modo.tipo === 'novo' ? null : fl.modo.id} destaque={fl.dest.destaque} onAbrir={fl.abrir} rotulo={(x) => `Abrir fornecedor ${list.find((s) => s.id === x.id)?.name}`}
+            itens={list.map((s) => ({ id: s.id, titulo: s.name, sub: [s.dados.telefone, resumoEndereco(s.dados.endereco)].filter(Boolean).join(' · ') || undefined }))} />
+        )}
+      </section>
+    } />
   )
 }

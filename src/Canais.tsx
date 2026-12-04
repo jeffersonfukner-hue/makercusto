@@ -1,11 +1,10 @@
-import { Acao, AcaoLink } from './Icones'
+import { AcoesFicha, Ficha, FormComLista, ListaLateral, TituloLista, useFormLista } from './FormLista'
 import { Adicionar, Bloco } from './Repetir'
 import { useMemo, useState } from 'react'
 import { Abas } from './Abas'
 import { Aviso } from './Aviso'
 import { DateParts, Fld, Label } from './Campos'
-import { BotaoExcluir } from './Janela'
-import { ListaFaltas, useConferir } from './Pendencias'
+import { ListaFaltas } from './Pendencias'
 import { Tabela } from './Tabela'
 import { AJUDA } from './ajuda'
 import {
@@ -50,17 +49,25 @@ export function Canais({ list, sugeridos, produtos, imposto, onImposto, onAdd, o
   onAdd: (d: CanalDraft) => Promise<void>; onAddSugerido: (d: CanalDraft) => Promise<void>; onUpdate: (c: Canal) => Promise<void>; onRemove: (id: string) => void; msg: string
 }) {
   const [aba, setAba] = useState<'onde' | 'canais' | 'imposto'>('onde')
-  const [f, setF] = useState<Form | null>(null)
-  const [editando, setEditando] = useState<string | null>(null)
-  const [nota, setNota] = useState('')
-  const draft = f ? paraDraft(f) : null
-  const c = useConferir(draft ? faltasCanal(draft) : [], 'canal')
+  const fl = useFormLista<Form, Canal>({ itens: list, vazio, paraForm: doCanal, faltas: (x) => faltasCanal(paraDraft(x)), prefixo: 'canal',
+    gravar: (x, id) => (id ? onUpdate({ id, ...paraDraft(x) }) : onAdd(paraDraft(x))) })
+  const { f, setF, c, editando, nota, setNota } = fl
   const faltamSugeridos = CANAIS_SUGERIDOS.filter((s) => !list.some((x) => foldText(x.nome) === foldText(s.nome)))
-  const salvar = async () => {
-    if (!draft || !c.conferir()) { setNota(''); return }
-    try { if (editando) await onUpdate({ id: editando, ...draft }); else await onAdd(draft); setF(null); setEditando(null); setNota('Salvo.') } catch (e) { setNota((e as Error).message) }
-  }
-  const setFx = (i: number, p: Partial<FaixaF>) => f && setF({ ...f, faixas: f.faixas.map((x, k) => (k === i ? { ...x, ...p } : x)) })
+  const setFx = (i: number, p: Partial<FaixaF>) => setF({ ...f, faixas: f.faixas.map((x, k) => (k === i ? { ...x, ...p } : x)) })
+  const ficha = (x: Canal) => (
+    <Ficha id={fl.fichaId} titulo={x.nome} linhas={[
+      { rotulo: 'Tipo', valor: TIPOS_CANAL.find((y) => y.value === x.tipo)?.label },
+      { rotulo: 'Regra', valor: resumoRegra(x) },
+      { rotulo: 'Taxas conferidas', valor: <span className={taxaVelha(x) ? 'loss' : undefined}>{diaBR(x.conferidoEm)}{taxaVelha(x) ? ': confira de novo' : ''}</span> },
+      { rotulo: 'Evite estes preços', valor: zonasMortas(x, imposto).length ? zonasMortas(x, imposto).map(([a, b]) => `${money(a)} a ${money(b)}`).join(', ') : '' },
+      { rotulo: 'Contato', valor: x.dados && temDados(x.dados) ? <>{[x.dados.documento, x.dados.responsavel, x.dados.telefone, x.dados.email, resumoEndereco(x.dados.endereco)].filter(Boolean).join(' · ')}
+        {linkWhatsApp(x.dados.telefone) && <> · <a href={linkWhatsApp(x.dados.telefone)!} target="_blank" rel="noopener noreferrer">WhatsApp</a></>}
+        {linkMapa(x.dados.endereco) && <> · <a href={linkMapa(x.dados.endereco)!} target="_blank" rel="noopener noreferrer">mapa</a></>}</> : '' },
+      { rotulo: 'Observações', valor: x.obs },
+    ]} acoes={<AcoesFicha nome={x.nome} onEditar={() => fl.editar(x)} onExcluir={() => { onRemove(x.id); fl.fechar() }} onNovo={fl.novo} novoLabel="Novo canal" />}>
+      <p className="note">Zona morta: faixa de preço em que você recebe menos do que cobrando um pouco abaixo.</p>
+    </Ficha>
+  )
 
   return (
     <>
@@ -71,16 +78,13 @@ export function Canais({ list, sugeridos, produtos, imposto, onImposto, onAdd, o
 
       <div role="tabpanel" id="painel-canais" aria-labelledby="tab-canais" hidden={aba !== 'canais'} data-tab="pagina">
         <Aviso erro={msg} />
-        <Aviso info={nota} />
-        {!f && (
-          <p className="rowacts">
-            <button type="button" className="primary" onClick={() => { setF(vazio()); setEditando(null); setNota(''); c.limpar() }}>Novo canal</button>
-            {faltamSugeridos.length > 0 && <button type="button" onClick={async () => { for (const s of faltamSugeridos) await onAddSugerido(s); setNota('Canais sugeridos adicionados.') }}>Adicionar os sugeridos ({faltamSugeridos.map((s) => s.nome).join(', ')})</button>}
-          </p>
+        {faltamSugeridos.length > 0 && (
+          <p className="rowacts"><button type="button" onClick={async () => { for (const s of faltamSugeridos) await onAddSugerido(s); setNota('Canais sugeridos adicionados.') }}>Adicionar os sugeridos ({faltamSugeridos.map((s) => s.nome).join(', ')})</button></p>
         )}
-        {f && draft && (
-          <form className="card2 canalform" onSubmit={(e) => { e.preventDefault(); void salvar() }} noValidate>
-            <h2>{editando ? `Editar ${f.nome}` : 'Novo canal'}</h2>
+        <FormComLista janela={fl.troca.janela} form={fl.aberto ? ficha(fl.aberto) : (
+          <section className="card2" id={fl.formId} tabIndex={-1}>
+            <h2>{editando ? `Editar ${list.find((x) => x.id === editando)?.nome ?? f.nome}` : 'Novo canal'}</h2>
+            <form className="canalform" onSubmit={(e) => { e.preventDefault(); void fl.salvar() }} noValidate>
             <div className="pair">
               <Fld id={c.id('nome')} missing={c.falta('nome')} label="Nome" info={AJUDA.nomeCanal} mode="text" value={f.nome} onChange={(v) => setF({ ...f, nome: v })} placeholder="Ex.: Shopee" maxLength={40} />
               <Fld label="Tipo" info={AJUDA.tipoCanal}>
@@ -114,28 +118,19 @@ export function Canais({ list, sugeridos, produtos, imposto, onImposto, onAdd, o
             </div>
             {f.tipo === 'loja' && <CamposEmpresa valor={f.dados} onChange={(d) => setF({ ...f, dados: d })} conf={c} />}
             <ListaFaltas faltas={c.mostrar} prefixo="canal" />
-            <p className="rowacts"><button type="submit" className="primary">Salvar canal</button><button type="button" onClick={() => { setF(null); setEditando(null); c.limpar() }}>Cancelar</button></p>
-          </form>
-        )}
-        {!list.length && !f && <p className="note">Você ainda não tem canais salvos. Enquanto isso, os pedidos usam os sugeridos (Venda direta, Mercado Livre, Shopee, TikTok Shop e Loja em consignação). Adicione os sugeridos para editar as taxas.</p>}
-        <ul className="pedidos">
-          {list.map((x) => (
-            <li key={x.id} className="pedido">
-              <div className="pedtopo"><strong>{x.nome}</strong><span className="chip">{TIPOS_CANAL.find((y) => y.value === x.tipo)?.label}</span>
-                <small className={taxaVelha(x) ? 'loss' : ''}>Taxas conferidas em {diaBR(x.conferidoEm)}{taxaVelha(x) ? ': confira de novo' : ''}</small></div>
-              <p className="peditens">{resumoRegra(x)}</p>
-              {x.dados && temDados(x.dados) && <p className="note">{[x.dados.documento, x.dados.responsavel, x.dados.telefone, x.dados.email, resumoEndereco(x.dados.endereco)].filter(Boolean).join(' · ')}</p>}
-              {x.obs && <p className="note">{x.obs}</p>}
-              {zonasMortas(x, imposto).length > 0 && <p className="note">Evite estes preços (você recebe menos que um pouco abaixo): {zonasMortas(x, imposto).map(([a, b]) => `${money(a)} a ${money(b)}`).join(', ')}.</p>}
-              <div className="rowacts pedacoes">
-                {x.dados && linkWhatsApp(x.dados.telefone) && <AcaoLink icone="mensagem" label={`WhatsApp de ${x.nome}`} href={linkWhatsApp(x.dados.telefone)!} />}
-                {x.dados && linkMapa(x.dados.endereco) && <AcaoLink icone="mapa" label={`Endereço de ${x.nome} no mapa`} href={linkMapa(x.dados.endereco)!} />}
-                <Acao icone="editar" label={`Editar ${x.nome}`} onClick={() => { setF(doCanal(x)); setEditando(x.id); setNota(''); c.limpar(); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
-                <BotaoExcluir nome={x.nome} onConfirm={() => onRemove(x.id)} />
-              </div>
-            </li>
-          ))}
-        </ul>
+            <p className="rowacts"><button type="submit" className="primary">{editando ? 'Salvar alterações' : 'Salvar canal'}</button>{editando && <button type="button" onClick={fl.cancelar}>Cancelar edição</button>}</p>
+            <Aviso info={nota} />
+          </form></section>
+        )} lista={
+          <section className="card2">
+            <TituloLista titulo="Meus canais" n={list.length} />
+            {fl.aberto && <Aviso info={nota} />}
+            {!list.length ? <p className="note">Você ainda não tem canais salvos. Enquanto isso, os pedidos usam os sugeridos (Venda direta, Mercado Livre, Shopee, TikTok Shop e Loja em consignação). Adicione os sugeridos para editar as taxas.</p> : (
+              <ListaLateral ativo={fl.modo.tipo === 'novo' ? null : fl.modo.id} destaque={fl.dest.destaque} onAbrir={fl.abrir} rotulo={(k) => `Abrir canal ${list.find((x) => x.id === k.id)?.nome}`}
+                itens={list.map((x) => ({ id: x.id, titulo: x.nome, sub: resumoRegra(x), nota: taxaVelha(x) ? 'conferir taxas' : TIPOS_CANAL.find((y) => y.value === x.tipo)?.label }))} />
+            )}
+          </section>
+        } />
         <p className="note">As taxas mudam várias vezes por ano. Os valores sugeridos foram conferidos em 29/11/2026 (fontes em docs/PLANO_CANAIS.md); confira os seus no painel de vendedor de cada plataforma.</p>
       </div>
 

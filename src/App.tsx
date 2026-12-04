@@ -402,7 +402,7 @@ export default function App() {
         <Nav route="marcas" account={account} />
         <Cabecalho titulo="Marcas" ajuda="Marcas de filamento além das sugestões, com site e as temperaturas que o fabricante recomenda." />
         <ImportBar count={brd.localCount} what="marcas" onImport={brd.importLocal} />
-        <Marcas list={brd.items} onAdd={brd.add} onRemove={brd.remove} msg={brd.msg} />
+        <Marcas list={brd.items} onAdd={brd.add} onUpdate={brd.update} onRemove={brd.remove} msg={brd.msg} />
       </main>
     )
   }
@@ -504,7 +504,7 @@ export default function App() {
         <Nav route="impressoras" account={account} />
         <Cabecalho titulo="Impressoras" ajuda="Cadastre a sua impressora com o consumo, o preço e a vida útil. Na calculadora e no produto você escolhe e os campos já vêm preenchidos." />
         <ImportBar count={prn.localCount} what="impressoras" onImport={prn.importLocal} />
-        <Impressoras list={prn.items} onAdd={prn.add} onRemove={prn.remove} msg={prn.msg} />
+        <Impressoras list={prn.items} onAdd={prn.add} onUpdate={prn.update} onRemove={prn.remove} msg={prn.msg} />
       </main>
     )
   }

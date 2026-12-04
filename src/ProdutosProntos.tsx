@@ -1,11 +1,9 @@
 import { Acao } from './Icones'
-import { useState } from 'react'
 import { Aviso } from './Aviso'
 import { Fld } from './Campos'
-import { BotaoExcluir } from './Janela'
+import { AcoesFicha, Ficha, FormComLista, ListaLateral, TituloLista, useFormLista } from './FormLista'
 import { Numeros } from './Numeros'
-import { ListaFaltas, useConferir } from './Pendencias'
-import { Tabela } from './Tabela'
+import { ListaFaltas } from './Pendencias'
 import { AJUDA } from './ajuda'
 import { baixo, comQtd, faltasPronto, valorCusto, valorVenda, type Pronto, type ProntoDraft } from './domain/prontos'
 import type { Linha } from './domain/trabalhos'
@@ -15,37 +13,50 @@ import { money } from './format'
 const t = (c: number) => (c / 100).toFixed(2).replace('.', ',')
 const cents = (s: string) => (s.trim() === '' ? NaN : Math.round(Number(s.replace(',', '.')) * 100))
 const int = (s: string) => (s.trim() === '' ? NaN : Number(s))
-const vazio = () => ({ ref: '', nome: '', qtd: '0', minimo: '0', custo: '', preco: '' })
+type Form = { ref: string; nome: string; qtd: string; minimo: string; custo: string; preco: string }
+const vazio = (): Form => ({ ref: '', nome: '', qtd: '0', minimo: '0', custo: '', preco: '' })
 
 /** Estoque de produtos prontos: peças impressas esperando venda. Separado do estoque de insumos. */
 export function ProdutosProntos({ list, produtos, onAdd, onUpdate, onRemove, msg }: {
   list: Pronto[]; produtos: Linha[]; onAdd: (d: ProntoDraft) => Promise<void>; onUpdate: (p: Pronto) => Promise<void>; onRemove: (id: string) => void; msg: string
 }) {
-  const [f, setF] = useState(vazio)
-  const [nota, setNota] = useState('')
   const ultimos = groupVersions(produtos).map((g) => g.latest).filter((l) => l.kind === 'produto')
-  const draft = (): ProntoDraft => ({ nome: f.nome, qtd: int(f.qtd), minimo: int(f.minimo), custoCents: cents(f.custo), precoCents: cents(f.preco) })
-  const c = useConferir(faltasPronto(draft()), 'pronto')
+  const draft = (f: Form): ProntoDraft => ({ nome: f.nome, qtd: int(f.qtd), minimo: int(f.minimo), custoCents: cents(f.custo), precoCents: cents(f.preco) })
+  const fl = useFormLista<Form, Pronto>({ itens: list, vazio, faltas: (f) => faltasPronto(draft(f)), prefixo: 'pronto',
+    paraForm: (p) => ({ ref: '', nome: p.nome, qtd: String(p.qtd), minimo: String(p.minimo), custo: t(p.custoCents), preco: t(p.precoCents) }),
+    gravar: (f, id) => (id ? onUpdate({ id, ...draft(f) }) : onAdd(draft(f))) })
+  const { f, setF, c } = fl
   const escolher = (id: string) => {
     const l = ultimos.find((x) => x.id === id)
     setF(l ? { ...f, ref: id, nome: l.name, custo: t(l.unit), preco: t(l.priceIsSuggested ? l.suggested : l.price) } : { ...f, ref: '' })
   }
-  const salvar = async () => {
-    if (!c.conferir()) { setNota(''); return }
-    try { await onAdd(draft()); setF(vazio()); setNota('Salvo.') } catch (e) { setNota((e as Error).message) }
-  }
   const baixos = list.filter(baixo)
+  const botoes = (p: Pronto) => <span className="rowacts inline">
+    <Acao icone="menos" label={`Tirar 1 de ${p.nome}`} disabled={p.qtd <= 0} onClick={() => void onUpdate(comQtd(p, p.qtd - 1))} />
+    <Acao icone="mais" label={`Colocar 1 em ${p.nome}`} onClick={() => void onUpdate(comQtd(p, p.qtd + 1))} />
+    <button type="button" className="acao txt" aria-label={`Colocar 10 em ${p.nome}`} title="Colocar 10" onClick={() => void onUpdate(comQtd(p, p.qtd + 10))}>+10</button>
+  </span>
+  const ficha = (p: Pronto) => (
+    <Ficha id={fl.fichaId} titulo={p.nome} linhas={[
+      { rotulo: 'Em estoque', valor: <span className={baixo(p) ? 'loss' : undefined}><strong>{p.qtd}</strong>{baixo(p) ? ' (baixo)' : ''} {botoes(p)}</span> },
+      { rotulo: 'Avisar em', valor: String(p.minimo) }, { rotulo: 'Custo de cada', valor: money(p.custoCents) }, { rotulo: 'Preço de venda', valor: money(p.precoCents) },
+      { rotulo: 'Lucro por peça', valor: money(p.precoCents - p.custoCents) },
+    ]} acoes={<AcoesFicha nome={p.nome} onEditar={() => fl.editar(p)} onExcluir={() => { onRemove(p.id); fl.fechar() }} onNovo={fl.novo} novoLabel="Novo produto pronto" />}>
+      <p className="note">Entram pelo Painel (Registrei esta produção) e saem pelo pedido (Tirar do estoque de prontos). Os botões acertam à mão.</p>
+    </Ficha>
+  )
   return (
     <>
       <Numeros itens={[
         { valor: list.reduce((s, p) => s + p.qtd, 0), rotulo: 'peças prontas' }, { valor: money(valorCusto(list)), rotulo: 'parado (custo)' },
         { valor: money(valorVenda(list)), rotulo: 'se vender tudo' }, { valor: baixos.length, rotulo: 'com estoque baixo', ruim: baixos.length > 0 },
       ]} />
-      <div className="dash">
-        <section className="card">
-          <h2>Novo produto pronto</h2>
-          <form onSubmit={(e) => { e.preventDefault(); void salvar() }} noValidate>
-            {ultimos.length > 0 && (
+      {baixos.length > 0 && <p className="loss" role="status"><strong>Estoque baixo:</strong> {baixos.map((p) => `${p.nome} (${p.qtd})`).join(', ')}</p>}
+      <FormComLista janela={fl.troca.janela} form={fl.aberto ? ficha(fl.aberto) : (
+        <section className="card2" id={fl.formId} tabIndex={-1}>
+          <h2>{fl.editando ? 'Editar produto pronto' : 'Novo produto pronto'}</h2>
+          <form onSubmit={(e) => { e.preventDefault(); void fl.salvar() }} noValidate>
+            {ultimos.length > 0 && !fl.editando && (
               <Fld label="Produto salvo" info={AJUDA.produtoPedido}>
                 <select value={f.ref} onChange={(e) => escolher(e.target.value)}>
                   <option value="">Digitar abaixo</option>
@@ -63,28 +74,24 @@ export function ProdutosProntos({ list, produtos, onAdd, onUpdate, onRemove, msg
               <Fld id={c.id('preco')} missing={c.falta('preco')} label="Preço de venda" info={AJUDA.precoPronto} unit="R$" value={f.preco} onChange={(v) => setF({ ...f, preco: v })} />
             </div>
             <ListaFaltas faltas={c.mostrar} prefixo="pronto" />
-            <p><button type="submit" className="primary">Salvar produto pronto</button></p>
-            <Aviso info={nota} />
+            <p className="rowacts">
+              <button type="submit" className="primary">{fl.editando ? 'Salvar alterações' : 'Salvar produto pronto'}</button>
+              {fl.editando && <button type="button" onClick={fl.cancelar}>Cancelar edição</button>}
+            </p>
+            <Aviso info={fl.nota} />
           </form>
         </section>
-        <section className="card wide">
-          <h2>Meus produtos prontos</h2>
-          <Aviso erro={msg} />
-          {baixos.length > 0 && <p className="loss" role="status"><strong>Estoque baixo:</strong> {baixos.map((p) => `${p.nome} (${p.qtd})`).join(', ')}</p>}
+      )} lista={
+        <section className="card2">
+          <TituloLista titulo="Meus produtos prontos" n={list.length} />
+          <Aviso erro={msg} info={fl.aberto ? fl.nota : ''} />
           {!list.length ? <p className="note">Nenhum produto pronto. Eles entram aqui ao registrar uma produção no Painel, ou cadastrados à mão.</p> : (
-            <Tabela chave={(p) => p.id} linhas={list} colunas={[
-              { titulo: 'Produto', cel: (p) => p.nome }, { titulo: 'Custo', cel: (p) => money(p.custoCents) }, { titulo: 'Preço', cel: (p) => money(p.precoCents) },
-              { titulo: 'Em estoque', cel: (p) => <><strong>{p.qtd}</strong>{baixo(p) ? ' (baixo)' : ''}</>, cls: (p) => (baixo(p) ? 'loss' : undefined) }]}
-              acoes={(p) => <>
-                <Acao icone="menos" label={`Tirar 1 de ${p.nome}`} disabled={p.qtd <= 0} onClick={() => void onUpdate(comQtd(p, p.qtd - 1))} />
-                <Acao icone="mais" label={`Colocar 1 em ${p.nome}`} onClick={() => void onUpdate(comQtd(p, p.qtd + 1))} />
-                <button type="button" className="acao txt" aria-label={`Colocar 10 em ${p.nome}`} title="Colocar 10" onClick={() => void onUpdate(comQtd(p, p.qtd + 10))}>+10</button>
-                <BotaoExcluir nome={p.nome} onConfirm={() => onRemove(p.id)} />
-              </>} />
+            <ListaLateral ativo={fl.modo.tipo === 'novo' ? null : fl.modo.id} destaque={fl.dest.destaque} onAbrir={fl.abrir} rotulo={(k) => `Abrir ${list.find((p) => p.id === k.id)?.nome}`}
+              itens={list.map((p) => ({ id: p.id, titulo: p.nome, sub: `custo ${money(p.custoCents)} · preço ${money(p.precoCents)}`,
+                valor: <span className={baixo(p) ? 'loss' : undefined}>{p.qtd} un</span>, nota: baixo(p) ? 'estoque baixo' : undefined }))} />
           )}
-          <p className="note">Entram pelo Painel (Registrei esta produção) e saem pelo pedido (Tirar do estoque de prontos). Os botões acertam à mão.</p>
         </section>
-      </div>
+      } />
     </>
   )
 }

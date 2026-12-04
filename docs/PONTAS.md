@@ -17,6 +17,7 @@ Ponto de partida para um chat novo: ler AGENTS.md, docs/PERFIL.md, docs/PADROES.
   - Comparar variações lado a lado (inteiro x em partes, monocor x multicor) com insights: custo, lucro, tempo de máquina e filamento jogado fora (suporte, purga, torre). O leitor de G-code já identifica o tipo de cada trecho (;TYPE / ; FEATURE): dá para separar o suporte. Falta conferir com G-codes reais (Bambu, Orca, Cura).
 
 ## Feitos, mas só testados aqui (testar no uso)
+- Formulário + lista em todas as telas de cadastro (ficha em leitura, Editar, pergunta antes de descartar, item salvo piscando).
 - Categorias (estoque e despesas) e nome do insumo na compra como lista com "+".
 - Anexar comprovante direto na Nova compra (à vista).
 - Copiar da lista do app em Cores, Tipos de filamento e Marcas.
@@ -25,7 +26,6 @@ Ponto de partida para um chat novo: ler AGENTS.md, docs/PERFIL.md, docs/PADROES.
 - Contas e cartões, fatura do cartão e conferência com o banco.
 
 ## Próximos (combinados)
-- Levar o padrão formulário + lista (FormLista.tsx, já em Lançamentos) para: Contas fixas, Compras, Bancos e cartões, Sócios, Estoque, Filamentos, Impressoras, Fornecedores, Cores, Tipos, Marcas, Clientes, Canais.
 - Os 3 combinados de 03/12 foram entregues. Próximo passo: escolher um item de "Depois" ou responder o teste guiado (7d a 7h).
 
 ## Depois (ideias aprovadas, sem data)

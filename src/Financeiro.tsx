@@ -14,7 +14,7 @@ import { ContasFin, opcoesContaFin } from './ContasFin'
 import { nomeContaFin, type ContaFin, type ContaFinDraft } from './domain/contasFin'
 import { Acao, ICONES } from './Icones'
 import { BotaoConfirmar, BotaoExcluir } from './Janela'
-import { Ficha, FormComLista, irParaTopo, ListaLateral, useDestaque, useTrocaSegura } from './FormLista'
+import { AcoesFicha, Ficha, FormComLista, irParaTopo, ListaLateral, TituloLista, useDestaque, useFormLista, useTrocaSegura } from './FormLista'
 import { Numeros } from './Numeros'
 import { ListaFaltas, useConferir } from './Pendencias'
 import { Tabela } from './Tabela'
@@ -339,23 +339,19 @@ function Contas({ mes, hoje, doMes, contas, onPagar, onDesfazer, onAdd, onUpdate
 }) {
   const [pagando, setPagando] = useState<ContaDoMes | null>(null)
   const [pagandoParcela, setPagandoParcela] = useState<{ lancs: Lancamento[]; descricao: string; valor: number } | null>(null)
-  const [f, setF] = useState<FormConta>(() => contaVazia(mes))
-  const [editando, setEditando] = useState<string | null>(null)
-  const [nota, setNota] = useState('')
-  const draft = paraConta(f)
-  const c = useConferir(faltasConta(draft), 'conta')
-  const salvar = async () => {
-    if (!c.conferir()) { setNota(''); return }
-    try {
-      if (editando) await onUpdate({ id: editando, ...draft }); else await onAdd(draft)
-      setF(contaVazia(mes)); setEditando(null); setNota('Salvo.')
-    } catch (e) { setNota((e as Error).message) }
-  }
-  const editar = (x: ContaFixa) => {
-    setF({ nome: x.nome, categoria: x.categoria, valor: centavosTexto(x.valorCents), dia: String(x.dia), ativa: x.ativa, desde: x.desde, diaUtil: x.diaUtil })
-    setEditando(x.id); setNota(''); c.limpar()
-    window.setTimeout(() => document.getElementById(c.id('nome'))?.focus(), 50)
-  }
+  const fl = useFormLista<FormConta, ContaFixa>({ itens: contas, vazio: () => contaVazia(mes), faltas: (x) => faltasConta(paraConta(x)), prefixo: 'conta',
+    paraForm: (x) => ({ nome: x.nome, categoria: x.categoria, valor: centavosTexto(x.valorCents), dia: String(x.dia), ativa: x.ativa, desde: x.desde, diaUtil: x.diaUtil }),
+    gravar: (x, id) => (id ? onUpdate({ id, ...paraConta(x) }) : onAdd(paraConta(x))) })
+  const { f, setF, c, editando, nota } = fl
+  const vence = (x: ContaFixa) => `todo dia ${x.dia}${x.diaUtil ? ' (ou dia útil seguinte)' : ''}`
+  const fichaConta = (x: ContaFixa) => (
+    <Ficha id={fl.fichaId} titulo={x.nome} linhas={[
+      { rotulo: 'Valor previsto', valor: money(x.valorCents) }, { rotulo: 'Vence', valor: vence(x) }, { rotulo: 'Categoria', valor: x.categoria },
+      { rotulo: 'Situação', valor: x.ativa ? 'Ativa' : 'Parada' }, { rotulo: 'Desde', valor: nomeMes(x.desde) },
+    ]} acoes={<AcoesFicha nome={x.nome} onEditar={() => fl.editar(x)} onExcluir={() => { onRemove(x.id); fl.fechar() }} onNovo={fl.novo} novoLabel="Nova conta fixa" />}>
+      <p className="note">Excluir a conta não apaga os pagamentos já lançados. Para parar de pagar, edite e desmarque "Conta ativa".</p>
+    </Ficha>
+  )
   const situacao = (x: ContaDoMes) => x.pago ? `Paga em ${diaBR(x.pago.data)}` : x.atrasada ? 'Atrasada' : x.venc === hoje ? 'Vence hoje' : 'A pagar'
   return (
     <>
@@ -388,9 +384,10 @@ function Contas({ mes, hoje, doMes, contas, onPagar, onDesfazer, onAdd, onUpdate
           validar={(v) => faltasLancamento(pagamento(pagando, mes, v)).map((x) => ({ ...x, campo: x.campo === 'valor' ? 'valor' : 'data' }))}
           onSave={async (v) => onPagar(pagamento(pagando, mes, v))} onClose={() => setPagando(null)} />
       )}
-      <section className="card2">
+      <FormComLista janela={fl.troca.janela} form={fl.aberto ? fichaConta(fl.aberto) : (
+      <section className="card2" id={fl.formId} tabIndex={-1}>
         <h2>{editando ? 'Editar conta fixa' : 'Nova conta fixa'}</h2>
-        <form onSubmit={(e) => { e.preventDefault(); void salvar() }} noValidate>
+        <form onSubmit={(e) => { e.preventDefault(); void fl.salvar() }} noValidate>
           <div className="pair">
             <Fld id={c.id('nome')} missing={c.falta('nome')} label="Nome" info={AJUDA.nomeConta} mode="text" value={f.nome} onChange={(v) => setF({ ...f, nome: v })} placeholder="Ex.: Conta de luz" maxLength={40} />
             <CampoLista tipo="categoriaDespesa" id={c.id('categoria')} missing={c.falta('categoria')} info={AJUDA.categoriaDespesa} value={f.categoria} onChange={(v) => setF({ ...f, categoria: v })} placeholder="Ex.: Energia" />
@@ -404,22 +401,21 @@ function Contas({ mes, hoje, doMes, contas, onPagar, onDesfazer, onAdd, onUpdate
           <ListaFaltas faltas={c.mostrar} prefixo="conta" />
           <p className="rowacts">
             <button type="submit" className="primary">{editando ? 'Salvar alterações' : 'Salvar conta'}</button>
-            {editando && <button type="button" onClick={() => { setF(contaVazia(mes)); setEditando(null); c.limpar() }}>Cancelar edição</button>}
+            {editando && <button type="button" onClick={fl.cancelar}>Cancelar edição</button>}
           </p>
           <Aviso info={nota} />
         </form>
       </section>
-      {contas.length > 0 && (
+      )} lista={
         <section className="card2">
-          <h2>Minhas contas fixas ({contas.length})</h2>
-          <Tabela chave={(x) => x.id} linhas={contas} colunas={[
-            { titulo: 'Conta', cel: (x) => x.nome }, { titulo: 'Categoria', cel: (x) => x.categoria },
-            { titulo: 'Previsto', cel: (x) => money(x.valorCents), cls: () => 'num' }, { titulo: 'Vence', cel: (x) => `todo dia ${x.dia}${x.diaUtil ? ' (ou dia útil seguinte)' : ''}` },
-            { titulo: 'Situação', cel: (x) => (x.ativa ? 'Ativa' : 'Parada') },
-          ]} acoes={(x) => <><Acao icone="editar" label={`Editar ${x.nome}`} onClick={() => editar(x)} /><BotaoExcluir nome={x.nome} onConfirm={() => onRemove(x.id)} /></>} />
-          <p className="note">Excluir a conta não apaga os pagamentos já lançados. Para parar de pagar, edite e desmarque "Conta ativa".</p>
+          <TituloLista titulo="Minhas contas fixas" n={contas.length} />
+          {fl.aberto && <Aviso info={nota} />}
+          {!contas.length ? <p className="note">Nenhuma conta fixa ainda. Cadastre energia, internet, DAS e o que se repete todo mês.</p> : (
+            <ListaLateral ativo={fl.modo.tipo === 'novo' ? null : fl.modo.id} destaque={fl.dest.destaque} onAbrir={fl.abrir} rotulo={(x) => `Abrir conta ${contas.find((k) => k.id === x.id)?.nome}`}
+              itens={contas.map((x) => ({ id: x.id, titulo: x.nome, sub: `${x.categoria} · ${vence(x)}`, valor: money(x.valorCents), nota: x.ativa ? undefined : 'parada' }))} />
+          )}
         </section>
-      )}
+      } />
     </>
   )
 }
@@ -438,23 +434,12 @@ function Socios({ hoje, mes, socios, contasEmpresa, resumo, sobrou, lancs, onDev
   material: ReturnType<typeof materialDoMes>; carregando: boolean; reserva: number; onReserva: (n: number) => void
   onDevolver: (d: LancamentoDraft) => Promise<void>; onAdd: (d: SocioDraft) => Promise<void>; onUpdate: (x: Socio) => Promise<void>; onRemove: (id: string) => void
 }) {
-  const [f, setF] = useState<FormSocio>(socioVazio)
-  const [editando, setEditando] = useState<string | null>(null)
-  const [nota, setNota] = useState('')
   const [devolvendo, setDevolvendo] = useState<Pendente | null>(null)
-  const draft = paraSocio(f)
-  const c = useConferir(faltasSocio(draft), 'socio')
-  const salvar = async () => {
-    if (!c.conferir()) { setNota(''); return }
-    try {
-      if (editando) await onUpdate({ id: editando, ...draft }); else await onAdd(draft)
-      setF(socioVazio()); setEditando(null); setNota('Salvo.')
-    } catch (e) { setNota((e as Error).message) }
-  }
-  const editar = (x: Socio) => {
-    setF({ nome: x.nome, participacao: String(x.participacao), ativo: x.ativo }); setEditando(x.id); setNota(''); c.limpar()
-    window.setTimeout(() => document.getElementById(c.id('nome'))?.focus(), 50)
-  }
+  const fl = useFormLista<FormSocio, Socio>({ itens: socios, vazio: socioVazio, faltas: (x) => faltasSocio(paraSocio(x)), prefixo: 'socio',
+    paraForm: (x) => ({ nome: x.nome, participacao: String(x.participacao), ativo: x.ativo }),
+    gravar: (x, id) => (id ? onUpdate({ id, ...paraSocio(x) }) : onAdd(paraSocio(x))) })
+  const { f, setF, c, editando, nota } = fl
+  const resumoDe = (id: string) => resumo.find((x) => x.socio.id === id)
   const soma = somaParticipacao(socios)
   const pendentes = resumo.flatMap((x) => x.pendentes.map((p) => ({ ...p, nome: x.socio.nome })))
   // Divisão sugerida do mês: o que sobrou, menos o pró-labore já pago no mês, pela participação.
@@ -468,22 +453,47 @@ function Socios({ hoje, mes, socios, contasEmpresa, resumo, sobrou, lancs, onDev
   const usados = new Set(lancs.map((l) => l.socioId))
   return (
     <>
-      <section className="card2">
-        <h2>Sócios</h2>
-        {socios.length ? (
-          <>
-            <Tabela chave={(x) => x.socio.id} linhas={resumo} colunas={[
-              { titulo: 'Sócio', cel: (x) => x.socio.ativo ? x.socio.nome : `${x.socio.nome} (saiu)` }, { titulo: 'Parte', cel: (x) => `${x.socio.participacao}%`, cls: () => 'num' },
-              { titulo: 'Investido', cel: (x) => money(x.investido), cls: () => 'num' },
-              { titulo: 'A devolver', cel: (x) => x.aDevolver ? `${money(x.aDevolver)}${x.pendentes[0]?.lanc.vence ? ` até ${diaBR(x.pendentes[0].lanc.vence)}` : ''}` : '-', cls: (x) => (x.pendentes.some((p) => p.atrasado) ? 'loss' : undefined) },
-              { titulo: 'Retirou', cel: (x) => money(x.proLabore + x.lucro + x.outras), cls: () => 'num' },
-            ]} acoes={(x) => <><Acao icone="editar" label={`Editar ${x.socio.nome}`} onClick={() => editar(x.socio)} />
-              <BotaoExcluir nome={x.socio.nome} onConfirm={() => onRemove(x.socio.id)} /></>} />
-            {soma !== 100 && <p className="loss" role="status">A soma das participações está em {soma}%. O certo é 100%: ajuste para a divisão do lucro ficar certa.</p>}
-            <p className="note">Investido: o que o sócio pôs e fica na empresa (ex.: impressoras). A devolver: o que a empresa deve a ele (ex.: compra no cartão dele). Retirou: pró-labore e divisão de lucro.{socios.some((x) => usados.has(x.id)) && ' Para quem saiu da sociedade, edite e desmarque "Sócio ativo": o histórico fica.'}</p>
-          </>
-        ) : <p className="note">Tem sócio na empresa? Cadastre cada um, inclusive você, com a parte de cada um. Assim dá para lançar o que cada sócio colocou (dinheiro, material, equipamento), o que a empresa deve devolver e o que cada um retirou.</p>}
+      <FormComLista janela={fl.troca.janela} form={fl.aberto ? (() => {
+        const x = fl.aberto; const r = resumoDe(x.id)
+        return (
+          <Ficha id={fl.fichaId} titulo={x.ativo ? x.nome : `${x.nome} (saiu)`} linhas={[
+            { rotulo: 'Participação', valor: `${x.participacao}%` }, { rotulo: 'Investido', valor: r ? money(r.investido) : '' },
+            { rotulo: 'A devolver', valor: r?.aDevolver ? `${money(r.aDevolver)}${r.pendentes[0]?.lanc.vence ? ` até ${diaBR(r.pendentes[0].lanc.vence)}` : ''}` : 'nada' },
+            { rotulo: 'Retirou', valor: r ? money(r.proLabore + r.lucro + r.outras) : '' },
+          ]} acoes={<AcoesFicha nome={x.nome} onEditar={() => fl.editar(x)} onExcluir={() => { onRemove(x.id); fl.fechar() }} onNovo={fl.novo} novoLabel="Novo sócio" />}>
+            <p className="note">Investido: o que o sócio pôs e fica na empresa (ex.: impressoras). A devolver: o que a empresa deve a ele (ex.: compra no cartão dele). Retirou: pró-labore e divisão de lucro.{usados.has(x.id) && ' Se ele saiu da sociedade, edite e desmarque "Sócio ativo": o histórico fica.'}</p>
+          </Ficha>
+        )
+      })() : (
+      <section className="card2" id={fl.formId} tabIndex={-1}>
+        <h2>{editando ? 'Editar sócio' : 'Novo sócio'}</h2>
+        <form onSubmit={(e) => { e.preventDefault(); void fl.salvar() }} noValidate>
+          <div className="pair">
+            <Fld id={c.id('nome')} missing={c.falta('nome')} label="Nome" info={AJUDA.nomeSocio} mode="text" value={f.nome} onChange={(v) => setF({ ...f, nome: v })} placeholder="Ex.: Jefferson" maxLength={40} />
+            <Fld id={c.id('participacao')} missing={c.falta('participacao')} label="Participação" info={AJUDA.participacao} unit="%" mode="numeric" value={f.participacao}
+              onChange={(v) => setF({ ...f, participacao: v.replace(/\D/g, '').slice(0, 3) })} placeholder="Ex.: 50" />
+          </div>
+          {editando && <label className="check"><input type="checkbox" checked={f.ativo} onChange={(e) => setF({ ...f, ativo: e.target.checked })} /> Sócio ativo (desmarque se ele saiu da sociedade; o histórico fica)</label>}
+          <ListaFaltas faltas={c.mostrar} prefixo="socio" />
+          <p className="rowacts">
+            <button type="submit" className="primary">{editando ? 'Salvar alterações' : 'Salvar sócio'}</button>
+            {editando && <button type="button" onClick={fl.cancelar}>Cancelar edição</button>}
+          </p>
+          <Aviso info={nota} />
+        </form>
       </section>
+      )} lista={
+        <section className="card2">
+          <TituloLista titulo="Sócios" n={socios.length} />
+          {fl.aberto && <Aviso info={nota} />}
+          {soma !== 100 && socios.length > 0 && <p className="loss" role="status">A soma das participações está em {soma}%. O certo é 100%: ajuste para a divisão do lucro ficar certa.</p>}
+          {socios.length ? (
+            <ListaLateral ativo={fl.modo.tipo === 'novo' ? null : fl.modo.id} destaque={fl.dest.destaque} onAbrir={fl.abrir} rotulo={(x) => `Abrir sócio ${socios.find((k) => k.id === x.id)?.nome}`}
+              itens={resumo.map((x) => ({ id: x.socio.id, titulo: x.socio.ativo ? x.socio.nome : `${x.socio.nome} (saiu)`, sub: `${x.socio.participacao}% · investiu ${money(x.investido)}`,
+                valor: x.aDevolver ? money(x.aDevolver) : undefined, nota: x.aDevolver ? (x.pendentes.some((p) => p.atrasado) ? 'a devolver, atrasado' : 'a devolver') : undefined }))} />
+          ) : <p className="note">Tem sócio na empresa? Cadastre cada um, inclusive você, com a parte de cada um. Assim dá para lançar o que cada sócio colocou (dinheiro, material, equipamento), o que a empresa deve devolver e o que cada um retirou.</p>}
+        </section>
+      } />
       {pendentes.length > 0 && (
         <section className="card2">
           <h2>A devolver aos sócios</h2>
@@ -527,23 +537,6 @@ function Socios({ hoje, mes, socios, contasEmpresa, resumo, sobrou, lancs, onDev
           <p className="note">{partes.length ? 'É uma sugestão. ' : 'Neste mês não sobrou dinheiro para dividir. '}A ordem é: pró-labore, repor o material, reserva para equipamento e manutenção, e só o resto é dividido pela participação. Ao pagar, lance como Retirada, tipo Divisão de lucro. Se a empresa deve devolver algo aos sócios, vale pagar isso antes.</p>
         </section>
       )}
-      <section className="card2">
-        <h2>{editando ? 'Editar sócio' : 'Novo sócio'}</h2>
-        <form onSubmit={(e) => { e.preventDefault(); void salvar() }} noValidate>
-          <div className="pair">
-            <Fld id={c.id('nome')} missing={c.falta('nome')} label="Nome" info={AJUDA.nomeSocio} mode="text" value={f.nome} onChange={(v) => setF({ ...f, nome: v })} placeholder="Ex.: Jefferson" maxLength={40} />
-            <Fld id={c.id('participacao')} missing={c.falta('participacao')} label="Participação" info={AJUDA.participacao} unit="%" mode="numeric" value={f.participacao}
-              onChange={(v) => setF({ ...f, participacao: v.replace(/\D/g, '').slice(0, 3) })} placeholder="Ex.: 50" />
-          </div>
-          {editando && <label className="check"><input type="checkbox" checked={f.ativo} onChange={(e) => setF({ ...f, ativo: e.target.checked })} /> Sócio ativo (desmarque se ele saiu da sociedade; o histórico fica)</label>}
-          <ListaFaltas faltas={c.mostrar} prefixo="socio" />
-          <p className="rowacts">
-            <button type="submit" className="primary">{editando ? 'Salvar alterações' : 'Salvar sócio'}</button>
-            {editando && <button type="button" onClick={() => { setF(socioVazio()); setEditando(null); c.limpar() }}>Cancelar edição</button>}
-          </p>
-          <Aviso info={nota} />
-        </form>
-      </section>
     </>
   )
 }
