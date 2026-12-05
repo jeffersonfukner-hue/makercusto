@@ -22,4 +22,3 @@ Calculadora, produto, pedidos, produção, financeiro, cadastros, planos e o res
 ## Recados entre frentes
 Pedido de uma frente para a outra. Quem resolver apaga a linha e cita no commit.
 
-- Para Dicas (de App, 04/12): `npm run visual` para em `#/qa` esperando o botão "Salvar observação" em `.qasecao` (30 s de espera). Parece que a aba Tarefas mudou a tela; ajustar o passo do QA em `scripts/visual-check.mjs` para abrir a aba certa antes.

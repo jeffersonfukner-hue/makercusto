@@ -168,11 +168,13 @@ for (const s of sizes) {
   ok((await overflow()) <= 1, 'lista do que falta causou rolagem horizontal')
   // Teste guiado (QA): marcar, escrever observação, salvar e continuar lá depois de recarregar (sem conta: neste navegador).
   await page.goto(base + '#/qa'); await page.waitForTimeout(300)
+  await page.click('button:has-text("Teste guiado")'); await page.waitForTimeout(200) // a Área do dono abre em Tarefas
   await page.locator('.qasecao .qaok').first().click()
   await page.locator('.qasecao .qafalhou').nth(1).click()
   await page.locator('.qasecao textarea').first().fill('Botão cortado no iPad')
   await page.locator('.qasecao button:has-text("Salvar observação")').first().click(); await page.waitForTimeout(200)
   await page.reload(); await page.waitForTimeout(300)
+  await page.click('button:has-text("Teste guiado")'); await page.waitForTimeout(200) // a Área do dono abre em Tarefas
   ok(await page.locator('.qasecao .qaok[aria-pressed=true]').count() === 1, 'QA: "Funcionou" não ficou salvo')
   ok((await page.locator('.qasecao textarea').first().inputValue()) === 'Botão cortado no iPad', 'QA: observação não ficou salva')
   await page.click('.qafiltro button:has-text("Com problema")')
