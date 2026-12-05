@@ -5,7 +5,6 @@ Ponto de partida para um chat novo: ler AGENTS.md, docs/PERFIL.md, docs/PADROES.
 ## Esperando o dono
 - Notas que faltam do Jean (eram 15 rolos, vieram 10) e o comprovante da Kobra X (nº de parcelas e cartão do Jean). As 4 compras lançadas estão como crédito 1x provisório.
 - Cor dos 2 rolos PLA+ da PGHB ("A Definir" em Filamentos).
-- Filtros em pílula (Pedidos, Teste guiado) devem virar abas?
 - Teste guiado (docs/QA.md): seções 7d a 7h sem resposta.
 - Fora do app: registrar o domínio makercusto.com.br, consultar a marca no INPI, confirmar a variação de logo com contorno.
 
@@ -36,7 +35,7 @@ Ponto de partida para um chat novo: ler AGENTS.md, docs/PERFIL.md, docs/PADROES.
 
 ## Depois (ideias aprovadas, sem data)
 - Análises (BI): comparar placas (peças por placa x purga x tempo), desperdício por configuração, lucro por produto e canal.
-- Sugestão de compra; aviso no Painel de devolução a sócio e contas vencendo.
+- Sugestão de compra.
 - Importar extrato do banco (OFX/CSV); levar para a nuvem contas e cartões guardados só no aparelho.
 - Créditos de IA no Pro (ler notas e comprovantes difíceis), com compra de créditos extras.
 - Produção: desfazer registro, histórico na nuvem, ajustar consumo do rolo à mão.

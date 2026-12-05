@@ -48,7 +48,8 @@ Campo novo nunca nasce solto. Para cada campo, usar o componente da lista abaixo
 | Escolher filamento ou impressora cadastrados | `Escolher.tsx` | Primeira opção "Escolher da lista (opcional)": o valor continua digitável no campo ao lado |
 | Lista que cresce dentro do formulário | "caixa de loja" (`Itens.tsx` `SecaoItens`, `MaterialCalc.tsx`): busca + números pequenos + "+" em cima, lista com editar, remover e total embaixo | Itens comprados, material por cor. Blocos com lixeira no topo e "+ Adicionar" tracejado (`Repetir.tsx`) onde a caixa não couber |
 | Duas ou três opções (Tipo, Total/Por cor) | `Segmentos` (`Campos.tsx`) | Altura de um campo; explicação no "i", nunca texto solto embaixo |
-| Abas | `Abas.tsx` | Mesmo desenho do Financeiro, grudadas no conteúdo |
+| Abas | `Abas.tsx` | Mesmo desenho do Financeiro, grudadas no conteúdo. Aba = seção da tela; pílula = filtro da lista |
+| Avisos do Painel | `avisosDoPainel` (`domain/avisos.ts`), `AvisosPainel.tsx` | Contas, faturas e sócios vencendo em 7 dias; clique abre o Financeiro na aba certa |
 | Janela | `Modal` (`Janela.tsx`) | Abre no `<body>`: pode ter formulário dentro de formulário sem recarregar a página |
 | Explicação | "i" (`Info`) ao lado da etiqueta ou do título | Nada de texto de apoio repetindo o "i" |
 | Botão de salvar no fim | `button.primary.salvarfim` | Largura toda, com ícone |

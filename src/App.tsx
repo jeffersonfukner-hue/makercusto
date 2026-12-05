@@ -1,4 +1,5 @@
 import { AvisoPartes } from './AvisoPartes'
+import { AvisosPainel } from './AvisosPainel'
 import { Financeiro } from './Financeiro'
 import { addComprovante, ligadoACompra, type Comprovante, type ComprovanteDraft } from './domain/comprovante'
 import { PaginaPerfil } from './Perfil'
@@ -8,7 +9,7 @@ import { MaterialAvancado, corVazia, linhasDoForm, matDoInput, type CorF, type M
 import { Abas } from './Abas'
 import { addConta, addLancamento, categoriasUsadas, normalizarConta, normalizarLancamento, type ContaFixa, type ContaFixaDraft, type Lancamento, type LancamentoDraft } from './domain/financeiro'
 import { addSocio, normalizarSocio, type Socio, type SocioDraft } from './domain/socios'
-import { addContaFin, normalizarContaFin, type ContaFin, type ContaFinDraft } from './domain/contasFin'
+import { addContaFin, nomeContaFin, normalizarContaFin, type ContaFin, type ContaFinDraft } from './domain/contasFin'
 import { foldText } from './domain/texto'
 import { produtosSemCusto, usosDoProduto } from './domain/vinculos'
 import { supplierVazio } from './domain/supplier'
@@ -42,7 +43,7 @@ import { ConsignacaoTela } from './Consignacao'
 import { addConsig, type Consignacao, type ConsignacaoDraft } from './domain/consignacao'
 import { CANAIS_SUGERIDOS, addCanal, type Canal, type CanalDraft, type Imposto } from './domain/canais'
 import { addCliente, type Cliente, type ClienteDraft } from './domain/clientes'
-import { addPedido, type Pedido, type PedidoDraft } from './domain/pedidos'
+import { addPedido, hojeISO, type Pedido, type PedidoDraft } from './domain/pedidos'
 import { addPronto, type Pronto, type ProntoDraft } from './domain/prontos'
 import { faltaEm } from './domain/faltas'
 import { IconeMarca, Logo } from './Logo'
@@ -558,6 +559,8 @@ export default function App() {
             {(!plano || pode(plano, 'painel')) && <button type="button" onClick={() => setAbaPainel('producao')}>Registrar produção</button>}
             {(!plano || pode(plano, 'pedidos')) && <a className="btnlink primary" href="#/pedidos" onClick={() => { try { sessionStorage.setItem('makercusto:novo-pedido', '1') } catch { /* sem armazenamento */ } }}>Novo pedido</a>}
           </>} />
+        {(!plano || pode(plano, 'financeiro')) && <AvisosPainel socios={soc.items} lancs={lan.items} contas={cfx.items} hoje={hojeISO()}
+          cartoes={Object.fromEntries(cfn.items.filter((x) => x.tipo === 'cartao' && !x.dono).map((x) => [x.id, nomeContaFin(x)]))} />}
         <AvisoPartes mudancas={atual.mudancas} />
         <ImportBar count={localCalcs} what="cálculos" onImport={importCalcs} />
         <Aviso erro={cloudMsg} />

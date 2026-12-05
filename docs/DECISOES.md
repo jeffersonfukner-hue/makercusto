@@ -566,4 +566,5 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Calculadora: "Nome do trabalho" e o tipo (parte ou produto final) ficam só em "Comece aqui", no topo. O cartão de salvar mostra o nome e um link para mudar; sem nome, leva até o campo.
 - Fase 3 do PLANO_PRODUTO (variações): sem tabela nova. A família é o começo do nome, até o " · " ("Caneca do Flamengo · CRF"). No produto aberto, "Criar variação" copia o produto com o nome novo; no cadastro, "É variação de outro produto?" monta o nome. Com 2 ou mais variações, a lista de seções ganha "Comparar variações": uma coluna por variação (custo, preço, lucro, margem, lucro por hora, tempo de máquina, seu tempo, filamento jogado fora em g e R$), o melhor de cada linha em destaque e um resumo em frases. O produto sem " · " entra como "Original".
 - O desperdício na comparação ainda é purga e torre. O suporte entra quando o leitor de G-code separar o suporte (espera os G-codes do presépio).
-
+- Pílula fica (dono, 04/12): aba é seção da tela, pílula é filtro da lista (Pedidos, Teste guiado). Não viram abas.
+- Avisos no Painel: contas fixas, faturas de cartão e devolução a sócio que vencem nos próximos 7 dias ou já venceram sem pagamento. Clicar no aviso abre o Financeiro na aba certa. Só aparece para quem tem o Financeiro no plano.

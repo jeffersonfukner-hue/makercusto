@@ -1,5 +1,6 @@
 // Controle financeiro (Pro): resultado do mês em dinheiro real, lançamentos (despesas, aportes, retiradas e devoluções), contas fixas do mês e sócios.
 // Regras e contas em domain/financeiro.ts; decisões em docs/PLANO_FINANCEIRO.md.
+import { ABRIR_ABA_FIN } from './domain/avisos'
 import { CampoLista } from './CampoLista'
 import { Comprovantes } from './Comprovantes'
 import type { Comprovante, ComprovanteDraft } from './domain/comprovante'
@@ -64,7 +65,8 @@ export function Financeiro({ pedidos, filamentos, lancs, contas, onAddLanc, onUp
   contasFin?: ContaFin[]; onAddContaFin?: (d: ContaFinDraft) => Promise<void>; onUpdateContaFin?: (c: ContaFin) => Promise<void>; onRemoveContaFin?: (id: string) => void
   msg: string; hoje?: string
 }) {
-  const [aba, setAba] = useState<Aba>('resultado')
+  // Aviso do Painel pode abrir direto uma aba (ex.: Contas ou Sócios).
+  const [aba, setAba] = useState<Aba>(() => { try { const a = sessionStorage.getItem(ABRIR_ABA_FIN); sessionStorage.removeItem(ABRIR_ABA_FIN); if (a === 'contas' || a === 'socios') return a } catch { /* sem armazenamento */ } return 'resultado' })
   const [mes, setMes] = useState(mesDe(hoje))
   const r = resultadoMes({ pedidos, filamentos, lancs, contas, mes, hoje })
   const antes = resultadoMes({ pedidos, filamentos, lancs, contas, mes: somarMes(mes, -1), hoje })
