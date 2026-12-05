@@ -8,27 +8,33 @@ import { AJUDA } from './ajuda'
 import { clienteVazio, faltasCliente, linkWhatsApp, type Cliente, type ClienteDraft } from './domain/clientes'
 import { historicoCliente, type Pedido } from './domain/pedidos'
 import { diaBR, money } from './format'
+import { fornecedorDe, fornecedorDoCliente } from './domain/contatos'
+import type { Supplier, SupplierDraft } from './domain/supplier'
+import { BotaoTambem, linhaTambem, useAbrirCadastro } from './TambemE'
 
 /** Clientes: cadastro completo (contato, CPF ou CNPJ e endereço) com o histórico de pedidos de cada um. */
-export function Clientes({ list, pedidos, onAdd, onUpdate, onRemove, msg }: {
-  list: Cliente[]; pedidos: Pedido[]; onAdd: (d: ClienteDraft) => Promise<void>; onUpdate: (c: Cliente) => Promise<void>; onRemove: (id: string) => void; msg: string
+export function Clientes({ list, pedidos, fornecedores = [], onAddFornecedor, onAdd, onUpdate, onRemove, msg }: {
+  list: Cliente[]; pedidos: Pedido[]; fornecedores?: Supplier[]; onAddFornecedor?: (d: SupplierDraft) => Promise<void>; onAdd: (d: ClienteDraft) => Promise<void>; onUpdate: (c: Cliente) => Promise<void>; onRemove: (id: string) => void; msg: string
 }) {
   const fl = useFormLista<ClienteDraft, Cliente>({ itens: list, vazio: clienteVazio, paraForm: ({ id: _id, ...d }) => d, faltas: faltasCliente, prefixo: 'cli',
     gravar: (f, id) => (id ? onUpdate({ id, ...f }) : onAdd(f)) })
   const { f, setF, c } = fl
+  useAbrirCadastro('cliente', list, (x) => x.nome, fl.abrir)
+  const criarFornecedor = async (x: Cliente) => { if (!onAddFornecedor) return; try { await onAddFornecedor(fornecedorDe(x)); fl.setNota(`${x.nome} também está em Fornecedores, com os mesmos dados.`) } catch (e) { fl.setNota((e as Error).message) } }
   const fld = (k: 'nome' | 'obs', label: string, info: string, placeholder?: string) => (
     <Fld id={c.id(k)} missing={c.falta(k)} label={label} info={info} mode="text" value={f[k]} onChange={(v) => setF({ ...f, [k]: v })} placeholder={placeholder} />
   )
   const ficha = (x: Cliente) => {
-    const h = historicoCliente(pedidos, x.id, x.nome); const wa = linkWhatsApp(x.telefone); const mapa = linkMapa(x.endereco)
+    const h = historicoCliente(pedidos, x.id, x.nome); const par = fornecedorDoCliente(x, fornecedores); const wa = linkWhatsApp(x.telefone); const mapa = linkMapa(x.endereco)
     return (
       <Ficha id={fl.fichaId} titulo={x.nome} linhas={[
         { rotulo: 'Telefone', valor: x.telefone && <>{x.telefone}{wa && <> · <a href={wa} target="_blank" rel="noopener noreferrer">WhatsApp</a></>}</> },
         { rotulo: 'E-mail', valor: x.email }, { rotulo: 'CPF ou CNPJ', valor: x.documento },
         { rotulo: 'Endereço', valor: resumoEndereco(x.endereco) && <>{resumoEndereco(x.endereco)}{mapa && <> · <a href={mapa} target="_blank" rel="noopener noreferrer">mapa</a></>}</> },
         { rotulo: 'Observações', valor: x.obs },
+        linhaTambem('fornecedor', par && { nome: par.name }),
         { rotulo: 'Pedidos', valor: h.pedidos > 0 ? `${h.pedidos}, ${money(h.comprado)} comprados, último em ${diaBR(h.ultimo)}` : 'nenhum ainda' },
-      ]} acoes={<AcoesFicha nome={x.nome} onEditar={() => fl.editar(x)} onExcluir={() => { onRemove(x.id); fl.fechar() }} onNovo={fl.novo} novoLabel="Novo cliente" />} />
+      ]} acoes={<>{!par && onAddFornecedor && <BotaoTambem papel="fornecedor" onCriar={() => void criarFornecedor(x)} />}<AcoesFicha nome={x.nome} onEditar={() => fl.editar(x)} onExcluir={() => { onRemove(x.id); fl.fechar() }} onNovo={fl.novo} novoLabel="Novo cliente" /></>} />
     )
   }
   return (

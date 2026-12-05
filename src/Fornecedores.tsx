@@ -7,17 +7,23 @@ import { faltasSupplier, supplierVazio, type Supplier, type SupplierDraft } from
 import { linkWhatsApp } from './domain/clientes'
 import { linkMapa, resumoEndereco } from './domain/endereco'
 import { ListaFaltas } from './Pendencias'
+import { clienteDe, clienteDoFornecedor } from './domain/contatos'
+import type { Cliente, ClienteDraft } from './domain/clientes'
+import { BotaoTambem, linhaTambem, useAbrirCadastro } from './TambemE'
 
 const link = (s: string) => (/^https?:\/\//i.test(s) ? s : `https://${s}`)
 
 /** Fornecedores: cadastro completo (CPF ou CNPJ, responsável, contato e endereço). No "+" das outras telas, só o nome. */
-export function Fornecedores({ list, onAdd, onUpdate, onRemove, msg }: {
-  list: Supplier[]; onAdd: (d: SupplierDraft) => Promise<void>; onUpdate: (s: Supplier) => Promise<void>; onRemove: (id: string) => void; msg: string
+export function Fornecedores({ list, clientes = [], onAddCliente, onAdd, onUpdate, onRemove, msg }: {
+  list: Supplier[]; clientes?: Cliente[]; onAddCliente?: (d: ClienteDraft) => Promise<void>; onAdd: (d: SupplierDraft) => Promise<void>; onUpdate: (s: Supplier) => Promise<void>; onRemove: (id: string) => void; msg: string
 }) {
   const fl = useFormLista<SupplierDraft, Supplier>({ itens: list, vazio: supplierVazio, paraForm: ({ id: _id, ...d }) => d, faltas: faltasSupplier, prefixo: 'forn',
     gravar: (f, id) => (id ? onUpdate({ id, ...f }) : onAdd(f)) })
   const { f, setF, c } = fl
+  useAbrirCadastro('fornecedor', list, (x) => x.name, fl.abrir)
+  const criarCliente = async (x: Supplier) => { if (!onAddCliente) return; try { await onAddCliente(clienteDe(x)); fl.setNota(`${x.name} também está em Clientes, com os mesmos dados.`) } catch (e) { fl.setNota((e as Error).message) } }
   const ficha = (x: Supplier) => {
+    const par = clienteDoFornecedor(x, clientes)
     const d = x.dados; const wa = linkWhatsApp(d.telefone); const mapa = linkMapa(d.endereco)
     return (
       <Ficha id={fl.fichaId} titulo={x.name} linhas={[
@@ -25,7 +31,8 @@ export function Fornecedores({ list, onAdd, onUpdate, onRemove, msg }: {
         { rotulo: 'Telefone', valor: d.telefone && <>{d.telefone}{wa && <> · <a href={wa} target="_blank" rel="noopener noreferrer">WhatsApp</a></>}</> },
         { rotulo: 'E-mail', valor: d.email }, { rotulo: 'Endereço', valor: resumoEndereco(d.endereco) && <>{resumoEndereco(d.endereco)}{mapa && <> · <a href={mapa} target="_blank" rel="noopener noreferrer">mapa</a></>}</> },
         { rotulo: 'Site', valor: x.site && <a href={link(x.site)} target="_blank" rel="noopener noreferrer">{x.site}</a> }, { rotulo: 'Observações', valor: x.notes },
-      ]} acoes={<AcoesFicha nome={x.name} onEditar={() => fl.editar(x)} onExcluir={() => { onRemove(x.id); fl.fechar() }} onNovo={fl.novo} novoLabel="Novo fornecedor" />} />
+        linhaTambem('cliente', par && { nome: par.nome }),
+      ]} acoes={<>{!par && onAddCliente && <BotaoTambem papel="cliente" onCriar={() => void criarCliente(x)} />}<AcoesFicha nome={x.name} onEditar={() => fl.editar(x)} onExcluir={() => { onRemove(x.id); fl.fechar() }} onNovo={fl.novo} novoLabel="Novo fornecedor" /></>} />
     )
   }
   return (

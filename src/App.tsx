@@ -402,7 +402,7 @@ export default function App() {
         <Nav route="fornecedores" account={account} />
         <Cabecalho titulo="Fornecedores" ajuda="De onde vêm seus filamentos e insumos. Marcas e lojas diferentes têm preços e condições diferentes." />
         <ImportBar count={sup.localCount} what="fornecedores" onImport={sup.importLocal} />
-        <Fornecedores list={sup.items} onAdd={sup.add} onUpdate={(s) => sup.update({ id: s.id, ...normalizarSupplier(s) })} onRemove={sup.remove} msg={sup.msg} />
+        <Fornecedores list={sup.items} clientes={!plano || pode(plano, 'pedidos') ? cli.items : []} onAddCliente={!plano || pode(plano, 'pedidos') ? cli.add : undefined} onAdd={sup.add} onUpdate={(s) => sup.update({ id: s.id, ...normalizarSupplier(s) })} onRemove={sup.remove} msg={sup.msg} />
       </main>
     )
   }
@@ -443,7 +443,7 @@ export default function App() {
         <Nav route="clientes" account={account} />
         <Cabecalho titulo="Clientes" ajuda="Quem compra de você, com o contato e o histórico de pedidos. Com telefone, aparece o botão de WhatsApp." />
         <ImportBar count={cli.localCount} what="clientes" onImport={cli.importLocal} />
-        <Clientes list={cli.items} pedidos={ped.items} onAdd={cli.add} onUpdate={cli.update} onRemove={cli.remove} msg={cli.msg} />
+        <Clientes list={cli.items} pedidos={ped.items} fornecedores={sup.items} onAddFornecedor={sup.add} onAdd={cli.add} onUpdate={cli.update} onRemove={cli.remove} msg={cli.msg} />
       </main>
     )
   }
