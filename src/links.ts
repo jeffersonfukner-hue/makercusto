@@ -1,6 +1,6 @@
 /** Sites úteis para o maker. Regra do dono (04/12/2026): só sites que não concorrem com o MakerCusto (nada de calculadora de custo ou preço).
  *  Usa a mesma publicação das dicas: nasce "A testar", o dono publica. O id começa com "link-" para não colidir com as dicas. */
-export const TIPOS_LINK = ['Consertar arquivo', 'Modelos prontos', 'Personalizar sem modelar', 'Foto para 3D', 'Criar com IA', 'Modelar', 'Imagens para vender'] as const
+export const TIPOS_LINK = ['Fatiadores', 'Consertar arquivo', 'Modelos prontos', 'Personalizar sem modelar', 'Foto para 3D', 'Criar com IA', 'Modelar', 'Imagens para vender'] as const
 export type TipoLink = (typeof TIPOS_LINK)[number]
 export type Preco = 'Grátis' | 'Grátis com limite' | 'Pago'
 
@@ -11,11 +11,28 @@ export type Link = {
   tipo: TipoLink
   oQueFaz: string
   preco: Preco
+  /** Destaque na lista (ex.: o OrcaSlicer, base da maioria dos fatiadores das marcas). */
+  destaque?: string
   /** Só o dono vê: o site tem programa de afiliado. Publicar depois de se cadastrar e trocar a url pelo link de indicação. */
   afiliado?: string
 }
 
 export const LINKS: Link[] = [
+  // Fatiadores (downloads oficiais). Sempre o link do fabricante ou do projeto, nunca site de terceiros.
+  { id: 'link-orcaslicer', nome: 'OrcaSlicer', url: 'https://github.com/OrcaSlicer/OrcaSlicer/releases', tipo: 'Fatiadores', preco: 'Grátis', destaque: 'Recomendado',
+    oQueFaz: 'Fatiador livre que funciona com quase todas as marcas e tem o menu de calibração mais completo. O Anycubic Slicer Next, o Creality Print e o ElegooSlicer são versões dele, por isso o que você aprende aqui vale nos outros. Baixe só pelo GitHub ou por orcaslicer.com: sites parecidos com o nome são falsos.' },
+  { id: 'link-bambu-studio', nome: 'Bambu Studio', url: 'https://bambulab.com/en/download/studio', tipo: 'Fatiadores', preco: 'Grátis',
+    oQueFaz: 'Fatiador oficial das impressoras Bambu Lab (A1, P1, X1, H2). É a base de onde o OrcaSlicer nasceu.' },
+  { id: 'link-anycubic-slicer-next', nome: 'Anycubic Slicer Next', url: 'https://anycubic.com/slicerNextDownload', tipo: 'Fatiadores', preco: 'Grátis',
+    oQueFaz: 'Fatiador oficial das impressoras Anycubic (Kobra), baseado no OrcaSlicer.' },
+  { id: 'link-creality-print', nome: 'Creality Print', url: 'https://www.creality.com/pages/download-software', tipo: 'Fatiadores', preco: 'Grátis',
+    oQueFaz: 'Fatiador oficial das impressoras Creality (Ender, K1, K2). Da versão 5 em diante é baseado no OrcaSlicer.' },
+  { id: 'link-elegooslicer', nome: 'ElegooSlicer', url: 'https://github.com/ELEGOO-3D/ElegooSlicer/releases', tipo: 'Fatiadores', preco: 'Grátis',
+    oQueFaz: 'Fatiador oficial das impressoras Elegoo (Centauri Carbon, Neptune), baseado no OrcaSlicer.' },
+  { id: 'link-prusaslicer', nome: 'PrusaSlicer', url: 'https://www.prusa3d.com/page/prusaslicer_424/', tipo: 'Fatiadores', preco: 'Grátis',
+    oQueFaz: 'Fatiador da Prusa. É o "avô" da família: o Bambu Studio e o OrcaSlicer vieram dele.' },
+  { id: 'link-cura', nome: 'UltiMaker Cura', url: 'https://ultimaker.com/software/ultimaker-cura/', tipo: 'Fatiadores', preco: 'Grátis',
+    oQueFaz: 'Fatiador de outra família, com perfis para muitas impressoras antigas. Os nomes dos menus são diferentes dos do Orca.' },
   // Consertar arquivo
   { id: 'link-formware', nome: 'Formware Online STL Repair', url: 'https://www.formware.co/onlinestlrepair', tipo: 'Consertar arquivo', preco: 'Grátis',
     oQueFaz: 'Conserta STL com furos e erros de malha (non-manifold) e devolve o arquivo para baixar. É o que o Bambu Studio sugere quando o modelo vem com erro.' },

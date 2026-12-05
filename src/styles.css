@@ -392,7 +392,7 @@ html { min-height: 100vh; background-repeat: no-repeat }
 .dica-acoes details p { font-size: .88rem; color: var(--mute); margin-top: 4px }
 .dica-duvidas { margin: 6px 0 0; display: grid; gap: 10px } .dica-duvidas dt { font-weight: 600; font-size: .88rem } .dica-duvidas dd { margin: 2px 0 0; font-size: .88rem; color: var(--mute) }
 .dica-botoes { margin-left: auto; display: flex; gap: 6px } .dica-limpar { font-size: .82rem; padding: 4px 12px; min-height: 32px }
-.dica-sit { margin-left: auto; font-size: .72rem; font-weight: 600; padding: 2px 8px; border-radius: 4px; background: var(--chip); color: var(--mute) } .dica-sit.pub { background: var(--soft); color: var(--main) }
+.dica-sit + .dica-sit { margin-left: 0 } .dica-sit { margin-left: auto; font-size: .72rem; font-weight: 600; padding: 2px 8px; border-radius: 4px; background: var(--chip); color: var(--mute) } .dica-sit.pub { background: var(--soft); color: var(--main) }
 .dica-dono { display: grid; gap: 6px; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line) } .dica-dono .note { margin: 0 }
 .dica-busca { margin-bottom: 10px } .dica-modo { margin-bottom: 10px }
 .dica-link h2 { margin: 0; font-size: 1.05rem; font-weight: 600 } .dica-link h2 a { color: var(--ink); text-decoration: none } .dica-link h2 a:hover { color: var(--main); text-decoration: underline }

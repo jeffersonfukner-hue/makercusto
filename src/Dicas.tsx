@@ -91,13 +91,14 @@ export function CardLink({ l, pub }: { l: Link; pub?: Publicacao }) {
       <div className="dica-tags">
         <span className="tag">{l.tipo}</span>
         <small>{l.preco}</small>
+        {l.destaque && <span className="dica-sit pub">{l.destaque}</span>}
         {pub && <span className={`dica-sit ${pub.publicada ? 'pub' : ''}`}>{pub.publicada ? 'Publicada' : 'A testar'}</span>}
       </div>
       <h2><a href={l.url} target="_blank" rel="noopener noreferrer">{l.nome}</a></h2>
       <p className="dica-quando">{l.oQueFaz}</p>
       {pub && l.afiliado && <p className="aviso-dica">Só você vê: {l.afiliado} Cadastre-se e me mande o seu link antes de publicar.</p>}
       <div className="dica-acoes">
-        <a className="dica-abrir" href={l.url} target="_blank" rel="noopener noreferrer">Abrir o site</a>
+        <a className="dica-abrir" href={l.url} target="_blank" rel="noopener noreferrer">{l.tipo === 'Fatiadores' ? 'Ir para o download' : 'Abrir o site'}</a>
         {pub && <span className="dica-botoes"><button type="button" className="dica-limpar" disabled={pub.ocupado} onClick={pub.onTrocar}>{pub.publicada ? 'Tirar do ar' : 'Publicar'}</button></span>}
       </div>
     </article>
@@ -174,7 +175,7 @@ export function Dicas({ dono = false, inicial }: { dono?: boolean; inicial?: str
         <button type="button" aria-pressed={modo === 'dicas'} onClick={() => setModo('dicas')}>{`Dicas (${baseD.length})`}</button>
         <button type="button" aria-pressed={modo === 'links'} onClick={() => setModo('links')}>{`Sites úteis (${baseL.length})`}</button>
       </div>
-      <input type="search" className="pendsearch dica-busca" placeholder={modo === 'dicas' ? 'Buscar: fios, warping, plug, ímã...' : 'Buscar: STL, litofania, fundo, IA...'} value={q} onChange={(e) => setQ(e.target.value)} aria-label={modo === 'dicas' ? 'Buscar dica' : 'Buscar site'} />
+      <input type="search" className="pendsearch dica-busca" placeholder={modo === 'dicas' ? 'Buscar: fios, warping, plug, ímã...' : 'Buscar: Orca, STL, litofania, fundo, IA...'} value={q} onChange={(e) => setQ(e.target.value)} aria-label={modo === 'dicas' ? 'Buscar dica' : 'Buscar site'} />
       {modo === 'dicas' ? (
         <>
           <Abas<Filtro> rolar rotulo="Tipo de dica" ativa={ativa} onChange={setFiltro}
@@ -186,7 +187,7 @@ export function Dicas({ dono = false, inicial }: { dono?: boolean; inicial?: str
         </>
       ) : (
         <>
-          <p className="note">Sites gratuitos ou com plano grátis que ajudam no dia a dia: consertar arquivo, achar modelo, fazer litofania e foto para vender.</p>
+          <p className="note">Downloads oficiais dos fatiadores e sites gratuitos (ou com plano grátis) que ajudam no dia a dia: consertar arquivo, achar modelo, fazer litofania e foto para vender.</p>
           <Abas<'todas' | TipoLink> rolar rotulo="Tipo de site" ativa={ativaL} onChange={setFiltroLink}
             abas={[{ chave: 'todas', titulo: 'Todos', contagem: baseL.length }, ...usadosL.map((t) => ({ chave: t, titulo: t, contagem: baseL.filter((l) => l.tipo === t).length }))]} />
           <div className="dicas" role="tabpanel" id={`painel-${ativaL}`} aria-labelledby={`tab-${ativaL}`}>

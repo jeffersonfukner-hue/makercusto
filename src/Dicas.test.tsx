@@ -58,6 +58,13 @@ describe('Dicas', () => {
     const dono = renderToString(<CardLink l={meshy} pub={{ publicada: false, ocupado: false, onTrocar: () => {} }} />)
     for (const t of ['Só você vê', 'afiliado', 'Publicar', 'A testar']) expect(dono).toContain(t)
   })
+  it('fatiadores: Orca em destaque, primeiro da lista, com download oficial', () => {
+    const fat = LINKS.filter((l) => l.tipo === 'Fatiadores')
+    expect(fat[0].id).toBe('link-orcaslicer')
+    expect(fat[0].url).toBe('https://github.com/OrcaSlicer/OrcaSlicer/releases')
+    expect(renderToString(<CardLink l={fat[0]} />)).toContain('Recomendado')
+    expect(TIPOS_LINK[0]).toBe('Fatiadores')
+  })
   it('links consistentes: id com prefixo e aceito pelo banco, https, tipos válidos, sem repetir', () => {
     const ids = LINKS.map((l) => l.id)
     expect(new Set(ids).size).toBe(ids.length)
