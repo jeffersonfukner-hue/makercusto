@@ -569,7 +569,7 @@ export default function App() {
         <AvisoPartes mudancas={atual.mudancas} />
         <ImportBar count={localCalcs} what="cálculos" onImport={importCalcs} />
         <Aviso erro={cloudMsg} />
-        <Dashboard jobs={linhas} onOpen={abrirLinha} onDelete={apagarLinhas} aviso={avisoExcluir} aba={abaPainel} onAba={setAbaPainel} rolos={fil.items} onProduzir={fil.updateMany} historico={user && cloud ? cloud.producoes : null} soResumo={!!plano && !pode(plano, 'painel')} pedidos={!plano || pode(plano, 'pedidos') ? ped.items : null}
+        <Dashboard fila={!plano || pode(plano, 'pedidos') ? fila.items : []} jobs={linhas} onOpen={abrirLinha} onDelete={apagarLinhas} aviso={avisoExcluir} aba={abaPainel} onAba={setAbaPainel} rolos={fil.items} onProduzir={fil.updateMany} historico={user && cloud ? cloud.producoes : null} soResumo={!!plano && !pode(plano, 'painel')} pedidos={!plano || pode(plano, 'pedidos') ? ped.items : null}
           estoques={{ insumos: stock.items, onInsumos: stock.updateMany, prontos: pro.items, onProntos: pro.updateMany, onAddPronto: pro.add }} />
       </main>
     )

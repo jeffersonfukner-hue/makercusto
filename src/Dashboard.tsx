@@ -1,3 +1,4 @@
+import type { ItemFila } from './domain/fila'
 import { Analises } from './Analises'
 import { Tabela } from './Tabela'
 import { Producao } from './Producao'
@@ -18,7 +19,7 @@ import type { Pedido } from './domain/pedidos'
 
 export type AbaPainel = 'geral' | 'resumo' | 'producao' | 'margens' | 'analises'
 
-export function Dashboard({ jobs: all, onOpen, onDelete, aviso, aba, onAba, rolos, onProduzir, historico, estoques, soResumo, pedidos }: { pedidos?: Pedido[] | null; aviso?: string; soResumo?: boolean; estoques?: EstoquesProducao; historico?: ApiRegistros; rolos?: Filament[]; onProduzir?: (a: Filament[]) => Promise<void>; jobs: Linha[]; onOpen: (j: Linha) => void; onDelete: (js: Linha[]) => void; aba: AbaPainel; onAba: (a: AbaPainel) => void }) {
+export function Dashboard({ fila, jobs: all, onOpen, onDelete, aviso, aba, onAba, rolos, onProduzir, historico, estoques, soResumo, pedidos }: { fila?: ItemFila[]; pedidos?: Pedido[] | null; aviso?: string; soResumo?: boolean; estoques?: EstoquesProducao; historico?: ApiRegistros; rolos?: Filament[]; onProduzir?: (a: Filament[]) => Promise<void>; jobs: Linha[]; onOpen: (j: Linha) => void; onDelete: (js: Linha[]) => void; aba: AbaPainel; onAba: (a: AbaPainel) => void }) {
   const [sel, setSel] = useState<string | null>(null)
   const groups = groupVersions(all)
   const jobs = groups.map((g) => g.latest)
@@ -58,7 +59,7 @@ export function Dashboard({ jobs: all, onOpen, onDelete, aviso, aba, onAba, rolo
         </div>
       ))}
       {painel('producao', <div className="dash"><Producao jobs={jobs} rolos={rolos} onProduzir={onProduzir} historico={historico} estoques={estoques} /></div>)}
-      {painel('analises', pedidos ? <Analises pedidos={pedidos} linhas={all} /> : <TelaBloqueada rota="pedidos" plano="Pro" />)}
+      {painel('analises', aba !== 'analises' ? null : pedidos ? <Analises pedidos={pedidos} linhas={all} fila={fila ?? []} rolos={rolos ?? []} historico={historico ?? null} /> : <TelaBloqueada rota="pedidos" plano="Pro" />)}
       {painel('margens', (
         <div className="dash">
           <section className="card span2">

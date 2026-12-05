@@ -34,7 +34,7 @@ Ponto de partida para um chat novo: ler AGENTS.md, docs/PERFIL.md, docs/PADROES.
 - Importar vendas do Mercado Livre (espera a planilha do dono).
 
 ## Depois (ideias aprovadas, sem data)
-- Análises, próximos blocos: comparar placas (peças por placa x purga x tempo), desperdício por configuração, hora de máquina por impressora, consumo por cor, clientes.
+- Análises, próximos blocos: comparar placas (peças por placa x purga x tempo), desperdício por configuração (esperam os G-codes do presépio para separar o suporte), clientes.
 - Importar extrato do banco (OFX/CSV); levar para a nuvem contas e cartões guardados só no aparelho.
 - Créditos de IA no Pro (ler notas e comprovantes difíceis), com compra de créditos extras.
 - Cobrança (provedor e preço), biblioteca de fichas e catálogo de STL.

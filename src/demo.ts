@@ -100,6 +100,15 @@ export function dadosDemo(agora = new Date()): Record<string, string> {
     { id: 'demo-prd-3', quando: quandoNoMes(5), nome: 'Caneca Personalizada Time', qtd: 2, descontos: [desc('demo-fil-3', 'PLA Vermelho', 150), desc('demo-fil-1', 'PLA Preto', 140)], insumos: [{ nome: 'Caneca de alumínio', qtd: 2 }] },
     { id: 'demo-prd-4', quando: quandoNoMes(3), nome: 'Ímã De Geladeira Personalizado', qtd: 24, descontos: [desc('demo-fil-4', 'PETG Azul', 600)], insumos: [{ nome: 'Ímã de neodímio', qtd: 24 }] },
   ]
+  // Fila de Produção: dois itens feitos (aparecem em Análises) e um esperando.
+  const itemFila = (id: string, imp: number, diaFila: string, produto: string, parte: string, impressoes: number, pecas: number, horas: number, cor: string, g: number, status: string, rolo = '') => ({
+    id, impressoraId: `demo-imp-${imp}`, impressora: impressoras[imp - 1].name, dia: diaFila, produto, parte, impressoes, pecasPorImpressao: pecas, horas, cores: [{ cor, g }], pedido: 0, status,
+    descontos: status === 'feito' ? [desc(rolo, cor, g * impressoes)] : [] })
+  const fila = [
+    itemFila('demo-fila-1', 1, dia(4), 'Chaveiro Brasão', 'Chaveiro', 3, 20, 2.5, 'Preto', 80, 'feito', 'demo-fil-1'),
+    itemFila('demo-fila-2', 2, dia(2), 'Ímã De Geladeira Personalizado', 'Ímã', 2, 12, 1.5, 'Azul', 60, 'feito', 'demo-fil-4'),
+    itemFila('demo-fila-3', 1, dia(-1), 'Caneca Personalizada Time', 'Escudo', 1, 2, 3, 'Vermelho', 45, 'fila'),
+  ]
   const socios = [
     { id: 'demo-soc-1', nome: 'Você', participacao: 50, ativo: true },
     { id: 'demo-soc-2', nome: 'Sócio Investidor', participacao: 50, ativo: true },
@@ -130,7 +139,7 @@ export function dadosDemo(agora = new Date()): Record<string, string> {
   return {
     'makercusto:impressoras': j(impressoras), 'makercusto:filamentos': j(filamentos), 'makercusto:fornecedores': j(fornecedores), 'makercusto:insumos': j(insumos),
     'makercusto:calculos': j(calculos), 'makercusto:produtos': j(produtos), 'makercusto:clientes': j(clientes), 'makercusto:pedidos': j(pedidos),
-    'makercusto:prontos': j(prontos), 'makercusto:canais': j(canais), 'makercusto:producoes': j(producoes), 'makercusto:socios': j(socios),
+    'makercusto:prontos': j(prontos), 'makercusto:canais': j(canais), 'makercusto:producoes': j(producoes), 'makercusto:fila': j(fila), 'makercusto:socios': j(socios),
     'makercusto:lancamentos': j(lancamentos), 'makercusto:contas-fixas': j(contas), 'makercusto:contas-fin': j(contasFin), 'makercusto:abrir': 'calculadora',
   }
 }

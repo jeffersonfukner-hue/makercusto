@@ -33,3 +33,20 @@ describe('análises', () => {
     expect(destaques(prod, can)).toEqual(['Mais lucro: Caneca', 'Caneca também é o melhor por hora de máquina', 'Canal que mais rendeu: Direta', 'Troféu deu prejuízo no período: confira o preço'])
   })
 })
+
+describe('análises da produção', () => {
+  const item = (x: Record<string, unknown>) => ({ id: 'f', impressoraId: 'a1', impressora: 'Kobra X A1', dia: '2026-12-03', produto: 'Caneca', parte: 'Base', impressoes: 2, pecasPorImpressao: 3, horas: 1.5, cores: [], pedido: 0, status: 'feito', descontos: [], ...x }) as unknown as import('./fila').ItemFila
+  it('horas por impressora só do que foi feito no período', async () => {
+    const { horasPorImpressora } = await import('./analises')
+    const r = horasPorImpressora([item({}), item({ impressora: 'Kobra X A2', horas: 4, impressoes: 1 }), item({ status: 'fila' }), item({ dia: '2026-11-20' })], '2026-12-01')
+    expect(r).toEqual([{ impressora: 'Kobra X A2', placas: 1, pecas: 3, horas: 4 }, { impressora: 'Kobra X A1', placas: 2, pecas: 6, horas: 3 }])
+  })
+  it('consumo por cor junta fila e produções, com custo pelo preço do rolo', async () => {
+    const { consumoPorCor, saidasDaFila } = await import('./analises')
+    const rolos = [{ id: 'r1', color: 'vermelho', priceCents: 9000, weightG: 1000 }, { id: 'r2', color: 'Vermelho', priceCents: 12000, weightG: 1000 }, { id: 'r3', color: 'Preto', priceCents: 8000, weightG: 1000 }] as unknown as import('./filament').Filament[]
+    const d = (id: string, g: number) => ({ id, nome: id, g, restante: 0, acabou: false, antes: 'em_uso' as const })
+    const saidas = [...saidasDaFila([item({ descontos: [d('r1', 300)] }), item({ status: 'fila', descontos: [d('r3', 999)] })]), { quando: '2026-12-04T10:00:00Z', descontos: [d('r2', 100), d('r3', 50), d('rx', 10)] }, { quando: '2026-11-01T10:00:00Z', descontos: [d('r3', 500)] }]
+    expect(consumoPorCor(saidas, rolos, '2026-12-01')).toEqual([
+      { cor: 'Vermelho', g: 400, custo: 3900, rolos: 2 }, { cor: 'Preto', g: 50, custo: 400, rolos: 1 }, { cor: 'Rolo apagado', g: 10, custo: 0, rolos: 1 }])
+  })
+})

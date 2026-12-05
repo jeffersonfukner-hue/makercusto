@@ -3,7 +3,10 @@
 // O lucro do pedido (já sem desconto, taxas, imposto e frete grátis) é dividido entre os itens pelo valor de cada um.
 import { totais, type Pedido } from './pedidos'
 import { horasPorPeca } from './producao'
-import { foldText } from './texto'
+import type { Desconto } from './consumo'
+import type { Filament } from './filament'
+import type { ItemFila } from './fila'
+import { foldText, titleCase } from './texto'
 import type { Linha } from './trabalhos'
 import { groupVersions } from './versions'
 
@@ -75,3 +78,38 @@ export function destaques(prod: PorProduto[], canais: PorCanal[]): string[] {
   if (negativo) out.push(`${negativo.nome} deu prejuízo no período: confira o preço`)
   return out
 }
+
+// Segundo bloco (05/12/2026): horas de máquina por impressora (da fila de Produção, itens feitos) e consumo por cor
+// (o que saiu dos rolos: itens feitos da fila e produções registradas no Painel). Cor e preço vêm do rolo de onde saiu.
+export interface PorImpressora { impressora: string; placas: number; pecas: number; horas: number }
+export function horasPorImpressora(fila: ItemFila[], de: string): PorImpressora[] {
+  const m = new Map<string, PorImpressora>()
+  for (const f of fila) {
+    if (f.status !== 'feito' || f.dia < de) continue
+    const k = f.impressora.trim() || 'Sem impressora'
+    const o = m.get(k) ?? { impressora: k, placas: 0, pecas: 0, horas: 0 }
+    o.placas += f.impressoes; o.pecas += f.impressoes * f.pecasPorImpressao; o.horas += f.horas * f.impressoes; m.set(k, o)
+  }
+  return [...m.values()].sort((a, b) => b.horas - a.horas)
+}
+
+export interface PorCor { cor: string; g: number; custo: number; rolos: number }
+/** `saidas`: o que saiu dos rolos em cada data (AAAA-MM-DD ou data e hora). */
+export function consumoPorCor(saidas: { quando: string; descontos: Desconto[] }[], rolos: Filament[], de: string): PorCor[] {
+  const porId = new Map(rolos.map((r) => [r.id, r]))
+  const m = new Map<string, PorCor & { ids: Set<string> }>()
+  for (const s of saidas) {
+    if (s.quando.slice(0, 10) < de) continue
+    for (const d of s.descontos) {
+      const r = porId.get(d.id)
+      const cor = r?.color.trim() ? titleCase(r.color.trim()) : 'Rolo apagado'
+      const k = foldText(cor)
+      const o = m.get(k) ?? { cor, g: 0, custo: 0, rolos: 0, ids: new Set<string>() }
+      o.g += d.g; o.ids.add(d.id)
+      if (r && r.weightG > 0) o.custo += (d.g * r.priceCents) / r.weightG
+      m.set(k, o)
+    }
+  }
+  return [...m.values()].map(({ ids, ...o }) => ({ ...o, custo: Math.round(o.custo), rolos: ids.size })).sort((a, b) => b.g - a.g)
+}
+export const saidasDaFila = (fila: ItemFila[]) => fila.filter((f) => f.status === 'feito' && f.descontos.length).map((f) => ({ quando: f.dia, descontos: f.descontos }))
