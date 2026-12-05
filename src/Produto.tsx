@@ -1,10 +1,12 @@
-import { Abas } from './Abas'
 import { CampoCor } from './CampoCor'
 import { Adicionar, Bloco } from './Repetir'
 import { Aviso } from './Aviso'
 import { EscolherFilamento, EscolherImpressora } from './Escolher'
 import { Tabela } from './Tabela'
 import { BotaoExcluir, BotaoConfirmar } from './Janela'
+import { FormComLista, irParaTopo, ListaLateral, TituloLista } from './FormLista'
+import { groupVersions } from './domain/versions'
+import { armazem } from './armazem'
 import { Cabecalho } from './BuscaCampo'
 import { useEffect, useRef, useState } from 'react'
 import { calculateProduct, lineGrams, validateProduct, type ProductInput, type ProductResult, type SavedProduct } from './domain/product'
@@ -13,17 +15,16 @@ import { roloVigente } from './domain/consumo'
 import { fromHMS, toHMS } from './domain/time'
 import type { UserPrinter } from './domain/printers'
 import type { Supply } from './domain/supply'
-import { money, numero, pct } from './format'
+import { dataBR, dataHoraBR, money, numero, pct } from './format'
 import { readDraft, writeDraft } from './storage'
 import { AJUDA, type AjudaKey } from './ajuda'
-import { Fld, Info, KindPick } from './Campos'
+import { Fld, Info, Segmentos } from './Campos'
 import type { Kind } from './domain/saved'
 import { QuickFilament, QuickPrinter } from './Rapido'
 import { SecaoItens, type ItemF } from './Itens'
 import { titleCase } from './domain/texto'
 import type { Linha } from './domain/trabalhos'
-import { ListaTrabalhos } from './ListaTrabalhos'
-import { Acao, BotaoIcone, ICONES } from './Icones'
+import { Acao, ICONES } from './Icones'
 import { irParaCampo, Pendencias, useAtalhoBusca, type FieldItem } from './Pendencias'
 import type { FilamentDraft } from './domain/filament'
 import type { UserPrinterDraft } from './domain/printers'
@@ -32,7 +33,8 @@ import { ImportGcode } from './ImportGcode'
 import type { GcodeResult } from './domain/gcode'
 
 type LineF = { color: string; fil: string; price: string; model: string; flushed: string; tower: string }
-type PartF = { name: string; h: string; m: string; s: string; pieces: string; per: string; finish?: string; lines: LineF[] }
+type PrnF = { name: string; watts: string; price: string; life: string }
+type PartF = { name: string; h: string; m: string; s: string; pieces: string; per: string; finish?: string; printer?: PrnF; lines: LineF[] }
 type BoughtF = ItemF
 type ShopF = { watts: string; tariff: string; printerPrice: string; life: string; laborMin: string; laborRate: string; fail: string; margin: string; sold: string }
 type State = { parts: PartF[]; bought: BoughtF[]; shop: ShopF; printer: string }
@@ -46,15 +48,10 @@ const initial = (): State => ({
 // Campos obrigatórios: quando vazios ou inválidos, ficam em laranja.
 const REQUIRED = new Set(['Nome da parte', 'Peças por impressão', 'Peças por produto', 'Preço do filamento', 'Item', 'Preço de cada', 'Quantidade', 'Consumo médio', 'Tarifa de energia', 'Preço da impressora', 'Vida útil estimada', 'Montagem do produto', 'Acabamento por peça', 'Valor da sua hora', 'Impressões que falham', 'Margem desejada'])
 const bad = (v: string) => v.trim() === '' || Number.isNaN(Number(v.replace(',', '.')))
-// Leva a pessoa ao primeiro campo laranja, já selecionado para só digitar.
-const goTo = (el: HTMLElement, openTab: (t: Tab) => void) => irParaCampo(el, (t) => openTab(t as Tab))
-function focusMissing(openTab: (t: Tab) => void): boolean {
-  const el = document.querySelector<HTMLInputElement>('.input.missing input')
-  if (!el) return false
-  goTo(el, openTab)
-  return true
-}
-type Tab = 'partes' | 'filamentos' | 'impressora' | 'itens' | 'venda' | 'produtos'
+// Seções do produto aberto (lista ao lado): resumo, cada parte, itens comprados e montagem/venda.
+type Sec = string // 'resumo' | 'parte-N' | 'itens' | 'venda'
+// Leva a pessoa ao campo, abrindo a seção onde ele está.
+const goTo = (el: HTMLElement, abrir: (t: Sec) => void) => irParaCampo(el, (t) => abrir(t))
 const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(',', '.')))
 const grams = (s: string) => (s.trim() === '' ? 0 : num(s))
 const t = (n: number) => String(n).replace('.', ',')
@@ -63,6 +60,7 @@ export function toInput(s: State): ProductInput {
   return {
     parts: s.parts.map((p) => ({
       name: p.name, hours: fromHMS(p.h, p.m, p.s), piecesPerPrint: num(p.pieces), perProduct: num(p.per), finishMinutes: (p.finish ?? '').trim() === '' ? 0 : num(p.finish!),
+      ...(p.printer ? { printer: { name: p.printer.name, watts: num(p.printer.watts), price: num(p.printer.price), lifetimeHours: num(p.printer.life) } } : {}),
       lines: p.lines.map((l) => ({ color: l.color, pricePerKg: num(l.price), modelG: grams(l.model), flushedG: grams(l.flushed), towerG: grams(l.tower) })),
     })),
     bought: s.bought.map((b) => ({ name: b.name, price: num(b.price), qty: num(b.qty) })),
@@ -78,6 +76,7 @@ export function fromInput(i: ProductInput): State {
     parts: i.parts.map((p) => {
       const { h, m, s } = toHMS(p.hours)
       return { name: p.name, h: String(h), m: String(m), s: String(s), pieces: String(p.piecesPerPrint), per: String(p.perProduct), finish: t(p.finishMinutes ?? 0),
+        printer: p.printer ? { name: p.printer.name, watts: t(p.printer.watts), price: t(p.printer.price), life: t(p.printer.lifetimeHours) } : undefined,
         lines: p.lines.map((l) => ({ color: l.color, fil: '', price: t(l.pricePerKg), model: t(l.modelG), flushed: t(l.flushedG), tower: t(l.towerG) })) }
     }),
     bought: i.bought.map((b) => ({ name: b.name, price: t(b.price), qty: String(b.qty) })),
@@ -95,42 +94,70 @@ type Props = {
   filaments: Filament[]; printers: UserPrinter[]; supplies?: Supply[]
   linhas: Linha[]; onSave: (name: string, i: ProductInput, kind: Kind) => Promise<void>; onAbrir: (l: Linha) => void; onApagar: (ls: Linha[]) => void
   aberto?: SavedProduct | null; onAberto?: () => void; msg: string
-  semCusto?: { nome: string; pedidos: number[] }[]; onCalcular?: (nome: string) => void
-  openId?: string
+  semCusto?: { nome: string; pedidos: number[] }[]
+  onUnica?: (nome: string) => void // produto de impressão única: vai para a Calculadora com o nome
   savedParts?: Linha[]
   onAddFilament?: (d: FilamentDraft) => Promise<void>; onAddPrinter?: (d: UserPrinterDraft) => Promise<void>; onAddSupply?: (d: SupplyDraft) => Promise<void>
   semGcode?: boolean // plano sem importação de G-code: mostra onde liberar
 }
 
-export function Produto({ filaments, printers, supplies = [], linhas, onSave, onAbrir, onApagar, aberto, onAberto, msg, onAddFilament, onAddPrinter, onAddSupply, savedParts = [], semGcode, semCusto = [], onCalcular }: Props) {
+// Produto aberto no editor (fica no rascunho, para voltar de onde parou).
+type Editor = { nome: string; kind: Kind } | null
+type NovaParte = { nome: string; per: string }
+const novaParte = (): NovaParte => ({ nome: '', per: '1' })
+
+/**
+ * Produto (plano docs/PLANO_PRODUTO.md, fases 1 e 2). Padrão formulário + lista:
+ * - sem produto aberto: cadastro (nome + "Impressão única" ou "Por partes", com as partes nomeadas já no cadastro) e a lista dos produtos;
+ * - com produto aberto: a seção escolhida de um lado (resumo, parte, itens, montagem e venda) e a lista das seções do outro.
+ * Parte só nomeada fica "a calcular": vira pendência até ter tempo e peso. Cada parte pode ter a sua impressora.
+ */
+export function Produto({ filaments, printers, supplies = [], linhas, onSave, onAbrir, onApagar, aberto, onAberto, msg, onAddFilament, onAddPrinter, onAddSupply, savedParts = [], semGcode, semCusto = [], onUnica }: Props) {
   const [s, setS] = useState<State>(loadDraft)
-  const [quick, setQuick] = useState<{ kind: 'fil'; n: number; k: number } | { kind: 'prn' } | null>(null)
-  const [suggest, setSuggest] = useState('')
-  const [name, setName] = useState('')
+  const [ed, setEd] = useState<Editor>(() => {
+    try { const e = JSON.parse(armazem.getItem(EDITOR) ?? 'null'); if (e && typeof e.nome === 'string') return e } catch { /* sem armazenamento */ }
+    // Rascunho de antes desta tela (sem produto aberto, mas com partes preenchidas): abre para não perder o trabalho.
+    return JSON.stringify(loadDraft()) !== JSON.stringify(initial()) ? { nome: '', kind: 'produto' } : null
+  })
+  useEffect(() => { try { armazem.setItem(EDITOR, JSON.stringify(ed)) } catch { /* sem armazenamento */ } }, [ed])
+  const [salvoComo, setSalvoComo] = useState(() => JSON.stringify(s)) // como estava no último salvar ou abrir
+  const [sec, setSec] = useState<Sec>('resumo')
+  const [quick, setQuick] = useState<{ kind: 'fil'; n: number; k: number } | { kind: 'prn'; n: number | null } | null>(null)
   const [saveMsg, setSaveMsg] = useState('')
-  const [tab, setTab] = useState<Tab>('produtos')
   const [dlg, setPend] = useState<null | 'faltam' | 'busca'>(null)
   useAtalhoBusca(() => setPend('busca'))
+  // Cadastro de produto novo
+  const [cad, setCad] = useState<{ nome: string; modo: 'unica' | 'partes'; partes: NovaParte[] }>({ nome: '', modo: 'partes', partes: [novaParte()] })
+  const [cadMsg, setCadMsg] = useState('')
   const [miss, setMiss] = useState<Record<string, number>>({})
   useEffect(() => {
     const m: Record<string, number> = {}
-    document.querySelectorAll<HTMLElement>('[data-tab]').forEach((p) => { m[p.dataset.tab!] = p.querySelectorAll('.input.missing').length })
+    document.querySelectorAll<HTMLElement>('.prodsec[data-tab]').forEach((p) => { m[p.dataset.tab!] = p.querySelectorAll('.input.missing').length })
     setMiss((o) => (JSON.stringify(o) === JSON.stringify(m) ? o : m))
   })
-  useEffect(() => { if (suggest) setName((n) => n || suggest) }, [suggest])
-  const [kind, setKind] = useState<Kind>('produto')
+  const nome = ed?.nome ?? ''
+  const setNome = (n: string) => ed && setEd({ ...ed, nome: n })
+  const sujo = !!ed && JSON.stringify(s) !== salvoComo
   const doSave = async () => {
+    if (!ed) return
     try {
       // Mesmo nome = mesmo produto: o salvamento entra como nova versão no histórico.
-      const n = linhas.filter((x) => x.name.trim().toLowerCase() === name.trim().toLowerCase()).length
-      await onSave(name, toInput(s), kind)
-      setSaveMsg(n ? `Salvo como versão ${n + 1} de "${titleCase(name)}". As anteriores ficam no histórico.` : 'Salvo.'); setName('')
+      const n = linhas.filter((x) => x.name.trim().toLowerCase() === ed.nome.trim().toLowerCase()).length
+      await onSave(ed.nome, toInput(s), ed.kind)
+      setSalvoComo(JSON.stringify(s))
+      setSaveMsg(n ? `Salvo como versão ${n + 1} de "${titleCase(ed.nome)}". As anteriores ficam no histórico.` : 'Salvo.')
     } catch (e) { setSaveMsg((e as Error).message) }
   }
-  useEffect(() => { if (aberto) { setS(fromInput(aberto.input)); setName(aberto.name); setKind(aberto.kind === 'parte' ? 'parte' : 'produto'); onAberto?.(); setTab('partes') } }, [aberto]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!aberto) return
+    const st = fromInput(aberto.input)
+    setS(st); setSalvoComo(JSON.stringify(st)); setEd({ nome: aberto.name, kind: aberto.kind === 'parte' ? 'parte' : 'produto' }); setSaveMsg('')
+    setSec(st.parts.findIndex((p) => parteACalcularF(p)) >= 0 ? `parte-${st.parts.findIndex((p) => parteACalcularF(p))}` : 'resumo')
+    onAberto?.(); irParaTopo('prod-secao')
+  }, [aberto]) // eslint-disable-line react-hooks/exhaustive-deps
   const sRef = useRef(s)
   sRef.current = s
-  const pend = useRef<{ kind: 'fil' | 'prn' | 'sup'; name: string; n: number; k: number } | null>(null)
+  const pend = useRef<{ kind: 'fil' | 'prn'; name: string; n: number | null; k: number } | null>(null)
   useEffect(() => { writeDraft(s) }, [s])
   const input = toInput(s)
   const errors = validateProduct(input)
@@ -139,8 +166,14 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
   const setPart = (n: number, patch: Partial<PartF>) => setS({ ...s, parts: s.parts.map((p, i) => (i === n ? { ...p, ...patch } : p)) })
   const setLine = (n: number, k: number, patch: Partial<LineF>) =>
     setPart(n, { lines: s.parts[n].lines.map((l, i) => (i === k ? { ...l, ...patch } : l)) })
-  // Aba Filamentos: um preço por cor, aplicado a todas as partes que usam essa cor (como o fatiador).
+  // Filamento: um preço por cor, aplicado a todas as partes que usam essa cor (como o fatiador).
   const colorKey = (l: LineF, n: number, k: number) => l.color.trim().toLowerCase() || `#${n}.${k}`
+  const grupoDe = (n: number, k: number) => {
+    const key = colorKey(s.parts[n].lines[k], n, k)
+    const at: [number, number][] = []
+    s.parts.forEach((p, a) => p.lines.forEach((l, b) => { if (colorKey(l, a, b) === key) at.push([a, b]) }))
+    return { at }
+  }
   const colorGroups = (() => {
     const m = new Map<string, { key: string; label: string; at: [number, number][] }>()
     s.parts.forEach((p, n) => p.lines.forEach((l, k) => {
@@ -156,199 +189,271 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
     const f = filaments.find((x) => x.id === id)
     setGroup(g, f ? { fil: id, price: t(kgPrice(f)) } : { fil: '' })
   }
-  const pickFilament = (n: number, k: number, id: string) => {
-    const f = filaments.find((x) => x.id === id)
-    setLine(n, k, f ? { fil: id, price: t(kgPrice(f)), color: s.parts[n].lines[k].color || f.color } : { fil: '' })
+  // G-code: várias de uma vez viram partes novas; numa parte, preenche só ela.
+  const deGcode = (r: GcodeResult, nome: string, base?: PartF): PartF => {
+    const { h, m, s: sec } = toHMS(r.hours)
+    return { ...(base ?? newPart()), name: nome || r.name, h: String(h), m: String(m), s: String(sec), pieces: String(r.pieces ?? (base ? base.pieces : 1)),
+      lines: r.tools.map((tl) => {
+        const f = roloVigente(filaments, tl.name)
+        return { color: tl.name, fil: f?.id ?? '', price: f ? t(kgPrice(f)) : '', model: t(tl.modelG), flushed: t(tl.purgeG), tower: t(tl.towerG) }
+      }) }
   }
-  // Cada .gcode vira uma parte: tempo e, por cor, peça, purga (estimada) e torre. Rolo cadastrado da mesma cor entra com o preço.
-  const importParts = (rs: GcodeResult[], extra: { projectName?: string } = {}) => {
+  const importParts = (rs: GcodeResult[]) => {
     const fresh = (p: PartF) => !p.name.trim() && p.lines.every((l) => !l.model && !l.price && !l.color)
-    const built: PartF[] = rs.map((r) => {
-      const { h, m, s: sec } = toHMS(r.hours)
-      return { name: r.name, h: String(h), m: String(m), s: String(sec), pieces: String(r.pieces ?? 1), per: '1',
-        lines: r.tools.map((tl) => {
-          const f = roloVigente(filaments, tl.name)
-          return { color: tl.name, fil: f?.id ?? '', price: f ? t(kgPrice(f)) : '', model: t(tl.modelG), flushed: t(tl.purgeG), tower: t(tl.towerG) }
-        }) }
-    })
     const keep = s.parts.filter((p) => !fresh(p))
-    setS({ ...s, parts: [...keep, ...built] })
-    const prod = extra.projectName || rs.find((r) => r.product)?.product
-    if (prod) setSuggest(prod)
+    setS({ ...s, parts: [...keep, ...rs.map((x) => deGcode(x, ''))] })
+    setSec(`parte-${keep.length}`)
   }
+  const importNaParte = (n: number, rs: GcodeResult[]) => { if (rs[0]) setPart(n, deGcode(rs[0], s.parts[n].name, s.parts[n])) }
   const setShop = (patch: Partial<ShopF>) => setS({ ...s, shop: { ...s.shop, ...patch } })
   const pickPrinter = (id: string) => {
     const p = printers.find((x) => x.id === id)
     setS({ ...s, printer: id, shop: p ? { ...s.shop, watts: t(p.watts), printerPrice: t(p.priceCents / 100), life: t(p.lifetimeHours) } : s.shop })
   }
-  const field = (label: string, value: string, on: (v: string) => void, unit?: string, help?: AjudaKey, mode: 'decimal' | 'numeric' | 'text' = 'decimal') => (
-    <Fld label={label} info={help ? AJUDA[help] : undefined} unit={unit} value={value} onChange={on} mode={mode} missing={REQUIRED.has(label) && (mode === 'text' ? value.trim() === '' : bad(value))} />
+  const prnF = (p: UserPrinter): PrnF => ({ name: p.name, watts: t(p.watts), price: t(p.priceCents / 100), life: t(p.lifetimeHours) })
+  const pickPartPrinter = (n: number, id: string) => { const p = printers.find((x) => x.id === id); setPart(n, { printer: p ? prnF(p) : undefined }) }
+  const nomeImpressoraProduto = printers.find((x) => x.id === s.printer)?.name
+  const impressoraDa = (p: PartF) => p.printer?.name || nomeImpressoraProduto || 'impressora do produto'
+  const field = (label: string, value: string, on: (v: string) => void, unit?: string, help?: AjudaKey, mode: 'decimal' | 'numeric' | 'text' = 'decimal', id?: string) => (
+    <Fld id={id} label={label} info={help ? AJUDA[help] : undefined} unit={unit} value={value} onChange={on} mode={mode} missing={REQUIRED.has(label) && (mode === 'text' ? value.trim() === '' : bad(value))} />
   )
   // Depois do cadastro rápido, o item novo já fica escolhido no ponto de onde a pessoa saiu.
   useEffect(() => {
     const q = pend.current
     if (!q) return
-    if (q.kind === 'fil') { const f = filaments.find((x) => x.name === q.name); if (f) { pend.current = null; const cur = sRef.current; const key = cur.parts[q.n]?.lines[q.k]?.color.trim().toLowerCase() ?? ''; setS({ ...cur, parts: cur.parts.map((p, i) => ({ ...p, lines: p.lines.map((l, j) => ((i === q.n && j === q.k) || (key && l.color.trim().toLowerCase() === key) ? { ...l, fil: f.id, price: t(kgPrice(f)), color: l.color || f.color } : l)) })) }) } }
-    if (q.kind === 'prn') { const p = printers.find((x) => x.name === q.name); if (p) { pend.current = null; setS({ ...sRef.current, printer: p.id, shop: { ...sRef.current.shop, watts: t(p.watts), printerPrice: t(p.priceCents / 100), life: t(p.lifetimeHours) } }) } }
+    if (q.kind === 'fil') { const f = filaments.find((x) => x.name === q.name); if (f && q.n !== null) { pend.current = null; const cur = sRef.current; const key = cur.parts[q.n]?.lines[q.k]?.color.trim().toLowerCase() ?? ''; setS({ ...cur, parts: cur.parts.map((p, i) => ({ ...p, lines: p.lines.map((l, j) => ((i === q.n && j === q.k) || (key && l.color.trim().toLowerCase() === key) ? { ...l, fil: f.id, price: t(kgPrice(f)), color: l.color || f.color } : l)) })) }) } }
+    if (q.kind === 'prn') {
+      const p = printers.find((x) => x.name === q.name)
+      if (p) { pend.current = null; const cur = sRef.current
+        if (q.n === null) setS({ ...cur, printer: p.id, shop: { ...cur.shop, watts: t(p.watts), printerPrice: t(p.priceCents / 100), life: t(p.lifetimeHours) } })
+        else setS({ ...cur, parts: cur.parts.map((x, i) => (i === q.n ? { ...x, printer: prnF(p) } : x)) }) }
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filaments, printers, supplies])
 
-  const novoProduto = <BotaoConfirmar label="Novo produto" classe="primary" titulo="Começar um produto novo?" texto="Limpa as partes, os itens e os valores desta tela. Os produtos já salvos continuam na lista." acao="Começar" perigoso={false} onConfirm={() => { setS(initial()); setName(''); setTab('partes') }} />
-  return (
-    <>
-    <Cabecalho titulo="Produto com partes" semBusca acoes={novoProduto}
-      ajuda="Para produtos feitos de várias impressões, com várias cores e itens comprados. Importe o G-code do fatiador ou copie o tempo e o peso de cada cor. O botão Salvar produto aparece quando não faltar nada." />
-    <div className="layout compact">
-      <div className="result" aria-live="polite">
-        {r ? <Result r={r} input={input} name={name} setName={setName} save={doSave} msg={saveMsg} kind={kind} setKind={setKind} /> : (
+  // Cadastro: impressão única vai para a Calculadora; por partes cria o produto com as partes "a calcular" e já salva.
+  const criar = async () => {
+    const n = cad.nome.trim()
+    if (!n) { setCadMsg('Dê um nome ao produto.'); document.getElementById('cad-nome')?.focus(); return }
+    if (cad.modo === 'unica') { onUnica?.(n); return }
+    const partes = cad.partes.filter((p) => p.nome.trim())
+    if (!partes.length) { setCadMsg('Nomeie pelo menos uma parte. Ex.: Base, Corpo, Logo do time.'); document.getElementById('cad-parte-0')?.focus(); return }
+    if (partes.some((p) => !(Number.isInteger(num(p.per)) && num(p.per) >= 1))) { setCadMsg('Peças por produto: um número inteiro, 1 ou mais.'); return }
+    const st: State = { ...initial(), parts: partes.map((p) => ({ ...newPart(), name: p.nome.trim(), per: p.per.trim() || '1' })) }
+    try {
+      await onSave(n, toInput(st), 'produto')
+      setS(st); setSalvoComo(JSON.stringify(st)); setEd({ nome: n, kind: 'produto' }); setSec('parte-0')
+      setCad({ nome: '', modo: 'partes', partes: [novaParte()] }); setCadMsg('')
+      setSaveMsg(`Produto criado com ${partes.length} ${partes.length === 1 ? 'parte' : 'partes'} a calcular. Comece pela primeira.`)
+      irParaTopo('prod-secao')
+    } catch (e) { setCadMsg((e as Error).message) }
+  }
+  const fechar = () => { setEd(null); setSaveMsg(''); setS(initial()); setSalvoComo(JSON.stringify(initial())) }
+  const linhasDoProduto = ed ? linhas.filter((l) => l.name.trim().toLowerCase() === ed.nome.trim().toLowerCase()) : []
+
+  // ---------- Coluna da lista ----------
+  const grupos = groupVersions(linhas)
+  const listaProdutos = (
+    <section className="card2">
+      <TituloLista titulo="Meus produtos" n={grupos.length} />
+      <Aviso erro={msg} />
+      {semCusto.length > 0 && (
+        <div className="semcusto">
+          <h3>Dos pedidos, ainda sem custo</h3>
+          <ListaLateral onAbrir={(id) => { setCad({ ...cad, nome: id }); setCadMsg(''); irParaTopo('cad-nome') }} rotulo={(x) => `Cadastrar ${x.id}`}
+            itens={semCusto.map((x) => ({ id: x.nome, titulo: x.nome, sub: `no pedido ${x.pedidos.map((n) => `#${n}`).join(', ')}`, nota: 'cadastrar' }))} />
+        </div>
+      )}
+      {!grupos.length ? <p className="note">Nenhum produto ainda. Cadastre ao lado: o nome e, se for por partes, quais são as partes.</p> : (
+        <ListaLateral onAbrir={(id) => { const l = linhas.find((x) => x.id === id); if (l) onAbrir(l) }} rotulo={(x) => `Abrir ${linhas.find((l) => l.id === x.id)?.name}`}
+          itens={grupos.map((g) => {
+            const j = g.latest
+            return { id: j.id, titulo: <>{j.name}{j.kind === 'parte' && <> <span className="tag parte">parte</span></>}</>,
+              sub: `${j.origem === 'calculo' ? 'Impressão única' : 'Por partes'}${g.history.length > 1 ? ` · ${g.history.length} versões` : ''} · ${dataBR(j.savedAt)}`,
+              valor: money(j.unit), nota: j.faltam.length ? <span className="loss">falta calcular {j.faltam.length === 1 ? '1 parte' : `${j.faltam.length} partes`}</span> : j.pieces > 1 ? 'por peça' : undefined }
+          })} />
+      )}
+    </section>
+  )
+  const situacaoParte = (p: PartF) => (parteACalcularF(p) ? <span className="loss">falta calcular</span> : `${fmtTempo(fromHMS(p.h, p.m, p.s))} · ${impressoraDa(p)}`)
+  const custoParte = (n: number) => { if (!r) return undefined; const ok = s.parts.filter((p) => !parteACalcularF(p)); const i = ok.indexOf(s.parts[n]); return i >= 0 ? money(r.parts[i].subtotal) : undefined }
+  const listaSecoes = ed && (
+    <section className="card2">
+      <h2 className="secoes-tit"><span>{ed.nome || 'Produto sem nome'}</span>
+        {sujo ? <BotaoConfirmar label="Fechar" titulo="Fechar sem salvar?" texto="As alterações que não foram salvas se perdem. O produto salvo continua na lista." acao="Fechar sem salvar" onConfirm={fechar} />
+          : <button type="button" onClick={fechar}>Fechar</button>}</h2>
+      <ListaLateral ativo={sec} onAbrir={(id) => { setSec(id); irParaTopo('prod-secao') }} rotulo={(x) => `Abrir ${typeof x.titulo === 'string' ? x.titulo : 'seção'}`}
+        itens={[
+          { id: 'resumo', titulo: 'Resumo do custo', sub: r ? (r.pendentes.length ? `incompleto: falta ${r.pendentes.join(', ')}` : 'tudo calculado') : 'falta preencher', valor: r ? money(r.total) : undefined },
+          ...s.parts.map((p, n) => ({ id: `parte-${n}`, titulo: p.name.trim() ? titleCase(p.name.trim()) : `Parte ${n + 1}`, sub: <>{situacaoParte(p)}{Number(p.per) > 1 ? ` · ${p.per} por produto` : ''}</>, valor: custoParte(n),
+            nota: miss[`parte-${n}`] && !parteACalcularF(p) ? <span className="loss">{miss[`parte-${n}`]} {miss[`parte-${n}`] === 1 ? 'campo' : 'campos'}</span> : undefined })),
+          { id: 'itens', titulo: 'Itens comprados', sub: s.bought.length ? s.bought.map((b) => b.name).filter(Boolean).join(', ') : 'argola, caixa, parte já salva...', valor: r && s.bought.length ? money(r.bought) : undefined },
+          { id: 'venda', titulo: 'Montagem, energia e venda', sub: `montagem ${s.shop.laborMin || 0} min · margem ${s.shop.margin || 0}%`, valor: r ? money(r.assembly) : undefined,
+            nota: miss.venda ? <span className="loss">{miss.venda} {miss.venda === 1 ? 'campo' : 'campos'}</span> : undefined },
+        ]} />
+      <p className="rowacts">
+        <Adicionar onClick={() => { setS({ ...s, parts: [...s.parts, newPart()] }); setSec(`parte-${s.parts.length}`); irParaTopo('prod-secao') }}>Parte</Adicionar>
+      </p>
+      {semGcode ? <p className="travado">Importar o G-code do fatiador faz parte do plano Comunidade. <a href="#/planos">Ver planos</a></p>
+        : <ImportGcode multiple label="Importar G-code (vira parte nova)" onResults={(rs) => importParts(rs)} />}
+    </section>
+  )
+
+  // ---------- Coluna do formulário ----------
+  const cadastro = (
+    <section className="card2" id="prod-secao" tabIndex={-1}>
+      <h2>Novo produto</h2>
+      <form onSubmit={(e) => { e.preventDefault(); void criar() }} noValidate>
+        <Fld id="cad-nome" label="Nome do produto" info={AJUDA.nomeProduto} mode="text" value={cad.nome} onChange={(v) => setCad({ ...cad, nome: v })} placeholder="Ex.: Caneca do Flamengo CRF" maxLength={60} missing={!!cadMsg && !cad.nome.trim()} />
+        <Segmentos legend="Como é impresso" info={AJUDA.modoProduto} value={cad.modo} onChange={(v) => setCad({ ...cad, modo: v })}
+          options={[{ value: 'unica', label: 'Impressão única' }, { value: 'partes', label: 'Por partes' }]} />
+        {cad.modo === 'unica' ? (
+          <p className="note">Sai inteiro de uma impressão (ex.: um chaveiro). O custo é feito na Calculadora, com o nome já preenchido.</p>
+        ) : (
+          <>
+            <p className="note">Nomeie as partes agora, mesmo sem saber o custo: cada uma fica como "falta calcular" até você preencher. Ex.: Base, Corpo, Aro, Logo do time (2 por produto), Logo do patrocinador.</p>
+            {cad.partes.map((p, n) => (
+              <Bloco key={n} titulo={`Parte ${n + 1}`} rotuloRemover={`Remover parte ${n + 1}`} onRemover={cad.partes.length > 1 ? () => setCad({ ...cad, partes: cad.partes.filter((_, i) => i !== n) }) : undefined}>
+                <div className="pair">
+                  <Fld id={`cad-parte-${n}`} label="Nome da parte" info={AJUDA.nomeParte} mode="text" value={p.nome} onChange={(v) => setCad({ ...cad, partes: cad.partes.map((x, i) => (i === n ? { ...x, nome: v } : x)) })} placeholder="Ex.: Logo do time" maxLength={60} />
+                  <Fld label="Peças por produto" info={AJUDA.pecasPorProduto} mode="numeric" unit="un" value={p.per} onChange={(v) => setCad({ ...cad, partes: cad.partes.map((x, i) => (i === n ? { ...x, per: v } : x)) })} />
+                </div>
+              </Bloco>
+            ))}
+            <Adicionar onClick={() => { setCad({ ...cad, partes: [...cad.partes, novaParte()] }); window.setTimeout(() => document.getElementById(`cad-parte-${cad.partes.length}`)?.focus(), 0) }}>Adicionar parte</Adicionar>
+          </>
+        )}
+        <p className="rowacts"><button type="submit" className="primary">{cad.modo === 'unica' ? 'Calcular na Calculadora' : 'Criar produto'}</button></p>
+        <Aviso erro={cadMsg} />
+      </form>
+    </section>
+  )
+  const parteForm = (p: PartF, n: number) => (
+    <section className="card2 partcard" aria-label={`Parte ${n + 1}`}>
+      <div className="blocotopo">
+        <h2>{p.name.trim() ? titleCase(p.name.trim()) : `Parte ${n + 1}`}{parteACalcularF(p) && <span className="tag falta">falta calcular</span>}</h2>
+        {s.parts.length > 1 && <BotaoConfirmar label="Remover parte" classe="danger" titulo={`Remover a parte ${p.name.trim() || n + 1}?`} texto="Ela sai deste produto. Salve para valer." acao="Remover"
+          onConfirm={() => { setS({ ...s, parts: s.parts.filter((_, i) => i !== n) }); setSec('resumo') }} />}
+      </div>
+      {semGcode ? null : <ImportGcode uma label="Importar o G-code desta parte" onResults={(rs) => importNaParte(n, rs)} />}
+      <div className="partgrid">
+        {field('Nome da parte', p.name, (v) => setPart(n, { name: v }), undefined, 'nomeParte', 'text')}
+        <Fld label="Impressora desta parte" info={AJUDA.impressoraParte} plus={onAddPrinter ? { label: 'Cadastrar nova impressora', onClick: () => setQuick({ kind: 'prn', n }) } : undefined}>
+          <select value={printers.find((x) => x.name === p.printer?.name)?.id ?? (p.printer ? 'outra' : '')} onChange={(e) => pickPartPrinter(n, e.target.value)}>
+            <option value="">{nomeImpressoraProduto ? `A do produto (${nomeImpressoraProduto})` : 'A do produto'}</option>
+            {p.printer && !printers.some((x) => x.name === p.printer?.name) && <option value="outra">{p.printer.name}</option>}
+            {printers.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+          </select>
+        </Fld>
+        <fieldset className="time">
+          <legend className="lab">Tempo da impressão<Info label="Tempo da impressão" text={AJUDA.tempoParte} /></legend>
+          <div className="hms">
+            {([['h', 'horas', 'h'], ['m', 'minutos', 'm'], ['s', 'segundos', 's']] as const).map(([k, l, u]) => (
+              <span className={fromHMS(p.h, p.m, p.s) > 0 ? 'input' : 'input missing'} key={k}><input inputMode="numeric" aria-label={`Parte ${n + 1}, ${l}`} value={p[k]} onChange={(e) => setPart(n, { [k]: e.target.value })} /><em>{u}</em></span>
+            ))}
+          </div>
+        </fieldset>
+        {field('Peças por impressão', p.pieces, (v) => setPart(n, { pieces: v }), 'un', 'pecasPorImpressao', 'numeric')}
+        {field('Peças por produto', p.per, (v) => setPart(n, { per: v }), 'un', 'pecasPorProduto', 'numeric')}
+        {field('Acabamento por peça', p.finish ?? '0', (v) => setPart(n, { finish: v }), 'min', 'acabamentoParte', 'numeric')}
+      </div>
+      <h3>Cores e peso (do fatiador)</h3>
+      {p.lines.map((l, k) => {
+        const g = grupoDe(n, k)
+        const outras = g.at.filter(([a]) => a !== n).length
+        return (
+          <Bloco key={k} titulo={l.color.trim() ? titleCase(l.color.trim()) : `Cor ${k + 1}`} rotuloRemover={`Remover cor ${l.color.trim() || k + 1} da parte ${n + 1}`}
+            onRemover={p.lines.length > 1 ? () => setPart(n, { lines: p.lines.filter((_, i) => i !== k) }) : undefined}>
+            <CampoCor id={`prod-p${n}-l${k}-cor`} info={AJUDA.corLinha} value={l.color} onChange={(v) => setLine(n, k, { color: v })} />
+            <div className="pair">
+              <EscolherFilamento value={l.fil} onChange={(id) => pickGroup(g, id)} filaments={filaments} onNovo={onAddFilament ? () => setQuick({ kind: 'fil', n, k }) : undefined} />
+              {field('Preço do filamento', l.price, (v) => setGroup(g, { price: v, fil: '' }), 'R$/kg', 'pricePerKg')}
+            </div>
+            {!l.fil && (() => { const rv = roloVigente(filaments, l.color); return rv ? (
+              <p className="note">Preço que vale agora para esta cor: <strong>{filamentLabel(rv)}</strong> <button type="button" className="linkish" onClick={() => pickGroup(g, rv.id)}>Usar este</button></p>) : null })()}
+            <div className="trio">
+              {field('Peça', l.model, (v) => setLine(n, k, { model: v }), 'g', 'pecaG')}
+              {field('Purga', l.flushed, (v) => setLine(n, k, { flushed: v }), 'g', 'purgaG')}
+              {field('Torre', l.tower, (v) => setLine(n, k, { tower: v }), 'g', 'torreG')}
+            </div>
+            <p className="note">Total desta cor: {t(Math.round(lineGrams({ color: '', pricePerKg: 0, modelG: grams(l.model) || 0, flushedG: grams(l.flushed) || 0, towerG: grams(l.tower) || 0 }) * 100) / 100)} g{outras ? ` · o preço vale também para ${outras} ${outras === 1 ? 'outra parte' : 'outras partes'} com esta cor` : ''}</p>
+          </Bloco>
+        )
+      })}
+      <Adicionar onClick={() => setPart(n, { lines: [...p.lines, newLine()] })}>Adicionar cor</Adicionar>
+      {n < s.parts.length - 1 && <p className="rowacts"><button type="button" onClick={() => { setSec(`parte-${n + 1}`); irParaTopo('prod-secao') }}>Próxima parte: {s.parts[n + 1].name.trim() || `Parte ${n + 2}`}</button></p>}
+    </section>
+  )
+  const editor = ed && (
+    <div id="prod-secao" tabIndex={-1} className="prodsecoes">
+      <div className="prodsec" data-tab="resumo" hidden={sec !== 'resumo'}>
+        {r ? <Result r={r} input={input} name={nome} setName={setNome} save={doSave} msg={saveMsg} kind={ed.kind} sujo={sujo}
+          historico={linhasDoProduto} onAbrirVersao={onAbrir} onApagar={(ls) => { onApagar(ls); if (ls.length === linhasDoProduto.length) fechar() }} /> : (
           <div className="card2 faltapouco"><h2>Falta pouco para ver o custo</h2>
             <ul>{[...new Set(errors)].slice(0, 6).map((e) => <li key={e}>{e}</li>)}</ul>
             <button type="button" onClick={() => setPend('faltam')}>Ver o que falta</button></div>
         )}
       </div>
-
-      <form className="form" onSubmit={(e) => e.preventDefault()} noValidate>
-        <Abas rotulo="Seções do produto" ativa={tab} onChange={setTab}
-          abas={([['produtos', 'Produtos', linhas.length], ['partes', 'Partes', s.parts.length], ['filamentos', 'Filamentos', colorGroups.length], ['impressora', 'Impressora', 0], ['itens', 'Itens', s.bought.length], ['venda', 'Venda', 0]] as const).map(([k, l, n]) => ({ chave: k, titulo: l, contagem: n, pendente: miss[k] > 0 }))}
-          extra={<span className="tabsearch"><BotaoIcone icone={ICONES.lupa} label="Buscar campo (Ctrl+K)" onClick={() => setPend('busca')} /></span>} />
-        <div role="tabpanel" id="painel-produtos" aria-labelledby="tab-produtos" data-tab="produtos" hidden={tab !== 'produtos'}>
-        <section className="card2">
-          {semCusto.length > 0 && (
-            <div className="semcusto">
-              <h3>Dos pedidos, ainda sem custo</h3>
-              <ul className="jobs">{semCusto.map((x) => (
-                <li key={x.nome}><span><strong>{x.nome}</strong><small>no pedido {x.pedidos.map((n) => `#${n}`).join(', ')} · sem custo calculado</small></span>
-                  {onCalcular && <button type="button" onClick={() => onCalcular(x.nome)}>Calcular custo</button>}</li>
-              ))}</ul>
-              <p className="note">Calcule e salve com o mesmo nome: o produto passa a existir aqui, sem duplicar. Depois, no pedido, escolha em "Produto salvo" para puxar o custo.</p>
-            </div>
-          )}
-          <h2>Meus produtos</h2>
-          <Aviso erro={msg} />
-          {!linhas.length ? <p className="note">Nenhum produto salvo ainda.</p> : <ListaTrabalhos linhas={linhas} onOpen={(l) => { onAbrir(l); setTab('partes') }} onDelete={onApagar} />}
-        </section>
-        </div>
-
-        <div role="tabpanel" id="painel-partes" aria-labelledby="tab-partes" data-tab="partes" hidden={tab !== 'partes'}>
-        <section className="card2 start">
-          {semGcode ? <p className="travado">Importar o G-code do fatiador faz parte do plano Comunidade. <a href="#/planos">Ver planos</a></p>
-            : <ImportGcode multiple label="Importar G-code" onResults={importParts} />}
-        </section>
-        {s.parts.map((p, n) => (
-          <section className="card2 partcard" key={n} aria-label={`Parte ${n + 1}`}>
-            <div className="blocotopo">
-              <h2>Parte {n + 1}{p.name.trim() ? `: ${titleCase(p.name.trim())}` : ''}</h2>
-              {s.parts.length > 1 && <Acao icone="excluir" perigo label={`Remover parte ${n + 1}`} onClick={() => setS({ ...s, parts: s.parts.filter((_, i) => i !== n) })} />}
-            </div>
-            <div className="partgrid">
-              {field('Nome da parte', p.name, (v) => setPart(n, { name: v }), undefined, 'nomeParte', 'text')}
-              <fieldset className="time">
-                <legend className="lab">Tempo da impressão<Info label="Tempo da impressão" text={AJUDA.tempoParte} /></legend>
-                <div className="hms">
-                  {([['h', 'horas', 'h'], ['m', 'minutos', 'm'], ['s', 'segundos', 's']] as const).map(([k, l, u]) => (
-                    <span className={fromHMS(p.h, p.m, p.s) > 0 ? 'input' : 'input missing'} key={k}><input inputMode="numeric" aria-label={`Parte ${n + 1}, ${l}`} value={p[k]} onChange={(e) => setPart(n, { [k]: e.target.value })} /><em>{u}</em></span>
-                  ))}
-                </div>
-              </fieldset>
-              {field('Peças por impressão', p.pieces, (v) => setPart(n, { pieces: v }), 'un', 'pecasPorImpressao', 'numeric')}
-              {field('Peças por produto', p.per, (v) => setPart(n, { per: v }), 'un', 'pecasPorProduto', 'numeric')}
-              {field('Acabamento por peça', p.finish ?? '0', (v) => setPart(n, { finish: v }), 'min', 'acabamentoParte', 'numeric')}
-            </div>
-            <h3>Cores e peso (do fatiador)</h3>
-            {p.lines.map((l, k) => (
-              <Bloco key={k} titulo={l.color.trim() ? titleCase(l.color.trim()) : `Cor ${k + 1}`} rotuloRemover={`Remover cor ${l.color.trim() || k + 1} da parte ${n + 1}`}
-                onRemover={p.lines.length > 1 ? () => setPart(n, { lines: p.lines.filter((_, i) => i !== k) }) : undefined}>
-                <CampoCor id={`prod-p${n}-l${k}-cor`} info={AJUDA.corLinha} value={l.color} onChange={(v) => setLine(n, k, { color: v })} />
-                <div className="trio">
-                  {field('Peça', l.model, (v) => setLine(n, k, { model: v }), 'g', 'pecaG')}
-                  {field('Purga', l.flushed, (v) => setLine(n, k, { flushed: v }), 'g', 'purgaG')}
-                  {field('Torre', l.tower, (v) => setLine(n, k, { tower: v }), 'g', 'torreG')}
-                </div>
-                <p className="note">Total desta cor: {t(Math.round(lineGrams({ color: '', pricePerKg: 0, modelG: grams(l.model) || 0, flushedG: grams(l.flushed) || 0, towerG: grams(l.tower) || 0 }) * 100) / 100)} g
-</p>
-              </Bloco>
-            ))}
-            <Adicionar onClick={() => setPart(n, { lines: [...p.lines, newLine()] })}>Adicionar cor</Adicionar>
-          </section>
-        ))}
-        <div className="addrow">
-          <Adicionar onClick={() => setS({ ...s, parts: [...s.parts, newPart()] })}>Adicionar parte</Adicionar>
-        </div>
-        </div>
-
-        <div role="tabpanel" id="painel-filamentos" aria-labelledby="tab-filamentos" data-tab="filamentos" hidden={tab !== 'filamentos'}>
-          <section className="card2">
-            <h2>Filamentos <Info label="Filamentos" text={AJUDA.filamentosProduto} /></h2>
-            {!colorGroups.length ? <p className="note">Adicione partes com cores para escolher o filamento de cada uma.</p> : colorGroups.map((g) => {
-              const first = s.parts[g.at[0][0]].lines[g.at[0][1]]
-              const total = g.at.reduce((sum, [a, b]) => { const l = s.parts[a].lines[b]; return sum + lineGrams({ color: '', pricePerKg: 0, modelG: grams(l.model) || 0, flushedG: grams(l.flushed) || 0, towerG: grams(l.tower) || 0 }) }, 0)
-              return (
-                <div className="line" key={g.key}>
-                  <h3>{g.label}</h3>
-                  <div className="pair">
-                    <EscolherFilamento value={first.fil} onChange={(id) => pickGroup(g, id)} filaments={filaments} onNovo={onAddFilament ? () => setQuick({ kind: 'fil', n: g.at[0][0], k: g.at[0][1] }) : undefined} />
-                    {field('Preço do filamento', first.price, (v) => setGroup(g, { price: v, fil: '' }), 'R$/kg', 'pricePerKg')}
-                  </div>
-                  {!first.fil && (() => { const r = roloVigente(filaments, g.label); return r ? (
-                    <p className="note">Preço que vale agora para esta cor (rolo em uso, até acabar): <strong>{filamentLabel(r)}</strong> <button type="button" className="linkish" onClick={() => pickGroup(g, r.id)}>Usar este</button></p>) : null })()}
-                  <p className="note">Usada em {g.at.length} {g.at.length === 1 ? 'parte' : 'partes'} · {t(Math.round(total * 100) / 100)} g no total</p>
-                </div>
-              )
-            })}
-          </section>
-        </div>
-
-        <div role="tabpanel" id="painel-itens" aria-labelledby="tab-itens" data-tab="itens" hidden={tab !== 'itens'}>
+      {s.parts.map((p, n) => <div className="prodsec" data-tab={`parte-${n}`} key={n} hidden={sec !== `parte-${n}`}>{parteForm(p, n)}</div>)}
+      <div className="prodsec" data-tab="itens" hidden={sec !== 'itens'}>
         <SecaoItens idPrefixo="prod" itens={s.bought} onChange={(bought) => setS({ ...s, bought })} supplies={supplies} onAddSupply={onAddSupply} savedParts={savedParts} />
-
-        </div>
-
-        <div role="tabpanel" id="painel-impressora" aria-labelledby="tab-impressora" data-tab="impressora" hidden={tab !== 'impressora'}>
-          <section className="card2"><h2>Impressora e energia</h2>
-            <EscolherImpressora value={s.printer} onChange={pickPrinter} printers={printers} onNovo={onAddPrinter ? () => setQuick({ kind: 'prn' }) : undefined} />
-            <div className="pair">
-              {field('Consumo médio', s.shop.watts, (v) => setShop({ watts: v }), 'W', 'watts')}
-              {field('Tarifa de energia', s.shop.tariff, (v) => setShop({ tariff: v }), 'R$/kWh', 'tariff')}
-              {field('Preço da impressora', s.shop.printerPrice, (v) => setShop({ printerPrice: v }), 'R$', 'printerPrice')}
-              {field('Vida útil estimada', s.shop.life, (v) => setShop({ life: v }), 'h', 'lifetimeHours')}
-            </div>
-          </section>
-        </div>
-
-        <div role="tabpanel" id="painel-venda" aria-labelledby="tab-venda" data-tab="venda" hidden={tab !== 'venda'}>
-          <section className="card2"><h2>Seu tempo, riscos e venda</h2>
-            <div className="pair">
-              {field('Montagem do produto', s.shop.laborMin, (v) => setShop({ laborMin: v }), 'min', 'laborProduto')}
-              {field('Valor da sua hora', s.shop.laborRate, (v) => setShop({ laborRate: v }), 'R$/h', 'laborRate')}
-              {field('Impressões que falham', s.shop.fail, (v) => setShop({ fail: v }), '%', 'failurePct')}
-              {field('Margem desejada', s.shop.margin, (v) => setShop({ margin: v }), '%', 'marginPct')}
-            </div>
-            {field('Preço que você cobra (opcional)', s.shop.sold, (v) => setShop({ sold: v }), 'R$', 'soldPrice')}
-          </section>
-        </div>
-
-
-      </form>
-      {dlg && <Pendencias startSearch={dlg === 'busca'} onClose={() => setPend(null)}
-        onGo={(it: FieldItem) => { setPend(null); goTo(it.el, setTab) }}
-        fill={{
-          count: colorGroups.filter((g) => bad(s.parts[g.at[0][0]].lines[g.at[0][1]].price)).length,
-          filaments: filaments.map((f) => ({ id: f.id, label: filamentLabel(f), price: t(kgPrice(f)) })),
-          apply: (price, filId) => {
-            const todo = colorGroups.filter((g) => bad(s.parts[g.at[0][0]].lines[g.at[0][1]].price))
-            setS({ ...s, parts: s.parts.map((p, n) => ({ ...p, lines: p.lines.map((l, k) => (todo.some((g) => g.at.some(([a, b]) => a === n && b === k)) ? { ...l, price, fil: filId } : l)) })) })
-            setPend(null)
-          },
-        }} />}
-      {quick?.kind === 'fil' && onAddFilament && <QuickFilament onAdd={onAddFilament} onClose={() => setQuick(null)} onSaved={(name) => { pend.current = { kind: 'fil', name, n: quick.n, k: quick.k } }} />}
-      {quick?.kind === 'prn' && onAddPrinter && <QuickPrinter onAdd={onAddPrinter} onClose={() => setQuick(null)} defaults={{ watts: s.shop.watts, price: s.shop.printerPrice, life: s.shop.life }} onSaved={(name) => { pend.current = { kind: 'prn', name, n: 0, k: 0 } }} />}
+      </div>
+      <div className="prodsec" data-tab="venda" hidden={sec !== 'venda'}>
+        <section className="card2"><h2>Montagem, riscos e venda</h2>
+          <div className="pair">
+            {field('Montagem do produto', s.shop.laborMin, (v) => setShop({ laborMin: v }), 'min', 'laborProduto')}
+            {field('Valor da sua hora', s.shop.laborRate, (v) => setShop({ laborRate: v }), 'R$/h', 'laborRate')}
+            {field('Impressões que falham', s.shop.fail, (v) => setShop({ fail: v }), '%', 'failurePct')}
+            {field('Margem desejada', s.shop.margin, (v) => setShop({ margin: v }), '%', 'marginPct')}
+          </div>
+          {field('Preço que você cobra (opcional)', s.shop.sold, (v) => setShop({ sold: v }), 'R$', 'soldPrice')}
+        </section>
+        <section className="card2"><h2>Energia e impressora padrão</h2>
+          <p className="note">Vale para as partes que não escolheram uma impressora própria.</p>
+          <EscolherImpressora value={s.printer} onChange={pickPrinter} printers={printers} onNovo={onAddPrinter ? () => setQuick({ kind: 'prn', n: null }) : undefined} />
+          <div className="pair">
+            {field('Consumo médio', s.shop.watts, (v) => setShop({ watts: v }), 'W', 'watts')}
+            {field('Tarifa de energia', s.shop.tariff, (v) => setShop({ tariff: v }), 'R$/kWh', 'tariff')}
+            {field('Preço da impressora', s.shop.printerPrice, (v) => setShop({ printerPrice: v }), 'R$', 'printerPrice')}
+            {field('Vida útil estimada', s.shop.life, (v) => setShop({ life: v }), 'h', 'lifetimeHours')}
+          </div>
+        </section>
+      </div>
     </div>
-    <SummaryBar count={Object.values(miss).reduce((a, b) => a + b, 0)} onMissing={() => setPend('faltam')} r={r} input={input} errors={[...new Set(errors)]} name={name} setName={setName} save={doSave} msg={saveMsg} />
+  )
+
+  return (
+    <>
+    <Cabecalho titulo="Produto" semBusca acoes={ed ? <button type="button" onClick={() => setPend('busca')}>{ICONES.lupa}<span>Buscar campo</span></button> : undefined}
+      ajuda="Cadastre o produto e diga como ele é impresso. Por partes: nomeie as partes no cadastro e calcule uma de cada vez (importe o G-code ou copie tempo e peso). Cada parte pode ir para uma impressora." />
+    <FormComLista larga form={ed ? <form className="form" onSubmit={(e) => e.preventDefault()} noValidate>{editor}</form> : cadastro} lista={ed ? listaSecoes : listaProdutos} />
+    {dlg && ed && <Pendencias startSearch={dlg === 'busca'} onClose={() => setPend(null)}
+      onGo={(it: FieldItem) => { setPend(null); goTo(it.el, setSec) }}
+      fill={{
+        count: colorGroups.filter((g) => bad(s.parts[g.at[0][0]].lines[g.at[0][1]].price) && !parteACalcularF(s.parts[g.at[0][0]])).length,
+        filaments: filaments.map((f) => ({ id: f.id, label: filamentLabel(f), price: t(kgPrice(f)) })),
+        apply: (price, filId) => {
+          const todo = colorGroups.filter((g) => bad(s.parts[g.at[0][0]].lines[g.at[0][1]].price))
+          setS({ ...s, parts: s.parts.map((p, n) => ({ ...p, lines: p.lines.map((l, k) => (todo.some((g) => g.at.some(([a, b]) => a === n && b === k)) ? { ...l, price, fil: filId } : l)) })) })
+          setPend(null)
+        },
+      }} />}
+    {quick?.kind === 'fil' && onAddFilament && <QuickFilament onAdd={onAddFilament} onClose={() => setQuick(null)} onSaved={(name) => { pend.current = { kind: 'fil', name, n: quick.n, k: quick.k } }} />}
+    {quick?.kind === 'prn' && onAddPrinter && <QuickPrinter onAdd={onAddPrinter} onClose={() => setQuick(null)} defaults={{ watts: s.shop.watts, price: s.shop.printerPrice, life: s.shop.life }} onSaved={(name) => { pend.current = { kind: 'prn', name, n: quick.n, k: 0 } }} />}
+    {ed && <SummaryBar count={Object.values(miss).reduce((a, b) => a + b, 0)} onMissing={() => setPend('faltam')} r={r} input={input} errors={[...new Set(errors)]} name={nome} setName={setNome} save={doSave} msg={saveMsg} />}
     </>
   )
 }
 
-function Result({ r, input, name, setName, save, msg, kind, setKind }: { kind: Kind; setKind: (k: Kind) => void; r: ProductResult; input: ProductInput; name: string; setName: (n: string) => void; save: () => Promise<void>; msg: string }) {
+const EDITOR = 'makercusto:produto-aberto'
+// Parte só nomeada (sem tempo e sem peso), no formulário.
+const parteACalcularF = (p: PartF) => !(fromHMS(p.h, p.m, p.s) > 0) && p.lines.every((l) => !(grams(l.model) + grams(l.flushed) + grams(l.tower) > 0))
+const fmtTempo = (h: number) => { const { h: hh, m } = toHMS(h); return hh ? `${hh} h ${m} min` : `${m} min` }
+
+function Result({ r, input, name, setName, save, msg, kind, sujo, historico, onAbrirVersao, onApagar }: {
+  kind: Kind; r: ProductResult; input: ProductInput; name: string; setName: (n: string) => void; save: () => Promise<void>; msg: string
+  sujo: boolean; historico: Linha[]; onAbrirVersao: (l: Linha) => void; onApagar: (ls: Linha[]) => void
+}) {
   const g = (n: number) => numero(n)
   return (
     <>
@@ -358,6 +463,7 @@ function Result({ r, input, name, setName, save, msg, kind, setKind }: { kind: K
         <p className="herolinha">{r.priceIsSuggested ? `Lucro de ${money(r.suggestedPrice - r.total)} por produto no preço sugerido` : `${r.profit >= 0 ? 'Lucro' : 'Prejuízo'} de ${money(Math.abs(r.profit))} por produto no seu preço`}{r.machineHours > 0 ? ` · ${numero(r.machineHours, 1)} h de impressão` : ''}</p>
       </div>
       <div className="details">
+        {r.pendentes.length > 0 && <p className="loss" role="status"><strong>Custo incompleto:</strong> falta calcular {r.pendentes.join(', ')}. Abra cada parte na lista ao lado.</p>}
         <h2>Para onde vai o custo</h2>
         <Tabela chave={(_, i) => String(i)} linhas={r.parts} colunas={[
           { titulo: 'Parte', cel: (p) => p.name }, { titulo: 'Filamento', cel: (p) => money(p.material) }, { titulo: 'Purga e torre', cel: (p) => money(p.waste) },
@@ -371,7 +477,7 @@ function Result({ r, input, name, setName, save, msg, kind, setKind }: { kind: K
         {r.grams.waste > 0 && (
           <p className="note"><strong>{pct(r.wastePct)} do filamento vira purga e torre</strong> ({g(r.grams.waste)} g de {g(r.grams.model + r.grams.waste)} g por produto). Trocar menos de cor ou reduzir a purga no fatiador baixa o custo.</p>
         )}
-        {r.priceIsSuggested ? <p className="note">Informe o preço que você cobra (aba Venda) para ver o lucro real.</p> : (
+        {r.priceIsSuggested ? <p className="note">Informe o preço que você cobra (em Montagem, energia e venda) para ver o lucro real.</p> : (
           <div className="price"><small>Com o preço que você cobra ({money(r.price)})</small>
             <strong className={r.profit < 0 ? 'loss' : ''}>Lucro {money(r.profit)} por produto</strong>
             <span>Margem {pct(r.margin)} · Markup {pct(r.markup)} · {money(r.profitPerHour)} por hora de máquina</span>
@@ -379,10 +485,20 @@ function Result({ r, input, name, setName, save, msg, kind, setKind }: { kind: K
         )}
         <div id="salvar-produto" className="saveanchor">
         <Fld id="nome-produto-salvar" label="Nome do produto" info={AJUDA.nomeProduto} mode="text" value={name} onChange={setName} placeholder="Ex.: Caneca Flamengo" maxLength={60} />
-        <KindPick value={kind} onChange={setKind} />
-        <button type="button" className="primary salvarfim" onClick={save}>{ICONES.check}<span>{kind === 'parte' ? 'Salvar como parte' : 'Salvar produto'}</span></button>
+        <button type="button" className="primary salvarfim" onClick={save}>{ICONES.check}<span>{kind === 'parte' ? 'Salvar parte' : 'Salvar produto'}</span></button>
+        {sujo && <p className="note">Há alterações sem salvar.</p>}
         <Aviso info={msg} />
         </div>
+        {historico.length > 0 && (
+          <details className="hist"><summary>Versões salvas ({historico.length})</summary>
+            <ul>{historico.map((v, k) => (
+              <li key={v.id}><span>{dataHoraBR(v.savedAt)} · {money(v.unit)}{k === 0 ? ' (atual)' : ''}</span>
+                <span className="acts"><Acao icone="abrir" label="Abrir esta versão" onClick={() => onAbrirVersao(v)} />
+                  <BotaoExcluir nome="esta versão" onConfirm={() => onApagar([v])} /></span></li>
+            ))}</ul>
+            <p><BotaoExcluir nome={name} versoes={historico.length} onConfirm={() => onApagar(historico)} /> Excluir o produto inteiro</p>
+          </details>
+        )}
       </div>
     </>
   )

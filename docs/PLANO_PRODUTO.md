@@ -1,6 +1,8 @@
 # Plano: produto com partes e variações (o coração da calculadora)
 
-Pedido do dono em 03/12/2026, respostas fechadas em 04/12/2026. Plano para aprovar antes de implementar.
+Pedido do dono em 03/12/2026, respostas fechadas em 04/12/2026.
+
+Situação em 04/12/2026: aprovado (variação "Família · Variação", desperdício em gramas e em reais, abas viram lista de partes). Fases 1 e 2 feitas. Ordem combinada: 1 → 2 → 5 → 3.
 Já feito em 04/12: acabamento por parte + montagem do produto, e parte reaproveitada que atualiza o produto com aviso de margem.
 
 ## 1. O pedido, organizado
@@ -85,7 +87,12 @@ A Calculadora continua para o cálculo rápido de uma impressão (sem conta, sem
 
 Cada fase é entregue inteira, com testes, checagem visual e o roteiro do que testar.
 
-## 6. Perguntas que ficam para o dono
+## 6. Decisões do dono (04/12/2026)
+
+- Cadastro do produto: nome + "Impressão única" ou "Por partes". Impressão única vai para a Calculadora. Por partes: as partes são nomeadas já no cadastro (nome e peças por produto), mesmo sem custo, e ficam "falta calcular". O dono quer criar o costume de cadastrar o produto primeiro: não há "adicionar partes depois" no cadastro.
+- Exemplo dele: Caneca do Flamengo CRF, Padrão e Âncora; cada uma com base, corpo, aro, logo do time (2 por produto) e logo do patrocinador.
+
+## 7. Perguntas respondidas
 
 1. **Nome da variação**: o produto aparece como "Presépio · Em partes" (família · variação) nas listas e no pedido. Pode ser assim?
 2. **Filamento jogado fora**: na comparação, mostrar em gramas e em reais, ou só em reais?

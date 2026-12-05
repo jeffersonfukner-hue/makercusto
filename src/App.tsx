@@ -518,7 +518,7 @@ export default function App() {
         <ImportBar count={prod.localCount} what="produtos" onImport={prod.importLocal} />
         <AvisoPartes mudancas={atual.mudancas} />
         <Produto filaments={rolos} printers={prn.items} supplies={stock.items} linhas={linhas} msg={avisoExcluir || prod.msg}
-          semCusto={produtosSemCusto(ped.items, linhas.map((l) => l.name))} onCalcular={calcularProduto}
+          semCusto={produtosSemCusto(ped.items, linhas.map((l) => l.name))} onUnica={calcularProduto}
           semGcode={!!plano && !pode(plano, 'gcode')}
           onSave={async (name, input, kind) => {
             // Grátis: 1 produto com várias partes (produto de uma parte só, vindo da Calculadora, não conta).
@@ -1008,6 +1008,7 @@ function SaveBox({ onSave, work, setWork }: { onSave: (name: string, kind: Kind)
     <div className="save">
       <Fld label="Nome do trabalho" info={AJUDA.nomeTrabalho} mode="text" value={work.name} onChange={(v) => setWork({ ...work, name: v })} placeholder="Ex.: Chaveiro Azul" maxLength={60} />
       <KindPick value={work.kind} onChange={(k) => setWork({ ...work, kind: k })} />
+      {work.kind === 'parte' && <p className="note">Esta parte é de um produto? O melhor caminho é cadastrar o produto em <a href="#/produto">Produto</a> e nomear as partes lá: cada uma fica marcada até ter custo.</p>}
       <button type="button" className="primary salvarfim" onClick={save}>{ICONES.check}<span>{label}</span></button>
       {msg && <p role="status">{msg} {msg === 'Salvo.' && <a href="#/painel">Ver no painel</a>}</p>}
     </div>

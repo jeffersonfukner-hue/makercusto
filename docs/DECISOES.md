@@ -535,3 +535,11 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Tempo separado: cada parte tem "Acabamento por peça" (min; tirar da mesa, limpar suporte, lixar), multiplicado pelas peças que o produto usa. O antigo "Seu tempo por produto" virou "Montagem do produto" (juntar, colar, embalar). Produtos já salvos mantêm o custo: o tempo antigo fica como montagem e o acabamento começa em 0.
 - Parte reaproveitada (opção A): produto ou cálculo com item "Parte: X" usa sempre o custo da versão mais nova da parte X. O app avisa no Produto e no Painel: quanto o custo mudou e, no preço próprio, de quanto para quanto foi a margem (no preço sugerido, o preço acompanha). O aviso some quando a pessoa abre e salva o produto de novo. Pedidos já feitos não mudam.
 
+## Produto: fases 1 e 2 do PLANO_PRODUTO (04/12/2026)
+- Tela Produto no padrão formulário + lista. Sem produto aberto: cadastro (nome + Impressão única ou Por partes, com as partes nomeadas e as peças por produto) e a lista dos produtos ao lado; "Dos pedidos, ainda sem custo" preenche o nome do cadastro. Com produto aberto: seções na lista (Resumo do custo, cada parte, Itens comprados, Montagem, energia e venda), a seção escolhida ao lado, "+ Parte", importar G-code (vira parte nova) e Fechar (pergunta se há alteração sem salvar).
+- "Criar produto" já salva o produto com as partes "a calcular". Parte a calcular = sem tempo e sem peso: não entra no custo, aparece como "falta calcular" e o resumo avisa "custo incompleto". A lista de produtos mostra quantas partes faltam.
+- As abas antigas sumiram: o filamento de cada cor é escolhido na própria parte (o preço vale para todas as partes com a mesma cor); a impressora padrão e a energia ficam em "Montagem, energia e venda".
+- Impressora por parte: cada parte escolhe a sua (energia e desgaste daquela máquina); sem escolher, vale a do produto. Produtos salvos não mudam de custo.
+- O "Parte ou Produto final" saiu do Produto (fica só na Calculadora, com a dica de cadastrar o produto quando for parte).
+- Escrita padrão: sigla de até 3 letras em maiúsculas fica como foi escrita (CRF); texto todo em maiúsculas com palavra longa continua virando normal (COR DE ROSA → Cor de Rosa).
+

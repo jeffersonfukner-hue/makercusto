@@ -31,10 +31,19 @@ describe('telas novas', () => {
     expect(renderToString(<ImportBar count={0} what="filamentos" onImport={noop} />)).toBe('')
     expect(renderToString(<ImportBar count={3} what="filamentos" onImport={noop} />).replace(/<!-- -->/g, '')).toContain('3 filamentos')
   })
-  it('produto: estado inicial pede correção; estado preenchido mostra o custo', () => {
+  it('produto: começa pelo cadastro (nome + impressão única ou por partes) com a lista ao lado', () => {
     const html = renderToString(<Produto filaments={[]} printers={[]} linhas={[]} msg="" onSave={asyncNoop} onAbrir={noop} onApagar={noop} />)
-    expect(html).toContain('Falta pouco para ver o custo')
-    expect(html).toContain('Adicionar parte'); expect(html).toContain('Itens comprados')
+    expect(html).toContain('Novo produto'); expect(html).toContain('Impressão única'); expect(html).toContain('Por partes')
+    expect(html).toContain('Adicionar parte'); expect(html).toContain('Criar produto'); expect(html).toContain('Meus produtos')
+  })
+  it('produto: parte só nomeada fica a calcular e não entra no custo', () => {
+    const base = { bought: [], watts: 150, tariff: 1, printerPrice: 3000, lifetimeHours: 3000, laborMinutes: 0, laborRate: 20, failurePct: 0, marginPct: 50 }
+    const feita = { name: 'Base', hours: 1, piecesPerPrint: 1, perProduct: 1, lines: [{ color: 'Preto', pricePerKg: 100, modelG: 50, flushedG: 0, towerG: 0 }] }
+    const r = calculateProduct({ ...base, parts: [feita, { name: 'Logo', hours: 0, piecesPerPrint: 1, perProduct: 2, lines: [{ color: '', pricePerKg: 0, modelG: 0, flushedG: 0, towerG: 0 }] }] })
+    expect(r.pendentes).toEqual(['Logo']); expect(r.parts).toHaveLength(1)
+    // Impressora própria da parte muda energia e desgaste.
+    const outra = calculateProduct({ ...base, parts: [{ ...feita, printer: { name: 'Kobra X A2', watts: 300, price: 6000, lifetimeHours: 3000 } }] })
+    expect(outra.parts[0].energy).toBeGreaterThan(r.parts[0].energy); expect(outra.parts[0].machine).toBeGreaterThan(r.parts[0].machine)
   })
   it('produto: formulário e entrada convertem ida e volta sem perder dados', () => {
     const input = {

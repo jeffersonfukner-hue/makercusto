@@ -20,7 +20,12 @@ export interface Part {
   perProduct: number // quantas dessas peças cada produto usa
   lines: ColorLine[]
   finishMinutes?: number // acabamento de cada peça desta parte (tirar da mesa, limpar suporte, lixar), em minutos
+  printer?: PartPrinter // impressora desta parte; sem ela, vale a do produto
 }
+/** Impressora de uma parte (cada parte pode ir para uma máquina). Preço em R$. */
+export interface PartPrinter { name: string; watts: number; price: number; lifetimeHours: number }
+/** Parte só nomeada, ainda sem tempo nem peso: fica "a calcular" (pendência) e não entra no custo. */
+export const parteACalcular = (p: Part) => !(p.hours > 0) && p.lines.every((l) => !(lineGrams(l) > 0))
 export interface ProductInput {
   parts: Part[]
   bought: Bought[]
@@ -39,6 +44,7 @@ export interface ProductResult {
   grams: { model: number; waste: number } // por produto
   wastePct: number // purga + torre ÷ total gasto
   machineHours: number // por produto
+  pendentes: string[] // partes só nomeadas, ainda sem custo: o total está incompleto até calcular
 }
 
 export const lineGrams = (l: ColorLine) => l.modelG + l.flushedG + l.towerG
@@ -49,6 +55,12 @@ export function validateProduct(i: ProductInput): string[] {
   i.parts.forEach((p, n) => {
     const w = `Parte ${n + 1}${p.name.trim() ? ` (${p.name.trim()})` : ''}`
     if (!p.name.trim()) e.push(`${w}: dê um nome.`)
+    if (!Number.isInteger(p.perProduct) || p.perProduct < 1) { if (parteACalcular(p)) e.push(`${w}: peças por produto deve ser um número inteiro, 1 ou mais.`) }
+    if (parteACalcular(p)) return // a calcular: só nome e peças por produto
+    if (p.printer) {
+      if (!(p.printer.watts >= 0) || !(p.printer.price >= 0)) e.push(`${w}: consumo e preço da impressora devem ser zero ou mais.`)
+      if (!(p.printer.lifetimeHours > 0)) e.push(`${w}: vida útil da impressora deve ser maior que zero.`)
+    }
     if (!(p.hours > 0)) e.push(`${w}: o tempo de impressão deve ser maior que zero.`)
     if (!Number.isInteger(p.piecesPerPrint) || p.piecesPerPrint < 1) e.push(`${w}: peças por impressão deve ser um número inteiro, 1 ou mais.`)
     if (!Number.isInteger(p.perProduct) || p.perProduct < 1) e.push(`${w}: peças por produto deve ser um número inteiro, 1 ou mais.`)
@@ -78,7 +90,8 @@ export function calculateProduct(i: ProductInput): ProductResult {
   const r = Math.round
   let modelG = 0, wasteG = 0, machineHours = 0
 
-  const parts: PartCost[] = i.parts.map((p) => {
+  const pendentes = i.parts.filter(parteACalcular).map((p) => p.name.trim())
+  const parts: PartCost[] = i.parts.filter((p) => !parteACalcular(p)).map((p) => {
     // Custos de UMA impressão; a parte do produto é perProduct ÷ piecesPerPrint dela.
     const share = p.perProduct / p.piecesPerPrint
     let modelC = 0, wasteC = 0
@@ -92,8 +105,10 @@ export function calculateProduct(i: ProductInput): ProductResult {
     machineHours += p.hours * share
     const material = r(modelC * share)
     const waste = r(wasteC * share)
-    const energy = r((i.watts / 1000) * p.hours * toCents(i.tariff) * share)
-    const machine = r((toCents(i.printerPrice) / i.lifetimeHours) * p.hours * share)
+    // Impressora da parte, se tiver; senão a do produto. A tarifa de energia é a do produto.
+    const watts = p.printer?.watts ?? i.watts, preco = p.printer?.price ?? i.printerPrice, vida = p.printer?.lifetimeHours ?? i.lifetimeHours
+    const energy = r((watts / 1000) * p.hours * toCents(i.tariff) * share)
+    const machine = r((toCents(preco) / vida) * p.hours * share)
     // Acabamento: minutos por peça × peças que o produto usa, no valor da sua hora.
     const finish = r(((p.finishMinutes ?? 0) * p.perProduct / 60) * toCents(i.laborRate))
     return { name: p.name.trim(), material, waste, energy, machine, finish, subtotal: material + waste + energy + machine + finish }
@@ -121,7 +136,7 @@ export function calculateProduct(i: ProductInput): ProductResult {
     profitPerHour: machineHours > 0 ? r(profit / machineHours) : 0,
     grams: { model: modelG, waste: wasteG },
     wastePct: spent > 0 ? wasteG / spent : 0,
-    machineHours,
+    machineHours, pendentes,
   }
 }
 

@@ -70,6 +70,8 @@ export const AJUDA = {
   precoCada: 'Quanto você paga em cada unidade.',
   quantidade: 'Quantas unidades o produto usa.',
   laborProduto: 'Tempo para montar o produto com as partes prontas: juntar, colar, embalar. O acabamento de cada peça (tirar da mesa, limpar suporte, lixar) vai em cada parte.',
+  modoProduto: 'Impressão única: sai inteiro (ex.: chaveiro), custo na Calculadora. Por partes: impresso em pedaços e montado; nomeie as partes agora e calcule uma de cada vez.',
+  impressoraParte: 'Em qual impressora esta parte costuma sair. Muda energia e desgaste. Sem escolher, vale a impressora do produto (em Montagem, energia e venda).',
   acabamentoParte: 'Minutos de acabamento em cada peça desta parte: tirar da mesa, limpar o suporte, lixar. Multiplica pelas peças que o produto usa e entra no valor da sua hora.',
   filamentosProduto: 'Como no fatiador: escolha o filamento de cada cor uma vez. O preço vale para todas as partes que usam essa cor.',
   nomeProduto: 'Nome do produto pronto. Ex.: caneca Flamengo.',

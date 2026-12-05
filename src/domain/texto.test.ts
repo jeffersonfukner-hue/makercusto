@@ -38,3 +38,11 @@ describe('medidas', () => {
     expect(titleCase('filamento 1,75MM 1KG')).toBe('Filamento 1,75mm 1kg')
   })
 })
+
+describe('siglas de até 3 letras em maiúsculas ficam como foram escritas', () => {
+  it('CRF fica CRF; caps lock em palavra longa vira normal', async () => {
+    const { titleCase } = await import('./texto')
+    expect(titleCase('Caneca do Flamengo CRF')).toBe('Caneca do Flamengo CRF')
+    expect(titleCase('CANECA AZUL')).toBe('Caneca Azul'); expect(titleCase('COR DE ROSA')).toBe('Cor de Rosa')
+  })
+})

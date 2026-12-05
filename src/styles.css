@@ -1026,3 +1026,8 @@ button.caixa-addlargo svg { width: 20px; height: 20px }
 .lateral-val .pill { font-size: .72rem }
 .avisopartes ul { margin: 4px 0; padding-left: 1.1em } .avisopartes li { margin: 4px 0 } .avisopartes.ruim { box-shadow: inset 3px 0 0 var(--loss, #c2410c) }
 .formlista-rola .modes { margin: 6px 0 4px; padding: 3px } .formlista-rola .modes button { font-size: .82rem; padding: 4px 10px; min-height: 30px }
+/* Produto no padrão formulário + lista */
+.secoes-tit { display: flex; justify-content: space-between; align-items: center; gap: 8px } .secoes-tit button { font-size: .82rem; padding: 4px 10px; min-height: 30px }
+.formlista .partgrid { grid-template-columns: repeat(2, minmax(0, 1fr)) } .formlista .partgrid .time { grid-column: 1 / -1 }
+@media (max-width: 480px) { .formlista .partgrid { grid-template-columns: minmax(0, 1fr) } }
+.tag.falta { margin-left: 8px; background: var(--soft); color: var(--loss, #c2410c); font-size: .72rem; padding: 2px 6px; border-radius: 4px; vertical-align: middle }

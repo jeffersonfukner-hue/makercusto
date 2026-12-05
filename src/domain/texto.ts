@@ -24,13 +24,15 @@ function cap(w: string, first: boolean): string {
   const hasUpper = w !== w.toLowerCase()
   // Maiúscula no meio da palavra (eSun, GTMax3D): foi escrito assim de propósito.
   if (hasLower && hasUpper && w.slice(1) !== w.slice(1).toLowerCase()) return w
-  // Tudo em maiúsculas: até 2 letras é sigla ou modelo (SE, V3); acima disso é só caps lock.
-  if (!hasLower && w.replace(/[^\p{L}]/gu, '').length <= 2) return w
+  // Tudo em maiúsculas: até 3 letras é sigla ou modelo (SE, V3, CRF); acima disso é só caps lock.
+  if (!hasLower && w.replace(/[^\p{L}]/gu, '').length <= 3) return w
   return upperFirstLetter(w)
 }
 
 // "preto fosco", "PRETO FOSCO" e "Preto fosco" viram "Preto Fosco". "de", "da", "e"... ficam em minúscula.
 export function titleCase(s: string): string {
+  // Texto todo em maiúsculas com palavra longa (COR DE ROSA) é caps lock: trata como minúsculas (siglas conhecidas voltam).
+  if (s === s.toUpperCase() && /\p{L}{4,}/u.test(s)) s = s.toLowerCase()
   return s.trim().split(/\s+/).filter(Boolean)
     .map((w, i) => w.split(/([-/])/).map((p, j) => (/^[-/]$/.test(p) ? p : cap(p, i === 0 && j === 0))).join(''))
     .join(' ')
