@@ -18,3 +18,8 @@ Calculadora, produto, pedidos, produção, financeiro, cadastros, planos e o res
 
 ## Compartilhados (cuidado)
 `src/App.tsx`, `src/styles.css`, `src/cloud.ts`, `package.json`, `docs/DECISOES.md`, `docs/PADROES.md`, `AGENTS.md`.
+
+## Recados entre frentes
+Pedido de uma frente para a outra. Quem resolver apaga a linha e cita no commit.
+
+- Para Dicas (de App, 04/12): `npm run visual` acusa "[celular-360-dicas] elementos além da borda: button., span.cnt, button." Conferir a tela Dicas a 360 px. Se for a rolagem lateral das abas (`Abas` com `rolar`), o certo é a conferência (`scripts/visual-check.mjs`) ignorar o que está dentro da faixa com rolagem, não mudar a tela.
