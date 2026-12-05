@@ -117,9 +117,9 @@ const novaParte = (): NovaParte => ({ nome: '', per: '1' })
 export function Produto({ filaments, printers, supplies = [], linhas, onSave, onAbrir, onApagar, aberto, onAberto, msg, onAddFilament, onAddPrinter, onAddSupply, savedParts = [], semGcode, semCusto = [], onUnica, produtos = [] }: Props) {
   const [s, setS] = useState<State>(loadDraft)
   const [ed, setEd] = useState<Editor>(() => {
-    try { const e = JSON.parse(armazem.getItem(EDITOR) ?? 'null'); if (e && typeof e.nome === 'string') return e } catch { /* sem armazenamento */ }
-    // Rascunho de antes desta tela (sem produto aberto, mas com partes preenchidas): abre para não perder o trabalho.
-    return JSON.stringify(loadDraft()) !== JSON.stringify(initial()) ? { nome: '', kind: 'produto' } : null
+    // Só volta aberto o produto que tinha nome (problema do dono, 05/12: um rascunho sem nome escondia a lista de produtos).
+    try { const e = JSON.parse(armazem.getItem(EDITOR) ?? 'null'); if (e && typeof e.nome === 'string' && e.nome.trim()) return e } catch { /* sem armazenamento */ }
+    return null
   })
   useEffect(() => { try { armazem.setItem(EDITOR, JSON.stringify(ed)) } catch { /* sem armazenamento */ } }, [ed])
   const [salvoComo, setSalvoComo] = useState(() => JSON.stringify(s)) // como estava no último salvar ou abrir
@@ -279,13 +279,23 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
         </div>
       )}
       {!grupos.length ? <p className="note">Nenhum produto ainda. Cadastre ao lado: o nome e, se for por partes, quais são as partes.</p> : (
-        <ListaLateral onAbrir={(id) => { const l = linhas.find((x) => x.id === id); if (l) onAbrir(l) }} rotulo={(x) => `Abrir ${linhas.find((l) => l.id === x.id)?.name}`}
-          itens={grupos.map((g) => {
-            const j = g.latest
-            return { id: j.id, titulo: <>{j.name}{j.kind === 'parte' && <> <span className="tag parte">parte</span></>}</>,
-              sub: `${j.origem === 'calculo' ? 'Impressão única' : 'Por partes'}${g.history.length > 1 ? ` · ${g.history.length} versões` : ''} · ${dataBR(j.savedAt)}`,
-              valor: money(j.unit), nota: j.faltam.length ? <span className="loss">falta calcular {j.faltam.length === 1 ? '1 parte' : `${j.faltam.length} partes`}</span> : j.pieces > 1 ? 'por peça' : undefined }
-          })} />
+        ([['produto', 'Produtos'], ['parte', 'Partes']] as const).map(([k, tit]) => {
+          const gs = grupos.filter((g) => (g.latest.kind === 'parte' ? 'parte' : 'produto') === k)
+          if (!gs.length) return null
+          return (
+            <div key={k} className="grupo-lista">
+              <h3>{tit} <span className="note">({gs.length})</span></h3>
+              <ListaLateral ativo={ed ? linhas.find((l) => l.name.trim().toLowerCase() === ed.nome.trim().toLowerCase())?.id : undefined}
+                onAbrir={(id) => { const l = linhas.find((x) => x.id === id); if (!l) return; if (sujo) { setSaveMsg('Salve ou feche o produto aberto antes de abrir outro.'); irParaTopo('prod-secao'); return } onAbrir(l) }} rotulo={(x) => `Abrir ${linhas.find((l) => l.id === x.id)?.name}`}
+                itens={gs.map((g) => {
+                  const j = g.latest
+                  return { id: j.id, titulo: j.name,
+                    sub: `${j.origem === 'calculo' || produtos.some((p) => p.id === j.id && p.input.parts.length === 1 && p.input.parts[0].name === 'Lote') ? 'Impressão única' : 'Por partes'}${g.history.length > 1 ? ` · ${g.history.length} versões` : ''} · ${dataBR(j.savedAt)}`,
+                    valor: money(j.unit), nota: j.faltam.length ? <span className="loss">falta calcular {j.faltam.length === 1 ? '1 parte' : `${j.faltam.length} partes`}</span> : j.pieces > 1 ? 'por peça' : undefined }
+                })} />
+            </div>
+          )
+        })
       )}
     </section>
   )
@@ -461,7 +471,7 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
     <>
     <Cabecalho titulo="Produto" semBusca acoes={ed ? <button type="button" onClick={() => setPend('busca')}>{ICONES.lupa}<span>Buscar campo</span></button> : undefined}
       ajuda="Cadastre o produto e diga como ele é impresso. Por partes: nomeie as partes no cadastro e calcule uma de cada vez (importe o G-code ou copie tempo e peso). Cada parte pode ir para uma impressora." />
-    <FormComLista larga form={ed ? <form className="form" onSubmit={(e) => e.preventDefault()} noValidate>{editor}</form> : cadastro} lista={ed ? listaSecoes : listaProdutos} />
+    <FormComLista larga form={ed ? <form className="form" onSubmit={(e) => e.preventDefault()} noValidate>{editor}</form> : cadastro} lista={ed ? <>{listaSecoes}{listaProdutos}</> : listaProdutos} />
     {dlg && ed && <Pendencias startSearch={dlg === 'busca'} onClose={() => setPend(null)}
       onGo={(it: FieldItem) => { setPend(null); goTo(it.el, setSec) }}
       fill={{

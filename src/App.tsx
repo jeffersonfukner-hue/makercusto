@@ -62,7 +62,9 @@ import { addSupplier, normalizarSupplier, type Supplier, type SupplierDraft } fr
 import { addBrand, addColor, addMaterial, type Brand, type BrandDraft, type Color, type ColorDraft, type Material, type MaterialDraft } from './domain/marca'
 import { addSupply, type Supply, type SupplyDraft } from './domain/supply'
 import { AJUDA } from './ajuda'
-import { Fld, Info, KindPick } from './Campos'
+import { Combo, Fld, Info, KindPick, Label } from './Campos'
+import { BotaoConfirmar } from './Janela'
+import { groupVersions } from './domain/versions'
 import { ImportGcode } from './ImportGcode'
 import { QuickFilament, QuickPrinter } from './Rapido'
 import { Estoque } from './Estoque'
@@ -101,7 +103,8 @@ const toForm = (i: CostInput): Form => {
     printerPrice: t(i.printerPrice), lifetimeHours: t(i.lifetimeHours), laborMinutes: t(i.laborMinutes),
     laborRate: t(i.laborRate), failurePct: t(i.failurePct), quantity: t(i.quantity), marginPct: t(i.marginPct),
     soldPrice: i.soldPrice === undefined ? '' : t(i.soldPrice), bought: itensDoInput(i.bought),
-    ...(initial as Pick<Form, 'matModo' | 'matNome' | 'modelG' | 'flushedG' | 'towerG' | 'cores'>), ...matDoInput(i.lines),
+    // Só os campos de material do padrão (antes espalhava o initial inteiro e apagava peso e tempo do cálculo aberto: bug achado em 05/12).
+    matModo: initial.matModo, matNome: initial.matNome, modelG: initial.modelG, flushedG: initial.flushedG, towerG: initial.towerG, cores: initial.cores, ...matDoInput(i.lines),
   }
 }
 
@@ -384,7 +387,7 @@ export default function App() {
   }
   if (route === 'calculadora') {
     if (semConta) return <Calculator semConta carregando={carregandoConta} onEntrar={account?.signIn} supplies={[]} savedParts={[]} form={form} setForm={setForm} onSave={async () => {}} work={work} setWork={setWork} mode={mode} setMode={setMode} account={account} filaments={[]} printers={[]} user={null} />
-    return <Calculator semGcode={!!plano && !pode(plano, 'gcode')} supplies={stock.items} onAddSupply={!plano || pode(plano, 'estoque') ? stock.add : undefined} savedParts={partes} onAddFilament={fil.add} onAddPrinter={prn.add} form={form} setForm={setForm} onSave={onSave} work={work} setWork={setWork} mode={mode} setMode={setMode} account={account} filaments={rolos} printers={prn.items} user={user} />
+    return <Calculator trabalhos={linhas} onAbrir={abrirLinha} semGcode={!!plano && !pode(plano, 'gcode')} supplies={stock.items} onAddSupply={!plano || pode(plano, 'estoque') ? stock.add : undefined} savedParts={partes} onAddFilament={fil.add} onAddPrinter={prn.add} form={form} setForm={setForm} onSave={onSave} work={work} setWork={setWork} mode={mode} setMode={setMode} account={account} filaments={rolos} printers={prn.items} user={user} />
   }
   if (route === 'filamentos') {
     return (
@@ -762,6 +765,10 @@ const initial = {
   matModo: 'total' as MatModo, matNome: '', modelG: '', flushedG: '', towerG: '', cores: [] as CorF[],
 }
 type Form = typeof initial
+// Resetar cálculo (dono, 05/12): zera o que é do trabalho (peso, tempo, quantidade, mão de obra, preço cobrado, itens, cores)
+// e mantém o que é da oficina (impressora, energia, preço do filamento, valor da hora, falhas e margem).
+const resetado = (f: Form): Form => ({ ...f, grams: '', timeH: '', timeM: '', timeS: '', quantity: '1', laborMinutes: '', soldPrice: '', bought: [],
+  matModo: 'total', matNome: '', modelG: '', flushedG: '', towerG: '', cores: [] })
 const RASCUNHO = 'makercusto:rascunho-calculadora'
 function lerRascunho(): { form: Form; work: Work } | null {
   try {
@@ -818,7 +825,8 @@ const flat = groups.flatMap((g) => g.fields)
 const byKey = (k: string) => flat.find((f) => f.key === k)!
 const isEssential = (k: string) => (ESSENTIAL as readonly string[]).includes(k)
 
-function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, account, filaments, printers, user, onAddFilament, onAddPrinter, supplies, onAddSupply, savedParts, semConta, carregando, onEntrar, semGcode }: {
+function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, account, filaments, printers, user, onAddFilament, onAddPrinter, supplies, onAddSupply, savedParts, semConta, carregando, onEntrar, semGcode, trabalhos = [], onAbrir }: {
+  trabalhos?: Linha[]; onAbrir?: (l: Linha) => void
   semConta?: boolean; carregando?: boolean; onEntrar?: () => void; semGcode?: boolean
   supplies: Supply[]; onAddSupply?: (d: SupplyDraft) => Promise<void>; savedParts: Linha[]
   user: string | null; filaments: Filament[]; printers: UserPrinter[]; form: Form; setForm: (f: Form) => void; onSave: (name: string, i: CostInput, kind: Kind) => Promise<void>; work: Work; setWork: (w: Work) => void; mode: Mode; setMode: (m: Mode) => void; account: Account
@@ -828,6 +836,7 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
   const faltas = faltasCusto(input)
   const result = faltas.length ? null : calculateCost(input)
   const basic = mode === 'basico'
+  const salvos = groupVersions(trabalhos).map((g) => g.latest)
   const [fil, setFil] = useState('')
   const [prn, setPrn] = useState('')
   const [quick, setQuick] = useState<'fil' | 'prn' | null>(null)
@@ -908,9 +917,22 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
           ) : (
             <section className="card2 start">
               {/* Nome numa linha só (nomes longos, ex.: Caneca Flamengo - Dourada - Escudo); embaixo, tipo e G-code lado a lado. */}
-              <Fld id="nome-trabalho" label="Nome do trabalho" info={AJUDA.nomeTrabalho} mode="text" value={work.name} onChange={(v) => setWork({ ...work, name: v })} placeholder="Ex.: Caneca Flamengo - Dourada - Escudo" maxLength={60} />
+              {/* Nome do trabalho busca nos salvos (dono, 05/12): escolher um abre o cálculo dele; nome novo vira produto ou parte ao salvar. */}
+              <div className="field">
+                <Label htmlFor="nome-trabalho" info={AJUDA.nomeTrabalho}>Nome do trabalho</Label>
+                <Combo id="nome-trabalho" value={work.name} onChange={(v) => setWork({ ...work, name: v })} placeholder="Digite um nome novo ou busque um salvo" maxLength={60}
+                  options={salvos.map((l) => l.name)} detalhe={(n) => { const l = salvos.find((x) => x.name === n); return l ? `${l.kind === 'parte' ? 'parte' : 'produto'} · ${money(l.unit)}` : '' }}
+                  onPick={(n) => { const l = salvos.find((x) => x.name === n); if (l && onAbrir) onAbrir(l) }} />
+              </div>
+              {work.name.trim() && (() => {
+                const igual = salvos.find((l) => foldText(l.name.trim()) === foldText(work.name.trim()))
+                return <p className="note nome-dica">{igual ? <>Já existe em Produtos. Salvar cria uma nova versão de <strong>{igual.name}</strong>.</> : <>Nome novo: ao salvar, vira {work.kind === 'parte' ? 'uma parte' : 'um produto'} na tela <a href="#/produto">Produto</a>.</>}</p>
+              })()}
               <div className="startrow">
                 <KindPick value={work.kind} onChange={(k) => setWork({ ...work, kind: k })} />
+                <BotaoConfirmar label="Resetar cálculo" classe="resetar" perigoso={false} titulo="Resetar o cálculo?"
+                  texto="Nome, peso, tempo, quantidade, mão de obra, itens e preço cobrado ficam vazios. Impressora, energia, preço do filamento, valor da hora, falhas e margem continuam."
+                  acao="Resetar" onConfirm={() => { setForm(resetado(form)); setFil(''); setWork({ name: '', kind: work.kind }); document.getElementById('nome-trabalho')?.focus() }} />
               {semGcode ? <p className="travado">Importar o G-code do fatiador faz parte do plano Comunidade. <a href="#/planos">Ver planos</a></p> : <ImportGcode uma label="Importar G-code" onResults={([r], extra) => {
                 if (!r) { if (extra.projectName && !work.name.trim()) setWork({ ...work, name: extra.projectName }); return }
                 const { h, m, s: sec } = toHMS(r.hours)

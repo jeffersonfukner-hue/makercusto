@@ -131,8 +131,10 @@ export function QuickForm({ title, fields, note, onSave, onClose, validar }: {
 
 // Campo de texto com lista de sugestões que filtra enquanto a pessoa digita (sem acento e sem diferença de maiúscula).
 // Aceita texto livre: ao sair do campo, a escrita da lista ou o padrão "Título" é aplicado.
-export function Combo({ id, value, onChange, options, placeholder, onCreate, missing }: {
+// onPick: escolher uma opção da lista faz algo além de preencher (ex.: abrir o cálculo salvo). detalhe: texto pequeno ao lado da opção.
+export function Combo({ id, value, onChange, options, placeholder, onCreate, missing, onPick, detalhe, maxLength }: {
   id: string; value: string; onChange: (v: string) => void; options: string[]; placeholder?: string; onCreate?: (typed: string) => void; missing?: boolean
+  onPick?: (opcao: string) => void; detalhe?: (opcao: string) => string; maxLength?: number
 }) {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
@@ -147,7 +149,7 @@ export function Combo({ id, value, onChange, options, placeholder, onCreate, mis
     const r = rows[i]
     if (!r) return
     setOpen(false); setActive(-1)
-    if (r.isNew) onCreate?.(r.text); else onChange(r.text)
+    if (r.isNew) onCreate?.(r.text); else { onChange(r.text); onPick?.(r.text) }
   }
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setActive((a) => Math.min(rows.length - 1, a + 1)) }
@@ -157,7 +159,7 @@ export function Combo({ id, value, onChange, options, placeholder, onCreate, mis
   }
   return (
     <span className={missing ? 'input combo missing' : 'input combo'}>
-      <input id={id} value={value} placeholder={placeholder} autoComplete="off" role="combobox" aria-expanded={shown} aria-controls={listId}
+      <input id={id} value={value} placeholder={placeholder} maxLength={maxLength} autoComplete="off" role="combobox" aria-expanded={shown} aria-controls={listId}
         aria-autocomplete="list" aria-activedescendant={shown && active >= 0 ? `${listId}-${active}` : undefined}
         onChange={(e) => { onChange(e.target.value); setOpen(true); setActive(-1) }}
         onFocus={() => setOpen(true)}
@@ -167,7 +169,7 @@ export function Combo({ id, value, onChange, options, placeholder, onCreate, mis
         <ul className="opts" role="listbox" id={listId} onMouseDown={(e) => e.preventDefault()}>
           {rows.map((r, i) => (
             <li key={`${r.isNew ? 'n' : 'o'}-${r.text}`} id={`${listId}-${i}`} role="option" aria-selected={i === active} className={r.isNew ? 'new' : undefined} onClick={() => pick(i)}>
-              {r.isNew ? <>+ Cadastrar “{r.text}”</> : r.text}
+              {r.isNew ? <>+ Cadastrar “{r.text}”</> : <>{r.text}{detalhe && <small className="opt-detalhe"> {detalhe(r.text)}</small>}</>}
             </li>
           ))}
         </ul>

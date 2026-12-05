@@ -1095,3 +1095,6 @@ button.caixa-addlargo svg { width: 20px; height: 20px }
 .compartilhar { margin-top: 12px; display: grid; gap: 6px }
 .compartilhar-acoes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px }
 .compartilhar-acoes .iconebtn { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 56px; padding: 8px 4px; font-size: .85rem }
+.grupo-lista h3 { margin: 12px 0 4px; font-size: .95rem }
+.opt-detalhe { color: var(--muted); font-size: .8rem; margin-left: 6px }
+.nome-dica { margin: 4px 0 0 }
