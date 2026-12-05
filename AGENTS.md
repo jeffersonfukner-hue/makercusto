@@ -13,3 +13,4 @@ Leia primeiro `docs/PERFIL.md` (quem é o dono e como trabalhar com ele). Projet
 9. Entregue o lote completo sem pedir "vai". Não interrompa o trabalho por mensagem nova, salvo se o dono disser "faça agora".
 10. Todo formulário novo segue o checklist de campos de `docs/PADROES.md` (cor, tipo de filamento, marca, fornecedor, data, listas que crescem, abas, janelas). Campo novo nunca nasce solto: usa o componente padrão ou cria um e registra lá.
 11. Ao entregar algo que ajuda a vender o app (recurso novo, detalhe visual, diferencial), registrar em `docs/MARKETING.md`.
+12. Mais de um chat trabalha na main ao mesmo tempo. Antes de começar e antes de cada push: `git pull --rebase`. Cada chat cuida da sua frente e dos seus arquivos (lista em `docs/FRENTES.md`); arquivo de outra frente só com mudança pequena, dita na mensagem do commit. Commit começa com o nome da frente (ex.: "Dicas: ...").
