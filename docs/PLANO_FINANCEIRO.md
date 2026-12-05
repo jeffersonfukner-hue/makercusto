@@ -43,7 +43,7 @@ Tabelas `lancamentos` e `contas_fixas` (migração 20261201110000), com RLS, lim
 ## Reinvestimento antes da divisão (01/12/2026, aprovado pelo dono: "parte 1")
 - Ordem da divisão do lucro do mês: o que sobrou, menos o pró-labore já pago, menos repor o material usado nas produções registradas do mês (filamento pelo preço do rolo, insumos pelo custo cadastrado), menos a reserva para reinvestir (% do que resta; padrão 10%, editável e salvo na conta), e o resto divide pela participação.
 - Hipóteses: repor pelo mesmo preço pago; a reposição usa só o que foi registrado em produções.
-- Parte 2 feita em 04/12 (sugestão de compra pela fila e pedidos; consumo médio depois). Depois (aprovação pendente): parte 3, área de Análises com gráficos (12 meses, produto, canal, hora de máquina, consumo por cor, clientes).
+- Parte 2 feita em 04/12 (sugestão de compra pela fila e pedidos; consumo médio depois). Parte 3 começou em 05/12 (aba Análises no Painel: 12 meses, produto, canal). Depois: o resto da área de Análises com gráficos (12 meses, produto, canal, hora de máquina, consumo por cor, clientes).
 
 ## Vencimento em dia útil (01/12/2026, pedido do dono)
 - Conta fixa tem a opção "se cair em fim de semana ou feriado, vence no próximo dia útil" (marcada por padrão nas contas novas). Ex.: DAS do MEI vence dia 20 ou no dia útil seguinte (fonte: manual do PGMEI, Receita Federal).

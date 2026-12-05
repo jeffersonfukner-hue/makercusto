@@ -553,7 +553,7 @@ export default function App() {
     return (
       <main className="wrap">
         <Nav route="painel" account={account} />
-        <Cabecalho titulo="Painel" abrirAba={(t) => { if (t === 'geral' || t === 'producao' || t === 'resumo' || t === 'margens') setAbaPainel(t) }}
+        <Cabecalho titulo="Painel" abrirAba={(t) => { if (t === 'geral' || t === 'producao' || t === 'resumo' || t === 'margens' || t === 'analises') setAbaPainel(t) }}
           sub={new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).replace(/^./, (c) => c.toUpperCase())}
           ajuda={user ? `Números do mês, margem dos produtos e rolos em uso. Seus cálculos ficam na nuvem, na conta ${user}; os salvos antes de entrar continuam só neste navegador.`
             : 'Números do mês, margem dos produtos e rolos em uso. Seus cálculos ficam salvos neste navegador.'}

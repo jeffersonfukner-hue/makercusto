@@ -1,0 +1,77 @@
+// Análises (05/12/2026, primeiro bloco): vendas e lucro dos últimos 12 meses, lucro por produto (com lucro por hora de máquina)
+// e por canal num período. Conta só pedidos fechados (sem orçamento e cancelado), pela data do pedido. Vendido é sem o frete.
+// O lucro do pedido (já sem desconto, taxas, imposto e frete grátis) é dividido entre os itens pelo valor de cada um.
+import { totais, type Pedido } from './pedidos'
+import { horasPorPeca } from './producao'
+import { foldText } from './texto'
+import type { Linha } from './trabalhos'
+import { groupVersions } from './versions'
+
+export type Periodo = 'mes' | '3m' | '12m'
+export const PERIODOS: { value: Periodo; label: string }[] = [{ value: 'mes', label: 'Este mês' }, { value: '3m', label: '3 meses' }, { value: '12m', label: '12 meses' }]
+
+const conta = (p: Pedido) => p.status !== 'cancelado' && p.status !== 'orcamento'
+const somaMes = (mes: string, n: number) => { const [a, m] = mes.split('-').map(Number); const d = new Date(Date.UTC(a, m - 1 + n, 1)); return d.toISOString().slice(0, 7) }
+
+/** Primeiro dia do período que termina hoje: este mês, os 3 ou os 12 meses mais recentes (contando o atual). */
+export const inicioPeriodo = (p: Periodo, hoje: string) => `${somaMes(hoje.slice(0, 7), p === 'mes' ? 0 : p === '3m' ? -2 : -11)}-01`
+
+export interface Mes { mes: string; pedidos: number; vendido: number; lucro: number }
+export function ultimosMeses(l: Pedido[], hoje: string, n = 12): Mes[] {
+  const meses = Array.from({ length: n }, (_, i) => somaMes(hoje.slice(0, 7), i - n + 1))
+  const m = new Map(meses.map((k) => [k, { mes: k, pedidos: 0, vendido: 0, lucro: 0 }]))
+  for (const p of l) {
+    const o = conta(p) && m.get(p.data.slice(0, 7)); if (!o) continue
+    const t = totais(p); o.pedidos++; o.vendido += t.total - t.freteCobrado; o.lucro += t.lucro
+  }
+  return meses.map((k) => m.get(k)!)
+}
+
+export interface PorProduto { nome: string; pecas: number; vendido: number; lucro: number; margem: number; horas: number | null; lucroHora: number | null }
+export function lucroPorProduto(l: Pedido[], de: string, linhas: Linha[]): PorProduto[] {
+  const calc = new Map(groupVersions(linhas).map((g) => [foldText(g.latest.name), g.latest]))
+  const m = new Map<string, PorProduto & { semHora: boolean }>()
+  for (const p of l) {
+    if (!conta(p) || p.data < de) continue
+    const t = totais(p)
+    const bruto = p.itens.reduce((s, i) => s + i.qtd * i.precoCents, 0)
+    for (const i of p.itens) {
+      const parte = bruto > 0 ? (i.qtd * i.precoCents) / bruto : 1 / p.itens.length
+      const k = foldText(i.nome.trim())
+      const o = m.get(k) ?? { nome: i.nome.trim(), pecas: 0, vendido: 0, lucro: 0, margem: 0, horas: 0, lucroHora: null, semHora: false }
+      o.pecas += i.qtd; o.vendido += (t.subtotal - p.descontoCents + t.cambio) * parte; o.lucro += t.lucro * parte
+      const c = calc.get(k); const h = c ? horasPorPeca(c) : 0
+      if (h > 0) o.horas = (o.horas ?? 0) + h * i.qtd; else o.semHora = true
+      m.set(k, o)
+    }
+  }
+  return [...m.values()].map(({ semHora, ...o }) => {
+    const horas = semHora || !o.horas ? null : o.horas
+    return { ...o, vendido: Math.round(o.vendido), lucro: Math.round(o.lucro), margem: o.vendido > 0 ? o.lucro / o.vendido : 0, horas, lucroHora: horas ? Math.round(o.lucro / horas) : null }
+  }).sort((a, b) => b.lucro - a.lucro)
+}
+
+export interface PorCanal { canal: string; pedidos: number; vendido: number; taxas: number; lucro: number; margem: number }
+export function lucroPorCanal(l: Pedido[], de: string): PorCanal[] {
+  const m = new Map<string, PorCanal>()
+  for (const p of l) {
+    if (!conta(p) || p.data < de) continue
+    const t = totais(p); const k = p.canalNome || 'Sem canal'
+    const o = m.get(k) ?? { canal: k, pedidos: 0, vendido: 0, taxas: 0, lucro: 0, margem: 0 }
+    o.pedidos++; o.vendido += t.total - t.freteCobrado; o.taxas += t.taxas; o.lucro += t.lucro; m.set(k, o)
+  }
+  return [...m.values()].map((o) => ({ ...o, margem: o.vendido > 0 ? o.lucro / o.vendido : 0 })).sort((a, b) => b.lucro - a.lucro)
+}
+
+/** Frases curtas para o topo: o produto que mais deu lucro, o melhor por hora de máquina e o canal que mais rendeu. */
+export function destaques(prod: PorProduto[], canais: PorCanal[]): string[] {
+  const out: string[] = []
+  if (prod[0] && prod[0].lucro > 0) out.push(`Mais lucro: ${prod[0].nome}`)
+  const porHora = prod.filter((x) => x.lucroHora !== null).sort((a, b) => (b.lucroHora as number) - (a.lucroHora as number))[0]
+  if (porHora && porHora.nome !== prod[0]?.nome) out.push(`Melhor por hora de máquina: ${porHora.nome}`)
+  else if (porHora) out.push(`${porHora.nome} também é o melhor por hora de máquina`)
+  if (canais.length > 1 && canais[0].lucro > 0) out.push(`Canal que mais rendeu: ${canais[0].canal}`)
+  const negativo = prod.find((x) => x.lucro < 0)
+  if (negativo) out.push(`${negativo.nome} deu prejuízo no período: confira o preço`)
+  return out
+}

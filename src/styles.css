@@ -1086,3 +1086,8 @@ button.caixa-addlargo svg { width: 20px; height: 20px }
   body.imprimir-doc .docpedido { border: 0; padding: 0 }
 }
 .relperiodo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 280px)); gap: 12px; margin: 10px 0 }
+/* Análises (aba do Painel). */
+.barra.ruim i { background: var(--warn) }
+.mgcel .valor { width: auto; min-width: 9ch; white-space: nowrap }
+.analise-topo { justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap } .analise-topo h2 { margin: 0 }
+.frases { margin: 10px 0; padding-left: 18px } .frases li { margin: 2px 0 }

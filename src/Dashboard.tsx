@@ -1,3 +1,4 @@
+import { Analises } from './Analises'
 import { Tabela } from './Tabela'
 import { Producao } from './Producao'
 import { TelaBloqueada } from './SemConta'
@@ -15,7 +16,7 @@ import { VisaoGeral } from './VisaoGeral'
 import type { Pedido } from './domain/pedidos'
 
 
-export type AbaPainel = 'geral' | 'resumo' | 'producao' | 'margens'
+export type AbaPainel = 'geral' | 'resumo' | 'producao' | 'margens' | 'analises'
 
 export function Dashboard({ jobs: all, onOpen, onDelete, aviso, aba, onAba, rolos, onProduzir, historico, estoques, soResumo, pedidos }: { pedidos?: Pedido[] | null; aviso?: string; soResumo?: boolean; estoques?: EstoquesProducao; historico?: ApiRegistros; rolos?: Filament[]; onProduzir?: (a: Filament[]) => Promise<void>; jobs: Linha[]; onOpen: (j: Linha) => void; onDelete: (js: Linha[]) => void; aba: AbaPainel; onAba: (a: AbaPainel) => void }) {
   const [sel, setSel] = useState<string | null>(null)
@@ -40,7 +41,7 @@ export function Dashboard({ jobs: all, onOpen, onDelete, aviso, aba, onAba, rolo
   return (
     <>
       <Abas rotulo="Seções do painel" ativa={aba} onChange={onAba} abas={[
-        { chave: 'geral', titulo: 'Geral' }, { chave: 'resumo', titulo: 'Cálculos', contagem: all.length }, { chave: 'producao', titulo: 'Produção' }, { chave: 'margens', titulo: 'Margens' }]} />
+        { chave: 'geral', titulo: 'Geral' }, { chave: 'resumo', titulo: 'Cálculos', contagem: all.length }, { chave: 'producao', titulo: 'Produção' }, { chave: 'margens', titulo: 'Margens' }, { chave: 'analises', titulo: 'Análises' }]} />
       {painel('geral', geral)}
       {painel('resumo', (
         <div className="dash">
@@ -57,6 +58,7 @@ export function Dashboard({ jobs: all, onOpen, onDelete, aviso, aba, onAba, rolo
         </div>
       ))}
       {painel('producao', <div className="dash"><Producao jobs={jobs} rolos={rolos} onProduzir={onProduzir} historico={historico} estoques={estoques} /></div>)}
+      {painel('analises', pedidos ? <Analises pedidos={pedidos} linhas={all} /> : <TelaBloqueada rota="pedidos" plano="Pro" />)}
       {painel('margens', (
         <div className="dash">
           <section className="card span2">
