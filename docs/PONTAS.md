@@ -1,6 +1,12 @@
-# Pontas soltas (04/12/2026)
+# Pontas soltas (05/12/2026)
 
 Ponto de partida para um chat novo: ler AGENTS.md, docs/PERFIL.md, docs/PADROES.md e este arquivo. Histórico completo em docs/DECISOES.md.
+
+## Onde paramos (05/12, fim do chat longo)
+- Main: Produto com ficha de leitura, variações e partes soltas; cálculo salvo abre travado; feedback de salvamento com log em todo o app; resumo do cálculo (WhatsApp, CSV, .xlsx); importar vendas do Mercado Livre; Análises; Equipe fase 1 (sócio pelo e-mail Google, migração aplicada).
+- Branch feat/conciliacao-extrato: motor da conferência (leitor OFX, identificação, vínculo, alertas) com testes. Banco já aplicado (tabelas do extrato, recebimentos com data, tipo receita, ajustes de segurança). Falta: campos banco/agência/conta no cadastro de contas, tela "Conferir extrato" com abas e ações, extrato-demo.ofx, docs/CONCILIACAO.md. Referência: repo prefabcontrol, docs/CONCILIACAO.md.
+- Equipe fase 2 (papéis) e fase 3 (pessoa física para empresa): docs/PLANO_EQUIPE.md.
+- ML: "A caminho" entra como Pronto; o dono pode pedir um status "Enviado".
 
 ## Esperando o dono
 - Notas que faltam do Jean (eram 15 rolos, vieram 10) e o comprovante da Kobra X (nº de parcelas e cartão do Jean). As 4 compras lançadas estão como crédito 1x provisório.
