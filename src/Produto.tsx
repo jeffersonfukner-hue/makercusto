@@ -4,9 +4,10 @@ import { Aviso } from './Aviso'
 import { EscolherFilamento, EscolherImpressora } from './Escolher'
 import { Tabela } from './Tabela'
 import { BotaoExcluir, BotaoConfirmar } from './Janela'
-import { FormComLista, irParaTopo, ListaLateral, TituloLista } from './FormLista'
+import { AcoesFicha, Ficha, FormComLista, irParaTopo, ListaLateral, TituloLista } from './FormLista'
 import { groupVersions } from './domain/versions'
 import { armazem } from './armazem'
+import { salvando } from './salvamento'
 import { Cabecalho } from './BuscaCampo'
 import { useEffect, useRef, useState } from 'react'
 import { calculateProduct, lineGrams, validateProduct, type ProductInput, type ProductResult, type SavedProduct } from './domain/product'
@@ -104,7 +105,7 @@ type Props = {
 }
 
 // Produto aberto no editor (fica no rascunho, para voltar de onde parou).
-type Editor = { nome: string; kind: Kind } | null
+type Editor = { nome: string; kind: Kind; original?: string } | null // original: nome salvo (para saber se renomeou)
 type NovaParte = { nome: string; per: string }
 const novaParte = (): NovaParte => ({ nome: '', per: '1' })
 
@@ -129,7 +130,10 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
   const [dlg, setPend] = useState<null | 'faltam' | 'busca'>(null)
   useAtalhoBusca(() => setPend('busca'))
   // Cadastro de produto novo
-  const [cad, setCad] = useState<{ nome: string; modo: 'unica' | 'partes'; partes: NovaParte[]; familia: string }>({ nome: '', modo: 'partes', partes: [novaParte()], familia: '' })
+  const [cad, setCad] = useState<{ nome: string; modo: 'unica' | 'partes'; partes: NovaParte[]; familia: string; tipo: 'novo' | 'variacao' }>({ nome: '', modo: 'partes', partes: [novaParte()], familia: '', tipo: 'novo' })
+  // Produto escolhido na lista: abre a ficha (só leitura) com Editar, Criar variação e Excluir (padrão formulário + lista, dono 05/12).
+  const [verId, setVerId] = useState<string | null>(null)
+  const [varDe, setVarDe] = useState<SavedProduct | null>(null) // "Criar variação" a partir da ficha
   const [novaVar, setNovaVar] = useState(false)
   const [cadMsg, setCadMsg] = useState('')
   const [miss, setMiss] = useState<Record<string, number>>({})
@@ -140,23 +144,37 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
   })
   const nome = ed?.nome ?? ''
   const setNome = (n: string) => ed && setEd({ ...ed, nome: n })
-  const sujo = !!ed && JSON.stringify(s) !== salvoComo
+  const renomeado = !!ed?.original && ed.nome.trim().toLowerCase() !== ed.original.trim().toLowerCase()
+  const sujo = !!ed && (JSON.stringify(s) !== salvoComo || renomeado)
   const doSave = async () => {
     if (!ed) return
     try {
       // Mesmo nome = mesmo produto: o salvamento entra como nova versão no histórico.
       const n = linhas.filter((x) => x.name.trim().toLowerCase() === ed.nome.trim().toLowerCase()).length
-      await onSave(ed.nome, toInput(s), ed.kind)
-      setSalvoComo(JSON.stringify(s))
-      setSaveMsg(n ? `Salvo como versão ${n + 1} de "${titleCase(ed.nome)}". As anteriores ficam no histórico.` : 'Salvo.')
+      if (!ed.nome.trim()) { setSaveMsg('Dê um nome ao produto.'); return }
+      if (renomeado && n) { setSaveMsg(`Já existe "${ed.nome.trim()}". Escolha outro nome.`); return }
+      const antigas = renomeado ? linhas.filter((x) => x.name.trim().toLowerCase() === ed.original!.trim().toLowerCase()) : []
+      await salvando(`Salvando ${ed.kind === 'parte' ? 'parte' : 'produto'}`, async (passo) => {
+        passo('Conferindo o produto'); await onSave(ed.nome, toInput(s), ed.kind)
+        if (antigas.length) { passo(`Tirando o nome antigo (${ed.original})`); onApagar(antigas) }
+      })
+      setSalvoComo(JSON.stringify(s)); setEd({ ...ed, original: ed.nome })
+      setSaveMsg(antigas.length ? `Renomeado para "${titleCase(ed.nome)}". O histórico de versões recomeça com este nome.` : n ? `Salvo como versão ${n + 1} de "${titleCase(ed.nome)}". As anteriores ficam no histórico.` : 'Salvo.')
     } catch (e) { setSaveMsg((e as Error).message) }
   }
+  // Abrir no editor (Editar da ficha, produto recém-criado, versão antiga).
+  const [soLeitura, setSoLeitura] = useState(false)
+  const editar = (sp: SavedProduct, leitura = false) => {
+    setSoLeitura(leitura)
+    const st = fromInput(sp.input)
+    setS(st); setSalvoComo(JSON.stringify(st)); setEd({ nome: sp.name, kind: sp.kind === 'parte' ? 'parte' : 'produto', original: sp.name }); setSaveMsg(''); setVerId(null)
+    setSec(st.parts.findIndex((p) => parteACalcularF(p)) >= 0 ? `parte-${st.parts.findIndex((p) => parteACalcularF(p))}` : 'resumo')
+    irParaTopo('prod-secao')
+  }
+  // Vindo de outra tela (Painel, nome escolhido na Calculadora): mostra a ficha do produto.
   useEffect(() => {
     if (!aberto) return
-    const st = fromInput(aberto.input)
-    setS(st); setSalvoComo(JSON.stringify(st)); setEd({ nome: aberto.name, kind: aberto.kind === 'parte' ? 'parte' : 'produto' }); setSaveMsg('')
-    setSec(st.parts.findIndex((p) => parteACalcularF(p)) >= 0 ? `parte-${st.parts.findIndex((p) => parteACalcularF(p))}` : 'resumo')
-    onAberto?.(); irParaTopo('prod-secao')
+    setEd(null); setVerId(aberto.id); setSaveMsg(''); onAberto?.(); irParaTopo('prod-ficha')
   }, [aberto]) // eslint-disable-line react-hooks/exhaustive-deps
   const sRef = useRef(s)
   sRef.current = s
@@ -236,7 +254,14 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
 
   // Cadastro: impressão única vai para a Calculadora; por partes cria o produto com as partes "a calcular" e já salva.
   const criar = async () => {
-    const n = cad.familia && cad.nome.trim() ? nomeVariacao(cad.familia, cad.nome) : cad.nome.trim()
+    if (cad.tipo === 'variacao') {
+      const base = produtoDaFamilia(cad.familia)
+      if (!base) { setCadMsg('Escolha de qual produto é a variação.'); document.getElementById('cad-familia')?.focus(); return }
+      if (!cad.nome.trim()) { setCadMsg('Dê um nome à variação. Ex.: Azul, Em partes, Multicor.'); document.getElementById('cad-nome')?.focus(); return }
+      try { await criarVariacaoDe(base, cad.nome); setCad({ nome: '', modo: 'partes', partes: [novaParte()], familia: '', tipo: 'novo' }); setCadMsg('') } catch (e) { setCadMsg((e as Error).message) }
+      return
+    }
+    const n = cad.nome.trim()
     if (!n) { setCadMsg('Dê um nome ao produto.'); document.getElementById('cad-nome')?.focus(); return }
     if (cad.modo === 'unica') { onUnica?.(n); return }
     const partes = cad.partes.filter((p) => p.nome.trim())
@@ -245,8 +270,8 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
     const st: State = { ...initial(), parts: partes.map((p) => ({ ...newPart(), name: p.nome.trim(), per: p.per.trim() || '1' })) }
     try {
       await onSave(n, toInput(st), 'produto')
-      setS(st); setSalvoComo(JSON.stringify(st)); setEd({ nome: n, kind: 'produto' }); setSec('parte-0')
-      setCad({ nome: '', modo: 'partes', partes: [novaParte()], familia: '' }); setCadMsg('')
+      setS(st); setSalvoComo(JSON.stringify(st)); setEd({ nome: n, kind: 'produto', original: n }); setSec('parte-0')
+      setCad({ nome: '', modo: 'partes', partes: [novaParte()], familia: '', tipo: 'novo' }); setCadMsg('')
       setSaveMsg(`Produto criado com ${partes.length} ${partes.length === 1 ? 'parte' : 'partes'} a calcular. Comece pela primeira.`)
       irParaTopo('prod-secao')
     } catch (e) { setCadMsg((e as Error).message) }
@@ -254,48 +279,77 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
   // Variações: mesma família (começo do nome, até o " · "). Comparação aparece quando há 2 ou mais.
   const familias = [...new Set(groupVersions(linhas).filter((g) => g.latest.kind === 'produto').map((g) => familiaDe(g.latest.name)))].sort((a, b) => a.localeCompare(b, 'pt-BR'))
   const variacoes: Comparacao[] = ed ? variacoesDe(ed.nome, linhas, produtos) : []
-  const criarVariacao = async (v: string) => {
-    if (!ed) return
-    const n = nomeVariacao(ed.nome, v)
+  // Variação: cópia do produto base com o nome "Base · Variação"; abre no editor para mudar o que for diferente.
+  const criarVariacaoDe = async (base: { name: string; input: ProductInput }, v: string) => {
+    const n = nomeVariacao(base.name, v)
     if (linhas.some((l) => l.name.trim().toLowerCase() === n.toLowerCase())) throw new Error(`Já existe "${n}". Escolha outro nome para a variação.`)
-    await onSave(n, toInput(s), 'produto')
-    setSalvoComo(JSON.stringify(s)); setEd({ nome: n, kind: 'produto' }); setSec('resumo')
-    setSaveMsg(`Variação "${n}" criada como cópia. Mude o que for diferente (partes, cores, impressora) e salve.`)
+    await onSave(n, base.input, 'produto')
+    const st = fromInput(base.input)
+    setS(st); setSalvoComo(JSON.stringify(st)); setEd({ nome: n, kind: 'produto', original: n }); setVerId(null); setSec('resumo'); irParaTopo('prod-secao')
+    setSaveMsg(`Variação "${n}" criada como cópia de ${familiaDe(base.name)}. Mude o que for diferente (partes, cores, impressora) e salve.`)
   }
-  const fechar = () => { setEd(null); setSaveMsg(''); setS(initial()); setSalvoComo(JSON.stringify(initial())) }
+  const criarVariacao = async (v: string) => { if (ed) await criarVariacaoDe({ name: ed.nome, input: toInput(s) }, v) }
+  // O produto "original" de uma família (sem variação no nome) ou, sem ele, a variação mais recente.
+  const produtoDaFamilia = (fam: string) => {
+    const f = fam.trim().toLowerCase(); if (!f) return undefined
+    const daFam = produtos.filter((p) => p.kind !== 'parte' && familiaDe(p.name).toLowerCase() === f).sort((a, b) => b.savedAt.localeCompare(a.savedAt))
+    return daFam.find((p) => p.name.trim().toLowerCase() === f) ?? daFam[0]
+  }
+  // Parte salva sozinha (ex.: "Troféu Microfone (Microfone)") vira um produto com ela como primeira parte.
+  const produtoComParte = async (pt: SavedProduct) => {
+    const m = pt.name.match(/^(.*?)\s*\(([^)]+)\)\s*$/)
+    const nomeProd = (m ? m[1] : pt.name).replace(/\s*-\s*$/, '').trim()
+    const nomeParte = m ? m[2].trim() : pt.input.parts[0]?.name === 'Lote' ? 'Parte 1' : pt.input.parts[0]?.name ?? 'Parte 1'
+    const existe = produtos.find((p) => p.kind !== 'parte' && p.name.trim().toLowerCase() === nomeProd.toLowerCase())
+    if (existe) { setVerId(existe.id); setSaveMsg(`Já existe o produto "${existe.name}". Abra para editar e use a parte salva em Itens comprados.`); return }
+    const input: ProductInput = { ...pt.input, parts: pt.input.parts.map((x, i) => ({ ...x, name: pt.input.parts.length === 1 ? nomeParte : `${nomeParte} ${i + 1}` })) }
+    await onSave(nomeProd, input, 'produto')
+    editar({ id: '', name: nomeProd, kind: 'produto', input, savedAt: new Date().toISOString() } as SavedProduct)
+    setSaveMsg(`Produto "${nomeProd}" criado com a parte ${nomeParte} já calculada. Adicione as outras partes na lista ao lado.`)
+  }
+  const fechar = () => {
+    const atual = ed && linhas.find((l) => l.name.trim().toLowerCase() === ed.nome.trim().toLowerCase())
+    setEd(null); setSaveMsg(''); setS(initial()); setSalvoComo(JSON.stringify(initial())); setVerId(atual ? atual.id : null)
+  }
   const linhasDoProduto = ed ? linhas.filter((l) => l.name.trim().toLowerCase() === ed.nome.trim().toLowerCase()) : []
 
   // ---------- Coluna da lista ----------
   const grupos = groupVersions(linhas)
+  const gProdutos = grupos.filter((g) => g.latest.kind !== 'parte')
+  const gPartes = grupos.filter((g) => g.latest.kind === 'parte')
+  const idAtivo = verId ?? (ed ? linhas.find((l) => l.name.trim().toLowerCase() === ed.nome.trim().toLowerCase())?.id : undefined)
+  const escolher = (id: string) => {
+    if (!linhas.some((x) => x.id === id)) return
+    if (ed && sujo) { setSaveMsg('Salve ou feche o produto aberto antes de abrir outro.'); irParaTopo('prod-secao'); return }
+    setEd(null); setSaveMsg(''); setVerId(id); irParaTopo('prod-ficha')
+  }
+  const tipoDe = (j: Linha) => j.kind === 'parte' ? 'Parte' : (j.origem === 'calculo' || produtos.some((p) => p.id === j.id && p.input.parts.length === 1 && p.input.parts[0].name === 'Lote')) ? 'Impressão única' : 'Por partes'
+  const itemLista = (g: (typeof grupos)[number]) => {
+    const j = g.latest
+    const variacao = j.name.includes(SEP) ? `Variação de ${familiaDe(j.name)} · ` : ''
+    return { id: j.id, titulo: j.name,
+      sub: `${variacao}${tipoDe(j)}${g.history.length > 1 ? ` · ${g.history.length} versões` : ''} · ${dataBR(j.savedAt)}`,
+      valor: money(j.unit), nota: j.faltam.length ? <span className="loss">falta calcular {j.faltam.length === 1 ? '1 parte' : `${j.faltam.length} partes`}</span> : j.pieces > 1 ? 'por peça' : undefined }
+  }
   const listaProdutos = (
     <section className="card2">
-      <TituloLista titulo="Meus produtos" n={grupos.length} />
+      <TituloLista titulo="Meus produtos" n={gProdutos.length} />
       <Aviso erro={msg} />
       {semCusto.length > 0 && (
         <div className="semcusto">
           <h3>Dos pedidos, ainda sem custo</h3>
-          <ListaLateral onAbrir={(id) => { setCad({ ...cad, nome: id }); setCadMsg(''); irParaTopo('cad-nome') }} rotulo={(x) => `Cadastrar ${x.id}`}
+          <ListaLateral onAbrir={(id) => { setEd(null); setVerId(null); setCad({ ...cad, nome: id, tipo: 'novo' }); setCadMsg(''); irParaTopo('cad-nome') }} rotulo={(x) => `Cadastrar ${x.id}`}
             itens={semCusto.map((x) => ({ id: x.nome, titulo: x.nome, sub: `no pedido ${x.pedidos.map((n) => `#${n}`).join(', ')}`, nota: 'cadastrar' }))} />
         </div>
       )}
-      {!grupos.length ? <p className="note">Nenhum produto ainda. Cadastre ao lado: o nome e, se for por partes, quais são as partes.</p> : (
-        ([['produto', 'Produtos'], ['parte', 'Partes']] as const).map(([k, tit]) => {
-          const gs = grupos.filter((g) => (g.latest.kind === 'parte' ? 'parte' : 'produto') === k)
-          if (!gs.length) return null
-          return (
-            <div key={k} className="grupo-lista">
-              <h3>{tit} <span className="note">({gs.length})</span></h3>
-              <ListaLateral ativo={ed ? linhas.find((l) => l.name.trim().toLowerCase() === ed.nome.trim().toLowerCase())?.id : undefined}
-                onAbrir={(id) => { const l = linhas.find((x) => x.id === id); if (!l) return; if (sujo) { setSaveMsg('Salve ou feche o produto aberto antes de abrir outro.'); irParaTopo('prod-secao'); return } onAbrir(l) }} rotulo={(x) => `Abrir ${linhas.find((l) => l.id === x.id)?.name}`}
-                itens={gs.map((g) => {
-                  const j = g.latest
-                  return { id: j.id, titulo: j.name,
-                    sub: `${j.origem === 'calculo' || produtos.some((p) => p.id === j.id && p.input.parts.length === 1 && p.input.parts[0].name === 'Lote') ? 'Impressão única' : 'Por partes'}${g.history.length > 1 ? ` · ${g.history.length} versões` : ''} · ${dataBR(j.savedAt)}`,
-                    valor: money(j.unit), nota: j.faltam.length ? <span className="loss">falta calcular {j.faltam.length === 1 ? '1 parte' : `${j.faltam.length} partes`}</span> : j.pieces > 1 ? 'por peça' : undefined }
-                })} />
-            </div>
-          )
-        })
+      {!gProdutos.length ? <p className="note">Nenhum produto ainda. Cadastre ao lado: o nome e, se for por partes, quais são as partes.</p>
+        : <ListaLateral ativo={idAtivo} onAbrir={escolher} rotulo={(x) => `Ver ${linhas.find((l) => l.id === x.id)?.name}`} itens={gProdutos.map(itemLista)} />}
+      {gPartes.length > 0 && (
+        <details className="partes-soltas">
+          <summary>Partes salvas sozinhas ({gPartes.length})</summary>
+          <p className="note">Parte calculada na Calculadora. Aparece como opção ao montar um produto (Itens comprados, "parte já salva") ou vira um produto.</p>
+          <ListaLateral ativo={idAtivo} onAbrir={escolher} rotulo={(x) => `Ver ${linhas.find((l) => l.id === x.id)?.name}`} itens={gPartes.map(itemLista)} />
+        </details>
       )}
     </section>
   )
@@ -324,25 +378,61 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
     </section>
   )
 
+  // ---------- Ficha (só leitura) ----------
+  const fichaVer = (() => {
+    const l = verId ? linhas.find((x) => x.id === verId) : undefined
+    if (!l) return null
+    const sp = produtos.find((p) => p.id === l.id)
+    const hist = linhas.filter((x) => x.name.trim().toLowerCase() === l.name.trim().toLowerCase())
+    const res = sp && !validateProduct(sp.input).length ? calculateProduct(sp.input) : null
+    const partes = sp ? sp.input.parts.filter((p) => !(sp.input.parts.length === 1 && p.name === 'Lote')) : []
+    const novo = () => { setVerId(null); setCad({ nome: '', modo: 'partes', partes: [novaParte()], familia: '', tipo: 'novo' }); irParaTopo('cad-nome') }
+    return (
+      <Ficha id="prod-ficha" titulo={l.name} linhas={[
+        { rotulo: 'Tipo', valor: tipoDe(l) },
+        { rotulo: 'Variação de', valor: l.name.includes(SEP) ? familiaDe(l.name) : '' },
+        { rotulo: 'Partes', valor: partes.length ? <ul className="ficha-partes">{partes.map((p, i) => <li key={i}>{p.name}{p.perProduct > 1 ? ` (${p.perProduct} por produto)` : ''}{!(p.hours > 0) && p.lines.every((x) => !(x.modelG + x.flushedG + x.towerG > 0)) ? <span className="loss"> · falta calcular</span> : ` · ${fmtTempo(p.hours)}`}</li>)}</ul> : '' },
+        { rotulo: l.kind === 'parte' ? 'Custo da parte' : 'Custo do produto', valor: money(l.unit) + (l.faltam.length ? ' (incompleto)' : '') },
+        { rotulo: 'Preço sugerido', valor: res ? `${money(res.suggestedPrice)} (margem ${pct((sp?.input.marginPct ?? 0) / 100)})` : '' },
+        { rotulo: 'Preço que você cobra', valor: res && !res.priceIsSuggested ? money(res.price) : '' },
+        { rotulo: 'Itens comprados', valor: sp?.input.bought.length ? sp.input.bought.map((b) => b.name).join(', ') : '' },
+        { rotulo: 'Versões salvas', valor: hist.length > 1 ? `${hist.length} (a última em ${dataHoraBR(l.savedAt)})` : dataHoraBR(l.savedAt) },
+      ]} acoes={<>
+        {l.kind !== 'parte' && sp && <button type="button" onClick={() => setVarDe(sp)}>{ICONES.duplicar}<span>Criar variação</span></button>}
+        {l.kind === 'parte' && sp && <button type="button" onClick={() => void produtoComParte(sp).catch((e) => setSaveMsg((e as Error).message))}>{ICONES.mais}<span>Criar produto com esta parte</span></button>}
+        <button type="button" onClick={() => { if (sp && produtoParaCalcLocal(sp.input) === null) editar(sp, true); else onAbrir(l) }}>{ICONES.calculadora}<span>Consultar custo</span></button>
+        <AcoesFicha nome={l.name} onEditar={() => { if (sp) editar(sp); else onAbrir(l) }} onExcluir={() => { onApagar(hist); setVerId(null) }} onNovo={novo} novoLabel="Novo produto" />
+      </>}>
+        {l.origem === 'calculo' && <p className="note">Cálculo antigo da Calculadora: Editar abre na Calculadora.</p>}
+        {hist.length > 1 && <p className="note">Excluir apaga as {hist.length} versões.</p>}
+        <Aviso info={saveMsg} />
+      </Ficha>
+    )
+  })()
+
   // ---------- Coluna do formulário ----------
   const cadastro = (
     <section className="card2" id="prod-secao" tabIndex={-1}>
       <h2>Novo produto</h2>
       <form onSubmit={(e) => { e.preventDefault(); void criar() }} noValidate>
         {familias.length > 0 && (
-          <Fld label="É variação de outro produto? (opcional)" info={AJUDA.familiaProduto}>
+          <Segmentos legend="O que você vai cadastrar" info={AJUDA.familiaProduto} value={cad.tipo} onChange={(v) => setCad({ ...cad, tipo: v, familia: v === 'novo' ? '' : cad.familia })}
+            options={[{ value: 'novo', label: 'Produto novo' }, { value: 'variacao', label: 'Variação de um produto' }]} />
+        )}
+        {cad.tipo === 'variacao' && (
+          <Fld id="cad-familia" label="Variação de qual produto?" missing={!!cadMsg && !cad.familia}>
             <select value={cad.familia} onChange={(e) => setCad({ ...cad, familia: e.target.value })}>
-              <option value="">Não, é um produto novo</option>
+              <option value="">Escolha o produto</option>
               {familias.map((x) => <option key={x} value={x}>{x}</option>)}
             </select>
           </Fld>
         )}
-        <Fld id="cad-nome" label={cad.familia ? 'Nome da variação' : 'Nome do produto'} info={AJUDA.nomeProduto} mode="text" value={cad.nome} onChange={(v) => setCad({ ...cad, nome: v })}
-          placeholder={cad.familia ? 'Ex.: Âncora, Em partes, Multicor' : 'Ex.: Caneca do Flamengo'} maxLength={60} missing={!!cadMsg && !cad.nome.trim()} />
-        {cad.familia && cad.nome.trim() && <p className="note">Vai se chamar <strong>{nomeVariacao(cad.familia, cad.nome)}</strong> e entra na comparação com as outras variações.</p>}
-        <Segmentos legend="Como é impresso" info={AJUDA.modoProduto} value={cad.modo} onChange={(v) => setCad({ ...cad, modo: v })}
-          options={[{ value: 'unica', label: 'Impressão única' }, { value: 'partes', label: 'Por partes' }]} />
-        {cad.modo === 'unica' ? (
+        <Fld id="cad-nome" label={cad.tipo === 'variacao' ? 'Nome da variação' : 'Nome do produto'} info={AJUDA.nomeProduto} mode="text" value={cad.nome} onChange={(v) => setCad({ ...cad, nome: v })}
+          placeholder={cad.tipo === 'variacao' ? 'Ex.: Azul, Preto e branco, Em partes' : 'Ex.: Caneca do Flamengo'} maxLength={60} missing={!!cadMsg && !cad.nome.trim()} />
+        {cad.tipo === 'variacao' && cad.familia && <p className="note">Vai se chamar <strong>{nomeVariacao(cad.familia, cad.nome.trim() || '...')}</strong>. Começa como cópia de {cad.familia} (partes, cores e custos) e entra na comparação lado a lado.</p>}
+        {cad.tipo === 'novo' && <Segmentos legend="Como é impresso" info={AJUDA.modoProduto} value={cad.modo} onChange={(v) => setCad({ ...cad, modo: v })}
+          options={[{ value: 'unica', label: 'Impressão única' }, { value: 'partes', label: 'Por partes' }]} />}
+        {cad.tipo === 'variacao' ? null : cad.modo === 'unica' ? (
           <p className="note">Sai inteiro de uma impressão (ex.: um chaveiro). O custo é feito na Calculadora, com o nome já preenchido.</p>
         ) : (
           <>
@@ -358,7 +448,7 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
             <Adicionar onClick={() => { setCad({ ...cad, partes: [...cad.partes, novaParte()] }); window.setTimeout(() => document.getElementById(`cad-parte-${cad.partes.length}`)?.focus(), 0) }}>Adicionar parte</Adicionar>
           </>
         )}
-        <p className="rowacts"><button type="submit" className="primary">{cad.modo === 'unica' ? 'Calcular na Calculadora' : 'Criar produto'}</button></p>
+        <p className="rowacts"><button type="submit" className="primary">{cad.tipo === 'variacao' ? 'Criar variação' : cad.modo === 'unica' ? 'Calcular na Calculadora' : 'Criar produto'}</button></p>
         <Aviso erro={cadMsg} />
       </form>
     </section>
@@ -471,7 +561,10 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
     <>
     <Cabecalho titulo="Produto" semBusca acoes={ed ? <button type="button" onClick={() => setPend('busca')}>{ICONES.lupa}<span>Buscar campo</span></button> : undefined}
       ajuda="Cadastre o produto e diga como ele é impresso. Por partes: nomeie as partes no cadastro e calcule uma de cada vez (importe o G-code ou copie tempo e peso). Cada parte pode ir para uma impressora." />
-    <FormComLista larga form={ed ? <form className="form" onSubmit={(e) => e.preventDefault()} noValidate>{editor}</form> : cadastro} lista={ed ? <>{listaSecoes}{listaProdutos}</> : listaProdutos} />
+    <FormComLista larga form={ed ? <form className="form" onSubmit={(e) => e.preventDefault()} noValidate>
+      {soLeitura && <div className="consulta" role="status"><p><strong>Só consulta:</strong> custo salvo de {ed.nome}. Para mudar algum número, toque em Editar.</p>
+        <button type="button" className="primary" onClick={() => setSoLeitura(false)}>{ICONES.editar}<span>Editar</span></button></div>}
+      <fieldset className="semborda" disabled={soLeitura}>{editor}</fieldset></form> : fichaVer ?? cadastro} lista={ed ? <>{listaSecoes}{listaProdutos}</> : listaProdutos} />
     {dlg && ed && <Pendencias startSearch={dlg === 'busca'} onClose={() => setPend(null)}
       onGo={(it: FieldItem) => { setPend(null); goTo(it.el, setSec) }}
       fill={{
@@ -485,13 +578,16 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
       }} />}
     {quick?.kind === 'fil' && onAddFilament && <QuickFilament onAdd={onAddFilament} onClose={() => setQuick(null)} onSaved={(name) => { pend.current = { kind: 'fil', name, n: quick.n, k: quick.k } }} />}
     {quick?.kind === 'prn' && onAddPrinter && <QuickPrinter onAdd={onAddPrinter} onClose={() => setQuick(null)} defaults={{ watts: s.shop.watts, price: s.shop.printerPrice, life: s.shop.life }} onSaved={(name) => { pend.current = { kind: 'prn', name, n: quick.n, k: 0 } }} />}
+    {varDe && <QuickAdd title={`Nova variação de ${familiaDe(varDe.name)}`} label="Nome da variação" placeholder="Ex.: Azul, Em partes, Multicor" onSave={async (v) => { await criarVariacaoDe(varDe, v); setVarDe(null) }} onClose={() => setVarDe(null)} />}
     {novaVar && ed && <QuickAdd title={`Nova variação de ${familiaDe(ed.nome)}`} label="Nome da variação" placeholder="Ex.: Em partes, Multicor, Âncora" onSave={criarVariacao} onClose={() => setNovaVar(false)} />}
-    {ed && <SummaryBar count={Object.values(miss).reduce((a, b) => a + b, 0)} onMissing={() => setPend('faltam')} r={r} input={input} errors={[...new Set(errors)]} name={nome} setName={setNome} save={doSave} msg={saveMsg} />}
+    {ed && !soLeitura && <SummaryBar sujo={sujo} count={Object.values(miss).reduce((a, b) => a + b, 0)} onMissing={() => setPend('faltam')} r={r} input={input} errors={[...new Set(errors)]} name={nome} setName={setNome} save={doSave} msg={saveMsg} />}
     </>
   )
 }
 
 const EDITOR = 'makercusto:produto-aberto'
+// Produto de impressão única (um lote só, salvo pela Calculadora): consulta na Calculadora.
+const produtoParaCalcLocal = (i: ProductInput) => (i.parts.length === 1 && i.parts[0].name === 'Lote' ? i : null)
 // Parte só nomeada (sem tempo e sem peso), no formulário.
 const parteACalcularF = (p: PartF) => !(fromHMS(p.h, p.m, p.s) > 0) && p.lines.every((l) => !(grams(l.model) + grams(l.flushed) + grams(l.tower) > 0))
 const fmtTempo = (h: number) => { const { h: hh, m } = toHMS(h); return hh ? `${hh} h ${m} min` : `${m} min` }
@@ -531,8 +627,8 @@ function Result({ r, input, name, setName, save, msg, kind, sujo, historico, onA
         )}
         <div id="salvar-produto" className="saveanchor">
         <Fld id="nome-produto-salvar" label="Nome do produto" info={AJUDA.nomeProduto} mode="text" value={name} onChange={setName} placeholder="Ex.: Caneca Flamengo" maxLength={60} />
-        <button type="button" className="primary salvarfim" onClick={save}>{ICONES.check}<span>{kind === 'parte' ? 'Salvar parte' : 'Salvar produto'}</span></button>
-        {sujo && <p className="note">Há alterações sem salvar.</p>}
+        {sujo ? <button type="button" className="primary salvarfim" onClick={save}>{ICONES.check}<span>{kind === 'parte' ? 'Salvar parte' : 'Salvar alterações'}</span></button>
+          : <p className="note">Sem alterações para salvar.</p>}
         <Aviso info={msg} />
         </div>
         {historico.length > 0 && (
@@ -551,8 +647,8 @@ function Result({ r, input, name, setName, save, msg, kind, sujo, historico, onA
 }
 
 // Barra de resumo fixa embaixo da tela: custo, preço sugerido e a opção de salvar. A coluna da direita continua com os cálculos.
-function SummaryBar({ r, input, errors, name, setName, save, msg, onMissing, count }: {
-  count: number
+function SummaryBar({ r, input, errors, name, setName, save, msg, onMissing, count, sujo }: {
+  count: number; sujo: boolean
   onMissing: () => boolean | void
   r: ProductResult | null; input: ProductInput; errors: string[]; name: string; setName: (n: string) => void; save: () => Promise<void>; msg: string
 }) {
@@ -565,7 +661,7 @@ function SummaryBar({ r, input, errors, name, setName, save, msg, onMissing, cou
           <div className="k sug"><small>Preço sugerido ({pct(input.marginPct / 100)})</small><strong>{money(r.suggestedPrice)}</strong></div>
           <span className="input name"><input aria-label="Nome do produto para salvar" placeholder="Nome do produto" value={name} maxLength={60}
             onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void save() }} /></span>
-          <button type="button" className="primary" onClick={() => void save()}>Salvar produto</button>
+          {sujo ? <button type="button" className="primary" onClick={() => void save()}>Salvar alterações</button> : <small className="msg">Sem alterações</small>}
           {msg && <small role="status" className="msg">{msg}</small>}
         </>
       ) : (

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { salvando } from './salvamento'
 
 // Lista que vive na nuvem quando a pessoa está logada e no navegador quando não está.
 // `localCount` mostra quantos itens ficaram só no navegador, e `importLocal` os envia para a nuvem.
@@ -6,7 +7,9 @@ export interface CloudApi<T, D> { list(): Promise<T[]>; save(d: D): Promise<void
 export function useList<T extends { id: string }, D>(o: {
   read: () => T[]; write: (l: T[]) => void; user: string | null
   api: CloudApi<T, D> | null; addLocal: (l: T[], d: D, id: string) => T[]; toDraft: (t: T) => D
+  nome?: string // o que é salvo, para o aviso de andamento (ex.: "produto")
 }) {
+  const oque = o.nome ?? 'registro'
   const [items, setItemsState] = useState<T[]>(o.read)
   // Lista mais recente, para várias gravações seguidas (ex.: adicionar 5 canais de uma vez) não usarem a lista antiga.
   const atual = useRef(items)
@@ -21,21 +24,37 @@ export function useList<T extends { id: string }, D>(o: {
   }, [o.user, o.api]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { void reload(); setLocal(o.read()) }, [reload]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const add = async (d: D) => {
-    if (online) { await o.api!.save(d); await reload(); return }
+  // Recarrega a lista depois de gravar; falha aqui vira erro do salvamento (o registro pode ter ido, a lista não veio).
+  const recarregar = async () => { if (!(o.user && o.api)) return; setItems(await o.api.list()); setMsg('') }
+  const add = (d: D) => salvando(`Salvando ${oque}`, async (passo) => {
+    if (online) {
+      passo('Gravando na nuvem'); await o.api!.save(d)
+      passo('Atualizando a lista'); await recarregar(); return
+    }
+    passo('Gravando neste aparelho')
     const next = o.addLocal(atual.current, d, `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`)
     setItems(next); o.write(next)
-  }
+  })
   // Aceita um id ou vários (ex.: todas as versões de um produto) e grava uma vez só.
   const remove = async (ids: string | string[]) => {
     const list = Array.isArray(ids) ? ids : [ids]
-    if (!online) { const next = atual.current.filter((x) => !list.includes(x.id)); setItems(next); o.write(next); return }
-    try { for (const id of list) await o.api!.remove(id); await reload() } catch (e) { setMsg((e as Error).message) }
+    try {
+      await salvando(`Excluindo ${oque}`, async (passo) => {
+        if (!online) { passo('Apagando neste aparelho'); const next = atual.current.filter((x) => !list.includes(x.id)); setItems(next); o.write(next); return }
+        passo(list.length > 1 ? `Apagando ${list.length} na nuvem` : 'Apagando na nuvem'); for (const id of list) await o.api!.remove(id)
+        passo('Atualizando a lista'); await recarregar()
+      })
+    } catch (e) { setMsg((e as Error).message) }
   }
   // Troca um item inteiro (ex.: nova quantidade em estoque).
   const update = async (next: T) => {
-    if (!online) { const l = atual.current.map((x) => (x.id === next.id ? next : x)); setItems(l); o.write(l); return }
-    try { await o.api!.update?.(next.id, next); await reload() } catch (e) { setMsg((e as Error).message) }
+    try {
+      await salvando(`Salvando ${oque}`, async (passo) => {
+        if (!online) { passo('Gravando neste aparelho'); const l = atual.current.map((x) => (x.id === next.id ? next : x)); setItems(l); o.write(l); return }
+        passo('Gravando na nuvem'); await o.api!.update?.(next.id, next)
+        passo('Atualizando a lista'); await recarregar()
+      })
+    } catch (e) { setMsg((e as Error).message) }
   }
   const importLocal = async () => {
     if (!online) return
@@ -51,8 +70,13 @@ export function useList<T extends { id: string }, D>(o: {
   // Troca vários itens de uma vez (um só salvamento local, uma só recarga na nuvem).
   const updateMany = async (next: T[]) => {
     if (!next.length) return
-    if (!online) { const l = atual.current.map((x) => next.find((n) => n.id === x.id) ?? x); setItems(l); o.write(l); return }
-    try { for (const n of next) await o.api!.update?.(n.id, n); await reload() } catch (e) { setMsg((e as Error).message) }
+    try {
+      await salvando(`Salvando ${next.length > 1 ? `${next.length} itens` : oque}`, async (passo) => {
+        if (!online) { passo('Gravando neste aparelho'); const l = atual.current.map((x) => next.find((n) => n.id === x.id) ?? x); setItems(l); o.write(l); return }
+        passo('Gravando na nuvem'); for (const n of next) await o.api!.update?.(n.id, n)
+        passo('Atualizando a lista'); await recarregar()
+      })
+    } catch (e) { setMsg((e as Error).message) }
   }
   return { items, msg, add, remove, update, updateMany, online, localCount: online ? local.length : 0, importLocal, setMsg }
 }

@@ -64,6 +64,7 @@ import { addSupply, type Supply, type SupplyDraft } from './domain/supply'
 import { AJUDA } from './ajuda'
 import { Combo, Fld, Info, KindPick, Label } from './Campos'
 import { BotaoConfirmar } from './Janela'
+import { salvando } from './salvamento'
 import { groupVersions } from './domain/versions'
 import { ImportGcode } from './ImportGcode'
 import { QuickFilament, QuickPrinter } from './Rapido'
@@ -166,24 +167,24 @@ export default function App() {
   assinaturaAtual = semConta ? null : assinatura
   donoAtual = !semConta && souDono
   fundadorAtual = !semConta && !!vagaFundador?.fundador
-  const fil = useList<Filament, FilamentDraft>({ read: readFilaments, write: writeFilaments, user, api: cloud?.filaments ?? null,
+  const fil = useList<Filament, FilamentDraft>({ nome: 'rolo de filamento', read: readFilaments, write: writeFilaments, user, api: cloud?.filaments ?? null,
     addLocal: addFilament, toDraft: ({ id: _id, ...d }) => d })
-  const prn = useList<UserPrinter, UserPrinterDraft>({ read: readPrinters, write: writePrinters, user, api: cloud?.printers ?? null,
+  const prn = useList<UserPrinter, UserPrinterDraft>({ nome: 'impressora', read: readPrinters, write: writePrinters, user, api: cloud?.printers ?? null,
     addLocal: addPrinter, toDraft: ({ id: _id, ...d }) => d })
-  const prod = useList<SavedProduct, { name: string; input: ProductInput; kind?: Kind }>({ read: readProducts, write: writeProducts, user, api: cloud?.products ?? null,
+  const prod = useList<SavedProduct, { name: string; input: ProductInput; kind?: Kind }>({ nome: 'produto', read: readProducts, write: writeProducts, user, api: cloud?.products ?? null,
     addLocal: (l, d, id) => addSavedProduct(l, d.name, d.input, id, new Date().toISOString(), d.kind), toDraft: (p) => ({ name: p.name, input: p.input, kind: p.kind }) })
-  const sup = useList<Supplier, SupplierDraft>({ read: readSuppliers, write: writeSuppliers, user, api: cloud?.suppliers ?? null,
+  const sup = useList<Supplier, SupplierDraft>({ nome: 'fornecedor', read: readSuppliers, write: writeSuppliers, user, api: cloud?.suppliers ?? null,
     addLocal: addSupplier, toDraft: ({ id: _id, ...d }) => d })
-  const brd = useList<Brand, BrandDraft>({ read: readBrands, write: writeBrands, user, api: cloud?.brands ?? null,
+  const brd = useList<Brand, BrandDraft>({ nome: 'marca', read: readBrands, write: writeBrands, user, api: cloud?.brands ?? null,
     addLocal: addBrand, toDraft: ({ id: _id, ...d }) => d })
-  const col = useList<Color, ColorDraft>({ read: readColors, write: writeColors, user, api: cloud?.colors ?? null,
+  const col = useList<Color, ColorDraft>({ nome: 'cor', read: readColors, write: writeColors, user, api: cloud?.colors ?? null,
     addLocal: addColor, toDraft: ({ id: _id, ...d }) => d })
   // Campo de cor padrão (CampoCor) em qualquer tela: lista pronta + cores da pessoa, com cadastro rápido.
-  const stock = useList<Supply, SupplyDraft>({ read: readSupplies, write: writeSupplies, user, api: cloud?.supplies ?? null,
+  const stock = useList<Supply, SupplyDraft>({ nome: 'item do estoque', read: readSupplies, write: writeSupplies, user, api: cloud?.supplies ?? null,
     addLocal: addSupply, toDraft: ({ id: _id, ...d }) => d })
-  const cmp = useList<Comprovante, ComprovanteDraft>({ read: readComprovantes, write: writeComprovantes, user, api: cloud?.comprovantes ?? null,
+  const cmp = useList<Comprovante, ComprovanteDraft>({ nome: 'comprovante', read: readComprovantes, write: writeComprovantes, user, api: cloud?.comprovantes ?? null,
     addLocal: addComprovante, toDraft: ({ id: _id, ...d }) => d })
-  const mat = useList<Material, MaterialDraft>({ read: readMateriais, write: writeMateriais, user, api: cloud?.materiais ?? null,
+  const mat = useList<Material, MaterialDraft>({ nome: 'material', read: readMateriais, write: writeMateriais, user, api: cloud?.materiais ?? null,
     addLocal: addMaterial, toDraft: ({ id: _id, ...d }) => d })
   // Listas padrão (CampoLista) em qualquer tela: a pronta do app + a da pessoa, com cadastro rápido. Uma tabela por lista.
   const addRef = useRef({ col: col.add, brd: brd.add, sup: sup.add, mat: mat.add })
@@ -192,22 +193,22 @@ export default function App() {
   useEffect(() => { definirLista('marca', brd.items.map((c) => c.name), async (name) => { await addRef.current.brd({ name, site: '' }) }) }, [brd.items])
   useEffect(() => { definirLista('fornecedor', sup.items.map((c) => c.name), async (name) => { await addRef.current.sup({ ...supplierVazio(), name }) }) }, [sup.items])
   useEffect(() => { definirLista('material', mat.items.map((c) => c.name), async (name) => { await addRef.current.mat({ name }) }) }, [mat.items])
-  const cli = useList<Cliente, ClienteDraft>({ read: readClientes, write: writeClientes, user, api: cloud?.clientes ?? null,
+  const cli = useList<Cliente, ClienteDraft>({ nome: 'cliente', read: readClientes, write: writeClientes, user, api: cloud?.clientes ?? null,
     addLocal: addCliente, toDraft: ({ id: _id, ...d }) => d })
-  const ped = useList<Pedido, PedidoDraft>({ read: readPedidos, write: writePedidos, user, api: cloud?.pedidos ?? null,
+  const ped = useList<Pedido, PedidoDraft>({ nome: 'pedido', read: readPedidos, write: writePedidos, user, api: cloud?.pedidos ?? null,
     addLocal: addPedido, toDraft: ({ id: _id, ...d }) => d })
-  const pro = useList<Pronto, ProntoDraft>({ read: readProntos, write: writeProntos, user, api: cloud?.prontos ?? null,
+  const pro = useList<Pronto, ProntoDraft>({ nome: 'produto pronto', read: readProntos, write: writeProntos, user, api: cloud?.prontos ?? null,
     addLocal: addPronto, toDraft: ({ id: _id, ...d }) => d })
-  const can = useList<Canal, CanalDraft>({ read: readCanais, write: writeCanais, user, api: cloud?.canais ?? null,
+  const can = useList<Canal, CanalDraft>({ nome: 'canal de venda', read: readCanais, write: writeCanais, user, api: cloud?.canais ?? null,
     addLocal: addCanal, toDraft: ({ id: _id, ...d }) => d })
   // Sem canal salvo (conta nova), os sugeridos valem para os pedidos até a pessoa salvar os dela.
   const canais = can.items.length ? can.items : CANAIS_SUGERIDOS.map((c, i) => ({ id: `sug-${i}`, ...c }))
-  const lan = useList<Lancamento, LancamentoDraft>({ read: readLancamentos, write: writeLancamentos, user, api: cloud?.lancamentos ?? null,
+  const lan = useList<Lancamento, LancamentoDraft>({ nome: 'lançamento', read: readLancamentos, write: writeLancamentos, user, api: cloud?.lancamentos ?? null,
     addLocal: addLancamento, toDraft: ({ id: _id, ...d }) => d })
   // Listas que nascem do uso (CampoLista): categorias do estoque e das despesas, nomes de insumo.
   useEffect(() => { definirListaDoUso('categoriaEstoque', stock.items.map((s) => s.category)) }, [stock.items])
   useEffect(() => { definirListaDoUso('insumo', stock.items.map((s) => s.name)) }, [stock.items])
-  const com = useList<Compra, CompraDraft>({ read: readCompras, write: writeCompras, user, api: cloud?.compras ?? null,
+  const com = useList<Compra, CompraDraft>({ nome: 'compra', read: readCompras, write: writeCompras, user, api: cloud?.compras ?? null,
     addLocal: addCompra, toDraft: ({ id: _id, ...d }) => d })
   // Nova compra: grava a compra e, ligados pelo ref, os rolos, a entrada no estoque e os lançamentos (pagos ou a pagar).
   const registrarCompra = async (d: CompraDraft) => {
@@ -244,16 +245,16 @@ export default function App() {
     await com.remove(c.id)
   }
   const pagarParcela = async (lancs: Lancamento[], data: string, contaFinId = '') => { for (const l of lancs) await lan.update({ ...l, aPagar: false, data, pagoComId: contaFinId }) }
-  const cfn = useList<ContaFin, ContaFinDraft>({ read: readContasFin, write: writeContasFin, user, api: cloud?.contasFin ?? null,
+  const cfn = useList<ContaFin, ContaFinDraft>({ nome: 'conta', read: readContasFin, write: writeContasFin, user, api: cloud?.contasFin ?? null,
     addLocal: addContaFin, toDraft: ({ id: _id, ...d }) => d })
-  const fila = useList<ItemFila, ItemFilaDraft>({ read: readFila, write: writeFila, user, api: cloud?.fila ?? null,
+  const fila = useList<ItemFila, ItemFilaDraft>({ nome: 'item da fila', read: readFila, write: writeFila, user, api: cloud?.fila ?? null,
     addLocal: addFila, toDraft: ({ id: _id, ...d }) => d })
-  const soc = useList<Socio, SocioDraft>({ read: readSocios, write: writeSocios, user, api: cloud?.socios ?? null,
+  const soc = useList<Socio, SocioDraft>({ nome: 'sócio', read: readSocios, write: writeSocios, user, api: cloud?.socios ?? null,
     addLocal: addSocio, toDraft: ({ id: _id, ...d }) => d })
-  const cfx = useList<ContaFixa, ContaFixaDraft>({ read: readContas, write: writeContas, user, api: cloud?.contasFixas ?? null,
+  const cfx = useList<ContaFixa, ContaFixaDraft>({ nome: 'conta fixa', read: readContas, write: writeContas, user, api: cloud?.contasFixas ?? null,
     addLocal: addConta, toDraft: ({ id: _id, ...d }) => d })
   useEffect(() => { definirListaDoUso('categoriaDespesa', categoriasUsadas(lan.items, cfx.items)) }, [lan.items, cfx.items])
-  const con = useList<Consignacao, ConsignacaoDraft>({ read: readConsig, write: writeConsig, user, api: cloud?.consignacoes ?? null,
+  const con = useList<Consignacao, ConsignacaoDraft>({ nome: 'consignação', read: readConsig, write: writeConsig, user, api: cloud?.consignacoes ?? null,
     addLocal: addConsig, toDraft: ({ id: _id, ...d }) => d })
   // Canal novo quando a pessoa ainda usa os sugeridos: grava os sugeridos antes, para eles não sumirem dos pedidos.
   const addCanalMantendo = async (d: CanalDraft) => { if (!can.items.length) for (const s of CANAIS_SUGERIDOS) if (s.nome !== d.nome) await can.add(s); await can.add(d) }
@@ -294,12 +295,13 @@ export default function App() {
     cloud.list().then((l) => { setSaved(l); setCloudMsg('') }).catch((e: Error) => setCloudMsg(e.message))
   }, [user])
 
-  const onSave = async (name: string, input: CostInput, kind: Kind) => {
+  const onSave = (name: string, input: CostInput, kind: Kind) => salvando(`Salvando ${kind === 'parte' ? 'parte' : 'cálculo'}`, async (passo) => {
     // Cadastro único: o que sai da Calculadora é salvo como produto de uma parte só, no mesmo lugar do Produto.
+    passo('Conferindo o cálculo')
     const primeiro = linhas.length === 0
     await prod.add({ name, input: calcParaProduto(input), kind })
     if (primeiro && !user) dispatchEvent(new Event(REABRIR))
-  }
+  })
   const onDelete = async (ids: string | string[]) => {
     const list = Array.isArray(ids) ? ids : [ids]
     if (!(user && cloud)) return update(saved.filter((x) => !list.includes(x.id)))
@@ -317,17 +319,19 @@ export default function App() {
   // Abrir um trabalho salvo: cada origem abre na tela que tem os campos dela (por enquanto).
   // Produto digitado num pedido, sem custo ainda: abre a Calculadora com o mesmo nome (salvar com esse nome liga tudo).
   const calcularProduto = (nome: string) => { setForm(initial); setWork({ name: nome, kind: 'produto' }); location.hash = '#/calculadora' }
+  // Cálculo salvo abre só para consulta; mexer pede "Editar cálculo" (dono, 05/12: evita mudar custo sem querer).
+  const [travado, setTravado] = useState(false)
   const abrirLinha = (l: Linha) => {
     if (l.origem === 'calculo') {
       const c = atual.calcs.find((x) => x.id === l.id)
-      if (c) { setForm(toForm(c.input)); setWork({ name: c.name, kind: c.kind === 'parte' ? 'parte' : 'produto' }); location.hash = '#/calculadora' }
+      if (c) { setForm(toForm(c.input)); setWork({ name: c.name, kind: c.kind === 'parte' ? 'parte' : 'produto' }); setTravado(true); location.hash = '#/calculadora' }
       return
     }
     const p = atual.produtos.find((x) => x.id === l.id)
     if (!p) return
     // Salvo pela Calculadora (um lote simples) volta para a Calculadora; o resto abre no Produto.
     const lote = produtoParaCalc(p.input)
-    if (lote) { setForm(toForm(lote)); setWork({ name: p.name, kind: p.kind === 'parte' ? 'parte' : 'produto' }); location.hash = '#/calculadora'; return }
+    if (lote) { setForm(toForm(lote)); setWork({ name: p.name, kind: p.kind === 'parte' ? 'parte' : 'produto' }); setTravado(true); location.hash = '#/calculadora'; return }
     setAberto(p); location.hash = '#/produto'
   }
   // Não exclui um produto (a última versão de um nome) que esteja em pedido, produto pronto ou consignação.
@@ -387,7 +391,7 @@ export default function App() {
   }
   if (route === 'calculadora') {
     if (semConta) return <Calculator semConta carregando={carregandoConta} onEntrar={account?.signIn} supplies={[]} savedParts={[]} form={form} setForm={setForm} onSave={async () => {}} work={work} setWork={setWork} mode={mode} setMode={setMode} account={account} filaments={[]} printers={[]} user={null} />
-    return <Calculator trabalhos={linhas} onAbrir={abrirLinha} semGcode={!!plano && !pode(plano, 'gcode')} supplies={stock.items} onAddSupply={!plano || pode(plano, 'estoque') ? stock.add : undefined} savedParts={partes} onAddFilament={fil.add} onAddPrinter={prn.add} form={form} setForm={setForm} onSave={onSave} work={work} setWork={setWork} mode={mode} setMode={setMode} account={account} filaments={rolos} printers={prn.items} user={user} />
+    return <Calculator travado={travado} onEditar={() => setTravado(false)} trabalhos={linhas} onAbrir={abrirLinha} semGcode={!!plano && !pode(plano, 'gcode')} supplies={stock.items} onAddSupply={!plano || pode(plano, 'estoque') ? stock.add : undefined} savedParts={partes} onAddFilament={fil.add} onAddPrinter={prn.add} form={form} setForm={setForm} onSave={onSave} work={work} setWork={setWork} mode={mode} setMode={setMode} account={account} filaments={rolos} printers={prn.items} user={user} />
   }
   if (route === 'filamentos') {
     return (
@@ -543,12 +547,13 @@ export default function App() {
         <Produto filaments={rolos} printers={prn.items} supplies={stock.items} linhas={linhas} msg={avisoExcluir || prod.msg}
           semCusto={produtosSemCusto(ped.items, linhas.map((l) => l.name))} onUnica={calcularProduto} produtos={atual.produtos}
           semGcode={!!plano && !pode(plano, 'gcode')}
-          onSave={async (name, input, kind) => {
+          onSave={(name, input, kind) => salvando(`Salvando ${kind === 'parte' ? 'parte' : 'produto'}`, async (passo) => {
+            passo('Conferindo o plano')
             // Grátis: 1 produto com várias partes (produto de uma parte só, vindo da Calculadora, não conta).
             const comPartes = prod.items.filter((x) => produtoParaCalc(x.input) === null).map((x) => x.name)
             if (plano && produtoParaCalc(input) === null && !cabeProduto(plano, comPartes, name, 'produtosComPartes')) throw new Error(`Plano Grátis: 1 produto com várias partes. Para montar mais, assine o Comunidade.`)
             const primeiro = linhas.length === 0; await prod.add({ name, input, kind }); if (primeiro && !user) dispatchEvent(new Event(REABRIR))
-          }} onAbrir={abrirLinha} onApagar={apagarLinhas} aberto={aberto} onAberto={() => setAberto(null)}
+          })} onAbrir={abrirLinha} onApagar={apagarLinhas} aberto={aberto} onAberto={() => setAberto(null)}
           onAddFilament={fil.add} onAddPrinter={prn.add} onAddSupply={!plano || pode(plano, 'estoque') ? stock.add : undefined} savedParts={partes} />
       </main>
     )
@@ -825,8 +830,8 @@ const flat = groups.flatMap((g) => g.fields)
 const byKey = (k: string) => flat.find((f) => f.key === k)!
 const isEssential = (k: string) => (ESSENTIAL as readonly string[]).includes(k)
 
-function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, account, filaments, printers, user, onAddFilament, onAddPrinter, supplies, onAddSupply, savedParts, semConta, carregando, onEntrar, semGcode, trabalhos = [], onAbrir }: {
-  trabalhos?: Linha[]; onAbrir?: (l: Linha) => void
+function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, account, filaments, printers, user, onAddFilament, onAddPrinter, supplies, onAddSupply, savedParts, semConta, carregando, onEntrar, semGcode, trabalhos = [], onAbrir, travado = false, onEditar }: {
+  trabalhos?: Linha[]; onAbrir?: (l: Linha) => void; travado?: boolean; onEditar?: () => void
   semConta?: boolean; carregando?: boolean; onEntrar?: () => void; semGcode?: boolean
   supplies: Supply[]; onAddSupply?: (d: SupplyDraft) => Promise<void>; savedParts: Linha[]
   user: string | null; filaments: Filament[]; printers: UserPrinter[]; form: Form; setForm: (f: Form) => void; onSave: (name: string, i: CostInput, kind: Kind) => Promise<void>; work: Work; setWork: (w: Work) => void; mode: Mode; setMode: (m: Mode) => void; account: Account
@@ -916,6 +921,12 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
             </section>
           ) : (
             <section className="card2 start">
+              {travado && (
+                <div className="consulta" role="status">
+                  <p><strong>Só consulta:</strong> este é o cálculo salvo de {work.name || 'um produto'}. Para mudar algum número, toque em Editar cálculo.</p>
+                  <button type="button" className="primary" onClick={() => { onEditar?.(); window.setTimeout(() => document.querySelector<HTMLElement>('.calc-travavel input:not([disabled])')?.focus(), 0) }}>{ICONES.editar}<span>Editar cálculo</span></button>
+                </div>
+              )}
               {/* Nome numa linha só (nomes longos, ex.: Caneca Flamengo - Dourada - Escudo); embaixo, tipo e G-code lado a lado. */}
               {/* Nome do trabalho busca nos salvos (dono, 05/12): escolher um abre o cálculo dele; nome novo vira produto ou parte ao salvar. */}
               <div className="field">
@@ -928,11 +939,11 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
                 const igual = salvos.find((l) => foldText(l.name.trim()) === foldText(work.name.trim()))
                 return <p className="note nome-dica">{igual ? <>Já existe em Produtos. Salvar cria uma nova versão de <strong>{igual.name}</strong>.</> : <>Nome novo: ao salvar, vira {work.kind === 'parte' ? 'uma parte' : 'um produto'} na tela <a href="#/produto">Produto</a>.</>}</p>
               })()}
-              <div className="startrow">
+              <fieldset className="startrow semborda" disabled={travado}>
                 <KindPick value={work.kind} onChange={(k) => setWork({ ...work, kind: k })} />
                 <BotaoConfirmar label="Resetar cálculo" classe="resetar" perigoso={false} titulo="Resetar o cálculo?"
                   texto="Nome, peso, tempo, quantidade, mão de obra, itens e preço cobrado ficam vazios. Impressora, energia, preço do filamento, valor da hora, falhas e margem continuam."
-                  acao="Resetar" onConfirm={() => { setForm(resetado(form)); setFil(''); setWork({ name: '', kind: work.kind }); document.getElementById('nome-trabalho')?.focus() }} />
+                  acao="Resetar" onConfirm={() => { onEditar?.(); setForm(resetado(form)); setFil(''); setWork({ name: '', kind: work.kind }); document.getElementById('nome-trabalho')?.focus() }} />
               {semGcode ? <p className="travado">Importar o G-code do fatiador faz parte do plano Comunidade. <a href="#/planos">Ver planos</a></p> : <ImportGcode uma label="Importar G-code" onResults={([r], extra) => {
                 if (!r) { if (extra.projectName && !work.name.trim()) setWork({ ...work, name: extra.projectName }); return }
                 const { h, m, s: sec } = toHMS(r.hours)
@@ -945,10 +956,11 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
                 setFil('')
                 if (!work.name.trim()) setWork({ ...work, name: r.name })
               }} />}
-              </div>
+              </fieldset>
             </section>
           )}
           <div className="faltas-celular"><ListaFaltas faltas={faltas} prefixo="calc" titulo="Corrija para ver o resultado" /></div>
+          <fieldset className="calc-travavel semborda" disabled={travado}>
           {basic ? (
             <>
               <section className="card2"><h2>Seu lote</h2>
@@ -990,6 +1002,7 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
               </section>
             </div>
           )}
+          </fieldset>
         </form>
       </div>
       {quick === 'fil' && onAddFilament && <QuickFilament onAdd={onAddFilament} onClose={() => setQuick(null)} onSaved={(n) => { pendingFil.current = n }} />}

@@ -1098,3 +1098,23 @@ button.caixa-addlargo svg { width: 20px; height: 20px }
 .grupo-lista h3 { margin: 12px 0 4px; font-size: .95rem }
 .opt-detalhe { color: var(--muted); font-size: .8rem; margin-left: 6px }
 .nome-dica { margin: 4px 0 0 }
+/* Andamento do salvamento (PainelSalvamento.tsx): canto de baixo, por cima de tudo, com as etapas e o log. */
+.salvamento { position: fixed; right: 12px; bottom: 12px; z-index: 60; width: min(360px, calc(100vw - 24px)); background: var(--card, #fff); border: 1px solid var(--line); border-left: 4px solid var(--accent, #0f7a5c); border-radius: 12px; box-shadow: 0 8px 28px rgba(0,0,0,.18); padding: 10px 12px; font-size: .9rem }
+.salvamento.erro { border-left-color: var(--warn, #b42318) }
+.salvamento header { display: flex; justify-content: space-between; align-items: center; gap: 8px }
+.salvamento header strong { display: flex; align-items: center; gap: 6px }
+.salvamento .fechar { min-height: 32px; min-width: 32px; padding: 0 8px }
+.salvamento ol { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 2px }
+.salvamento li { display: flex; gap: 8px } .salvamento .marca { width: 1.2em; text-align: center; font-weight: 700 }
+.salvamento li.feito .marca { color: var(--accent, #0f7a5c) } .salvamento li.erro { color: var(--warn, #b42318) } .salvamento li.andando .marca { animation: piscar 1s infinite }
+@keyframes piscar { 50% { opacity: .3 } }
+@media (prefers-reduced-motion: reduce) { .salvamento li.andando .marca { animation: none } }
+.salvamento .msg { color: var(--warn, #b42318); margin: 4px 0 }
+.salvamento .acoes { display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
+.salvamento pre { max-height: 180px; overflow: auto; white-space: pre-wrap; font-size: .75rem; background: rgba(0,0,0,.04); padding: 6px; border-radius: 6px }
+@media print { .salvamento { display: none } }
+/* Cálculo salvo aberto só para consulta (Calculadora e Produto). */
+fieldset.semborda { border: 0; margin: 0; padding: 0; min-width: 0 }
+fieldset.semborda:disabled .input, fieldset.semborda:disabled input, fieldset.semborda:disabled select { opacity: .75; cursor: not-allowed }
+.consulta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; margin-bottom: 10px; border-radius: 10px; background: rgba(15,122,92,.08); border: 1px solid rgba(15,122,92,.25) }
+.consulta p { margin: 0; flex: 1 1 220px }
