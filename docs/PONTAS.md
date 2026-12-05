@@ -37,8 +37,6 @@ Ponto de partida para um chat novo: ler AGENTS.md, docs/PERFIL.md, docs/PADROES.
 - Análises (BI): comparar placas (peças por placa x purga x tempo), desperdício por configuração, lucro por produto e canal.
 - Importar extrato do banco (OFX/CSV); levar para a nuvem contas e cartões guardados só no aparelho.
 - Créditos de IA no Pro (ler notas e comprovantes difíceis), com compra de créditos extras.
-- Produção: desfazer registro, histórico na nuvem, ajustar consumo do rolo à mão.
-- Pedidos: lembrete de atraso, recibo/orçamento, relatório por período e cliente.
 - Cobrança (provedor e preço), biblioteca de fichas e catálogo de STL.
 - Cadastro único de pessoas e empresas (cliente e fornecedor).
 - Marketing: usar docs/MARKETING.md para landing page, tutorial e vídeo.

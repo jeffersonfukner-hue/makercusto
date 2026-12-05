@@ -1063,3 +1063,26 @@ button.caixa-addlargo svg { width: 20px; height: 20px }
 .pp-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px }
 .pp-card { display: grid; gap: 4px; align-content: start; text-decoration: none; color: var(--ink) } .pp-card span { font-size: .86rem; color: var(--mute) } .pp-card:hover strong { color: var(--main) }
 .pp-rodape { max-width: 760px; margin: 24px auto 0; padding: 16px; border-top: 1px solid var(--line); font-size: .86rem; color: var(--mute) } .pp-rodape p { margin: 4px 0 }
+
+/* Recibo e orçamento do pedido (ReciboPedido.tsx). Na impressão sai só o documento. */
+.modal.recibo { width: min(640px, 100%); max-height: min(90vh, 860px); overflow: auto }
+.docpedido { border: 1px solid var(--line); border-radius: var(--raio-campo, 12px); padding: 14px; margin: 10px 0; background: #fff; color: #16202a }
+.docpedido header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; border-bottom: 2px solid #16202a; padding-bottom: 6px; margin-bottom: 8px; font-size: 1.05rem }
+.docpedido table { width: 100%; border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums }
+.docpedido th, .docpedido td { padding: 4px 4px; border-bottom: 1px solid #d8dee4; text-align: right; vertical-align: top }
+.docpedido th:first-child, .docpedido td:first-child { text-align: left; white-space: normal; overflow-wrap: anywhere; width: 100% }
+.docpedido th:not(:first-child), .docpedido td:not(:first-child) { white-space: nowrap; padding-left: 8px }
+@media screen and (max-width: 480px) { .docpedido .cada { display: none } }
+.docpedido dl { margin: 8px 0 0 auto; max-width: 280px; font-variant-numeric: tabular-nums }
+.docpedido dl div { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0 } .docpedido dl dt, .docpedido dl dd { margin: 0 }
+.docpedido dl .forte { font-weight: 700; border-top: 1px solid #16202a; margin-top: 2px; padding-top: 4px }
+.docpedido .note { color: #4a5560; margin: 6px 0 0 }
+@media print {
+  body.imprimir-doc { background: #fff }
+  body.imprimir-doc > *:not(.modalback) { display: none !important }
+  body.imprimir-doc .modalback { position: static; background: none; padding: 0; display: block }
+  body.imprimir-doc .modal.recibo { box-shadow: none; width: 100%; max-height: none; overflow: visible; padding: 0 }
+  body.imprimir-doc .modal.recibo > h2, body.imprimir-doc .naoimprime { display: none !important }
+  body.imprimir-doc .docpedido { border: 0; padding: 0 }
+}
+.relperiodo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 280px)); gap: 12px; margin: 10px 0 }

@@ -185,3 +185,27 @@ export function resumoPorCanal(l: Pedido[], mes: string) {
   }
   return [...m.values()].sort((a, b) => b.vendido - a.vendido)
 }
+
+/** Relatório por período (pela data do pedido, sem cancelados nem orçamentos), um total por cliente. de/ate: AAAA-MM-DD, inclusive. */
+export interface LinhaRelatorio { cliente: string; pedidos: number; pecas: number; vendido: number; lucro: number; aReceber: number }
+export function relatorioPedidos(l: Pedido[], de: string, ate: string): { linhas: LinhaRelatorio[]; total: LinhaRelatorio } {
+  const m = new Map<string, LinhaRelatorio>()
+  const total: LinhaRelatorio = { cliente: 'Total', pedidos: 0, pecas: 0, vendido: 0, lucro: 0, aReceber: 0 }
+  for (const p of l) {
+    if (p.status === 'cancelado' || p.status === 'orcamento' || (de && p.data < de) || (ate && p.data > ate)) continue
+    const t = totais(p)
+    const k = p.clienteId || `nome:${p.clienteNome.trim().toLowerCase()}`
+    const o = m.get(k) ?? { cliente: p.clienteNome.trim() || 'Sem nome', pedidos: 0, pecas: 0, vendido: 0, lucro: 0, aReceber: 0 }
+    for (const x of [o, total]) { x.pedidos++; x.pecas += t.pecas; x.vendido += t.total - t.freteCobrado; x.lucro += t.lucro; x.aReceber += t.aReceber }
+    m.set(k, o)
+  }
+  return { linhas: [...m.values()].sort((a, b) => b.vendido - a.vendido), total }
+}
+
+/** Entregas que pedem atenção: pedidos abertos atrasados ou com entrega nos próximos `dias` dias. Atrasados primeiro. */
+export function entregasPerto(l: Pedido[], hoje = hojeISO(), dias = 3) {
+  return l.filter((p) => aberto(p.status) && p.status !== 'orcamento' && !!p.entrega)
+    .map((p) => ({ pedido: p, dias: diasParaEntrega(p, hoje) as number }))
+    .filter((x) => x.dias <= dias)
+    .sort((a, b) => a.dias - b.dias || a.pedido.numero - b.pedido.numero)
+}

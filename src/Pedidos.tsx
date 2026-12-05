@@ -12,17 +12,19 @@ import { ListaFaltas } from './Pendencias'
 import { AJUDA } from './ajuda'
 import { linkWhatsApp, type Cliente, type ClienteDraft } from './domain/clientes'
 import {
-  STATUS_PEDIDO, aberto, aplicarBaixa, resumoPorCanal, atrasado, devolverBaixa, diasParaEntrega, faltasPedido, hojeISO, previaBaixa,
+  STATUS_PEDIDO, relatorioPedidos, aberto, aplicarBaixa, resumoPorCanal, atrasado, devolverBaixa, diasParaEntrega, faltasPedido, hojeISO, previaBaixa,
   proximoNumero, proximoStatus, resumoPedidos, rotuloStatus, totais, type Pedido, type PedidoDraft, type StatusPedido,
   MOEDAS, type Moeda,
 } from './domain/pedidos'
 import type { Pronto } from './domain/prontos'
 import { ORIGENS, precoParaMargem, taxasPedido, type Canal, type Imposto } from './domain/canais'
 import { Tabela } from './Tabela'
+import { ReciboPedido } from './ReciboPedido'
 import { foldText, titleCase } from './domain/texto'
 import type { Linha } from './domain/trabalhos'
 import { groupVersions } from './domain/versions'
 import { diaBR, money, pct } from './format'
+import { ABRIR_PEDIDO } from './domain/avisos'
 
 type ItemF = { ref: string; nome: string; qtd: string; preco: string; custo: string }
 type Form = { clienteId: string; clienteNome: string; data: string; entrega: string; status: StatusPedido; itens: ItemF[]; desconto: string; frete: string; freteGratis: boolean; moeda: Moeda; valorMoeda: string; cotacao: string; valorFinal: string; recebido: string; contaFinId: string; obs: string; canalId: string; origem: string }
@@ -82,9 +84,12 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, co
   const [rapido, setRapido] = useState<string | null>(null) // janela de cliente novo aberta (com o nome digitado)
   const [pendente, setPendente] = useState<string | null>(null) // cliente recém-cadastrado, à espera do id
   const [baixa, setBaixa] = useState<Pedido | null>(null)
+  const [recibo, setRecibo] = useState<Pedido | null>(null)
+  const [rel, setRel] = useState({ de: hoje.slice(0, 8) + '01', ate: hoje })
   const [aviso, setAviso] = useState('')
   const r = resumoPedidos(list, hoje)
   const porCanal = resumoPorCanal(list, hoje.slice(0, 7))
+  const relatorio = relatorioPedidos(list, rel.de, rel.ate)
   const ultimos = useMemo(() => groupVersions(produtos).map((g) => g.latest), [produtos])
   const numero = editando?.numero ?? proximoNumero(list)
   const canal = canais.find((c) => c.id === f.canalId)
@@ -123,6 +128,8 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, co
   const salvar = async () => { if (!aberto(f.status) && filtro === 'abertos') setFiltro('todos'); await fl.salvar() }
   const novo = fl.novo
   // Veio do botão "Novo pedido" do Painel: já abre o formulário.
+  // Vindo do Painel (entregas perto ou atrasadas): abre o pedido pedido.
+  useEffect(() => { try { const id = sessionStorage.getItem(ABRIR_PEDIDO); if (id) { sessionStorage.removeItem(ABRIR_PEDIDO); if (list.some((x) => x.id === id)) { setFiltro('todos'); fl.abrir(id) } } } catch { /* sem armazenamento */ } }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { try { if (sessionStorage.getItem('makercusto:novo-pedido')) { sessionStorage.removeItem('makercusto:novo-pedido'); novo() } } catch { /* sem armazenamento */ } }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Mudar de etapa. Cancelado devolve ao estoque o que tinha saído; Entregue oferece tirar do estoque de prontos.
@@ -172,6 +179,7 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, co
         {tt.aReceber > 0 && p.status !== 'cancelado' && <button type="button" onClick={() => void onUpdate({ ...p, recebidoCents: tt.total })}>{ICONES.dinheiro}<span>Recebi tudo</span></button>}
         {podeBaixar && <button type="button" onClick={() => setBaixa(p)}>{ICONES.caixa}<span>Tirar do estoque de prontos</span></button>}
         {p.baixas.length > 0 && <BotaoConfirmar label="Devolver ao estoque" titulo="Devolver as peças ao estoque?" texto="As peças que saíram para este pedido voltam para o estoque de produtos prontos." acao="Devolver" perigoso={false} onConfirm={() => void devolver(p)} />}
+        <button type="button" onClick={() => setRecibo(p)}>{ICONES.pedidos}<span>{p.status === 'orcamento' ? 'Orçamento' : 'Recibo'}</span></button>
         {wa && <a className="botao" href={`${wa}?text=${encodeURIComponent(msgWa)}`} target="_blank" rel="noopener noreferrer">{ICONES.mensagem}<span>WhatsApp</span></a>}
         <AcoesFicha nome={`pedido #${p.numero}`} onEditar={() => fl.editar(p)} onExcluir={async () => { if (p.baixas.length) await onProntos(devolverBaixa(prontos, p.baixas)); onRemove(p.id); fl.fechar() }} onNovo={novo} novoLabel="Novo pedido" />
       </>} />
@@ -189,6 +197,21 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, co
           <Tabela chave={(x) => x.canal} linhas={porCanal} colunas={[
             { titulo: 'Canal', cel: (x) => x.canal }, { titulo: 'Pedidos', cel: (x) => x.pedidos }, { titulo: 'Vendido', cel: (x) => money(x.vendido) },
             { titulo: 'Taxas e imposto', cel: (x) => money(x.taxas) }, { titulo: 'Lucro', cel: (x) => <strong className={x.lucro < 0 ? 'loss' : ''}>{money(x.lucro)}</strong> }]} />
+        </details>
+      )}
+      {list.length > 0 && (
+        <details className="adj">
+          <summary>Relatório por período e cliente<Info label="Relatório" text="Pedidos fechados (sem orçamentos e cancelados) pela data do pedido, somados por cliente. Vendido sem o frete; lucro já sem taxas e imposto." /></summary>
+          <div className="row relperiodo">
+            <DateParts id="rel-de" legend="De" opcional value={rel.de} onChange={(v) => setRel({ ...rel, de: v })} />
+            <DateParts id="rel-ate" legend="Até" opcional value={rel.ate} min={rel.de || undefined} onChange={(v) => setRel({ ...rel, ate: v })} />
+          </div>
+          {!relatorio.linhas.length ? <p className="note">Nenhum pedido nesse período.</p> : (
+            <Tabela chave={(x) => x === relatorio.total ? '\u0000total' : `${x.cliente}\u0000${relatorio.linhas.indexOf(x)}`} linhas={[...relatorio.linhas, relatorio.total]} colunas={[
+              { titulo: 'Cliente', cel: (x) => x === relatorio.total ? <strong>Total</strong> : x.cliente }, { titulo: 'Pedidos', cel: (x) => x.pedidos }, { titulo: 'Peças', cel: (x) => x.pecas },
+              { titulo: 'Vendido', cel: (x) => money(x.vendido) }, { titulo: 'Lucro', cel: (x) => <strong className={x.lucro < 0 ? 'loss' : ''}>{money(x.lucro)}</strong> },
+              { titulo: 'A receber', cel: (x) => x.aReceber > 0 ? <span className="loss">{money(x.aReceber)}</span> : '' }]} />
+          )}
         </details>
       )}
       <FormComLista larga janela={fl.troca.janela} form={fl.aberto ? ficha(fl.aberto) : (
@@ -337,6 +360,7 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, co
         </section>
       } />
 
+      {recibo && <ReciboPedido pedido={recibo} whatsapp={(() => { const cl = cliente(recibo); return (cl && linkWhatsApp(cl.telefone)) || null })()} onClose={() => setRecibo(null)} />}
       {baixa && (() => {
         const { sai, falta } = previaBaixa(baixa, prontos)
         return (

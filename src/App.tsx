@@ -1,6 +1,7 @@
 import { AvisoPartes } from './AvisoPartes'
 import { AvisosPainel } from './AvisosPainel'
 import { CompraSugeridaPainel } from './CompraSugeridaPainel'
+import { EntregasPainel } from './EntregasPainel'
 import { Financeiro } from './Financeiro'
 import { addComprovante, ligadoACompra, type Comprovante, type ComprovanteDraft } from './domain/comprovante'
 import { PaginaPerfil } from './Perfil'
@@ -562,6 +563,7 @@ export default function App() {
           </>} />
         {(!plano || pode(plano, 'financeiro')) && <AvisosPainel socios={soc.items} lancs={lan.items} contas={cfx.items} hoje={hojeISO()}
           cartoes={Object.fromEntries(cfn.items.filter((x) => x.tipo === 'cartao' && !x.dono).map((x) => [x.id, nomeContaFin(x)]))} />}
+        {(!plano || pode(plano, 'pedidos')) && <EntregasPainel pedidos={ped.items} hoje={hojeISO()} />}
         <CompraSugeridaPainel rolos={fil.items} insumos={!plano || pode(plano, 'estoque') ? stock.items : []} podeComprar={!plano || pode(plano, 'financeiro')}
           fila={!plano || pode(plano, 'pedidos') ? fila.items : []} faltas={!plano || pode(plano, 'pedidos') ? faltaImprimir(ped.items, fila.items, atual.produtos, linhas) : []} />
         <AvisoPartes mudancas={atual.mudancas} />

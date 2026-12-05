@@ -9,6 +9,8 @@ import { resumoSocios, type Socio } from './socios'
 export interface AvisoPainel { tipo: 'conta' | 'parcela' | 'socio'; texto: string; valor: number; vence: string; atrasado: boolean; aba: 'contas' | 'socios' }
 export const JANELA_DIAS = 7
 /** Chave para o aviso abrir o Financeiro direto numa aba. */
+/** Pedido que a tela de Pedidos abre ao chegar (vindo do Painel). */
+export const ABRIR_PEDIDO = 'makercusto:abrir-pedido'
 export const ABRIR_ABA_FIN = 'makercusto:abrir-aba-financeiro'
 
 const dias = (de: string, ate: string) => Math.round((Date.parse(ate) - Date.parse(de)) / 864e5)
