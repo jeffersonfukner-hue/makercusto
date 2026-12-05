@@ -557,3 +557,9 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Produto da Calculadora sem cor informada não desconta rolo (não dá para saber qual).
 - Nuvem: tabela `fila` (migração 20261205010000_fila.sql, teste em supabase/rls14.test.ts). Aplicada no makercusto-novo em 04/12/2026 com autorização do dono. Avisos de segurança do Supabase depois dela: só os antigos já registrados (nada da fila).
 
+## Respostas do dono e fase 3 (04/12/2026)
+- Compra de impressora é investimento: despesa na categoria "Equipamentos" (nova na lista sugerida) fica fora do "Saiu" e do "Sobrou" do mês e aparece numa linha à parte. O desgaste da impressora já entra no custo de cada peça.
+- Calculadora: "Nome do trabalho" e o tipo (parte ou produto final) ficam só em "Comece aqui", no topo. O cartão de salvar mostra o nome e um link para mudar; sem nome, leva até o campo.
+- Fase 3 do PLANO_PRODUTO (variações): sem tabela nova. A família é o começo do nome, até o " · " ("Caneca do Flamengo · CRF"). No produto aberto, "Criar variação" copia o produto com o nome novo; no cadastro, "É variação de outro produto?" monta o nome. Com 2 ou mais variações, a lista de seções ganha "Comparar variações": uma coluna por variação (custo, preço, lucro, margem, lucro por hora, tempo de máquina, seu tempo, filamento jogado fora em g e R$), o melhor de cada linha em destaque e um resumo em frases. O produto sem " · " entra como "Original".
+- O desperdício na comparação ainda é purga e torre. O suporte entra quando o leitor de G-code separar o suporte (espera os G-codes do presépio).
+

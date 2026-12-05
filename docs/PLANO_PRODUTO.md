@@ -2,7 +2,7 @@
 
 Pedido do dono em 03/12/2026, respostas fechadas em 04/12/2026.
 
-Situação em 04/12/2026: aprovado (variação "Família · Variação", desperdício em gramas e em reais, abas viram lista de partes). Fases 1 e 2 feitas. Ordem combinada: 1 → 2 → 5 → 3.
+Situação em 04/12/2026: aprovado (variação "Família · Variação", desperdício em gramas e em reais, abas viram lista de partes). Fases 1, 2, 5 e 3 feitas (04/12). Falta na fase 3: o suporte vindo do G-code.
 Já feito em 04/12: acabamento por parte + montagem do produto, e parte reaproveitada que atualiza o produto com aviso de margem.
 
 ## 1. O pedido, organizado

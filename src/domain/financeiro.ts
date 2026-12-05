@@ -10,7 +10,7 @@
 // - retirada é pró-labore (trabalho) ou divisão de lucro, e pode dizer qual sócio retirou.
 // Dinheiro em centavos. Datas AAAA-MM-DD; mês AAAA-MM.
 import { checar, mensagens, type Falta } from './faltas'
-import { titleCase } from './texto'
+import { foldText, titleCase } from './texto'
 import { totais, type Pedido } from './pedidos'
 import type { Filament } from './filament'
 import { proximoDiaUtil } from './feriados'
@@ -34,7 +34,10 @@ export const MAX_LANCAMENTOS = 5000
 export const MAX_CONTAS = 50
 
 /** Categorias sugeridas; a pessoa pode digitar outras (aparecem como sugestão depois). */
-export const CATEGORIAS = ['Energia', 'Internet e telefone', 'Impostos (DAS)', 'Aluguel', 'Assinaturas', 'Manutenção', 'Peças e ferramentas', 'Embalagem', 'Frete', 'Marketing', 'Taxas bancárias', 'Outros'] as const
+export const CATEGORIAS = ['Energia', 'Internet e telefone', 'Impostos (DAS)', 'Aluguel', 'Assinaturas', 'Manutenção', 'Peças e ferramentas', 'Embalagem', 'Frete', 'Marketing', 'Taxas bancárias', 'Equipamentos', 'Outros'] as const
+/** Decisão do dono (04/12/2026): compra de impressora e outro equipamento é investimento, fica fora do resultado do mês. */
+export const CATEGORIA_EQUIPAMENTO = 'Equipamentos'
+export const ehInvestimento = (categoria: string) => /^equipamento/.test(foldText(categoria.trim()))
 export const CATEGORIA_FILAMENTO = 'Filamento'
 export const CATEGORIA_FRETE_GRATIS = 'Frete grátis (pedidos)'
 export const CATEGORIA_RETIRADA = 'Retirada' // retiradas antigas, sem o tipo
@@ -143,6 +146,7 @@ export interface Linha { categoria: string; valor: number }
 export interface Resultado {
   recebido: number; taxas: number; entrou: number // dos pedidos, pela data do pedido; taxas do canal na proporção do recebido
   porCategoria: Linha[]; saiu: number // compras de filamento + despesas pagas
+  investimento: number // equipamento comprado e pago no mês: fora do resultado
   sobrou: number; retiradas: number; ficou: number
   lucroPedidos: number // estimado: pedidos entregues no mês (o mesmo do Painel)
   aReceber: number; contasAbertas: number // pedidos com saldo a receber; contas fixas ainda não pagas no mês
@@ -161,7 +165,8 @@ export function resultadoMes(o: { pedidos: Pedido[]; filamentos: Filament[]; lan
   const soma = (k: string, v: number) => cat.set(k, (cat.get(k) ?? 0) + v)
   for (const f of o.filamentos) if (!f.compraId && mesDe(f.boughtAt) === o.mes) soma(CATEGORIA_FILAMENTO, f.priceCents) // rolo de uma compra entra pelo lançamento dela
   const doMes = o.lancs.filter((l) => !l.aPagar && mesDe(l.data) === o.mes)
-  for (const l of doMes) if (l.tipo === 'despesa') soma(l.categoria, l.valorCents)
+  let investimento = 0
+  for (const l of doMes) if (l.tipo === 'despesa') { if (ehInvestimento(l.categoria)) investimento += l.valorCents; else soma(l.categoria, l.valorCents) }
   for (const p of ped) if (p.freteGratis && p.freteCents) soma(CATEGORIA_FRETE_GRATIS, p.freteCents) // frete grátis que a oficina pagou
   const porCategoria = [...cat].map(([categoria, valor]) => ({ categoria, valor })).sort((a, b) => b.valor - a.valor || a.categoria.localeCompare(b.categoria, 'pt-BR'))
   const saiu = porCategoria.reduce((t, x) => t + x.valor, 0)
@@ -172,7 +177,7 @@ export function resultadoMes(o: { pedidos: Pedido[]; filamentos: Filament[]; lan
   const contasAbertas = contasDoMes(o.contas, o.lancs, o.mes, o.hoje).filter((c) => !c.pago).reduce((t, c) => t + c.conta.valorCents, 0)
     + o.lancs.filter((l) => l.aPagar && mesDe(l.vence) === o.mes).reduce((t, l) => t + l.valorCents, 0)
   return {
-    recebido, taxas, entrou, porCategoria, saiu, sobrou: entrou - saiu, retiradas, ficou: entrou - saiu - retiradas,
+    recebido, taxas, entrou, porCategoria, saiu, investimento, sobrou: entrou - saiu, retiradas, ficou: entrou - saiu - retiradas,
     lucroPedidos: entregues.reduce((t, p) => t + totais(p).lucro, 0), aReceber, contasAbertas,
   }
 }

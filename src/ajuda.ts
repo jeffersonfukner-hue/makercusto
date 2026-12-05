@@ -70,6 +70,7 @@ export const AJUDA = {
   precoCada: 'Quanto você paga em cada unidade.',
   quantidade: 'Quantas unidades o produto usa.',
   laborProduto: 'Tempo para montar o produto com as partes prontas: juntar, colar, embalar. O acabamento de cada peça (tirar da mesa, limpar suporte, lixar) vai em cada parte.',
+  familiaProduto: 'Outro jeito de fazer um produto que já existe (outra logo, em partes, multicor). O nome fica "Produto · Variação" e entra na comparação.',
   modoProduto: 'Impressão única: sai inteiro (ex.: chaveiro), custo na Calculadora. Por partes: impresso em pedaços e montado; nomeie as partes agora e calcule uma de cada vez.',
   impressoraParte: 'Em qual impressora esta parte costuma sair. Muda energia e desgaste. Sem escolher, vale a impressora do produto (em Montagem, energia e venda).',
   impressoraFila: 'Em qual máquina vai imprimir. O custo de energia e desgaste usa esta impressora.',

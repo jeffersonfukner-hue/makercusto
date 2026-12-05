@@ -534,7 +534,7 @@ export default function App() {
         <ImportBar count={prod.localCount} what="produtos" onImport={prod.importLocal} />
         <AvisoPartes mudancas={atual.mudancas} />
         <Produto filaments={rolos} printers={prn.items} supplies={stock.items} linhas={linhas} msg={avisoExcluir || prod.msg}
-          semCusto={produtosSemCusto(ped.items, linhas.map((l) => l.name))} onUnica={calcularProduto}
+          semCusto={produtosSemCusto(ped.items, linhas.map((l) => l.name))} onUnica={calcularProduto} produtos={atual.produtos}
           semGcode={!!plano && !pode(plano, 'gcode')}
           onSave={async (name, input, kind) => {
             // Grátis: 1 produto com várias partes (produto de uma parte só, vindo da Calculadora, não conta).
@@ -899,7 +899,7 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
           ) : (
             <section className="card2 start">
               {/* Nome numa linha só (nomes longos, ex.: Caneca Flamengo - Dourada - Escudo); embaixo, tipo e G-code lado a lado. */}
-              <Fld label="Nome do trabalho" info={AJUDA.nomeTrabalho} mode="text" value={work.name} onChange={(v) => setWork({ ...work, name: v })} placeholder="Ex.: Caneca Flamengo - Dourada - Escudo" maxLength={60} />
+              <Fld id="nome-trabalho" label="Nome do trabalho" info={AJUDA.nomeTrabalho} mode="text" value={work.name} onChange={(v) => setWork({ ...work, name: v })} placeholder="Ex.: Caneca Flamengo - Dourada - Escudo" maxLength={60} />
               <div className="startrow">
                 <KindPick value={work.kind} onChange={(k) => setWork({ ...work, kind: k })} />
               {semGcode ? <p className="travado">Importar o G-code do fatiador faz parte do plano Comunidade. <a href="#/planos">Ver planos</a></p> : <ImportGcode uma label="Importar G-code" onResults={([r], extra) => {
@@ -1018,14 +1018,16 @@ function ChamadaAvancado({ onUsar }: { onUsar: () => void }) {
 
 function SaveBox({ onSave, work, setWork }: { onSave: (name: string, kind: Kind) => Promise<void>; work: Work; setWork: (w: Work) => void }) {
   const [msg, setMsg] = useState('')
+  // O nome e o tipo ficam só em "Comece aqui", no topo (decisão do dono, 04/12/2026): aqui só o resumo e o botão.
+  const irAoNome = () => { const el = document.getElementById('nome-trabalho') as HTMLInputElement | null; if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.focus() } }
   const save = async () => {
+    if (!work.name.trim()) { setMsg('Dê um nome ao trabalho no topo, em "Nome do trabalho".'); irAoNome(); return }
     try { await onSave(work.name, work.kind); setMsg('Salvo.'); setWork({ name: '', kind: work.kind }) } catch (e) { setMsg((e as Error).message) }
   }
   const label = work.kind === 'parte' ? 'Salvar como parte' : 'Salvar como produto final'
   return (
     <div className="save">
-      <Fld label="Nome do trabalho" info={AJUDA.nomeTrabalho} mode="text" value={work.name} onChange={(v) => setWork({ ...work, name: v })} placeholder="Ex.: Chaveiro Azul" maxLength={60} />
-      <KindPick value={work.kind} onChange={(k) => setWork({ ...work, kind: k })} />
+      <p className="savenome">{work.name.trim() ? <><strong>{work.name.trim()}</strong> <button type="button" className="linkish" onClick={irAoNome}>mudar nome ou tipo</button></> : <button type="button" className="linkish" onClick={irAoNome}>Dar um nome ao trabalho</button>}</p>
       {work.kind === 'parte' && <p className="note">Esta parte é de um produto? O melhor caminho é cadastrar o produto em <a href="#/produto">Produto</a> e nomear as partes lá: cada uma fica marcada até ter custo.</p>}
       <button type="button" className="primary salvarfim" onClick={save}>{ICONES.check}<span>{label}</span></button>
       {msg && <p role="status">{msg} {msg === 'Salvo.' && <a href="#/painel">Ver no painel</a>}</p>}

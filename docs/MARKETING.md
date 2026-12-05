@@ -33,8 +33,9 @@ Lista viva para usar depois em landing page, tutorial e vídeo. Sempre que entra
 - **Calculadora rápida** sempre à mão no topo: contas soltas com histórico, e o resultado vai direto para o campo que você estava preenchendo.
 - Modo demonstração com dados de exemplo para conhecer sem cadastrar nada.
 
+- **Compare jeitos de fazer o mesmo produto**: inteiro x em partes, monocor x multicor, uma logo x outra, lado a lado. O app diz em frases qual dá mais lucro, qual rende mais por hora de máquina e quanto filamento vai para o lixo.
+
 ## Em breve (ideias aprovadas)
-- **Compare jeitos de imprimir o mesmo produto**: inteiro x em partes, monocor x multicor, lado a lado. O app mostra qual dá mais lucro e quanto filamento vai para o lixo em suporte, purga e torre.
 - Cada parte na impressora certa: logos na impressora pequena enquanto a peça grande roda na outra, com o custo de cada uma.
 - Créditos de IA no plano Pro (ler comprovantes e notas com IA), com compra de créditos extras.
 - Análises (BI): comparar placas, desperdício por configuração, lucro por produto e canal.

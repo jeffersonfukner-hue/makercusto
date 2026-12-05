@@ -66,6 +66,10 @@ describe('financeiro: resultado do mês (dinheiro real)', () => {
     expect(r.porCategoria).toEqual([{ categoria: 'Energia', valor: 15000 }, { categoria: 'Filamento', valor: 9000 }])
     expect(r).toMatchObject({ saiu: 24000, sobrou: -11000, retiradas: 20000, ficou: -31000 })
   })
+  it('impressora (Equipamentos) é investimento: fora do Saiu e do Sobrou', () => {
+    const r2 = resultadoMes({ pedidos: [], filamentos: [], lancs: [lanc({ valorCents: 15000 }), lanc({ id: 'k', categoria: 'Equipamentos', valorCents: 350000 })], contas: [], mes: '2026-12', hoje: '2026-12-15' })
+    expect(r2).toMatchObject({ saiu: 15000, investimento: 350000, sobrou: -15000 })
+  })
   it('à parte: lucro estimado dos entregues, a receber e contas em aberto', () => {
     expect(r.lucroPedidos).toBe(10000 - 4000 - 2000)
     expect(r.aReceber).toBe(5000)

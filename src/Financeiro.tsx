@@ -160,6 +160,7 @@ function Resultado({ r, antes, mesAntes, aportes, aDevolver }: { r: ReturnType<t
         <li>Lucro estimado dos pedidos entregues no mês: <strong>{money(r.lucroPedidos)}</strong>. A diferença para o "Sobrou" vem das compras para estoque, das contas e do que ainda vai receber.</li>
         {r.aReceber > 0 && <li>Ainda a receber de pedidos: <strong>{money(r.aReceber)}</strong>.</li>}
         {r.contasAbertas > 0 && <li>Contas fixas deste mês ainda sem pagamento: <strong>{money(r.contasAbertas)}</strong> (valor previsto).</li>}
+        {r.investimento > 0 && <li>Investimento em equipamento pago neste mês: <strong>{money(r.investimento)}</strong>. Fica fora do resultado: a impressora se paga com o tempo, não no mês da compra (o desgaste já entra no custo de cada peça).</li>}
         {aportes > 0 && <li>Os sócios colocaram <strong>{money(aportes)}</strong> neste mês (dinheiro, material ou equipamento). Não entra no resultado: é investimento ou empréstimo deles.</li>}
         {aDevolver > 0 && <li>A empresa deve devolver aos sócios: <strong>{money(aDevolver)}</strong>. Veja na aba Sócios.</li>}
       </ul>
