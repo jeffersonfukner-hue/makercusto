@@ -1,4 +1,4 @@
-# Pontas soltas (03/12/2026)
+# Pontas soltas (04/12/2026)
 
 Ponto de partida para um chat novo: ler AGENTS.md, docs/PERFIL.md, docs/PADROES.md e este arquivo. Histórico completo em docs/DECISOES.md.
 
@@ -31,7 +31,8 @@ Ponto de partida para um chat novo: ler AGENTS.md, docs/PERFIL.md, docs/PADROES.
 - Contas e cartões, fatura do cartão e conferência com o banco.
 
 ## Próximos (combinados)
-- Os 3 combinados de 03/12 foram entregues. Próximo passo: escolher um item de "Depois" ou responder o teste guiado (7d a 7h).
+- Fase 3 do PLANO_PRODUTO: "Criar variação" e comparação lado a lado (dá para fazer já; só a leitura do suporte no G-code espera os arquivos do presépio).
+- Importar vendas do Mercado Livre (espera a planilha do dono).
 
 ## Depois (ideias aprovadas, sem data)
 - Análises (BI): comparar placas (peças por placa x purga x tempo), desperdício por configuração, lucro por produto e canal.
