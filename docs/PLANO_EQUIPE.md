@@ -1,6 +1,6 @@
 # Plano: equipe e empresa (pedido do dono, 05/12/2026)
 
-Estado: proposta. Mudança de banco só com autorização do dono. Fica fora dos planos pagos por enquanto.
+Estado: fase 1 feita em 05/12/2026 (autorizada; migração 20261205050000_equipe.sql aplicada). Fases 2 e 3: proposta. Fica fora dos planos pagos por enquanto.
 
 ## Fase 1 (agora): sócio com acesso total aos mesmos dados
 - Uma "oficina" por dono. Hoje cada dado é da pessoa (`user_id`). A oficina passa a ser o dono dela: quem é membro trabalha nos dados do dono.

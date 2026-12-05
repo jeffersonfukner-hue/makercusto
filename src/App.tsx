@@ -5,6 +5,7 @@ import { CompraSugeridaPainel } from './CompraSugeridaPainel'
 import { EntregasPainel } from './EntregasPainel'
 import { Financeiro } from './Financeiro'
 import { addComprovante, ligadoACompra, type Comprovante, type ComprovanteDraft } from './domain/comprovante'
+import { Equipe } from './Equipe'
 import { PaginaPerfil } from './Perfil'
 import { CalcRapida } from './CalcRapida'
 import { definirLista, definirListaDoUso } from './CampoLista'
@@ -140,11 +141,18 @@ export default function App() {
   carregandoAtual = carregandoConta
   // Plano da conta (lido ao entrar). Sem login configurado (desenvolvimento), vale o Pro, salvo simulação para testar.
   const [assinatura, setAssinatura] = useState<Assinatura | null>(null)
+  const [oficina, setOficina] = useState<{ donoEmail: string; papel: string } | null>(null) // sou membro da oficina de outra pessoa
   useEffect(() => {
     if (!supabase) { const sim = simulandoPlano(); setAssinatura(simulandoAssinatura() ?? { plano: sim ?? 'pro', efetivo: sim ?? 'pro', testeAte: null, validoAte: null }); return }
     if (!user || !cloud) { setAssinatura(null); return }
     let vivo = true
-    void cloud.planos.minha().then((a) => { if (vivo) setAssinatura(a) }).catch(() => { if (vivo) setAssinatura({ plano: 'gratis', efetivo: 'gratis', testeAte: null, validoAte: null }) })
+    // Convite de equipe: aceito antes de ler o plano. Se acabou de entrar na oficina, recarrega para trazer os dados do dono.
+    const c = cloud
+    void c.equipe.aceitar().then((m) => {
+      setOficina(m)
+      if (m && Date.now() - Date.parse(m.aceitoEm) < 60_000 && !sessionStorage.getItem('makercusto:entrou-oficina')) { sessionStorage.setItem('makercusto:entrou-oficina', '1'); location.reload(); return }
+      return c.planos.minha().then((a) => { if (vivo) setAssinatura(a) })
+    }).catch(() => { if (vivo) setAssinatura({ plano: 'gratis', efetivo: 'gratis', testeAte: null, validoAte: null }) })
     return () => { vivo = false }
   }, [user])
   // Dono (teste guiado) e vaga de Fundador. Sem login configurado: dono, e Fundador só simulado.
@@ -376,6 +384,7 @@ export default function App() {
         <Cabecalho titulo="Meu perfil" />
         <PaginaPerfil nome={perfil?.nome ?? ''} email={semConta ? null : user} foto={perfil?.foto ?? null} plano={assinatura ? nomePlano(assinatura.efetivo) : 'Grátis'}
           fundador={fundadorAtual} onEntrar={account?.signIn} onSair={account?.signOut} />
+        {!semConta && cloud && <Equipe api={cloud.equipe} oficina={oficina} meuEmail={user ?? ''} />}
       </main>
     )
   }

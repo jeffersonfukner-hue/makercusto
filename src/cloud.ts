@@ -571,6 +571,30 @@ export function createCloud(db: Db) {
         if (error) throw new Error('Não foi possível sair da lista de espera.')
       },
     },
+    // Equipe (fase 1): o dono convida pelo e-mail; quem entra com aquele Google vira membro e usa os dados do dono.
+    equipe: {
+      async list(): Promise<MembroEquipe[]> {
+        const { data, error } = await db.from('oficina_membros').select('id, email, papel, membro_id, aceito_em, dono_id').order('criado_em')
+        if (error) throw new Error('Não foi possível carregar a equipe.')
+        return (data ?? []).map((r: any) => ({ id: r.id, email: r.email, papel: r.papel === 'usuario' ? 'usuario' : 'admin', aceitoEm: r.aceito_em ?? null, donoId: r.dono_id, membroId: r.membro_id ?? null }))
+      },
+      async convidar(email: string, papel: 'admin' | 'usuario'): Promise<void> {
+        const e = email.trim().toLowerCase()
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) throw new Error('E-mail inválido.')
+        const { error } = await db.from('oficina_membros').insert({ email: e, papel })
+        if (error) throw new Error(/email_uq|duplicate/i.test(error.message) ? 'Esse e-mail já foi convidado.' : /row-level|policy/i.test(error.message) ? 'Não deu para convidar: quem é membro de outra oficina não convida, e o limite é de 5 pessoas.' : 'Não foi possível convidar.')
+      },
+      async remover(id: string): Promise<void> {
+        const { error } = await db.from('oficina_membros').delete().eq('id', id)
+        if (error) throw new Error('Não foi possível remover.')
+      },
+      async aceitar(): Promise<{ donoEmail: string; papel: string; aceitoEm: string } | null> {
+        if (!db.rpc) return null
+        const { data, error } = await db.rpc('aceitar_convite')
+        if (error || !data) return null
+        return { donoEmail: data.dono_email ?? '', papel: data.papel ?? 'admin', aceitoEm: data.aceito_em ?? '' }
+      },
+    },
     planos: {
       /** Conta do dono (acesso ao teste guiado). */
       async souDono(): Promise<boolean> {
@@ -698,3 +722,5 @@ export function createCloud(db: Db) {
     },
   }
 }
+
+export interface MembroEquipe { id: string; email: string; papel: 'admin' | 'usuario'; aceitoEm: string | null; donoId: string; membroId: string | null }

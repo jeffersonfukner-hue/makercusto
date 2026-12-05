@@ -1125,3 +1125,7 @@ fieldset.semborda:disabled .input, fieldset.semborda:disabled input, fieldset.se
 .ligacoes { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 12px }
 .ligacoes li { border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: grid; gap: 6px }
 .ligacoes li p { margin: 0; overflow-wrap: anywhere }
+/* Equipe (Equipe.tsx). */
+.equipe-lista { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px }
+.equipe-lista li { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px }
+.equipe-lista li span { display: grid; overflow-wrap: anywhere } .equipe-lista small { color: var(--muted) }
