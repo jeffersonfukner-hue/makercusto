@@ -28,6 +28,7 @@ const html = await fs.readFile(path.join(dist, 'index.html'), 'utf8')
 const css = [...html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+\.css)"/g)].map((m) => `/${m[1].replace(/^\.?\//, '')}`)
 const ids = new Set(await publicadas())
 const lista = mod.DICAS.filter((d) => ids.has(d.id))
+const sites = mod.LINKS.filter((l) => ids.has(l.id))
 const o = { site, css, verificacaoGoogle: env.VITE_GOOGLE_VERIFICACAO || undefined }
 
 // Página inicial (o app): descrição para o Google e, se houver, a verificação do Search Console.
@@ -37,11 +38,15 @@ if (o.verificacaoGoogle && !inicio.includes('google-site-verification')) inicio 
 await fs.writeFile(path.join(dist, 'index.html'), inicio)
 
 await fs.mkdir(path.join(dist, 'dicas'), { recursive: true })
-await fs.writeFile(path.join(dist, 'dicas', 'index.html'), mod.paginaIndice(lista, o))
+await fs.writeFile(path.join(dist, 'dicas', 'index.html'), mod.paginaIndice(lista, o, sites.length > 0))
+if (sites.length) {
+  await fs.mkdir(path.join(dist, 'dicas', 'sites-uteis'), { recursive: true })
+  await fs.writeFile(path.join(dist, 'dicas', 'sites-uteis', 'index.html'), mod.paginaSites(sites, o))
+}
 for (const d of lista) {
   await fs.mkdir(path.join(dist, 'dicas', d.id), { recursive: true })
   await fs.writeFile(path.join(dist, 'dicas', d.id, 'index.html'), mod.paginaDica(d, lista, o))
 }
-await fs.writeFile(path.join(dist, 'sitemap.xml'), mod.sitemap(lista, site, new Date().toISOString().slice(0, 10)))
+await fs.writeFile(path.join(dist, 'sitemap.xml'), mod.sitemap(lista, site, new Date().toISOString().slice(0, 10), sites.length > 0))
 await fs.writeFile(path.join(dist, 'robots.txt'), mod.robots(site))
-console.log(`[páginas] ${lista.length} página(s) de dica, sitemap e robots.txt em dist/ (site: ${site}).`)
+console.log(`[páginas] ${lista.length} página(s) de dica, ${sites.length} site(s) útil(eis), sitemap e robots.txt em dist/ (site: ${site}).`)

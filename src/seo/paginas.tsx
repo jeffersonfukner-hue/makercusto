@@ -1,11 +1,12 @@
 // Páginas públicas das dicas (para o Google e para os links dos vídeos). Geradas no build por scripts/gerar-paginas.mjs,
 // só para as dicas publicadas pelo dono. Usam o mesmo card do app (CardDica): mudou a dica, muda a página.
 import { renderToStaticMarkup } from 'react-dom/server'
-import { CardDica } from '../Dicas'
-import { DICAS, type Dica } from '../dicas'
+import { CardDica, CardLink, ConviteCalculadora } from '../Dicas'
+import { DICAS, TIPOS_DICA, type Dica } from '../dicas'
+import { LINKS, TIPOS_LINK, type Link } from '../links'
 import { Logo } from '../Logo'
 
-export { DICAS }
+export { DICAS, LINKS }
 export type Opcoes = { site: string; css: string[]; verificacaoGoogle?: string }
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -44,13 +45,13 @@ ${corpo}
 }
 
 // Checklist funcionando sem o app: marca, risca, conta e limpa. Pequeno e sem dependência.
-const SCRIPT = `document.querySelectorAll('.dica').forEach(function(c){var b=c.querySelectorAll('.dica-lista input'),n=c.querySelector('.dica-cnt'),f=c.querySelector('.dica-barra span'),l=c.querySelector('.dica-limpar');function up(){var k=0;b.forEach(function(x){x.closest('li').classList.toggle('ok',x.checked);if(x.checked)k++});if(n)n.textContent=k+' de '+b.length;if(f)f.style.width=(b.length?k/b.length*100:0)+'%'}b.forEach(function(x){x.addEventListener('change',up)});if(l)l.addEventListener('click',function(){b.forEach(function(x){x.checked=false});up()})})`
+const SCRIPT = `(function(){var q=document.querySelector('.pp-busca');if(!q)return;var it=document.querySelectorAll('[data-busca]'),v=document.querySelector('.pp-vazio');function n(x){return x.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase()}q.addEventListener('input',function(){var t=n(q.value.trim()),k=0;it.forEach(function(e){var ok=!t||n(e.getAttribute('data-busca')).indexOf(t)>=0;e.hidden=!ok;if(ok)k++});document.querySelectorAll('.pp-grupo').forEach(function(g){g.hidden=!g.querySelector('[data-busca]:not([hidden])')});if(v)v.hidden=k>0})})();document.querySelectorAll('.dica').forEach(function(c){var b=c.querySelectorAll('.dica-lista input'),n=c.querySelector('.dica-cnt'),f=c.querySelector('.dica-barra span'),l=c.querySelector('.dica-limpar');function up(){var k=0;b.forEach(function(x){x.closest('li').classList.toggle('ok',x.checked);if(x.checked)k++});if(n)n.textContent=k+' de '+b.length;if(f)f.style.width=(b.length?k/b.length*100:0)+'%'}b.forEach(function(x){x.addEventListener('change',up)});if(l)l.addEventListener('click',function(){b.forEach(function(x){x.checked=false});up()})})`
 
 function Topo() {
   return (
     <header className="pp-topo">
       <a href="/" aria-label="MakerCusto, página inicial"><Logo largura={110} /></a>
-      <nav aria-label="Atalhos"><a href="/dicas/">Dicas</a><a className="btn-convite" href="/#/calculadora">Calculadora grátis</a></nav>
+      <nav aria-label="Atalhos"><a href="/dicas/">Dicas</a><a href="/dicas/sites-uteis/">Sites úteis</a><a className="btn-convite" href="/#/calculadora">Calculadora grátis</a></nav>
     </header>
   )
 }
@@ -85,21 +86,33 @@ export function paginaDica(d: Dica, publicadas: Dica[], o: Opcoes): string {
   return casca(o, `${d.titulo} | Dicas de impressão 3D | MakerCusto`, descricaoDica(d), `/dicas/${d.id}/`, corpo)
 }
 
-export function paginaIndice(publicadas: Dica[], o: Opcoes): string {
-  const tipos = [...new Set(publicadas.map((d) => d.tipo))]
+const textoBusca = (d: Dica) => [d.titulo, d.tipo, d.sintoma ?? '', d.quando, ...d.variacoes.flatMap((v) => v.ajustes.map((x) => x.campo))].join(' ')
+
+export function paginaIndice(publicadas: Dica[], o: Opcoes, temSites = false): string {
+  const tipos = TIPOS_DICA.filter((t) => publicadas.some((d) => d.tipo === t))
   const corpo = renderToStaticMarkup(
     <>
       <Topo />
-      <main className="wrap pp-main">
+      <main className="wrap pp-main pp-largo">
         <h1>Dicas de impressão 3D</h1>
-        <p className="lead">Problemas comuns e ajustes do fatiador em formato de checklist, testados na prática. Marque cada item enquanto configura.</p>
+        <p className="lead">Problemas comuns e ajustes do fatiador em formato de checklist, testados na prática. Escolha o seu problema e marque cada item enquanto configura.</p>
+        <input type="search" className="pendsearch pp-busca" placeholder="Buscar: não gruda, fios, warping, plug, ímã..." aria-label="Buscar dica" />
         {tipos.map((t) => (
-          <section className="pp-mais" key={t}>
+          <section className="pp-grupo" key={t}>
             <h2>{t}</h2>
-            <ul>{publicadas.filter((d) => d.tipo === t).map((d) => <li key={d.id}><a href={`/dicas/${d.id}/`}>{d.titulo}</a>{d.sintoma && <small> {d.sintoma}</small>}</li>)}</ul>
+            <div className="pp-cards">
+              {publicadas.filter((d) => d.tipo === t).map((d) => (
+                <a className="card pp-card" key={d.id} href={`/dicas/${d.id}/`} data-busca={textoBusca(d)}>
+                  <strong>{d.titulo}</strong>
+                  <span>{d.sintoma ?? d.quando}</span>
+                </a>
+              ))}
+            </div>
           </section>
         ))}
-        <aside className="dica-convite"><p>Imprime para vender? Descubra o custo real de cada peça e o preço certo para cobrar.</p><a className="btn-convite" href="/#/calculadora">Calcular grátis, sem cadastro</a></aside>
+        <p className="note pp-vazio" hidden>Nenhuma dica com essa palavra. Tente outra.</p>
+        {temSites && <p className="note">Procurando programa para consertar STL, fazer litofania ou baixar o fatiador? Veja os <a href="/dicas/sites-uteis/">sites úteis</a>.</p>}
+        <ConviteCalculadora texto="Imprime para vender? Descubra o custo real de cada peça e o preço certo para cobrar." href="/#/calculadora" />
       </main>
       <Rodape />
     </>,
@@ -108,8 +121,36 @@ export function paginaIndice(publicadas: Dica[], o: Opcoes): string {
     'Checklists práticos para resolver peça que não gruda, warping, fios, emendas com pino, purga multicor e mais. Testados na prática.', '/dicas/', corpo)
 }
 
-export function sitemap(publicadas: Dica[], site: string, hoje: string): string {
-  const urls = ['/', '/dicas/', ...publicadas.map((d) => `/dicas/${d.id}/`)]
+export function paginaSites(links: Link[], o: Opcoes): string {
+  const tipos = TIPOS_LINK.filter((t) => links.some((l) => l.tipo === t))
+  const corpo = renderToStaticMarkup(
+    <>
+      <Topo />
+      <main className="wrap pp-main pp-largo">
+        <nav className="pp-trilha" aria-label="Você está em"><a href="/">Início</a> › <a href="/dicas/">Dicas</a> › <span>Sites úteis</span></nav>
+        <h1>Sites úteis para quem imprime em 3D</h1>
+        <p className="lead">Downloads oficiais dos fatiadores e sites gratuitos (ou com plano grátis) para consertar arquivo, achar modelo, fazer litofania e foto para vender.</p>
+        <input type="search" className="pendsearch pp-busca" placeholder="Buscar: Orca, STL, litofania, fundo, IA..." aria-label="Buscar site" />
+        {tipos.map((t) => (
+          <section className="pp-grupo" key={t}>
+            <h2>{t}</h2>
+            <div className="dicas">
+              {links.filter((l) => l.tipo === t).map((l) => <div key={l.id} data-busca={`${l.nome} ${l.tipo} ${l.oQueFaz}`}><CardLink l={l} /></div>)}
+            </div>
+          </section>
+        ))}
+        <p className="note pp-vazio" hidden>Nenhum site com essa palavra. Tente outra.</p>
+        <ConviteCalculadora href="/#/calculadora" />
+      </main>
+      <Rodape />
+    </>,
+  )
+  return casca(o, 'Sites úteis para impressão 3D: fatiadores, conserto de STL, litofania e mais | MakerCusto',
+    'Links oficiais para baixar o OrcaSlicer e outros fatiadores, consertar STL, fazer litofania, criar modelos com IA e tirar o fundo da foto do anúncio.', '/dicas/sites-uteis/', corpo)
+}
+
+export function sitemap(publicadas: Dica[], site: string, hoje: string, temSites = false): string {
+  const urls = ['/', '/dicas/', ...(temSites ? ['/dicas/sites-uteis/'] : []), ...publicadas.map((d) => `/dicas/${d.id}/`)]
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `  <url><loc>${esc(site + u)}</loc><lastmod>${hoje}</lastmod></url>`).join('\n')}

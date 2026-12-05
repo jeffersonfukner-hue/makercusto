@@ -73,7 +73,7 @@ for (const s of sizes) {
     const over = await page.evaluate(() => {
       const w = document.documentElement.clientWidth
       const bad = [...document.querySelectorAll('body *')].filter((e) => {
-        if (e.closest('.scroll')) return false
+        if (e.closest('.scroll, .tabs.rolar')) return false // faixa com rolagem lateral de propósito (abas das Dicas)
         const b = e.getBoundingClientRect(); return b.width > 0 && b.right > w + 1
       }).slice(0, 3).map((e) => e.tagName.toLowerCase() + '.' + e.className)
       return { scroll: document.documentElement.scrollWidth - w, bad }

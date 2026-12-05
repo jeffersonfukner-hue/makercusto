@@ -18,7 +18,7 @@ Os links entram nas dicas e em Sites úteis, sempre com aviso de que é link de 
 - [ ] Abrir uma página pública de dica (endereço /dicas/nome-da-dica/) numa aba anônima e conferir se aparece
 - [ ] Google Search Console (search.google.com/search-console): adicionar o site e colar aqui o código da tag HTML de verificação
 - [ ] No Search Console, enviar o sitemap: endereço do site + /sitemap.xml
-- [ ] Decidir: domínio próprio (.com.br, tem custo anual) ou continuar no pages.dev. Se for domínio próprio, colar aqui o endereço
+- [ ] Domínio makercusto.com.br: registrar no registro.br, ligar no Cloudflare Pages (Custom domains) e avisar aqui quando abrir. O Claude troca o endereço do site (VITE_SITE_URL) e as dicas passam a ser makercusto.com.br/dicas/
 
 ## 3. Conferir o que foi feito
 - [ ] Tela Dicas com a sua conta: aparece a barra "Só você vê esta barra"? Publicar e Tirar do ar funcionam?

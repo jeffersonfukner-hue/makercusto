@@ -1052,9 +1052,14 @@ button.caixa-addlargo svg { width: 20px; height: 20px }
 /* Páginas públicas das dicas (geradas no build, src/seo/paginas.tsx). Mesmo visual do app, sem o menu. */
 .pagina-publica { background: var(--bg) }
 .pp-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 1100px; margin: 0 auto; padding: 14px 16px; border-bottom: 1px solid var(--line) }
-.pp-topo nav { display: flex; align-items: center; gap: 14px } .pp-topo nav a:not(.btn-convite) { color: var(--ink); font-weight: 600; text-decoration: none }
+.pp-topo nav { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: flex-end } .pp-topo nav a:not(.btn-convite) { color: var(--ink); font-weight: 600; text-decoration: none }
 .pp-main { max-width: 760px; margin: 0 auto; padding: 16px; display: grid; gap: 16px }
 .pp-main h1 { font-size: 1.5rem } .pp-main .dica-topo h1 { font-size: 1.35rem }
 .pp-trilha { font-size: .82rem; color: var(--mute) } .pp-trilha a { color: var(--mute) }
 .pp-mais h2 { color: var(--ink); font-size: 1.05rem; font-weight: 600 } .pp-mais ul { margin: 0; padding-left: 18px; display: grid; gap: 6px } .pp-mais small { color: var(--mute) }
+.pp-largo { max-width: 1100px } .pagina-publica [hidden] { display: none !important }
+.pp-busca { margin: 4px 0 }
+.pp-grupo { display: grid; gap: 10px } .pp-grupo h2 { margin: 6px 0 0; color: var(--ink); font-size: 1.1rem; font-weight: 600 }
+.pp-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px }
+.pp-card { display: grid; gap: 4px; align-content: start; text-decoration: none; color: var(--ink) } .pp-card span { font-size: .86rem; color: var(--mute) } .pp-card:hover strong { color: var(--main) }
 .pp-rodape { max-width: 760px; margin: 24px auto 0; padding: 16px; border-top: 1px solid var(--line); font-size: .86rem; color: var(--mute) } .pp-rodape p { margin: 4px 0 }

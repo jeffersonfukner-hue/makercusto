@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DICAS } from '../dicas'
-import { descricaoDica, paginaDica, paginaIndice, robots, sitemap } from './paginas'
+import { LINKS } from '../links'
+import { descricaoDica, paginaDica, paginaIndice, paginaSites, robots, sitemap } from './paginas'
 
 const o = { site: 'https://exemplo.pages.dev', css: ['/assets/index.css'] }
 const lisa = DICAS.find((d) => d.id === 'superficie-lisa-relevo')!
@@ -36,5 +37,16 @@ describe('páginas públicas das dicas', () => {
   it('escapa texto nas metas', () => {
     const d = { ...gruda, titulo: 'A "teste" <b>' }
     expect(paginaDica(d, [d], o)).toContain('<title>A &quot;teste&quot; &lt;b&gt; |')
+  })
+  it('site de dicas: índice com busca e cards, página de sites úteis, menu com os três atalhos', () => {
+    const i = paginaIndice([gruda, lisa], o, true)
+    for (const t of ['class="pendsearch pp-busca"', 'data-busca=', 'href="/dicas/sites-uteis/"', 'href="/#/calculadora"']) expect(i).toContain(t)
+    const orca = LINKS.find((l) => l.id === 'link-orcaslicer')!
+    const s = paginaSites([orca], o)
+    expect(s).toContain('<link rel="canonical" href="https://exemplo.pages.dev/dicas/sites-uteis/" />')
+    expect(s).toContain('href="https://github.com/OrcaSlicer/OrcaSlicer/releases"')
+    expect(s).not.toContain('afiliado')
+    expect(sitemap([gruda], o.site, '2026-12-05', true)).toContain('/dicas/sites-uteis/')
+    expect(sitemap([gruda], o.site, '2026-12-05')).not.toContain('sites-uteis')
   })
 })
