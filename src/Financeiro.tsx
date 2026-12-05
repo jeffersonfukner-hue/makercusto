@@ -66,7 +66,7 @@ export function Financeiro({ pedidos, filamentos, lancs, contas, onAddLanc, onUp
   msg: string; hoje?: string
 }) {
   // Aviso do Painel pode abrir direto uma aba (ex.: Contas ou Sócios).
-  const [aba, setAba] = useState<Aba>(() => { try { const a = sessionStorage.getItem(ABRIR_ABA_FIN); sessionStorage.removeItem(ABRIR_ABA_FIN); if (a === 'contas' || a === 'socios') return a } catch { /* sem armazenamento */ } return 'resultado' })
+  const [aba, setAba] = useState<Aba>(() => { try { const a = sessionStorage.getItem(ABRIR_ABA_FIN); sessionStorage.removeItem(ABRIR_ABA_FIN); if (a === 'contas' || a === 'socios' || a === 'compras') return a } catch { /* sem armazenamento */ } return 'resultado' })
   const [mes, setMes] = useState(mesDe(hoje))
   const r = resultadoMes({ pedidos, filamentos, lancs, contas, mes, hoje })
   const antes = resultadoMes({ pedidos, filamentos, lancs, contas, mes: somarMes(mes, -1), hoje })

@@ -36,6 +36,7 @@ Lista viva para usar depois em landing page, tutorial e vídeo. Sempre que entra
 - **Compare jeitos de fazer o mesmo produto**: inteiro x em partes, monocor x multicor, uma logo x outra, lado a lado. O app diz em frases qual dá mais lucro, qual rende mais por hora de máquina e quanto filamento vai para o lixo.
 
 ## Em breve (ideias aprovadas)
+- Lista de compras pronta: o app vê a fila e os pedidos, compara com os rolos e diz quantos rolos de cada cor comprar, com loja e preço da última compra.
 - Painel avisa o que vence na semana: contas fixas, fatura do cartão e devolução a sócio, com um toque para pagar.
 - Cada parte na impressora certa: logos na impressora pequena enquanto a peça grande roda na outra, com o custo de cada uma.
 - Créditos de IA no plano Pro (ler comprovantes e notas com IA), com compra de créditos extras.
