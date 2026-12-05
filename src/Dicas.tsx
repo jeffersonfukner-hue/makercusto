@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Abas } from './Abas'
-import { DICAS, TIPOS_DICA, buscarDicas, type Dica, type TipoDica } from './dicas'
+import { CONVITE_PADRAO, DICAS, TIPOS_DICA, buscarDicas, type Dica, type TipoDica } from './dicas'
 import { cloud } from './supabase'
 import { LINKS, TIPOS_LINK, type Link, type TipoLink } from './links'
 
@@ -9,8 +9,21 @@ type Situacao = 'todas' | 'a-testar' | 'publicadas'
 /** Só o dono vê a situação e o botão. Sem banco configurado, não há situação (tudo aparece). */
 export type Publicacao = { publicada: boolean; ocupado: boolean; onTrocar: () => void }
 
+/** Convite para a calculadora no fim de cada dica (no app e na página pública). O texto acompanha o assunto da dica. */
+export function ConviteCalculadora({ texto, href = '#/calculadora' }: { texto?: string; href?: string }) {
+  return (
+    <aside className="dica-convite">
+      <p>{texto ?? CONVITE_PADRAO}</p>
+      <a className="btn-convite" href={href}>Calcular grátis, sem cadastro</a>
+    </aside>
+  )
+}
+
 /** Card de configuração: checklist dos ajustes. As marcações não ficam salvas; o botão Limpar zera. */
-export function CardDica({ d, pub }: { d: Dica; pub?: Publicacao }) {
+/** `pagina`: na página pública da dica o título é o h1 e as imagens usam o caminho a partir da raiz do site. */
+export function CardDica({ d, pub, hrefCalc, pagina }: { d: Dica; pub?: Publicacao; hrefCalc?: string; pagina?: boolean }) {
+  const Titulo = pagina ? 'h1' : 'h2'
+  const raiz = pagina ? '/' : import.meta.env.BASE_URL
   const [vi, setVi] = useState(0)
   const [feitos, setFeitos] = useState<Set<number>>(new Set())
   const v = d.variacoes[vi] ?? d.variacoes[0]
@@ -25,7 +38,7 @@ export function CardDica({ d, pub }: { d: Dica; pub?: Publicacao }) {
         {pub && <span className={`dica-sit ${pub.publicada ? 'pub' : ''}`}>{pub.publicada ? 'Publicada' : 'A testar'}</span>}
       </div>
       <div className="dica-topo">
-        <h2>{d.titulo}</h2>
+        <Titulo>{d.titulo}</Titulo>
         <span className="dica-cnt" aria-live="polite">{`${feitos.size} de ${total}`}</span>
       </div>
       {d.sintoma && <p className="dica-quando"><b>Sintoma:</b> {d.sintoma}</p>}
@@ -48,6 +61,7 @@ export function CardDica({ d, pub }: { d: Dica; pub?: Publicacao }) {
         ))}
       </ul>
       {d.aviso && <p className="aviso-dica">{d.aviso}</p>}
+      <ConviteCalculadora texto={d.convite} href={hrefCalc} />
       <div className="dica-acoes">
         {d.porque && <details><summary>Ver por quê</summary><p>{d.porque}</p></details>}
         {!!d.duvidas?.length && (
@@ -62,11 +76,12 @@ export function CardDica({ d, pub }: { d: Dica; pub?: Publicacao }) {
           <details>
             <summary>Ver prints</summary>
             <div className="dica-prints">
-              {d.prints.map((p) => <figure key={p.imagem}><img src={`${import.meta.env.BASE_URL}${p.imagem}`} alt={p.legenda} loading="lazy" /><figcaption>{p.legenda}</figcaption></figure>)}
+              {d.prints.map((p) => <figure key={p.imagem}><img src={`${raiz}${p.imagem}`} alt={p.legenda} loading="lazy" /><figcaption>{p.legenda}</figcaption></figure>)}
             </div>
           </details>
         )}
         <span className="dica-botoes">
+          {pub?.publicada && <a className="dica-limpar dica-pagina" href={`/dicas/${d.id}/`} target="_blank" rel="noopener">Página pública</a>}
           {pub && <button type="button" className="dica-limpar" disabled={pub.ocupado} onClick={pub.onTrocar}>{pub.publicada ? 'Tirar do ar' : 'Publicar'}</button>}
           <button type="button" className="dica-limpar" onClick={() => setFeitos(new Set())}>Limpar</button>
         </span>

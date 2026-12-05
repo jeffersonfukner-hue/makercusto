@@ -75,3 +75,20 @@ describe('Dicas', () => {
     }
   })
 })
+
+describe('convite para a calculadora', () => {
+  it('todo card leva para a calculadora, com o texto da dica ou o padrão', async () => {
+    const { CONVITE_PADRAO } = await import('./dicas')
+    const purga = DICAS.find((d) => d.id === 'peca-como-torre-de-purga')!
+    const h = renderToString(<CardDica d={purga} />)
+    expect(h).toContain('href="#/calculadora"')
+    expect(h).toContain(purga.convite!)
+    const sem = DICAS.find((d) => !d.convite)!
+    expect(renderToString(<CardDica d={sem} />)).toContain(CONVITE_PADRAO)
+  })
+  it('dono vê o link da página pública só nas publicadas', () => {
+    const d = DICAS[0]
+    expect(renderToString(<CardDica d={d} pub={{ publicada: true, ocupado: false, onTrocar: () => {} }} />)).toContain(`href="/dicas/${d.id}/"`)
+    expect(renderToString(<CardDica d={d} pub={{ publicada: false, ocupado: false, onTrocar: () => {} }} />)).not.toContain(`/dicas/${d.id}/`)
+  })
+})

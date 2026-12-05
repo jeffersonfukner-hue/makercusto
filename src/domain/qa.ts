@@ -45,6 +45,8 @@ export function resumoQA(secoes: SecaoQA[], resp: Map<string, RespostaQA>) {
     ok: r.filter((x) => x?.status === 'ok').length,
     falhou: r.filter((x) => x?.status === 'falhou').length,
     comNota: [...resp.values()].filter((x) => x.nota.trim()).length,
+    /** Anotações só dos itens deste roteiro (as tarefas e o teste guiado dividem a mesma tabela). */
+    comNotaAqui: r.filter((x) => x?.nota.trim()).length,
   }
 }
 

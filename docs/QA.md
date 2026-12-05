@@ -1,6 +1,6 @@
 # Roteiro de teste guiado (Q&A)
 
-Também dá para responder no próprio app: menu Cadastros > Teste guiado (QA), com a conta Google. Lá você marca e escreve, e o Claude lê.
+Também dá para responder no próprio app: menu Área do dono (tarefas e QA), com a conta Google. Lá você marca e escreve, e o Claude lê.
 
 Como usar: abra o preview no iPad (Chrome) e no computador. Siga cada bloco na ordem. Marque OK ou anote o que viu de diferente. Use dados de teste.
 Cada item tem a pergunta e o resultado esperado. Rodar uma vez sem conta e outra com conta Google.

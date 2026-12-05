@@ -31,7 +31,7 @@ import { useTabEntreCampos } from './Teclado'
 import { ChamadaConta, ROTAS_LIVRES, simulandoAssinatura, simulandoFundador, simulandoPlano, simulandoSemConta, TelaBloqueada } from './SemConta'
 import { AvisoPlano, Planos } from './Planos'
 import { PLANO_MINIMO, RECURSO_DA_ROTA, cabeProduto, nomePlano, pode, type Assinatura, type Plano } from './domain/planos'
-import { TesteGuiado } from './TesteGuiado'
+import { AreaDono } from './TesteGuiado'
 import { Clientes } from './Clientes'
 import { Pedidos } from './Pedidos'
 import { Fila } from './Fila'
@@ -570,8 +570,8 @@ export default function App() {
     return (
       <main className="wrap">
         <Nav route="qa" account={account} />
-        <Cabecalho titulo="Teste guiado (QA)" ajuda="Marque o que funcionou e escreva o que precisa mudar. As perguntas vêm do roteiro do projeto; com conta, o Claude lê suas respostas para saber o que corrigir." />
-        {souDono ? <TesteGuiado api={user && cloud ? cloud.qa : null} /> : <Aviso info="O teste guiado é só da conta do administrador." />}
+        <Cabecalho titulo="Área do dono" ajuda="Tarefas que só você pode fazer (cole links e códigos na anotação) e o teste guiado. Com conta, o Claude lê o que você marcou e escreveu." />
+        {souDono ? <AreaDono api={user && cloud ? cloud.qa : null} /> : <Aviso info="Esta área é só da conta do administrador." />}
       </main>
     )
   }
@@ -672,7 +672,7 @@ function Nav({ route, account }: { route: string; account?: Account }) {
           <a href="#/estoque" aria-current={cur('estoque')} onClick={close}>Estoque de insumos</a>
           <a href="#/impressoras" aria-current={cur('impressoras')} onClick={close}>Impressoras</a>
           <a href="#/inicio" aria-current={cur('inicio')} onClick={close}>Início e preferências</a>
-          {donoAtual && <a href="#/qa" aria-current={cur('qa')} onClick={close}>Teste guiado (QA)</a>}
+          {donoAtual && <a href="#/qa" aria-current={cur('qa')} onClick={close}>Área do dono (tarefas e QA)</a>}
           <a className="somobile" href="#/planos" aria-current={cur('planos')} onClick={close}>Planos</a>
         </div>
       </details>

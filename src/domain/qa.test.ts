@@ -36,7 +36,7 @@ describe('QA no app', () => {
   it('resumo e validação', () => {
     const s = parseQA(md)
     const m = new Map([[s[0].itens[0].id, { id: s[0].itens[0].id, secao: '', pergunta: '', status: 'falhou' as const, nota: 'x' }]])
-    expect(resumoQA(s, m)).toEqual({ total: 3, ok: 0, falhou: 1, comNota: 1 })
+    expect(resumoQA(s, m)).toMatchObject({ total: 3, ok: 0, falhou: 1, comNota: 1 })
     expect(validarResposta({ id: 'a', secao: '', pergunta: '', status: 'ok', nota: 'x'.repeat(2001) }).length).toBe(1)
     expect(parseRespostas('[{"id":"a","secao":"","pergunta":"","status":"talvez","nota":""}]')).toEqual([])
   })

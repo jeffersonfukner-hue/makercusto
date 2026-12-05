@@ -12,7 +12,8 @@ Regra do projeto: **cada coisa existe em um lugar só.** Mudou ali, muda em tudo
 | Histórico por nome | `domain/versions.ts` | Produto, Painel |
 | Histórico de produções (nuvem ou aparelho) | `useRegistros.ts` | Painel (Produção) |
 | O que falta + busca de campo | `Pendencias.tsx` (`Pendencias`, `ListaFaltas`, `useConferir`, `irParaCampo`) e `domain/faltas.ts` | Produto, Calculadora, todos os cadastros e janelas de cadastro rápido |
-| Teste guiado (QA) | `TesteGuiado.tsx`, `domain/qa.ts` (perguntas do `docs/QA.md`) | tela #/qa |
+| Teste guiado (QA) e Tarefas do dono | `TesteGuiado.tsx` (`AreaDono`, `TesteGuiado` com `md` e `textos`), `domain/qa.ts`; roteiros em `docs/QA.md` e `docs/TAREFAS.md` | tela #/qa (Área do dono) |
+| Páginas públicas das dicas (Google) | `seo/paginas.tsx` + `scripts/gerar-paginas.mjs` (no build), reaproveitam `CardDica` | `/dicas/` e `/dicas/<id>/` |
 | Números do topo de uma tela | `Numeros.tsx` | QA, Pedidos, Produtos prontos |
 | Tab de campo em campo | `Teclado.ts` (`useTabEntreCampos`) | o app inteiro |
 | Preço que vale por cor | `domain/consumo.ts` (`roloVigente`, `vigencias`) | Filamentos, Escolher, Produto, Painel |

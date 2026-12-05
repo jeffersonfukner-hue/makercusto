@@ -21,7 +21,11 @@ export type Dica = {
   duvidas?: Duvida[]
   prints?: Print[]
   aviso?: string
+  /** Frase do convite para a calculadora, ligada ao assunto da dica. Sem ela, vale o convite padrão. */
+  convite?: string
 }
+
+export const CONVITE_PADRAO = 'Sabe quanto custa de verdade cada peça que você imprime? Filamento, energia, desgaste e falhas, tudo na conta.'
 
 /** Família Orca: o Anycubic Slicer Next e o Bambu Studio derivam do mesmo código, os nomes costumam ser iguais. */
 const ORCA = 'Anycubic Slicer Next, Orca e Bambu Studio'
@@ -52,6 +56,7 @@ export const DICAS: Dica[] = [
       { pergunta: 'Posso usar cola bastão ou spray?', resposta: 'Pode, como ajuda em mesas lisas ou com PETG, que gruda até demais. Na mesa texturizada (PEI) geralmente não precisa.' },
     ],
     aviso: 'Os valores são ponto de partida. Use o que o fabricante do filamento indica no rolo.',
+    convite: 'Cada impressão que solta da mesa é filamento e hora de máquina jogados fora. Veja quanto custa uma peça de verdade, com a taxa de falhas na conta.',
   },
   {
     id: 'cantos-levantando',
@@ -74,6 +79,7 @@ export const DICAS: Dica[] = [
       { pergunta: 'O brim estraga a peça?', resposta: 'Não. Ele sai com a unha ou um estilete. Use "Outer brim only" para não ficar brim dentro de furos.' },
       { pergunta: 'E se a peça for muito grande?', resposta: 'Arredonde os cantos no desenho, se puder. Canto vivo concentra a força que levanta.' },
     ],
+    convite: 'Peça grande que empena no meio custa caro. Calcule o custo antes de imprimir e coloque as falhas no preço.',
   },
   {
     id: 'pe-de-elefante',
@@ -175,6 +181,7 @@ export const DICAS: Dica[] = [
       { pergunta: 'Funciona no topo da peça?', resposta: 'Não. A textura é só nas paredes. O topo continua liso.' },
       { pergunta: 'Camada fina não demora muito?', resposta: 'Demora. Por isso a altura variável é melhor: fina só nas curvas, normal no resto.' },
     ],
+    convite: 'Camada mais fina deixa a peça mais bonita e a impressão mais longa. Calcule quanto a hora a mais custa.',
   },
   {
     id: 'fios-stringing',
@@ -244,6 +251,7 @@ export const DICAS: Dica[] = [
       { pergunta: 'Dá para cortar em mais de duas partes?', resposta: 'Sim, cortando uma de cada vez: corta, seleciona uma das partes e corta de novo.' },
       { pergunta: 'Por que deitar a face cortada na mesa?', resposta: 'A face que encosta na mesa sai lisa e reta, o que deixa a colagem firme e a emenda fina.' },
     ],
+    convite: 'Peça grande dividida em partes: calcule o custo de cada parte e da peça montada.',
   },
   {
     id: 'emenda-com-dowel',
@@ -335,6 +343,7 @@ export const DICAS: Dica[] = [
       { pergunta: 'Dá para adicionar pino num arquivo que já veio cortado?', resposta: 'Dá: crie um cilindro como "Negative part" na mesma posição nas duas peças, para virar furo, e imprima um pino separado com 0,2 mm a menos.' },
     ],
     aviso: 'Cola instantânea deixa marca branca (névoa) em volta. Use pouca e areje o lugar.',
+    convite: 'Cola, lixa e tinta também custam. Some os itens comprados ao custo da peça na calculadora.',
   },
 
   // ===== Peças funcionais =====
@@ -401,6 +410,7 @@ export const DICAS: Dica[] = [
       { pergunta: 'Preenchimento 100% não é o mais forte?', resposta: 'É mais pesado e demora muito, mas ganha pouco. Mais paredes dão quase a mesma força com bem menos filamento.' },
       { pergunta: 'Como sei qual é a melhor posição?', resposta: 'Imagine a peça quebrando. Se ela partiria separando as camadas, gire a peça para essas camadas ficarem na direção da força.' },
     ],
+    convite: 'Mais paredes deixam a peça mais forte, mas gastam mais filamento e tempo. Veja quanto isso muda no preço.',
   },
   {
     id: 'inserto-roscado',
@@ -423,6 +433,7 @@ export const DICAS: Dica[] = [
       { pergunta: 'O inserto entrou torto. Tem conserto?', resposta: 'Esquente de novo e endireite enquanto o plástico está mole. Por isso, empurre devagar e reto desde o começo.' },
       { pergunta: 'Onde compro?', resposta: 'Procure "inserto roscado latão M3" (o mais usado). Kits com M2, M3 e M4 são baratos.' },
     ],
+    convite: 'Inserto, ímã e parafuso entram no custo como itens comprados. Veja o preço final da peça montada.',
   },
   {
     id: 'pausa-para-ima',
@@ -445,6 +456,7 @@ export const DICAS: Dica[] = [
       { pergunta: 'Ímã com polo certo?', resposta: 'Marque o lado do ímã com caneta antes. Na hora da pausa é fácil colocar ao contrário.' },
     ],
     aviso: 'Não deixe a impressora pausada muito tempo: a peça esfria e pode descolar da mesa.',
+    convite: 'Inserto, ímã e parafuso entram no custo como itens comprados. Veja o preço final da peça montada.',
   },
 
   // ===== Multicor =====
@@ -475,6 +487,7 @@ export const DICAS: Dica[] = [
       { pergunta: 'Como sei que funcionou?', resposta: 'Fatie uma vez sem marcar e anote o total de purga no resumo. Depois marque, fatie de novo e compare. Na pré-visualização, a peça de purga aparece com as cores misturadas.' },
     ],
     aviso: 'A peça de purga sai com as cores misturadas, mesmo que você tenha escolhido uma cor para ela. Não desligue a torre: sem ela, a purga na peça não acontece.',
+    convite: 'Quanto a purga pesa no preço da peça? No modo Avançado da calculadora, purga e torre entram separadas no custo de cada cor.',
   },
   {
     id: 'menos-purga',
@@ -497,6 +510,7 @@ export const DICAS: Dica[] = [
       { pergunta: 'Se eu diminuir muito a purga, o que acontece?', resposta: 'A cor nova sai manchada com a anterior. Diminua aos poucos e imprima um teste, principalmente de escuro para claro (preto para branco).' },
       { pergunta: 'Purga no preenchimento mancha a peça?', resposta: 'Por fora, não, porque o preenchimento fica escondido. Só aparece se a parede for transparente.' },
     ],
+    convite: 'Veja em reais quanto a troca de cor custa: no modo Avançado, a calculadora separa peça, purga e torre.',
   },
 
   // ===== Ajustes e cuidados =====
@@ -522,6 +536,7 @@ export const DICAS: Dica[] = [
       { pergunta: 'Minha impressora já calibra sozinha.', resposta: 'Algumas fazem o pressure advance (ou "flow dynamics") automático. Então pule esse passo e faça os outros.' },
     ],
     aviso: 'Imprima um teste por vez e anote o resultado antes de passar para o próximo.',
+    convite: 'Trocou de marca de filamento? Compare o custo por peça de cada rolo na calculadora.',
   },
   {
     id: 'filamento-umido',
@@ -544,6 +559,7 @@ export const DICAS: Dica[] = [
       { pergunta: 'Rolo novo, lacrado, precisa secar?', resposta: 'Geralmente não. Mas se der os sinais, seque. Alguns já chegam úmidos.' },
     ],
     aviso: 'Temperaturas são ponto de partida. Confira a recomendação do fabricante do filamento e não passe do que o carretel aguenta.',
+    convite: 'Rolo estragado é dinheiro perdido. Veja quanto o filamento pesa no custo de cada peça.',
   },
   {
     id: 'bico-entupido',
