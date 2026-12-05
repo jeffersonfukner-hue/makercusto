@@ -30,6 +30,8 @@ export const ICONES = {
   sair: <svg {...P}><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10" /></svg>,
   mais: <svg {...P}><path d="M12 5v14M5 12h14" /></svg>,
   menos: <svg {...P}><path d="M5 12h14" /></svg>,
+  arquivo: <svg {...P}><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></svg>,
+  planilha: <svg {...P}><rect x="3.5" y="4" width="17" height="16" rx="2" /><path d="M3.5 9.5h17M3.5 14.5h17M9.5 4v16" /></svg>,
   mensagem: <svg {...P}><path d="M4.5 19.5l1.2-3.6A7.5 7.5 0 1 1 8.3 18.4z" /><path d="M9 11h.01M12 11h.01M15 11h.01" /></svg>,
   mapa: <svg {...P}><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.4" /></svg>,
   desfazer: <svg {...P}><path d="M9 14L4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>,

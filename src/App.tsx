@@ -1,5 +1,6 @@
 import { AvisoPartes } from './AvisoPartes'
 import { AvisosPainel } from './AvisosPainel'
+import { CompartilharCalculo } from './CompartilharCalculo'
 import { CompraSugeridaPainel } from './CompraSugeridaPainel'
 import { EntregasPainel } from './EntregasPainel'
 import { Financeiro } from './Financeiro'
@@ -892,7 +893,7 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
             <div className="hero errors"><strong>Corrija para ver o resultado:</strong>
               <ListaFaltas faltas={faltas} prefixo="calc" titulo="" /></div>
           )}
-          {result && <Details r={result} basic={basic} work={work} setWork={setWork} onSave={(n, k) => onSave(n, input, k)}
+          {result && <Details r={result} input={input} basic={basic} work={work} setWork={setWork} onSave={(n, k) => onSave(n, input, k)}
             salvar={semConta ? carregando ? <p className="note">Carregando sua conta...</p> : <ChamadaConta titulo="Quer guardar este cálculo?" texto="Entre com a sua conta Google (grátis) para salvar, montar produtos e acompanhar a produção." onEntrar={onEntrar} /> : undefined} />}
           {basic && <ChamadaAvancado onUsar={() => setMode('avancado')} />}
         </div>
@@ -987,7 +988,7 @@ function Hero({ r, margin, horas }: { r: CostResult; margin: number; horas?: num
   )
 }
 
-function Details({ r, basic, onSave, work, setWork, salvar }: { r: CostResult; basic: boolean; work: Work; setWork: (w: Work) => void; onSave: (name: string, kind: Kind) => Promise<void>; salvar?: ReactNode }) {
+function Details({ r, basic, onSave, work, setWork, salvar, input }: { r: CostResult; input?: CostInput; basic: boolean; work: Work; setWork: (w: Work) => void; onSave: (name: string, kind: Kind) => Promise<void>; salvar?: ReactNode }) {
   return (
     <div className="details">
       {!basic && (
@@ -1008,6 +1009,7 @@ function Details({ r, basic, onSave, work, setWork, salvar }: { r: CostResult; b
       )}
       <p className="note">Margem é lucro ÷ preço. Markup é lucro ÷ custo. Falhas entram como custo ÷ (1 − taxa): as peças boas pagam as que falharam.</p>
       {salvar ?? <SaveBox onSave={onSave} work={work} setWork={setWork} />}
+      {input && <CompartilharCalculo nome={work.name} input={input} r={r} />}
     </div>
   )
 }

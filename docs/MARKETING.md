@@ -36,6 +36,7 @@ Lista viva para usar depois em landing page, tutorial e vídeo. Sempre que entra
 - **Compare jeitos de fazer o mesmo produto**: inteiro x em partes, monocor x multicor, uma logo x outra, lado a lado. O app diz em frases qual dá mais lucro, qual rende mais por hora de máquina e quanto filamento vai para o lixo.
 
 ## Em breve (ideias aprovadas)
+- Manda o cálculo pronto no WhatsApp do cliente ou exporta em planilha do Excel, num toque.
 - Mostra os bons clientes que sumiram, para chamar de volta no WhatsApp.
 - Análises: qual produto dá mais lucro e qual rende mais por hora de máquina, e qual canal vale a pena.
 - Recibo e orçamento em um toque: imprime, salva em PDF ou vai direto no WhatsApp do cliente.
