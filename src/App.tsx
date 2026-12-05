@@ -34,6 +34,8 @@ import { PLANO_MINIMO, RECURSO_DA_ROTA, cabeProduto, nomePlano, pode, type Assin
 import { TesteGuiado } from './TesteGuiado'
 import { Clientes } from './Clientes'
 import { Pedidos } from './Pedidos'
+import { Fila } from './Fila'
+import { addFila, type ItemFila, type ItemFilaDraft } from './domain/fila'
 import { ProdutosProntos } from './ProdutosProntos'
 import { Canais } from './Canais'
 import { ConsignacaoTela } from './Consignacao'
@@ -72,7 +74,7 @@ import { SecaoItens, itensDoInput, itensParaInput, type ItemF } from './Itens'
 import { useList } from './useList'
 import { ESSENTIAL, inputForMode, type Mode } from './modes'
 import { cloud, onUser, signInWithGoogle, signOut, supabase, type Perfil } from './supabase'
-import { readBrands, readColors, writeBrands, writeColors, readFilaments, readMode, readPrinters, readProducts, readSaved, readStartPage, readSuppliers, readSupplies, readClientes, writeClientes, readPedidos, writePedidos, readProntos, writeProntos, readCanais, writeCanais, readImposto, writeImposto, readReserva, writeReserva, readConsig, writeConsig, readLancamentos, writeLancamentos, readContas, writeContas, readSocios, writeSocios, readCompras, writeCompras, readMateriais, writeMateriais, readComprovantes, writeComprovantes, readContasFin, writeContasFin, writeFilaments, writeMode, writePrinters, writeProducts, writeSaved, writeStartPage, writeSuppliers, writeSupplies } from './storage'
+import { readBrands, readColors, writeBrands, writeColors, readFilaments, readMode, readPrinters, readProducts, readSaved, readStartPage, readSuppliers, readSupplies, readClientes, writeClientes, readPedidos, writePedidos, readProntos, writeProntos, readCanais, writeCanais, readImposto, writeImposto, readReserva, writeReserva, readConsig, writeConsig, readLancamentos, writeLancamentos, readContas, writeContas, readSocios, writeSocios, readFila, writeFila, readCompras, writeCompras, readMateriais, writeMateriais, readComprovantes, writeComprovantes, readContasFin, writeContasFin, writeFilaments, writeMode, writePrinters, writeProducts, writeSaved, writeStartPage, writeSuppliers, writeSupplies } from './storage'
 
 const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(',', '.')))
 
@@ -84,7 +86,7 @@ function useRoute() {
     return () => removeEventListener('hashchange', on)
   }, [])
   const r = hash.replace(/^#\/?/, '')
-  return (['painel', 'filamentos', 'produto', 'impressoras', 'fornecedores', 'marcas', 'cores', 'estoque', 'inicio', 'dicas', 'qa', 'clientes', 'pedidos', 'prontos', 'canais', 'consignacao', 'planos', 'financeiro', 'perfil'] as const).find((x) => x === r) ?? 'calculadora'
+  return (['painel', 'filamentos', 'produto', 'impressoras', 'fornecedores', 'marcas', 'cores', 'estoque', 'inicio', 'dicas', 'qa', 'clientes', 'pedidos', 'producao', 'prontos', 'canais', 'consignacao', 'planos', 'financeiro', 'perfil'] as const).find((x) => x === r) ?? 'calculadora'
 }
 
 type Work = { name: string; kind: Kind }
@@ -237,6 +239,8 @@ export default function App() {
   const pagarParcela = async (lancs: Lancamento[], data: string, contaFinId = '') => { for (const l of lancs) await lan.update({ ...l, aPagar: false, data, pagoComId: contaFinId }) }
   const cfn = useList<ContaFin, ContaFinDraft>({ read: readContasFin, write: writeContasFin, user, api: cloud?.contasFin ?? null,
     addLocal: addContaFin, toDraft: ({ id: _id, ...d }) => d })
+  const fila = useList<ItemFila, ItemFilaDraft>({ read: readFila, write: writeFila, user, api: cloud?.fila ?? null,
+    addLocal: addFila, toDraft: ({ id: _id, ...d }) => d })
   const soc = useList<Socio, SocioDraft>({ read: readSocios, write: writeSocios, user, api: cloud?.socios ?? null,
     addLocal: addSocio, toDraft: ({ id: _id, ...d }) => d })
   const cfx = useList<ContaFixa, ContaFixaDraft>({ read: readContas, write: writeContas, user, api: cloud?.contasFixas ?? null,
@@ -469,6 +473,18 @@ export default function App() {
       </main>
     )
   }
+  if (route === 'producao') {
+    const ultimoProduto = atual.produtos[0]
+    return (
+      <main className="wrap">
+        <Nav route="producao" account={account} />
+        <Cabecalho titulo="Produção" ajuda="A fila de cada impressora: o que falta imprimir para os pedidos, o que vai em cada máquina e em que dia, e aviso quando duas impressoras precisam da mesma cor. Imprimi desconta os rolos." />
+        <ImportBar count={fila.localCount} what="itens da fila" onImport={fila.importLocal} />
+        <Fila list={fila.items} onAdd={fila.add} onUpdate={fila.update} onRemove={fila.remove} msg={fila.msg || fil.msg} printers={prn.items} rolos={fil.items} onRolos={fil.updateMany}
+          pedidos={ped.items} produtos={atual.produtos} linhas={linhas} tarifa={ultimoProduto?.input.tariff ?? 1.03} />
+      </main>
+    )
+  }
   if (route === 'canais') {
     return (
       <main className="wrap">
@@ -634,6 +650,7 @@ function Nav({ route, account }: { route: string; account?: Account }) {
       <a className="navitem" href="#/calculadora" aria-current={cur('calculadora')}>{ICONES.calculadora}<span><span className="curto">Calcular</span><span className="longo">Calculadora</span></span></a>
       <a className="navitem" href="#/produto" aria-current={cur('produto')}>{ICONES.produtos}<span>Produto</span></a>
       <a className="navitem" href="#/pedidos" aria-current={cur('pedidos')}>{ICONES.pedidos}<span>Pedidos</span></a>
+      <a className="navitem sodesktop" href="#/producao" aria-current={cur('producao')}>{ICONES.impressora}<span>Produção</span></a>
       <a className="navitem" href="#/painel" aria-current={cur('painel')}>{ICONES.painel}<span>Painel</span></a>
       <a className="navitem sodesktop" href="#/financeiro" aria-current={cur('financeiro')}>{ICONES.dinheiro}<span>Financeiro</span></a>
       <a className="navitem sodesktop" href="#/canais" aria-current={cur('canais')}>{ICONES.canais}<span>Canais</span></a>
@@ -642,6 +659,7 @@ function Nav({ route, account }: { route: string; account?: Account }) {
         <summary className="navitem" aria-current={registers.includes(route) ? 'page' : undefined}>{ICONES.cadastros}<span><span className="curto">Mais</span><span className="longo">Cadastros</span></span></summary>
         <div className="menu">
           <a className="somobile" href="#/dicas" aria-current={cur('dicas')} onClick={close}>Dicas</a>
+          <a className="somobile" href="#/producao" aria-current={cur('producao')} onClick={close}>Produção</a>
           <a className="somobile" href="#/financeiro" aria-current={cur('financeiro')} onClick={close}>Financeiro</a>
           <a href="#/clientes" aria-current={cur('clientes')} onClick={close}>Clientes</a>
           <a className="somobile" href="#/canais" aria-current={cur('canais')} onClick={close}>Canais de venda</a>

@@ -8,7 +8,7 @@ const CHROME = process.env.CHROME_PATH || '/usr/bin/google-chrome'
 const OUT = process.env.SHOTS_DIR || 'visual-out'
 const PORT = 4173
 const sizes = [{ n: 'celular-360', w: 360, h: 780 }, { n: 'tablet-768', w: 768, h: 900 }, { n: 'desktop-1280', w: 1280, h: 900 }]
-const routes = ['#/', '#/calculadora', '#/painel', '#/filamentos', '#/calculadora?avancado', '#/produto', '#/impressoras', '#/fornecedores', '#/marcas', '#/cores', '#/estoque', '#/inicio', '#/dicas', '#/qa', '#/clientes', '#/pedidos', '#/prontos', '#/canais', '#/consignacao', '#/planos', '#/financeiro']
+const routes = ['#/', '#/calculadora', '#/painel', '#/filamentos', '#/calculadora?avancado', '#/produto', '#/impressoras', '#/fornecedores', '#/marcas', '#/cores', '#/estoque', '#/inicio', '#/dicas', '#/qa', '#/clientes', '#/pedidos', '#/prontos', '#/canais', '#/consignacao', '#/planos', '#/financeiro', '#/producao']
 const sample = { grams: 50, pricePerKg: 100, hours: 3, watts: 150, tariff: 1.03, printerPrice: 3500, lifetimeHours: 3000,
   laborMinutes: 10, laborRate: 20, failurePct: 10, quantity: 1, marginPct: 50 }
 const seed = JSON.stringify([

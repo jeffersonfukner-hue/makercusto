@@ -86,6 +86,9 @@ export const readContasFin = (): ContaFin[] => rd('makercusto:contas-fin', parse
 export const writeContasFin = (l: ContaFin[]) => wr('makercusto:contas-fin', l)
 export const readCompras = (): Compra[] => rd('makercusto:compras', parseCompras)
 export const writeCompras = (l: Compra[]) => wr('makercusto:compras', l)
+import { parseFila, type ItemFila } from './domain/fila'
+export const readFila = (): ItemFila[] => rd('makercusto:fila', parseFila)
+export const writeFila = (l: ItemFila[]) => wr('makercusto:fila', l)
 export const readSocios = (): Socio[] => rd('makercusto:socios', parseSocios)
 export const writeSocios = (l: Socio[]) => wr('makercusto:socios', l)
 export const readContas = (): ContaFixa[] => rd('makercusto:contas-fixas', parseContas)

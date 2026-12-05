@@ -25,6 +25,7 @@ Lista viva para usar depois em landing page, tutorial e vídeo. Sempre que entra
 - **Tudo numa tela só**: formulário de um lado e a lista do outro. Um toque abre o item para conferir; "Editar" para mudar. Sem pular de tela em tela e sem perder o que estava digitando (o app pergunta antes).
 - **Produto primeiro, partes depois**: cadastre a caneca e diga quais partes ela tem (base, corpo, logos). O app marca o que falta calcular e não deixa o custo incompleto passar despercebido.
 - Cada parte na impressora em que ela sai: energia e desgaste certos, máquina por máquina.
+- **Nenhuma máquina parada**: a fila de cada impressora com o que falta para os pedidos, e o aviso quando duas impressoras vão precisar do mesmo rolo no mesmo dia.
 - **Mexeu numa parte, o produto acompanha**: o suporte usado em 3 troféus ficou mais caro? Os 3 atualizam na hora e o app avisa quanto a sua margem caiu.
 - Seu tempo do jeito certo: acabamento de cada parte separado da montagem do produto.
 - **Você vê onde o item entrou**: ao salvar, a lista vai até o lançamento novo e ele pisca por uns segundos, mesmo no meio da ordem por data.

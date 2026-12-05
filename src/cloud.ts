@@ -11,6 +11,7 @@ import { normalizarContaFin, parseContasFin, validarContaFin, type ContaFin, typ
 import { parseComprovantes, validarComprovante, type Comprovante, type ComprovanteDraft } from './domain/comprovante'
 import { normalizarCompra, parseCompras, validarCompra, type Compra, type CompraDraft } from './domain/compras'
 import { normalizarSocio, parseSocios, validarSocio, type Socio, type SocioDraft } from './domain/socios'
+import { normalizarFila, parseFila, validarFila, type ItemFila, type ItemFilaDraft } from './domain/fila'
 import { normalizarConta, normalizarLancamento, parseContas, parseLancamentos, validarConta, validarLancamento, type ContaFixa, type ContaFixaDraft, type Lancamento, type LancamentoDraft } from './domain/financeiro'
 import { lerCliente, normalizarCliente, ordenarClientes, validarCliente, type Cliente, type ClienteDraft } from './domain/clientes'
 import { normalizarPedido, ordenarPedidos, parsePedidos, validarPedido, type Pedido, type PedidoDraft } from './domain/pedidos'
@@ -63,6 +64,10 @@ const contaFinParaLinha = (c: ContaFinDraft) => ({ tipo: c.tipo, nome: c.nome, b
   vencimento: c.vencimento, saldo_inicial_centavos: c.saldoInicialCents, saldo_desde: c.saldoDesde || null, ativa: c.ativa })
 export const compraParaLinha = (c: CompraDraft) => ({ ref: c.ref, data: c.data, tipo_local: c.tipoLocal, local: c.local, link: c.link, conta_fin_id: c.contaFinId, chave_nf: c.chaveNf ?? '', loja: c.loja, forma: c.forma, parcelas: c.parcelas, primeiro_venc: c.primeiroVenc,
   socio_id: c.socioId, devolver: c.devolver, frete_centavos: c.freteCents, juros_centavos: c.jurosCents, itens: c.itens, obs: c.obs })
+const filaParaLinha = (x: ItemFilaDraft) => ({ impressora_id: x.impressoraId, impressora: x.impressora, dia: x.dia, produto: x.produto, parte: x.parte, impressoes: x.impressoes,
+  pecas_por_impressao: x.pecasPorImpressao, horas: x.horas, cores: x.cores, pedido: x.pedido, status: x.status, descontos: x.descontos })
+const linhaParaFila = (r: any) => ({ id: r.id, impressoraId: r.impressora_id, impressora: r.impressora, dia: r.dia, produto: r.produto, parte: r.parte, impressoes: r.impressoes,
+  pecasPorImpressao: r.pecas_por_impressao, horas: Number(r.horas), cores: r.cores ?? [], pedido: r.pedido, status: r.status, descontos: r.descontos ?? [] })
 const socioParaLinha = (x: SocioDraft) => ({ nome: x.nome, participacao: x.participacao, ativo: x.ativo })
 const contaParaLinha = (c: ContaFixaDraft) => ({ nome: c.nome, categoria: c.categoria, valor_centavos: c.valorCents, dia: c.dia, ativa: c.ativa, desde: c.desde, dia_util: c.diaUtil })
 
@@ -423,6 +428,29 @@ export function createCloud(db: Db) {
       async remove(id: string): Promise<void> {
         const { error } = await db.from('compras').delete().eq('id', id)
         if (error) throw new Error('Não foi possível excluir a compra na nuvem.')
+      },
+    },
+    fila: {
+      async list(): Promise<ItemFila[]> {
+        const { data, error } = await db.from('fila').select('id, impressora_id, impressora, dia, produto, parte, impressoes, pecas_por_impressao, horas, cores, pedido, status, descontos').order('dia')
+        if (error) throw new Error('Não foi possível carregar a fila de produção da nuvem.')
+        return parseFila(JSON.stringify((data ?? []).map(linhaParaFila)))
+      },
+      async save(d: ItemFilaDraft): Promise<void> {
+        const e = validarFila(d)
+        if (e.length) throw new Error(e[0])
+        const { error } = await db.from('fila').insert(filaParaLinha(normalizarFila(d)))
+        if (error) throw new Error(limitMsg('itens na fila', 500, error, 'Não foi possível pôr na fila na nuvem.'))
+      },
+      async update(id: string, x: ItemFila): Promise<void> {
+        const e = validarFila(x)
+        if (e.length) throw new Error(e[0])
+        const { error } = await db.from('fila').update(filaParaLinha(normalizarFila(x))).eq('id', id)
+        if (error) throw new Error('Não foi possível atualizar a fila na nuvem.')
+      },
+      async remove(id: string): Promise<void> {
+        const { error } = await db.from('fila').delete().eq('id', id)
+        if (error) throw new Error('Não foi possível tirar da fila na nuvem.')
       },
     },
     socios: {

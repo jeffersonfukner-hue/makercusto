@@ -543,3 +543,12 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - O "Parte ou Produto final" saiu do Produto (fica só na Calculadora, com a dica de cadastrar o produto quando for parte).
 - Escrita padrão: sigla de até 3 letras em maiúsculas fica como foi escrita (CRF); texto todo em maiúsculas com palavra longa continua virando normal (COR DE ROSA → Cor de Rosa).
 
+## Produção por impressora: fase 5 do PLANO_PRODUTO (04/12/2026)
+- Tela nova "Produção" (#/producao, plano Pro como Pedidos; no menu do computador entre Pedidos e Painel, no celular em "Mais").
+- "Falta imprimir para os pedidos": pedidos confirmados e em produção (orçamento não entra) × peças por produto de cada parte, menos o que já está na fila ou feito. Um toque preenche o formulário com produto, parte, impressões (placas) e pedido.
+- Fila no padrão formulário + lista: impressora, dia (Hoje/Amanhã), produto, parte, impressões e pedido (ou "para estoque"). Filtros: A fazer, cada impressora, Feitos, Todos.
+- Ficha: Comecei a imprimir, Imprimi (desconta os rolos da cor, purga e torre inclusas; guarda o desconto para desfazer), Desfazer, Editar (trocar de máquina ou de dia), Excluir. Mostra energia e desgaste na impressora que imprimiu.
+- Avisos de cor por dia: a mesma cor em impressoras diferentes com menos rolos do que impressoras ("uma espera a outra") e gramas da fila maiores do que o que resta nos rolos.
+- Produto da Calculadora sem cor informada não desconta rolo (não dá para saber qual).
+- Nuvem: tabela `fila` (migração 20261205010000_fila.sql, teste em supabase/rls14.test.ts). NÃO aplicada no makercusto-novo: a aplicação pelo Claude foi bloqueada pela proteção da sessão; falta o dono autorizar ou rodar no SQL Editor. Sem a tabela, quem está logado vê erro ao carregar a fila; sem login, funciona no navegador.
+
