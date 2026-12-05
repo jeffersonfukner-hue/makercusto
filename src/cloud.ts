@@ -634,6 +634,21 @@ export function createCloud(db: Db) {
         if (error) throw new Error('Não foi possível apagar o registro na nuvem.')
       },
     },
+    // Dicas liberadas para o público. Ler é aberto (até sem conta); publicar e despublicar só o dono (regra no banco).
+    dicas: {
+      async publicadas(): Promise<string[]> {
+        const { data, error } = await db.from('dicas_publicadas').select('dica_id')
+        if (error) throw new Error('Não foi possível carregar as dicas.')
+        return (data ?? []).map((r: any) => String(r.dica_id))
+      },
+      async publicar(id: string, publicar: boolean): Promise<void> {
+        const { error } = publicar
+          ? await db.from('dicas_publicadas').insert({ dica_id: id })
+          : await db.from('dicas_publicadas').delete().eq('dica_id', id)
+        // Já publicada (chave repetida) conta como sucesso.
+        if (error && !(publicar && error.code === '23505')) throw new Error(publicar ? 'Não foi possível publicar a dica.' : 'Não foi possível tirar a dica do ar.')
+      },
+    },
     waitlist: {
       // Repetido conta como sucesso: a pessoa já está na lista e não precisa saber mais que isso.
       async join(email: string): Promise<void> {

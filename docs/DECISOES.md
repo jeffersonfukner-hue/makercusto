@@ -209,7 +209,10 @@
 - 02/12/2026: segunda dica, usar uma peça como torre de purga (Flush into this object e Flush into objects' infill). Sem imagens por enquanto.
 - 02/12/2026: dicas viram card de configuração em checklist (decisão do dono): cada ajuste é uma linha com campo, onde fica e valor; contador e barra; botão Limpar (marcações não ficam salvas); "Ver por quê" e "Ver prints" recolhidos; filtro por tipo de dica nas abas; variações por fatiador só quando existirem. Componente único `CardDica` em `src/Dicas.tsx`, dados em `src/dicas.ts`.
 - 02/12/2026: card ganhou "Dúvidas comuns" (campo `duvidas`) para quem está começando. Dica da purga completada: a torre precisa ficar ligada (documentação do OrcaSlicer: as opções de purga em objeto não funcionam sem ela); passos de ligar a torre, colocar a peça e conferir o resultado.
-- Depois: busca nas dicas, se a lista crescer.
+- 04/12/2026: dicas organizadas em 6 tipos (Primeira camada, Acabamento, Cortar e emendar, Peças funcionais, Multicor, Ajustes e cuidados), com busca (sem acento, procura em título, sintoma, ajustes e dúvidas) e campo "Sintoma" nas dicas que resolvem problema. Caminhos de menu seguem o Orca/Bambu; confirmar no Anycubic Slicer Next.
+- 04/12/2026: publicação pelo dono (decisão do dono). Dica nova nasce "A testar" e só o dono vê; ele testa e clica em Publicar, aí fica para todos (inclusive sem conta). Tabela `dicas_publicadas` (só o id; leitura aberta, publicar e tirar do ar só com `sou_dono()`), migração `20261205020000_dicas_publicadas.sql`, aplicada no Supabase de teste. Publicada de início: superfície lisa (já testada pelo dono).
+- Depois: envio de dicas e dúvidas pelos usuários dentro da tela Dicas.
+- Depois: incentivo para quem manda dica que funciona (bônus, tempo de uso ou outro prêmio; vale o primeiro que mandou a mesma dica). Regra e prêmio a definir pelo dono.
 
 ## Desconto de consumo por rolo (29/11/2026)
 - Regra do dono: ao registrar uma produção (Painel, aba Produção, botão "Registrei esta produção"), o filamento gasto sai do rolo "em uso" da cor. Quando zera, o rolo vira "acabou" e o próximo da mesma cor assume (reserva primeiro, depois o mais antigo). Gasto inclui purga e torre.

@@ -579,8 +579,8 @@ export default function App() {
     return (
       <main className="wrap">
         <Nav route="dicas" account={account} />
-        <Cabecalho titulo="Dicas" ajuda="Configurações e truques que funcionaram nas suas impressões." />
-        <Dicas />
+        <Cabecalho titulo="Dicas" ajuda="Configurações e truques testados, em formato de checklist. Marque cada ajuste enquanto configura o fatiador." />
+        <Dicas dono={donoAtual} />
       </main>
     )
   }
