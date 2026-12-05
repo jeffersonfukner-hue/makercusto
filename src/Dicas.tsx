@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Abas } from './Abas'
 import { DICAS, TIPOS_DICA, buscarDicas, type Dica, type TipoDica } from './dicas'
 import { cloud } from './supabase'
+import { LINKS, TIPOS_LINK, type Link, type TipoLink } from './links'
 
 type Filtro = 'todas' | TipoDica
 type Situacao = 'todas' | 'a-testar' | 'publicadas'
@@ -75,13 +76,35 @@ export function CardDica({ d, pub }: { d: Dica; pub?: Publicacao }) {
 }
 
 /** Quais dicas aparecem: o dono vê todas; o público só as publicadas. Sem banco (uso local), todas. */
-export function dicasVisiveis(lista: Dica[], publicadas: Set<string> | null, dono: boolean, situacao: Situacao = 'todas'): Dica[] {
+export function dicasVisiveis<T extends { id: string }>(lista: T[], publicadas: Set<string> | null, dono: boolean, situacao: Situacao = 'todas'): T[] {
   if (!publicadas) return lista
   if (!dono) return lista.filter((d) => publicadas.has(d.id))
   if (situacao === 'publicadas') return lista.filter((d) => publicadas.has(d.id))
   if (situacao === 'a-testar') return lista.filter((d) => !publicadas.has(d.id))
   return lista
 }
+
+/** Card de site útil. O dono vê a situação, o aviso de afiliado e o botão de publicar. */
+export function CardLink({ l, pub }: { l: Link; pub?: Publicacao }) {
+  return (
+    <article className="card dica dica-link">
+      <div className="dica-tags">
+        <span className="tag">{l.tipo}</span>
+        <small>{l.preco}</small>
+        {pub && <span className={`dica-sit ${pub.publicada ? 'pub' : ''}`}>{pub.publicada ? 'Publicada' : 'A testar'}</span>}
+      </div>
+      <h2><a href={l.url} target="_blank" rel="noopener noreferrer">{l.nome}</a></h2>
+      <p className="dica-quando">{l.oQueFaz}</p>
+      {pub && l.afiliado && <p className="aviso-dica">Só você vê: {l.afiliado} Cadastre-se e me mande o seu link antes de publicar.</p>}
+      <div className="dica-acoes">
+        <a className="dica-abrir" href={l.url} target="_blank" rel="noopener noreferrer">Abrir o site</a>
+        {pub && <span className="dica-botoes"><button type="button" className="dica-limpar" disabled={pub.ocupado} onClick={pub.onTrocar}>{pub.publicada ? 'Tirar do ar' : 'Publicar'}</button></span>}
+      </div>
+    </article>
+  )
+}
+
+type Modo = 'dicas' | 'links'
 
 export function Dicas({ dono = false, inicial }: { dono?: boolean; inicial?: string[] }) {
   const [filtro, setFiltro] = useState<Filtro>('todas')
@@ -91,6 +114,8 @@ export function Dicas({ dono = false, inicial }: { dono?: boolean; inicial?: str
   const [carregando, setCarregando] = useState(!!cloud && !inicial)
   const [ocupado, setOcupado] = useState('')
   const [msg, setMsg] = useState('')
+  const [modo, setModo] = useState<Modo>('dicas')
+  const [filtroLink, setFiltroLink] = useState<'todas' | TipoLink>('todas')
 
   useEffect(() => {
     if (!cloud || inicial) return
@@ -113,19 +138,31 @@ export function Dicas({ dono = false, inicial }: { dono?: boolean; inicial?: str
   }
 
   if (carregando) return <p className="note">Carregando as dicas...</p>
-  const base = dicasVisiveis(DICAS, publicadas, dono, situacao)
-  const usados = TIPOS_DICA.filter((t) => base.some((d) => d.tipo === t))
-  const ativa: Filtro = filtro === 'todas' || usados.includes(filtro) ? filtro : 'todas'
-  const lista = buscarDicas(ativa === 'todas' ? base : base.filter((d) => d.tipo === ativa), q)
   const mostraSituacao = dono && !!publicadas
-  const nPub = publicadas ? DICAS.filter((d) => publicadas.has(d.id)).length : 0
+  const pubDe = (id: string): Publicacao | undefined =>
+    mostraSituacao ? { publicada: publicadas!.has(id), ocupado: ocupado === id, onTrocar: () => void trocar(id) } : undefined
+  const todos = [...DICAS, ...LINKS]
+  const nPub = publicadas ? todos.filter((d) => publicadas.has(d.id)).length : 0
 
-  if (!base.length && !mostraSituacao) return <p className="note">As primeiras dicas estão em teste. Volte em breve.</p>
+  const baseD = dicasVisiveis(DICAS, publicadas, dono, situacao)
+  const baseL = dicasVisiveis(LINKS, publicadas, dono, situacao)
+  if (!dicasVisiveis(DICAS, publicadas, dono).length && !dicasVisiveis(LINKS, publicadas, dono).length && !mostraSituacao)
+    return <p className="note">As primeiras dicas estão em teste. Volte em breve.</p>
+
+  const usados = TIPOS_DICA.filter((t) => baseD.some((d) => d.tipo === t))
+  const ativa: Filtro = filtro === 'todas' || usados.includes(filtro) ? filtro : 'todas'
+  const lista = buscarDicas(ativa === 'todas' ? baseD : baseD.filter((d) => d.tipo === ativa), q)
+  const usadosL = TIPOS_LINK.filter((t) => baseL.some((l) => l.tipo === t))
+  const ativaL = filtroLink === 'todas' || usadosL.includes(filtroLink) ? filtroLink : 'todas'
+  const termo = q.trim().toLowerCase()
+  const listaL = (ativaL === 'todas' ? baseL : baseL.filter((l) => l.tipo === ativaL))
+    .filter((l) => !termo || `${l.nome} ${l.tipo} ${l.oQueFaz}`.toLowerCase().includes(termo))
+
   return (
     <>
       {mostraSituacao && (
         <div className="dica-dono">
-          <p className="note">Só você vê esta barra. {nPub} de {DICAS.length} dicas publicadas; as outras ficam só para você até serem testadas.</p>
+          <p className="note">Só você vê esta barra. {nPub} de {todos.length} itens publicados (dicas e sites); os outros ficam só para você até serem testados.</p>
           <div className="dica-var" role="group" aria-label="Situação">
             {([['todas', 'Todas'], ['a-testar', 'A testar'], ['publicadas', 'Publicadas']] as const).map(([k, t]) =>
               <button type="button" key={k} aria-pressed={situacao === k} onClick={() => setSituacao(k)}>{t}</button>)}
@@ -133,15 +170,31 @@ export function Dicas({ dono = false, inicial }: { dono?: boolean; inicial?: str
         </div>
       )}
       {msg && <p className="aviso-dica" role="alert">{msg}</p>}
-      <input type="search" className="pendsearch dica-busca" placeholder="Buscar: fios, warping, plug, ímã..." value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar dica" />
-      <Abas<Filtro> rotulo="Tipo de dica" ativa={ativa} onChange={setFiltro}
-        abas={[{ chave: 'todas', titulo: 'Todas', contagem: base.length }, ...usados.map((t) => ({ chave: t, titulo: t, contagem: base.filter((d) => d.tipo === t).length }))]} />
-      <div className="dicas" role="tabpanel" id={`painel-${ativa}`} aria-labelledby={`tab-${ativa}`}>
-        {lista.map((d) => (
-          <CardDica key={d.id} d={d} pub={mostraSituacao ? { publicada: publicadas!.has(d.id), ocupado: ocupado === d.id, onTrocar: () => void trocar(d.id) } : undefined} />
-        ))}
-        {!lista.length && <p className="note">Nenhuma dica com "{q}". Tente outra palavra.</p>}
+      <div className="dica-var dica-modo" role="group" aria-label="Mostrar">
+        <button type="button" aria-pressed={modo === 'dicas'} onClick={() => setModo('dicas')}>{`Dicas (${baseD.length})`}</button>
+        <button type="button" aria-pressed={modo === 'links'} onClick={() => setModo('links')}>{`Sites úteis (${baseL.length})`}</button>
       </div>
+      <input type="search" className="pendsearch dica-busca" placeholder={modo === 'dicas' ? 'Buscar: fios, warping, plug, ímã...' : 'Buscar: STL, litofania, fundo, IA...'} value={q} onChange={(e) => setQ(e.target.value)} aria-label={modo === 'dicas' ? 'Buscar dica' : 'Buscar site'} />
+      {modo === 'dicas' ? (
+        <>
+          <Abas<Filtro> rolar rotulo="Tipo de dica" ativa={ativa} onChange={setFiltro}
+            abas={[{ chave: 'todas', titulo: 'Todas', contagem: baseD.length }, ...usados.map((t) => ({ chave: t, titulo: t, contagem: baseD.filter((d) => d.tipo === t).length }))]} />
+          <div className="dicas" role="tabpanel" id={`painel-${ativa}`} aria-labelledby={`tab-${ativa}`}>
+            {lista.map((d) => <CardDica key={d.id} d={d} pub={pubDe(d.id)} />)}
+            {!lista.length && <p className="note">{q.trim() ? `Nenhuma dica com "${q}". Tente outra palavra.` : 'Nenhuma dica aqui ainda.'}</p>}
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="note">Sites gratuitos ou com plano grátis que ajudam no dia a dia: consertar arquivo, achar modelo, fazer litofania e foto para vender.</p>
+          <Abas<'todas' | TipoLink> rolar rotulo="Tipo de site" ativa={ativaL} onChange={setFiltroLink}
+            abas={[{ chave: 'todas', titulo: 'Todos', contagem: baseL.length }, ...usadosL.map((t) => ({ chave: t, titulo: t, contagem: baseL.filter((l) => l.tipo === t).length }))]} />
+          <div className="dicas" role="tabpanel" id={`painel-${ativaL}`} aria-labelledby={`tab-${ativaL}`}>
+            {listaL.map((l) => <CardLink key={l.id} l={l} pub={pubDe(l.id)} />)}
+            {!listaL.length && <p className="note">{q.trim() ? `Nenhum site com "${q}".` : 'Nenhum site aqui ainda.'}</p>}
+          </div>
+        </>
+      )}
     </>
   )
 }

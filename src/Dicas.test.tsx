@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { renderToString } from 'react-dom/server'
-import { Dicas, CardDica, dicasVisiveis } from './Dicas'
+import { Dicas, CardDica, CardLink, dicasVisiveis } from './Dicas'
+import { LINKS, TIPOS_LINK } from './links'
 import { DICAS, TIPOS_DICA, buscarDicas } from './dicas'
 
 describe('Dicas', () => {
@@ -45,6 +46,25 @@ describe('Dicas', () => {
         expect(v.ajustes.length).toBeGreaterThan(0)
         expect(new Set(v.ajustes.map((a) => a.campo)).size).toBe(v.ajustes.length)
       }
+    }
+  })
+  it('sites úteis: botão de modo, card com link seguro e aviso de afiliado só para o dono', () => {
+    expect(renderToString(<Dicas />)).toContain('Sites úteis (')
+    const meshy = LINKS.find((l) => l.id === 'link-meshy')!
+    const publico = renderToString(<CardLink l={meshy} />)
+    expect(publico).toContain('href="https://www.meshy.ai"')
+    expect(publico).toContain('rel="noopener noreferrer"')
+    expect(publico).not.toContain('afiliado')
+    const dono = renderToString(<CardLink l={meshy} pub={{ publicada: false, ocupado: false, onTrocar: () => {} }} />)
+    for (const t of ['Só você vê', 'afiliado', 'Publicar', 'A testar']) expect(dono).toContain(t)
+  })
+  it('links consistentes: id com prefixo e aceito pelo banco, https, tipos válidos, sem repetir', () => {
+    const ids = LINKS.map((l) => l.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    for (const l of LINKS) {
+      expect(l.id).toMatch(/^link-[a-z0-9-]{1,75}$/)
+      expect(l.url.startsWith('https://')).toBe(true)
+      expect(TIPOS_LINK).toContain(l.tipo)
     }
   })
 })

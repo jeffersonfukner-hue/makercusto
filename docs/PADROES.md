@@ -26,6 +26,7 @@ Regra do projeto: **cada coisa existe em um lugar só.** Mudou ali, muda em tudo
 | Cadastro completo: documento (CPF ou CNPJ), contato, endereço com CEP automático | `CamposCadastro.tsx` (`CampoDocumento`, `CamposContato`, `CamposEndereco`, `CamposEmpresa`); regras em `domain/endereco.ts`, `domain/documento.ts`, `domain/cadastro.ts` | Clientes, Fornecedores, Canais (loja física) |
 | Campo em reais (texto para centavos e volta) | `format.ts` (`paraCentavos`, `centavosTexto`) | Financeiro; as telas antigas migram quando forem mexidas |
 | Extrato (rótulo e valor, com linhas de total) | classe `.extrato` em `styles.css` | Financeiro (resultado do mês) |
+| Card de site útil (`CardLink`) e publicação pelo dono (dicas e sites, tabela `dicas_publicadas`) | `Dicas.tsx`, dados em `links.ts` | tela Dicas |
 | Card de configuração (checklist de ajustes, Limpar, Ver por quê, Ver prints, variações por fatiador) | `Dicas.tsx` (`CardDica`), dados em `dicas.ts` | tela Dicas |
 | Formulário + lista (lado a lado no computador, lista do tamanho do formulário com rolagem própria; clique abre ficha em leitura com "Editar"; pergunta antes de descartar alteração; item salvo pisca na lista) | `FormLista.tsx` (`useFormLista` junta tudo: modo, conferência, salvar, abrir, editar, pergunta e destaque; `FormComLista` com `larga` para formulário grande, `ListaLateral`, `Ficha`, `AcoesFicha`, `TituloLista`); estilo no bloco "Formulário + lista" de `styles.css` | Lançamentos, Compras, Contas fixas, Bancos e cartões, Sócios, Filamentos, Estoque, Impressoras, Fornecedores, Cores, Tipos, Marcas, Clientes, Canais, Produtos prontos, Pedidos, Consignação, Produção (filtros ficam em cima da lista) e Produto (sem produto aberto: cadastro + produtos; aberto: seção + lista de seções) |
 | Parte reaproveitada no produto | `comPartesAtuais` (`domain/trabalhos.ts`), aviso em `AvisoPartes.tsx` | Item "Parte: X" usa sempre o custo da versão mais nova da parte; o aviso mostra a mudança de custo e de margem (Produto e Painel) |
@@ -58,7 +59,7 @@ Campo novo nunca nasce solto. Para cada campo, usar o componente da lista abaixo
 ## Unificações feitas (lista antiga de repetições, conferida em 29/11/2026)
 - Janela e confirmação: `Janela.tsx` (`Modal`, `BotaoExcluir`, `BotaoConfirmar`). Nenhuma tela usa `confirm()` nem fundo de janela próprio.
 - Listas e tabelas: `ListaItens.tsx` e `Tabela.tsx` (vira cartão no celular).
-- Escolher filamento e impressora: `Escolher.tsx`. Abas: `Abas.tsx`. Avisos: `Aviso.tsx`.
+- Escolher filamento e impressora: `Escolher.tsx`. Abas: `Abas.tsx` (opção `rolar`: no celular, uma linha com rolagem lateral). Avisos: `Aviso.tsx`.
 - Dinheiro e data: `format.ts`. Nenhuma tela usa `toLocaleString` direto.
 - O que falta e busca de campo: `Pendencias.tsx` em todas as telas.
 - Ainda só no Produto: a barra de resumo do rodapé (`SummaryBar`). Vira componente quando outra tela precisar.
