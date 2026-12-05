@@ -2,7 +2,7 @@
 
 O dono usa mais de um chat ao mesmo tempo, todos na `main` (o link de teste é um só). Para um não atropelar o outro:
 
-1. Antes de começar e antes de cada push: `git pull --rebase`. Se o rebase der conflito em arquivo de outra frente, manter a versão dela e refazer só a sua parte.
+1. Antes de começar e antes de cada push: `git pull --rebase` e olhar "Recados entre frentes" no fim deste arquivo. Se o rebase der conflito em arquivo de outra frente, manter a versão dela e refazer só a sua parte.
 2. Cada frente mexe nos seus arquivos. Nos arquivos compartilhados, mudança pequena e dita na mensagem do commit.
 3. Commit começa com o nome da frente: "Dicas: ...", "App: ...".
 4. Chat novo de uma frente: ler este arquivo, o `AGENTS.md` e as últimas entradas da frente em `docs/DECISOES.md`.
