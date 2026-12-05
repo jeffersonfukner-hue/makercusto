@@ -113,3 +113,36 @@ export function consumoPorCor(saidas: { quando: string; descontos: Desconto[] }[
   return [...m.values()].map(({ ids, ...o }) => ({ ...o, custo: Math.round(o.custo), rolos: ids.size })).sort((a, b) => b.g - a.g)
 }
 export const saidasDaFila = (fila: ItemFila[]) => fila.filter((f) => f.status === 'feito' && f.descontos.length).map((f) => ({ quando: f.dia, descontos: f.descontos }))
+
+// Terceiro bloco (05/12/2026): clientes. Pedido fechado = sem orçamento e cancelado. Cliente é o id do cadastro ou, sem ele, o nome.
+export interface ResumoClientes { compraram: number; novos: number; voltaram: number; ticket: number; top: { cliente: string; pedidos: number; vendido: number }[]; sumidos: { cliente: string; ultimo: string; dias: number; vendido: number }[] }
+export const DIAS_SUMIDO = 60
+export function analiseClientes(l: Pedido[], de: string, hoje: string): ResumoClientes {
+  const chave = (p: Pedido) => p.clienteId || `nome:${foldText(p.clienteNome.trim())}`
+  const fechados = l.filter(conta).sort((a, b) => a.data.localeCompare(b.data))
+  const primeiro = new Map<string, string>(), qtd = new Map<string, number>(), ultimo = new Map<string, string>(), nome = new Map<string, string>(), total = new Map<string, number>()
+  for (const p of fechados) {
+    const k = chave(p); const t = totais(p)
+    if (!primeiro.has(k)) primeiro.set(k, p.data)
+    qtd.set(k, (qtd.get(k) ?? 0) + 1); ultimo.set(k, p.data); nome.set(k, p.clienteNome.trim() || 'Sem nome'); total.set(k, (total.get(k) ?? 0) + t.total - t.freteCobrado)
+  }
+  const doPeriodo = fechados.filter((p) => p.data >= de)
+  const top = new Map<string, { cliente: string; pedidos: number; vendido: number }>()
+  for (const p of doPeriodo) {
+    const k = chave(p); const t = totais(p)
+    const o = top.get(k) ?? { cliente: nome.get(k)!, pedidos: 0, vendido: 0 }
+    o.pedidos++; o.vendido += t.total - t.freteCobrado; top.set(k, o)
+  }
+  const ks = [...top.keys()]
+  const vendido = [...top.values()].reduce((s, x) => s + x.vendido, 0)
+  const dias = (d: string) => Math.round((Date.parse(hoje) - Date.parse(d)) / 86_400_000)
+  return {
+    compraram: ks.length,
+    novos: ks.filter((k) => primeiro.get(k)! >= de).length,
+    voltaram: ks.filter((k) => (qtd.get(k) ?? 0) > 1).length, // já compraram mais de uma vez (contando antes do período)
+    ticket: doPeriodo.length ? Math.round(vendido / doPeriodo.length) : 0,
+    top: [...top.values()].sort((a, b) => b.vendido - a.vendido).slice(0, 5),
+    sumidos: [...ultimo.entries()].map(([k, u]) => ({ cliente: nome.get(k)!, ultimo: u, dias: dias(u), vendido: total.get(k)! }))
+      .filter((x) => x.dias > DIAS_SUMIDO).sort((a, b) => b.vendido - a.vendido).slice(0, 8),
+  }
+}

@@ -50,3 +50,18 @@ describe('análises da produção', () => {
       { cor: 'Vermelho', g: 400, custo: 3900, rolos: 2 }, { cor: 'Preto', g: 50, custo: 400, rolos: 1 }, { cor: 'Rolo apagado', g: 10, custo: 0, rolos: 1 }])
   })
 })
+
+describe('análise de clientes', () => {
+  it('novos, que voltaram, ticket médio, top e sumidos', async () => {
+    const { analiseClientes } = await import('./analises')
+    const l = [
+      ped({ clienteId: 'a', clienteNome: 'Ana', data: '2026-08-10' }), ped({ clienteId: 'a', clienteNome: 'Ana', data: '2026-12-02' }),
+      ped({ clienteNome: 'Bruno', data: '2026-12-03', itens: [{ nome: 'Troféu', qtd: 1, precoCents: 30000, custoCents: 9000 }] }),
+      ped({ clienteNome: 'Carla', data: '2026-07-01' }), ped({ clienteNome: 'Davi', data: '2026-11-30', status: 'orcamento' }), ped({ clienteNome: 'Edu', data: '2026-09-01', status: 'cancelado' }),
+    ]
+    const r = analiseClientes(l, '2026-12-01', '2026-12-05')
+    expect([r.compraram, r.novos, r.voltaram, r.ticket]).toEqual([2, 1, 1, 20000])
+    expect(r.top.map((x) => x.cliente)).toEqual(['Bruno', 'Ana'])
+    expect(r.sumidos).toEqual([{ cliente: 'Carla', ultimo: '2026-07-01', dias: 157, vendido: 10000 }])
+  })
+})

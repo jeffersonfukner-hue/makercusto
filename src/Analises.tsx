@@ -1,13 +1,16 @@
 // Aba Análises do Painel: últimos 12 meses, lucro por produto (e por hora de máquina) e por canal no período escolhido.
 import { useState } from 'react'
-import { consumoPorCor, destaques, horasPorImpressora, inicioPeriodo, lucroPorCanal, lucroPorProduto, PERIODOS, saidasDaFila, ultimosMeses, type Periodo } from './domain/analises'
+import { analiseClientes, DIAS_SUMIDO, consumoPorCor, destaques, horasPorImpressora, inicioPeriodo, lucroPorCanal, lucroPorProduto, PERIODOS, saidasDaFila, ultimosMeses, type Periodo } from './domain/analises'
 import type { Filament } from './domain/filament'
 import type { ItemFila } from './domain/fila'
 import { useRegistros, type ApiRegistros } from './useRegistros'
 import { hojeISO, type Pedido } from './domain/pedidos'
 import type { Linha } from './domain/trabalhos'
-import { money, numero, pct } from './format'
+import { diaBR, money, numero, pct } from './format'
 import { Tabela } from './Tabela'
+import { Numeros } from './Numeros'
+import { ListaLateral } from './FormLista'
+import { irPara } from './TambemE'
 
 const NOME_MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 const rotuloMes = (m: string) => `${NOME_MES[Number(m.slice(5)) - 1]}/${m.slice(2, 4)}`
@@ -26,6 +29,7 @@ export function Analises({ pedidos, linhas, fila = [], rolos = [], historico = n
   const maxMes = Math.max(0, ...meses.map((m) => m.vendido))
   const maxProd = Math.max(0, ...prod.map((p) => p.lucro))
   const maquinas = horasPorImpressora(fila, de)
+  const cli = analiseClientes(pedidos, de, hoje)
   const cores = consumoPorCor([...saidasDaFila(fila), ...regs], rolos, de)
   const maxH = Math.max(0, ...maquinas.map((m) => m.horas)), maxG = Math.max(0, ...cores.map((c) => c.g))
   const temProducao = fila.some((f) => f.status === 'feito') || regs.length > 0
@@ -61,6 +65,16 @@ export function Analises({ pedidos, linhas, fila = [], rolos = [], historico = n
             { titulo: 'Canal', cel: (c) => c.canal }, { titulo: 'Pedidos', cel: (c) => c.pedidos }, { titulo: 'Vendido', cel: (c) => money(c.vendido) },
             { titulo: 'Taxas e imposto', cel: (c) => money(c.taxas) }, { titulo: 'Lucro', cel: (c) => <strong>{money(c.lucro)}</strong>, cls: (c) => (c.lucro < 0 ? 'loss' : undefined) },
             { titulo: 'Margem', cel: (c) => pct(c.margem) }]} />
+          <h3>Clientes</h3>
+          <Numeros itens={[{ valor: cli.compraram, rotulo: 'compraram' }, { valor: cli.novos, rotulo: 'novos' }, { valor: cli.voltaram, rotulo: 'compraram mais de uma vez' }, { valor: money(cli.ticket), rotulo: 'por pedido (média)' }]} />
+          <Tabela chave={(c) => c.cliente} linhas={cli.top} colunas={[
+            { titulo: 'Quem mais comprou', cel: (c) => c.cliente }, { titulo: 'Pedidos', cel: (c) => c.pedidos }, { titulo: 'Vendido', cel: (c) => money(c.vendido) }]} />
+        </>}
+        {cli.sumidos.length > 0 && <>
+          <h3>Sem comprar há mais de {DIAS_SUMIDO} dias</h3>
+          <ListaLateral onAbrir={(id) => irPara('cliente', cli.sumidos[Number(id)].cliente)} rotulo={(x) => `Abrir cliente ${x.titulo}`}
+            itens={cli.sumidos.map((c, i) => ({ id: String(i), titulo: c.cliente, sub: `Último pedido em ${diaBR(c.ultimo)} (${c.dias} dias)`, valor: money(c.vendido), nota: 'comprou no total' }))} />
+          <p className="note">Bons clientes que sumiram. Toque para abrir o cadastro e chamar no WhatsApp.</p>
         </>}
         <h3>Horas de máquina por impressora</h3>
         {!maquinas.length ? <p className="note">Nada marcado como feito na fila de Produção nesse período.</p> : <>
