@@ -49,6 +49,7 @@ Campo novo nunca nasce solto. Para cada campo, usar o componente da lista abaixo
 | Lista que cresce dentro do formulário | "caixa de loja" (`Itens.tsx` `SecaoItens`, `MaterialCalc.tsx`): busca + números pequenos + "+" em cima, lista com editar, remover e total embaixo | Itens comprados, material por cor. Blocos com lixeira no topo e "+ Adicionar" tracejado (`Repetir.tsx`) onde a caixa não couber |
 | Duas ou três opções (Tipo, Total/Por cor) | `Segmentos` (`Campos.tsx`) | Altura de um campo; explicação no "i", nunca texto solto embaixo |
 | Abas | `Abas.tsx` | Mesmo desenho do Financeiro, grudadas no conteúdo. Aba = seção da tela; pílula = filtro da lista |
+| Ler planilha .xlsx | `lerPlanilha` (`domain/xlsxLer.ts`) | Importar ML; serve para outras planilhas (extrato, estoque) |
 | Feedback de salvamento | `salvando(titulo, async (passo) => ...)` e `passo(texto)` (`salvamento.ts`), `PainelSalvamento.tsx` (montado no `main.tsx`) | Já está no `useList` (add, update, remove): toda gravação nova passa por ele. Gravação fora do `useList`: envolver com `salvando` |
 | Só consulta | `fieldset.semborda disabled` + aviso `.consulta` com botão Editar | Calculadora e Produto: o que foi salvo abre travado |
 | Resumo do cálculo (WhatsApp, CSV, planilha) | `domain/resumoCalculo.ts`, `domain/xlsx.ts` (`planilha`), `CompartilharCalculo.tsx` | Calculadora; para exportar outra tabela em .xlsx, monte as linhas `Cel[][]` e use `planilha` |

@@ -1118,3 +1118,10 @@ fieldset.semborda { border: 0; margin: 0; padding: 0; min-width: 0 }
 fieldset.semborda:disabled .input, fieldset.semborda:disabled input, fieldset.semborda:disabled select { opacity: .75; cursor: not-allowed }
 .consulta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; margin-bottom: 10px; border-radius: 10px; background: rgba(15,122,92,.08); border: 1px solid rgba(15,122,92,.25) }
 .consulta p { margin: 0; flex: 1 1 220px }
+/* Importar vendas do Mercado Livre (ImportarML.tsx). */
+.modal.importarml { width: min(680px, 100%); max-height: min(90vh, 900px); overflow: auto }
+.importarml .arquivo { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card, #fff); font-weight: 600 }
+.importarml .arquivo:focus-within { outline: 3px solid var(--accent, #0f7a5c); outline-offset: 2px }
+.ligacoes { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 12px }
+.ligacoes li { border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: grid; gap: 6px }
+.ligacoes li p { margin: 0; overflow-wrap: anywhere }

@@ -20,6 +20,7 @@ import type { Pronto } from './domain/prontos'
 import { ORIGENS, precoParaMargem, taxasPedido, type Canal, type Imposto } from './domain/canais'
 import { Tabela } from './Tabela'
 import { ReciboPedido } from './ReciboPedido'
+import { ImportarML } from './ImportarML'
 import { foldText, titleCase } from './domain/texto'
 import type { Linha } from './domain/trabalhos'
 import { groupVersions } from './domain/versions'
@@ -85,6 +86,7 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, co
   const [pendente, setPendente] = useState<string | null>(null) // cliente recém-cadastrado, à espera do id
   const [baixa, setBaixa] = useState<Pedido | null>(null)
   const [recibo, setRecibo] = useState<Pedido | null>(null)
+  const [importarML, setImportarML] = useState(false)
   const [rel, setRel] = useState({ de: hoje.slice(0, 8) + '01', ate: hoje })
   const [aviso, setAviso] = useState('')
   const r = resumoPedidos(list, hoje)
@@ -187,6 +189,7 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, co
   }
   return (
     <>
+      <p className="rowacts"><button type="button" onClick={() => setImportarML(true)}>{ICONES.arquivo}<span>Importar vendas do Mercado Livre</span></button></p>
       <Numeros itens={[
         { valor: r.abertos, rotulo: 'em aberto' }, { valor: money(r.aReceber), rotulo: 'a receber' },
         { valor: r.atrasados, rotulo: 'atrasados', ruim: r.atrasados > 0 }, { valor: r.semana, rotulo: 'para entregar em 7 dias' },
@@ -360,6 +363,7 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, co
         </section>
       } />
 
+      {importarML && <ImportarML pedidos={list} produtos={produtos} canais={canais} hoje={hoje} onAdd={onAdd} onClose={() => setImportarML(false)} />}
       {recibo && <ReciboPedido pedido={recibo} whatsapp={(() => { const cl = cliente(recibo); return (cl && linkWhatsApp(cl.telefone)) || null })()} onClose={() => setRecibo(null)} />}
       {baixa && (() => {
         const { sai, falta } = previaBaixa(baixa, prontos)
