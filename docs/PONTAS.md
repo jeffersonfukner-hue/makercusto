@@ -9,7 +9,6 @@ Ponto de partida para um chat novo: ler AGENTS.md, docs/PERFIL.md, docs/PADROES.
 - Fora do app: registrar o domínio makercusto.com.br, consultar a marca no INPI, confirmar a variação de logo com contorno.
 
 ## Para conversar (antes de implementar)
-- Importar vendas do Mercado Livre (feito 05/12) (04/12, ideia do dono): baixar a planilha de vendas no painel do vendedor, enviar no app e os pedidos nascem sozinhos (canal Mercado Livre, anúncio, comprador). O anúncio não diz a variação (CRF, Padrão, Âncora) com clareza: na primeira vez o app pergunta "este anúncio + variação é qual produto?" e lembra. Nome personalizado vai para a personalização do pedido. Falta: uma planilha real do dono para ver as colunas.
 - Produto com partes no centro da calculadora (03/12/2026, ideia do dono): criar o produto (ex.: Troféu Microfone Antigo com Clave de Sol), registrar as partes que serão impressas (Microfone, Engate, Suporte, Clave de Sol), calcular cada parte e montar o produto final. Variações do mesmo produto (Presépio monocor x multicor) com custos próprios. "Calcular custo" vindo de um pedido sem custo deve cair nesse fluxo. Respostas do dono fechadas (04/12): impressora por parte, acabamento por parte + montagem (feito), parte reaproveitada atualiza sozinha com aviso (feito). Plano aprovado (docs/PLANO_PRODUTO.md); fases 1 e 2 feitas em 04/12; fase 5 feita em 04/12 (tabela da fila aplicada); fase 3 feita em 04/12 (falta só o suporte do G-code); G-codes do presépio para testar a leitura do suporte.
   - Respostas do dono (03/12): cada parte pode ter a sua impressora (ex.: logos na A1 Mini enquanto a caneca imprime na Kobra X), e a mesma peça pode ir para outra impressora.
   - Comparar variações lado a lado (inteiro x em partes, monocor x multicor) com insights: custo, lucro, tempo de máquina e filamento jogado fora (suporte, purga, torre). O leitor de G-code já identifica o tipo de cada trecho (;TYPE / ; FEATURE): dá para separar o suporte. Falta conferir com G-codes reais (Bambu, Orca, Cura).
@@ -31,7 +30,6 @@ Ponto de partida para um chat novo: ler AGENTS.md, docs/PERFIL.md, docs/PADROES.
 
 ## Próximos (combinados)
 - Leitura do suporte no G-code (espera os G-codes do presépio, inteiro e em partes).
-- Importar vendas do Mercado Livre (espera a planilha do dono).
 
 ## Depois (ideias aprovadas, sem data)
 - Análises, próximos blocos: comparar placas (peças por placa x purga x tempo), desperdício por configuração (esperam os G-codes do presépio para separar o suporte).
