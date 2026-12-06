@@ -23,6 +23,7 @@ import { normalizarConsig, parseConsig, validarConsig, type Consignacao, type Co
 import { normalizarPronto, ordenarProntos, validarPronto, type Pronto, type ProntoDraft } from './domain/prontos'
 import { MAX_REGISTROS, parseRegistros, type Registro } from './domain/consumo'
 import { SEM_TABELA } from './useRegistros'
+import { normalizarAchado, parseAchados, validarAchado, type Achado, type AchadoDraft } from './domain/achados'
 import { addSavedProduct, productsFromRows, type ProductInput, type SavedProduct } from './domain/product'
 
 // Só o que usamos do cliente do Supabase, para poder testar sem rede.
@@ -167,6 +168,32 @@ export function createCloud(db: Db) {
       async remove(id: string): Promise<void> {
         const { error } = await db.from('insumos').delete().eq('id', id)
         if (error) throw new Error('Não foi possível excluir o item na nuvem.')
+      },
+    },
+    achados: {
+      async list(): Promise<Achado[]> {
+        const { data, error } = await db.from('achados').select('id, nome, link_anuncio, link_stl, obs, situacao, criado_em').order('criado_em', { ascending: false })
+        if (error) throw new Error('Não foi possível carregar os achados da nuvem.')
+        return parseAchados(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, nome: r.nome, linkAnuncio: r.link_anuncio, linkStl: r.link_stl, obs: r.obs, situacao: r.situacao, criadoEm: r.criado_em }))))
+      },
+      async save(d: AchadoDraft): Promise<void> {
+        const e = validarAchado(d)
+        if (e.length) throw new Error(e[0])
+        const n = normalizarAchado(d)
+        const { error } = await db.from('achados').insert({ nome: n.nome, link_anuncio: n.linkAnuncio, link_stl: n.linkStl, obs: n.obs, situacao: n.situacao })
+        if (error) throw new Error(limitMsg('achados', 500, error, 'Não foi possível salvar o achado na nuvem.'))
+      },
+      async update(id: string, a: Achado): Promise<void> {
+        const { id: _id, criadoEm: _c, ...d } = a
+        const e = validarAchado(d)
+        if (e.length) throw new Error(e[0])
+        const n = normalizarAchado(d)
+        const { error } = await db.from('achados').update({ nome: n.nome, link_anuncio: n.linkAnuncio, link_stl: n.linkStl, obs: n.obs, situacao: n.situacao }).eq('id', id)
+        if (error) throw new Error('Não foi possível atualizar o achado na nuvem.')
+      },
+      async remove(id: string): Promise<void> {
+        const { error } = await db.from('achados').delete().eq('id', id)
+        if (error) throw new Error('Não foi possível excluir o achado na nuvem.')
       },
     },
     brands: {

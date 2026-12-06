@@ -90,6 +90,8 @@ const CONTEUDO: Record<string, Conteudo> = {
       { titulo: 'Total', cel: (x) => money(x.total) }, { titulo: 'A receber', cel: (x) => (x.receber ? money(x.receber) : 'Pago') }]} /> },
   canais: { titulo: 'Canais de venda', resumo: 'Quanto sobra em cada canal (venda direta, Mercado Livre, Shopee, TikTok Shop e lojas) e o preço certo para cada um.',
     itens: ['Aviso de zona morta: preço em que você recebe menos que um pouco abaixo', 'Taxas de cada canal no lucro do pedido', 'Vendas e lucro por canal no mês'], exemplo: <ExemploCanais /> },
+  achados: { titulo: 'Achados', resumo: 'Guarde os links de anúncios que chamaram a atenção e o link do STL do mesmo produto, para analisar depois se vale produzir.',
+    itens: ['Cole o link do Mercado Livre, Shopee ou outro marketplace', 'Link do MakerWorld, Printables ou outro site de STL ao lado', 'Quem é da sua equipe também guarda links na mesma lista'] },
   consignacao: { titulo: 'Consignação', resumo: 'Peças que você deixa em lojas: o que está em cada loja, quando é o acerto e quanto você recebe.',
     itens: ['Acerto com vendidas e devolvidas', 'Aviso de acerto vencido e de peça parada', 'O que vendeu entra nos seus pedidos'] },
   painel: { titulo: 'Painel', resumo: 'Respostas de produção: quantas peças em N dias, quantas impressoras precisa, quanto filamento comprar, quando a impressora se paga.',

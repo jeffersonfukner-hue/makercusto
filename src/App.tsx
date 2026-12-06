@@ -43,6 +43,8 @@ import { Fila } from './Fila'
 import { addFila, faltaImprimir, type ItemFila, type ItemFilaDraft } from './domain/fila'
 import { ProdutosProntos } from './ProdutosProntos'
 import { Canais } from './Canais'
+import { Achados } from './Achados'
+import { addAchado, type Achado, type AchadoDraft } from './domain/achados'
 import { ConsignacaoTela } from './Consignacao'
 import { addConsig, type Consignacao, type ConsignacaoDraft } from './domain/consignacao'
 import { CANAIS_SUGERIDOS, addCanal, type Canal, type CanalDraft, type Imposto } from './domain/canais'
@@ -82,7 +84,7 @@ import { SecaoItens, itensDoInput, itensParaInput, type ItemF } from './Itens'
 import { useList } from './useList'
 import { ESSENTIAL, inputForMode, type Mode } from './modes'
 import { cloud, onUser, signInWithGoogle, signOut, supabase, type Perfil } from './supabase'
-import { readBrands, readColors, writeBrands, writeColors, readFilaments, readMode, readPrinters, readProducts, readSaved, readStartPage, readSuppliers, readSupplies, readClientes, writeClientes, readPedidos, writePedidos, readProntos, writeProntos, readCanais, writeCanais, readImposto, writeImposto, readReserva, writeReserva, readConsig, writeConsig, readLancamentos, writeLancamentos, readContas, writeContas, readSocios, writeSocios, readFila, writeFila, readCompras, writeCompras, readMateriais, writeMateriais, readComprovantes, writeComprovantes, readContasFin, writeContasFin, writeFilaments, writeMode, writePrinters, writeProducts, writeSaved, writeStartPage, writeSuppliers, writeSupplies } from './storage'
+import { readBrands, readColors, writeBrands, writeColors, readFilaments, readMode, readPrinters, readProducts, readSaved, readStartPage, readSuppliers, readSupplies, readClientes, writeClientes, readPedidos, writePedidos, readProntos, writeProntos, readCanais, writeCanais, readAchados, writeAchados, readImposto, writeImposto, readReserva, writeReserva, readConsig, writeConsig, readLancamentos, writeLancamentos, readContas, writeContas, readSocios, writeSocios, readFila, writeFila, readCompras, writeCompras, readMateriais, writeMateriais, readComprovantes, writeComprovantes, readContasFin, writeContasFin, writeFilaments, writeMode, writePrinters, writeProducts, writeSaved, writeStartPage, writeSuppliers, writeSupplies } from './storage'
 
 const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(',', '.')))
 
@@ -94,7 +96,7 @@ function useRoute() {
     return () => removeEventListener('hashchange', on)
   }, [])
   const r = hash.replace(/^#\/?/, '')
-  return (['painel', 'filamentos', 'produto', 'impressoras', 'fornecedores', 'marcas', 'cores', 'estoque', 'inicio', 'dicas', 'qa', 'clientes', 'pedidos', 'producao', 'prontos', 'canais', 'consignacao', 'planos', 'financeiro', 'perfil'] as const).find((x) => x === r) ?? 'calculadora'
+  return (['painel', 'filamentos', 'produto', 'impressoras', 'fornecedores', 'marcas', 'cores', 'estoque', 'inicio', 'dicas', 'qa', 'clientes', 'pedidos', 'producao', 'prontos', 'canais', 'achados', 'consignacao', 'planos', 'financeiro', 'perfil'] as const).find((x) => x === r) ?? 'calculadora'
 }
 
 type Work = { name: string; kind: Kind }
@@ -209,6 +211,8 @@ export default function App() {
     addLocal: addPronto, toDraft: ({ id: _id, ...d }) => d })
   const can = useList<Canal, CanalDraft>({ nome: 'canal de venda', read: readCanais, write: writeCanais, user, api: cloud?.canais ?? null,
     addLocal: addCanal, toDraft: ({ id: _id, ...d }) => d })
+  const ach = useList<Achado, AchadoDraft>({ nome: 'achado', read: readAchados, write: writeAchados, user, api: cloud?.achados ?? null,
+    addLocal: addAchado, toDraft: ({ id: _id, criadoEm: _c, ...d }) => d })
   // Sem canal salvo (conta nova), os sugeridos valem para os pedidos até a pessoa salvar os dela.
   const canais = can.items.length ? can.items : CANAIS_SUGERIDOS.map((c, i) => ({ id: `sug-${i}`, ...c }))
   const lan = useList<Lancamento, LancamentoDraft>({ nome: 'lançamento', read: readLancamentos, write: writeLancamentos, user, api: cloud?.lancamentos ?? null,
@@ -505,6 +509,16 @@ export default function App() {
       </main>
     )
   }
+  if (route === 'achados') {
+    return (
+      <main className="wrap" data-tab="pagina">
+        <Nav route="achados" account={account} />
+        <Cabecalho titulo="Achados" ajuda="Links de anúncios que chamaram a atenção (Mercado Livre, Shopee...) e do STL do mesmo produto, para analisar depois se vale produzir." />
+        <ImportBar count={ach.localCount} what="achados" onImport={ach.importLocal} />
+        <Achados list={ach.items} onAdd={ach.add} onUpdate={ach.update} onRemove={ach.remove} msg={ach.msg} />
+      </main>
+    )
+  }
   if (route === 'canais') {
     return (
       <main className="wrap">
@@ -667,7 +681,7 @@ function Nav({ route, account }: { route: string; account?: Account }) {
   const abrirCalc = () => { setCampoCalc(ultimoCampo.current?.isConnected ? ultimoCampo.current : null); setCalc((v) => !v) }
   const cur = (r: string) => (route === r ? 'page' : undefined)
   const close = (e: { currentTarget: Element }) => e.currentTarget.closest('details')?.removeAttribute('open')
-  const registers = ['filamentos', 'marcas', 'cores', 'fornecedores', 'estoque', 'impressoras', 'clientes', 'prontos', 'consignacao']
+  const registers = ['achados', 'filamentos', 'marcas', 'cores', 'fornecedores', 'estoque', 'impressoras', 'clientes', 'prontos', 'consignacao']
   return (
     <>
     <nav className="nav" ref={ref} aria-label="Menu principal">
@@ -689,6 +703,7 @@ function Nav({ route, account }: { route: string; account?: Account }) {
           <a className="somobile" href="#/financeiro" aria-current={cur('financeiro')} onClick={close}>Financeiro</a>
           <a href="#/clientes" aria-current={cur('clientes')} onClick={close}>Clientes</a>
           <a className="somobile" href="#/canais" aria-current={cur('canais')} onClick={close}>Canais de venda</a>
+          <a href="#/achados" aria-current={cur('achados')} onClick={close}>Achados (links de anúncios)</a>
           <a href="#/consignacao" aria-current={cur('consignacao')} onClick={close}>Consignação</a>
           <a href="#/prontos" aria-current={cur('prontos')} onClick={close}>Produtos prontos</a>
           <a href="#/filamentos" aria-current={cur('filamentos')} onClick={close}>Filamentos</a>

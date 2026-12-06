@@ -215,6 +215,14 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] Textos em linguagem simples, sem termo técnico solto.
 - [ ] Com conta: criar dados no iPad e abrir no computador. Os mesmos dados aparecem?
 
+## 5e. Achados (links de anúncios)
+- [ ] Cadastros > Achados: colar só o link do Mercado Livre e guardar. Aparece na lista com "Mercado Livre" e o código MLB?
+- [ ] Colar só o link do MakerWorld (ou Printables) e guardar. Aparece "STL no MakerWorld"?
+- [ ] Guardar sem nenhum link: o app pede pelo menos um?
+- [ ] Colar de novo o mesmo anúncio (mesmo vindo de outra busca): o app avisa que já está na lista?
+- [ ] Abrir um achado: os links abrem o anúncio e o STL em outra aba? Trocar a situação para "Vale produzir" e usar o filtro.
+- [ ] Pelo celular da equipe (convidado em Meu perfil > Equipe): guardar um link. Ele aparece na sua lista?
+
 ## Como reportar
 Para cada falha: tela, o que fez, o que esperava, o que aconteceu e, se possível, um print.
 

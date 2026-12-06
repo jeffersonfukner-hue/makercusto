@@ -25,7 +25,7 @@ export const limite = (p: Plano, l: Limite) => LIMITES[p][l]
 
 /** Tela de cada rota e o recurso que ela exige (sem recurso: qualquer conta). */
 export const RECURSO_DA_ROTA: Record<string, Recurso | undefined> = {
-  pedidos: 'pedidos', producao: 'pedidos', clientes: 'pedidos', consignacao: 'pedidos', estoque: 'estoque', prontos: 'estoque', canais: 'canais', financeiro: 'financeiro',
+  pedidos: 'pedidos', producao: 'pedidos', clientes: 'pedidos', consignacao: 'pedidos', estoque: 'estoque', prontos: 'estoque', canais: 'canais', achados: 'canais', financeiro: 'financeiro',
 }
 
 /** Situação da cobrança (vem do aviso do provedor de pagamento). */

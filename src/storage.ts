@@ -104,3 +104,7 @@ export const writeImposto = (i: Imposto) => { try { armazem.setItem('makercusto:
 import { parseConsig, type Consignacao } from './domain/consignacao'
 export const readConsig = (): Consignacao[] => rd('makercusto:consignacoes', parseConsig)
 export const writeConsig = (l: Consignacao[]) => wr('makercusto:consignacoes', l)
+
+import { parseAchados, type Achado } from './domain/achados'
+export const readAchados = (): Achado[] => rd('makercusto:achados', parseAchados)
+export const writeAchados = (l: Achado[]) => wr('makercusto:achados', l)

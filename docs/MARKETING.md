@@ -48,3 +48,4 @@ Lista viva para usar depois em landing page, tutorial e vídeo. Sempre que entra
 - Créditos de IA no plano Pro (ler comprovantes e notas com IA), com compra de créditos extras.
 - Análises (BI): comparar placas, desperdício por configuração, lucro por produto e canal.
 - Conferir extrato do banco: importa o OFX, o app acha a conta sozinho, confere cada linha com o que foi lançado e avisa cobrança estranha (assinatura esquecida, cobrança dupla, valor de teste de fraude, tarifa).
+- Achados: a equipe garimpa anúncios no Mercado Livre e guarda o link junto com o STL do MakerWorld; o app reconhece o site, o código do anúncio e não deixa repetir.

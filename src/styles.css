@@ -471,7 +471,7 @@ html { min-height: 100vh; background-repeat: no-repeat }
 .pedvalores, .pedtotais { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 6px 0 } .pedvalores dt, .pedtotais dt { font-size: .78rem; color: var(--mute) } .pedvalores dd, .pedtotais dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums }
 .pedtotais { grid-template-columns: 1fr; gap: 4px; border-top: 1px solid var(--line); padding-top: 8px; margin-top: 10px } .pedtotais div { display: flex; justify-content: space-between; gap: 10px } .pedtotais .forte dd { font-size: 1.15rem }
 .pedacoes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center } .statuspick { min-width: 0 } .statuspick select { min-width: 9rem }
-.pedform textarea { width: 100%; box-sizing: border-box; border: 0; background: transparent; font: inherit; resize: vertical; padding: 8px 10px }
+.pedform textarea, .field .input textarea { width: 100%; box-sizing: border-box; border: 0; background: transparent; font: inherit; resize: vertical; padding: 8px 10px }
 @media (max-width: 420px) { .pedvalores { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
 /* Menu do topo em telas pequenas: mais junto, para caber em duas linhas; o menu Cadastros abre para a esquerda. */
 @media (max-width: 520px) {

@@ -598,3 +598,11 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Conferência de extrato: as migrações já aplicadas no banco (20261205030000 e 20261205040000) foram trazidas para a main para o histórico do banco bater.
 - Conferir extrato (06/12): motor, tela e teste rls15 vieram da branch feat/conciliacao-extrato para a main (regra dos testes na main). Nova aba Financeiro > Conferir extrato; regras em docs/CONCILIACAO.md. Conta ganhou código do banco, agência e conta (o código vem sozinho do nome do banco). Sem migração nova.
 - Feedback de salvamento (06/12, dono): o painel do canto usava `--card` e `--accent`, que não existem; no escuro ficava fundo branco com letra clara. Agora só variáveis do tema (`--panel`, `--main`, `--warn`), e um teste em padroes.test.ts barra variável de cor inexistente no CSS.
+
+## Achados: links de anúncios e de STL (06/12/2026, pedido do dono)
+- A esposa garimpa no Mercado Livre e guarda os links para o dono analisar depois. Tela "Achados" (#/achados, menu Cadastros): link do anúncio e link do STL (MakerWorld, Printables...), os dois opcionais mas pelo menos um; nome e observação opcionais; situação Analisar, Vale produzir ou Descartada (troca direto na ficha).
+- O app reconhece o site pelo endereço e o código MLB do Mercado Livre; o mesmo anúncio não entra duas vezes (pelo código ou pelo endereço sem rastreio). Busca por nome, site, código ou observação, e filtro por situação.
+- Quem é da equipe (Meu perfil > Equipe) guarda nos dados do dono. Plano: mesmo dos Canais (Comunidade).
+- Regras em `domain/achados.ts` (com testes). Nuvem: tabela `achados` já com `dono_efetivo()`, limite de 500 por dono; migração `20261206200000_achados.sql`; teste `supabase/rls17.test.ts`.
+- Caixa de texto dentro do `Fld` agora tem o mesmo estilo em todo o app (antes só no pedido).
+- Depois: dashboard de marketplaces (`docs/PLANO_MARKETPLACE.md`); o achado vira a base da aba "Pesquisar anúncio". Também depois: abrir o app pelo "Compartilhar" do celular direto nos Achados (PWA com share target).
