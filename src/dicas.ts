@@ -21,6 +21,10 @@ export type Dica = {
   duvidas?: Duvida[]
   prints?: Print[]
   aviso?: string
+  /** O que as variações representam. Padrão: "Fatiador". Ex.: "Filamento" quando cada variação é um material. */
+  rotuloVariacao?: string
+  /** Fatiador ou ferramenta, mostrado nas etiquetas quando as variações não são de fatiador. */
+  ferramenta?: string
   /** Frase do convite para a calculadora, ligada ao assunto da dica. Sem ela, vale o convite padrão. */
   convite?: string
 }
@@ -97,6 +101,91 @@ export const DICAS: Dica[] = [
     }],
     porque: 'A primeira camada é esmagada de propósito para grudar, e o peso das camadas de cima ainda espalha um pouco o plástico mole.',
     duvidas: [{ pergunta: 'Posso só lixar depois?', resposta: 'Pode, ou chanfrar a borda de baixo no desenho (0,5 mm). Mas a compensação resolve sem trabalho extra.' }],
+  },
+
+  {
+    id: 'placa-e-temperatura-da-mesa',
+    titulo: 'Placa de impressão e temperatura da mesa por filamento',
+    tipo: 'Primeira camada',
+    sintoma: 'Trocou a placa e as peças começaram a soltar, empenar ou sair com a base deformada.',
+    quando: 'Sempre que trocar a placa da impressora ou o tipo de filamento. Escolha o filamento abaixo e confira cada item antes de imprimir.',
+    rotuloVariacao: 'Filamento',
+    ferramenta: ORCA,
+    variacoes: [
+      {
+        fatiador: 'PLA',
+        ajustes: [
+          { campo: 'Tipo de placa no fatiador', onde: 'Seletor da placa (Plate type), ao lado da impressora: tem que ser a placa que está na máquina', valor: 'igual à instalada' },
+          { campo: 'Temperatura do bico', onde: 'Filamento › Nozzle temperature (vale a do rolo, se for diferente)', valor: '190–230 °C (padrão 210)' },
+          { campo: 'Mesa na Textured PEI', onde: 'Filamento › Bed temperature › Textured PEI', valor: '45–65 °C (padrão 60)' },
+          { campo: 'Mesa na Smooth PEI', onde: 'Filamento › Bed temperature › Smooth PEI / High Temp', valor: '45–65 °C (padrão 55)' },
+          { campo: 'Mesa na Cool Plate', onde: 'Filamento › Bed temperature › Cool Plate. Na Cool Plate da Anycubic, 45 °C', valor: '35–45 °C (padrão 45)' },
+          { campo: 'Mesa no vidro', onde: 'Filamento › Bed temperature (vidro não tem opção própria; use a do tipo mais parecido)', valor: '55–65 °C (padrão 60)' },
+          { campo: 'Engineering Plate', onde: 'A Bambu não recomenda essa placa para PLA', valor: 'evitar' },
+          { campo: 'Ventoinha nas primeiras camadas', onde: 'Filamento › Cooling › No cooling for the first', valor: '3 camadas' },
+        ],
+      },
+      {
+        fatiador: 'PETG',
+        ajustes: [
+          { campo: 'Tipo de placa no fatiador', onde: 'Seletor da placa (Plate type), ao lado da impressora: tem que ser a placa que está na máquina', valor: 'igual à instalada' },
+          { campo: 'Temperatura do bico', onde: 'Filamento › Nozzle temperature (vale a do rolo, se for diferente)', valor: '230–260 °C (padrão 245)' },
+          { campo: 'Mesa na Textured PEI', onde: 'Filamento › Bed temperature › Textured PEI. Melhor placa para PETG', valor: '60–80 °C (padrão 70)' },
+          { campo: 'Mesa na Smooth PEI', onde: 'Filamento › Bed temperature › Smooth PEI. Só com cola bastão (veja Dúvidas comuns)', valor: '60–80 °C (padrão 70)' },
+          { campo: 'Mesa na Engineering Plate', onde: 'Filamento › Bed temperature › Engineering. Com cola bastão', valor: '60–80 °C (padrão 70)' },
+          { campo: 'Mesa na Cool Plate', onde: 'Cool Plate da Bambu: não use. Cool Plate da Anycubic aceita PETG a 70 °C', valor: 'depende da marca' },
+          { campo: 'Mesa no vidro', onde: 'Só com cola bastão: PETG pode arrancar lascas do vidro', valor: '70–90 °C (padrão 80)' },
+          { campo: 'Cola bastão como separador', onde: 'Camada fina na Smooth PEI, no vidro e na Engineering Plate', valor: 'obrigatória' },
+          { campo: 'Tirar a peça', onde: 'Espere a placa esfriar até a temperatura do ambiente', valor: 'placa fria' },
+        ],
+      },
+      {
+        fatiador: 'ABS e ASA',
+        ajustes: [
+          { campo: 'Tipo de placa no fatiador', onde: 'Seletor da placa (Plate type), ao lado da impressora: tem que ser a placa que está na máquina', valor: 'igual à instalada' },
+          { campo: 'Temperatura do bico', onde: 'Filamento › Nozzle temperature (vale a do rolo, se for diferente)', valor: '240–270 °C (padrão 255)' },
+          { campo: 'Mesa na Textured PEI', onde: 'Filamento › Bed temperature › Textured PEI', valor: '90–110 °C (padrão 100)' },
+          { campo: 'Mesa na Smooth PEI ou Engineering', onde: 'Filamento › Bed temperature. Cola bastão ajuda a segurar e a soltar', valor: '90–110 °C (padrão 100)' },
+          { campo: 'Cool Plate', onde: 'Não aguenta a temperatura nem segura a peça', valor: 'não usar' },
+          { campo: 'Impressora fechada', onde: 'Tampa ou gabinete fechado, longe de vento; ambiente ventilado por causa do cheiro', valor: 'de preferência' },
+          { campo: 'Ventoinha da peça', onde: 'Filamento › Cooling. Desligada nas primeiras camadas e bem baixa no resto', valor: '0 a 15%' },
+          { campo: 'Brim', onde: 'Process › Others › Brim type', valor: 'Outer brim only' },
+        ],
+      },
+      {
+        fatiador: 'TPU',
+        ajustes: [
+          { campo: 'Tipo de placa no fatiador', onde: 'Seletor da placa (Plate type), ao lado da impressora: tem que ser a placa que está na máquina', valor: 'igual à instalada' },
+          { campo: 'Temperatura do bico', onde: 'Filamento › Nozzle temperature (vale a do rolo, se for diferente)', valor: '200–240 °C (padrão 225)' },
+          { campo: 'Mesa na Textured PEI', onde: 'Filamento › Bed temperature › Textured PEI. Melhor placa para TPU, sem cola', valor: '35–45 °C (padrão 40)' },
+          { campo: 'Mesa na Smooth PEI', onde: 'Filamento › Bed temperature › Smooth PEI. Use cola bastão: o TPU gruda muito', valor: '35–45 °C (padrão 40)' },
+          { campo: 'Mesa na Engineering Plate', onde: 'Filamento › Bed temperature › Engineering. Com cola bastão', valor: '30–35 °C (padrão 35)' },
+          { campo: 'Cool Plate', onde: 'A Bambu não recomenda essa placa para TPU', valor: 'evitar' },
+          { campo: 'Tirar a peça', onde: 'Espere esfriar e dobre a placa. Puxar quente estica a peça', valor: 'placa fria' },
+        ],
+      },
+    ],
+    porque: 'O fatiador não sabe qual placa está na máquina: ele usa a que você escolheu na lista. Cada placa tem a sua temperatura de mesa, então trocar a placa de verdade e esquecer de trocar no fatiador faz a mesa aquecer na temperatura de outra placa.',
+    duvidas: [
+      { pergunta: 'Troquei a placa e esqueci de trocar no fatiador. O que acontece?', resposta: 'A mesa aquece na temperatura da placa errada. Se a lista ficou em Cool Plate e você colocou a Textured PEI, a mesa fica fria demais para ela (no PLA, 45 °C em vez de 60 °C): a peça solta ou os cantos levantam. Se ficou ao contrário, a mesa esquenta demais: a base amolece, sai mais larga (pé de elefante) e a peça pode grudar demais. Antes de imprimir, olhe a lista de placas no fatiador.' },
+      { pergunta: 'Cool Plate: como é e para que serve?', resposta: 'Placa lisa feita para PLA em mesa mais fria, o que gasta menos energia. A da Bambu é uma película lisa e não serve para PETG, ABS nem TPU. A da Anycubic é PEI fosco, imprime PLA a 45 °C e aceita PETG a 70 °C. Deixa a base da peça lisa ou levemente fosca.' },
+      { pergunta: 'Smooth PEI: como é e para que serve?', resposta: 'Placa de aço com uma folha de PEI lisa por cima. Deixa a base da peça lisa e brilhante, boa para peças que precisam encaixar ou ficar bonitas por baixo. Segura muito bem, às vezes bem até demais: PETG e TPU podem arrancar pedaços dela sem cola bastão.' },
+      { pergunta: 'Textured PEI: como é e para que serve?', resposta: 'Placa de aço com pó de PEI, áspera ao toque. Passa uma textura fosca para a base da peça, que esconde pequenas falhas. É a mais versátil: PLA, PETG, ABS, ASA e TPU, geralmente sem cola. A peça solta sozinha quando a placa esfria.' },
+      { pergunta: 'Engineering ou High Temp Plate: como é e para que serve?', resposta: 'Placa com revestimento para materiais técnicos e mesa mais quente (PETG, ABS, ASA e outros). Na Bambu, a Engineering pede cola bastão e não é recomendada para PLA. Deixa a base lisa e fosca.' },
+      { pergunta: 'Vidro: como é e para que serve?', resposta: 'Placa de vidro, muito plana e firme. Deixa a base da peça lisa e brilhante. Para PLA funciona bem a 60 °C. Para PETG, use cola bastão, porque ele pode grudar tanto que arranca lascas do vidro. Espere esfriar para tirar a peça.' },
+      { pergunta: 'Por que a cola bastão no PETG em placa lisa?', resposta: 'Na Smooth PEI limpa, o PETG gruda tanto que pode arrancar a superfície da placa ao sair. Uma camada fina de cola bastão funciona como separador: segura durante a impressão e deixa a peça sair depois. A Prusa recomenda não imprimir PETG na placa lisa sem cola.' },
+      { pergunta: 'Por que esperar esfriar no PETG e no TPU?', resposta: 'Na Textured PEI, a peça solta sozinha quando a placa esfria, porque plástico e placa encolhem de jeitos diferentes. Puxar quente força a placa e, no TPU, estica a peça. Espere a temperatura do ambiente e dobre a placa de leve.' },
+      { pergunta: 'Por que ABS e ASA são mais difíceis?', resposta: 'Eles encolhem bastante ao esfriar. Se a peça esfria rápido ou com vento, os cantos levantam e a peça pode rachar entre as camadas. Por isso pedem mesa a uns 100 °C, ventoinha quase desligada e, de preferência, impressora fechada. Soltam cheiro: deixe o ambiente ventilado.' },
+      { pergunta: 'A peça está soltando. O que conferir primeiro?', resposta: 'Nesta ordem: tipo de placa no fatiador igual à instalada, placa limpa (sem gordura), temperatura da mesa dentro da faixa, ventoinha desligada nas 3 primeiras camadas e altura do bico (Z-offset). Veja também a dica "Peça não gruda na mesa".' },
+      { pergunta: 'A base saiu mais larga (pé de elefante). E agora?', resposta: 'Mesa quente demais ou bico baixo demais. Confira se a placa certa está escolhida no fatiador, baixe 5 °C na mesa e use a compensação de pé de elefante. Veja a dica "Base mais larga que o resto".' },
+      { pergunta: 'Os cantos estão levantando (empenamento). O que fazer?', resposta: 'Mesa fria para a placa escolhida, vento ou ventoinha cedo demais. Confira a placa no fatiador, suba a mesa para o padrão da tabela, desligue a ventoinha nas primeiras camadas e use brim. Veja a dica "Cantos levantando (warping)".' },
+      { pergunta: 'A peça grudou demais. Como tirar sem estragar a placa?', resposta: 'Espere a placa esfriar por completo e dobre a placa de leve. Se ainda não sair, com a placa fria, pingue álcool isopropílico em volta da base e espere alguns minutos. Não use espátula de metal na Smooth PEI. Da próxima vez, use cola bastão como separador.' },
+      { pergunta: 'Como limpar a placa?', resposta: 'No dia a dia, com a placa fria: papel toalha com álcool isopropílico (90% ou mais). Não use álcool de farmácia para a pele, que pode ter óleo. De tempos em tempos, ou quando a aderência cair: água morna com detergente neutro, enxágue e seque com papel limpo. Nunca use acetona na placa texturizada. E não encoste os dedos na área de impressão: a gordura da pele é a causa mais comum de peça soltando.' },
+      { pergunta: 'Por que a texturizada pede a primeira camada mais esmagada?', resposta: 'O bico encosta no alto das ondinhas da textura, então sobra espaço embaixo. Com a primeira camada um pouco mais esmagada, o plástico preenche a textura e gruda melhor. Alguns fatiadores já baixam o bico sozinhos quando a Textured PEI está escolhida, outro motivo para escolher a placa certa. Se precisar, ajuste o Z-offset em passos de 0,02 mm.' },
+      { pergunta: 'Brim e ventoinha ajudam mesmo?', resposta: 'Ajudam. O brim é uma borda fina em volta da peça que aumenta a área grudada e segura os cantos (sai com a unha). Deixar a ventoinha desligada nas 3 primeiras camadas evita que a base esfrie e encolha antes de grudar.' },
+    ],
+    aviso: 'As faixas vêm das tabelas da Bambu, da Anycubic e da Prusa. O padrão é um ponto de partida: se o rolo do filamento indicar outra temperatura, vale a do rolo. Teste com uma peça pequena antes de uma grande.',
+    convite: 'Peça que solta da mesa é filamento, energia e hora de máquina perdidos. Veja quanto custa uma peça de verdade, com a taxa de falhas na conta.',
   },
 
   // ===== Acabamento =====
@@ -594,7 +683,7 @@ export function buscarDicas(lista: Dica[], q: string): Dica[] {
   if (!termo) return lista
   return lista.filter((d) => sem([
     d.titulo, d.tipo, d.sintoma ?? '', d.quando,
-    ...d.variacoes.flatMap((v) => v.ajustes.map((a) => `${a.campo} ${a.onde}`)),
+    ...d.variacoes.flatMap((v) => [v.fatiador, ...v.ajustes.map((a) => `${a.campo} ${a.onde}`)]),
     ...(d.duvidas ?? []).map((x) => x.pergunta),
   ].join(' ')).includes(termo))
 }

@@ -92,3 +92,25 @@ describe('convite para a calculadora', () => {
     expect(renderToString(<CardDica d={d} pub={{ publicada: false, ocupado: false, onTrocar: () => {} }} />)).not.toContain(`/dicas/${d.id}/`)
   })
 })
+
+describe('dica de placas e temperatura da mesa', () => {
+  const d = DICAS.find((x) => x.id === 'placa-e-temperatura-da-mesa')!
+  it('variações por filamento, com o rótulo certo e o fatiador nas etiquetas', () => {
+    expect(d.variacoes.map((v) => v.fatiador)).toEqual(['PLA', 'PETG', 'ABS e ASA', 'TPU'])
+    const h = renderToString(<CardDica d={d} />)
+    expect(h).toContain('aria-label="Filamento"')
+    expect(h).toContain('Anycubic Slicer Next, Orca e Bambu Studio')
+    expect(h).not.toContain('aria-label="Fatiador"')
+  })
+  it('o primeiro item de todo filamento é trocar a placa no fatiador', () => {
+    for (const v of d.variacoes) expect(v.ajustes[0].campo).toBe('Tipo de placa no fatiador')
+  })
+  it('toda temperatura vem como faixa com padrão', () => {
+    for (const v of d.variacoes) for (const a of v.ajustes) if (/°C/.test(a.valor) && !a.onde.includes('Anycubic')) expect(a.valor).toMatch(/^\d+–\d+ °C \(padrão \d+\)$/)
+  })
+  it('a busca acha por filamento e por placa', () => {
+    expect(buscarDicas(DICAS, 'PETG').map((x) => x.id)).toContain(d.id)
+    expect(buscarDicas(DICAS, 'textured pei').map((x) => x.id)).toContain(d.id)
+  })
+})
+
