@@ -34,7 +34,7 @@ export function CardDica({ d, pub, hrefCalc, pagina }: { d: Dica; pub?: Publicac
     <article className="card dica">
       <div className="dica-tags">
         <span className="tag">{d.tipo}</span>
-        {d.variacoes.length === 1 && <small>{v.fatiador}</small>}
+        {d.variacoes.length === 1 ? <small>{v.fatiador}</small> : d.ferramenta && <small>{d.ferramenta}</small>}
         {pub && <span className={`dica-sit ${pub.publicada ? 'pub' : ''}`}>{pub.publicada ? 'Publicada' : 'A testar'}</span>}
       </div>
       <div className="dica-topo">
@@ -45,7 +45,7 @@ export function CardDica({ d, pub, hrefCalc, pagina }: { d: Dica; pub?: Publicac
       <p className="dica-quando"><b>Quando usar:</b> {d.quando}</p>
       <div className="dica-barra" aria-hidden="true"><span style={{ width: `${total ? (feitos.size / total) * 100 : 0}%` }} /></div>
       {d.variacoes.length > 1 && (
-        <div className="dica-var" role="group" aria-label="Fatiador">
+        <div className="dica-var" role="group" aria-label={d.rotuloVariacao ?? 'Fatiador'}>
           {d.variacoes.map((x, i) => <button type="button" key={x.fatiador} aria-pressed={i === vi} onClick={() => mudaVariacao(i)}>{x.fatiador}</button>)}
         </div>
       )}
