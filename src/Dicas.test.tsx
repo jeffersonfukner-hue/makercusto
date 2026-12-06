@@ -114,3 +114,12 @@ describe('dica de placas e temperatura da mesa', () => {
   })
 })
 
+describe('dica de curvar logo', () => {
+  const d = DICAS.find((x) => x.id === 'curvar-logo-impressa')!
+  it('dois métodos, água quente primeiro, e a busca acha por logo, curvar e cilindro', () => {
+    expect(d.variacoes.map((v) => v.fatiador)).toEqual(['Água quente (mais seguro)', 'Soprador térmico'])
+    expect(renderToString(<CardDica d={d} />)).toContain('aria-label="Método"')
+    for (const q of ['logo', 'curvar', 'cilíndrica', 'soprador']) expect(buscarDicas(DICAS, q).map((x) => x.id)).toContain(d.id)
+  })
+})
+
