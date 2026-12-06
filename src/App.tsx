@@ -478,7 +478,7 @@ export default function App() {
           socios={soc.items} onAddSocio={soc.add} onUpdateSocio={(x) => soc.update({ id: x.id, ...normalizarSocio(x) })} onRemoveSocio={soc.remove}
           comprovantes={cmp.items} onAddComp={cmp.add} onUpdateComp={(x) => cmp.update(x)} onRemoveComp={cmp.remove}
           contasFin={cfn.items} onAddContaFin={cfn.add} onUpdateContaFin={(x) => cfn.update({ id: x.id, ...normalizarContaFin(x) })} onRemoveContaFin={cfn.remove}
-          msg={lan.msg || cfx.msg || soc.msg || com.msg || cfn.msg || fil.msg || stock.msg} />
+          extrato={user && cloud ? cloud.extrato : null} msg={lan.msg || cfx.msg || soc.msg || com.msg || cfn.msg || fil.msg || stock.msg} />
       </main>
     )
   }

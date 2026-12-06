@@ -116,9 +116,9 @@ export function dadosDemo(agora = new Date()): Record<string, string> {
   const lanc = (id: string, dias: number, tipo: string, categoria: string, valor: number, descricao = '', extra: Record<string, unknown> = {}) =>
     ({ id, data: noMes(dias), tipo, categoria, valorCents: R(valor), descricao, contaId: '', referente: '', socioId: '', devolver: false, vence: '', aPagar: false, compraId: '', contaFinId: '', pagoComId: '', ...extra })
   const contasFin = [
-    { id: 'demo-fin-1', tipo: 'conta', nome: 'Conta PJ', banco: 'Nubank', dono: '', bandeira: '', final: '', fechamento: 0, vencimento: 0, saldoInicialCents: R(1500), saldoDesde: dia(40), ativa: true },
-    { id: 'demo-fin-2', tipo: 'cartao', nome: '', banco: 'Inter', dono: '', bandeira: 'Mastercard', final: '4821', fechamento: 13, vencimento: 20, saldoInicialCents: 0, saldoDesde: '', ativa: true },
-    { id: 'demo-fin-3', tipo: 'cartao', nome: '', banco: 'Itaú', dono: 'demo-soc-2', bandeira: 'Visa', final: '2734', fechamento: 5, vencimento: 12, saldoInicialCents: 0, saldoDesde: '', ativa: true },
+    { id: 'demo-fin-1', tipo: 'conta', nome: 'Conta PJ', banco: 'Nubank', dono: '', bandeira: '', final: '', fechamento: 0, vencimento: 0, saldoInicialCents: R(1500), saldoDesde: dia(40), bancoCodigo: '260', agencia: '0001', numero: '12345678-9', ativa: true },
+    { id: 'demo-fin-2', tipo: 'cartao', nome: '', banco: 'Inter', dono: '', bandeira: 'Mastercard', final: '4821', fechamento: 13, vencimento: 20, saldoInicialCents: 0, saldoDesde: '', bancoCodigo: '', agencia: '', numero: '', ativa: true },
+    { id: 'demo-fin-3', tipo: 'cartao', nome: '', banco: 'Itaú', dono: 'demo-soc-2', bandeira: 'Visa', final: '2734', fechamento: 5, vencimento: 12, saldoInicialCents: 0, saldoDesde: '', bancoCodigo: '', agencia: '', numero: '', ativa: true },
   ]
   const contas = [
     { id: 'demo-cf-1', nome: 'Conta De Luz', categoria: 'Energia', valorCents: R(180), dia: 10, diaUtil: true, ativa: true, desde: dia(90).slice(0, 7) },

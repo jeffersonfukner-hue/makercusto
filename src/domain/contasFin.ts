@@ -6,7 +6,7 @@
 //   e faturas/boletos pagos com ela. Lançamento "a pagar" ainda não mexe no saldo.
 // Dinheiro em centavos.
 import { checar, mensagens, type Falta } from './faltas'
-import { titleCase } from './texto'
+import { foldText, titleCase } from './texto'
 import type { Lancamento } from './financeiro'
 import type { Pedido } from './pedidos'
 
@@ -15,14 +15,19 @@ export interface ContaFin {
   id: string; tipo: TipoContaFin; nome: string; banco: string; dono: string // dono: '' = empresa, senão id do sócio
   bandeira: string; final: string; fechamento: number; vencimento: number // cartão (fechamento/vencimento 0 = não informado)
   saldoInicialCents: number; saldoDesde: string // conta
+  bancoCodigo: string; agencia: string; numero: string // conta: para reconhecer o extrato (OFX). Código do banco (ex.: 260), agência e conta com dígito
   ativa: boolean
 }
 export type ContaFinDraft = Omit<ContaFin, 'id'>
 export const MAX_CONTAS_FIN = 30
 export const BANCOS = ['Nubank', 'Itaú', 'Bradesco', 'Banco do Brasil', 'Caixa', 'Santander', 'Inter', 'C6 Bank', 'Mercado Pago', 'PicPay', 'PagBank',
   'Sicredi', 'Sicoob', 'Neon', 'BTG Pactual', 'Banrisul', 'Cora', 'Stone', 'InfinitePay']
+/** Código de compensação dos bancos da lista (preenche sozinho o código ao escolher o banco). */
+export const CODIGO_BANCO: Record<string, string> = { Nubank: '260', 'Itaú': '341', Bradesco: '237', 'Banco do Brasil': '001', Caixa: '104', Santander: '033', Inter: '077',
+  'C6 Bank': '336', 'Mercado Pago': '323', 'PicPay': '380', PagBank: '290', Sicredi: '748', Sicoob: '756', Neon: '536', 'BTG Pactual': '208', Banrisul: '041', Cora: '403', Stone: '197', InfinitePay: '542' }
+export const codigoDoBanco = (banco: string) => Object.entries(CODIGO_BANCO).find(([n]) => foldText(n) === foldText(banco.trim()))?.[1] ?? ''
 export const BANDEIRAS = ['Visa', 'Mastercard', 'Elo', 'American Express', 'Hipercard']
-export const contaFinVazia = (tipo: TipoContaFin = 'conta'): ContaFinDraft => ({ tipo, nome: '', banco: '', dono: '', bandeira: '', final: '', fechamento: 0, vencimento: 0, saldoInicialCents: 0, saldoDesde: '', ativa: true })
+export const contaFinVazia = (tipo: TipoContaFin = 'conta'): ContaFinDraft => ({ tipo, nome: '', banco: '', dono: '', bandeira: '', final: '', fechamento: 0, vencimento: 0, saldoInicialCents: 0, saldoDesde: '', bancoCodigo: '', agencia: '', numero: '', ativa: true })
 
 const ehData = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s))
 const dia = (n: number, vazio: boolean) => (vazio && n === 0) || (Number.isInteger(n) && n >= 1 && n <= 31)
@@ -39,6 +44,9 @@ export function faltasContaFin(d: ContaFinDraft): Falta[] {
   } else {
     e('saldoInicial', !(Number.isInteger(d.saldoInicialCents) && Math.abs(d.saldoInicialCents) <= 1_000_000_000), 'Informe o saldo inicial (pode ser zero ou negativo).')
     e('saldoDesde', !ehData(d.saldoDesde), 'Informe a data do saldo inicial.')
+    e('bancoCodigo', !/^\d{0,5}$/.test(d.bancoCodigo ?? ''), 'Código do banco só com números (ex.: 260).')
+    e('agencia', (d.agencia ?? '').length > 12, 'Agência com até 12 caracteres.')
+    e('numero', (d.numero ?? '').length > 20, 'Conta com até 20 caracteres.')
   }
   return l
 }
@@ -48,6 +56,7 @@ export function normalizarContaFin(d: ContaFinDraft): ContaFinDraft {
   return {
     ...d, nome: d.nome.trim(), banco: titleCase(d.banco.trim()), bandeira: cartao ? titleCase(d.bandeira.trim()) : '', final: cartao ? d.final : '',
     fechamento: cartao ? d.fechamento : 0, vencimento: cartao ? d.vencimento : 0, saldoInicialCents: cartao ? 0 : d.saldoInicialCents, saldoDesde: cartao ? '' : d.saldoDesde,
+    bancoCodigo: cartao ? '' : (d.bancoCodigo ?? '').trim(), agencia: cartao ? '' : (d.agencia ?? '').trim(), numero: cartao ? '' : (d.numero ?? '').trim(),
   }
 }
 /** Nome para mostrar: "Nubank Visa final 2734" (cartão) ou "Nubank" (conta); o apelido vem primeiro, se houver. */
@@ -62,9 +71,10 @@ export function addContaFin(l: ContaFin[], d: ContaFinDraft, id: string): ContaF
   if (l.length >= MAX_CONTAS_FIN) throw new Error(`Limite de ${MAX_CONTAS_FIN} contas e cartões.`)
   return ordenarContasFin([...l, { id, ...normalizarContaFin(d) }])
 }
+const comDadosBanco = (x: any) => (x && typeof x === 'object' ? { bancoCodigo: '', agencia: '', numero: '', ...x } : x)
 const ehContaFin = (x: any): x is ContaFin => !!x && typeof x.id === 'string' && (x.tipo === 'conta' || x.tipo === 'cartao') && typeof x.ativa === 'boolean' && validarContaFin(x).length === 0
 export function parseContasFin(raw: string | null): ContaFin[] {
-  try { const d = JSON.parse(raw ?? '[]'); return Array.isArray(d) ? ordenarContasFin(d.filter(ehContaFin)).slice(0, MAX_CONTAS_FIN) : [] } catch { return [] }
+  try { const d = JSON.parse(raw ?? '[]'); return Array.isArray(d) ? ordenarContasFin(d.map(comDadosBanco).filter(ehContaFin)).slice(0, MAX_CONTAS_FIN) : [] } catch { return [] }
 }
 
 const daysIn = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate()

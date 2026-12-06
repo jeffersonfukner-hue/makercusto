@@ -31,6 +31,7 @@ Regra do projeto: **cada coisa existe em um lugar só.** Mudou ali, muda em tudo
 | Card de configuração (checklist de ajustes, Limpar, Ver por quê, Ver prints, variações por fatiador) | `Dicas.tsx` (`CardDica`), dados em `dicas.ts` | tela Dicas |
 | Formulário + lista (lado a lado no computador, lista do tamanho do formulário com rolagem própria; clique abre ficha em leitura com "Editar"; pergunta antes de descartar alteração; item salvo pisca na lista) | `FormLista.tsx` (`useFormLista` junta tudo: modo, conferência, salvar, abrir, editar, pergunta e destaque; `FormComLista` com `larga` para formulário grande, `ListaLateral`, `Ficha`, `AcoesFicha`, `TituloLista`); estilo no bloco "Formulário + lista" de `styles.css` | Lançamentos, Compras, Contas fixas, Bancos e cartões, Sócios, Filamentos, Estoque, Impressoras, Fornecedores, Cores, Tipos, Marcas, Clientes, Canais, Produtos prontos, Pedidos, Consignação, Produção (filtros ficam em cima da lista) e Produto (sem produto aberto: cadastro + produtos; aberto: seção + lista de seções) |
 | Parte reaproveitada no produto | `comPartesAtuais` (`domain/trabalhos.ts`), aviso em `AvisoPartes.tsx` | Item "Parte: X" usa sempre o custo da versão mais nova da parte; o aviso mostra a mudança de custo e de margem (Produto e Painel) |
+| Conferência de extrato (OFX, conta reconhecida, vínculo, alertas) | `domain/conciliacao/*` (`analise.ts` junta o motor com o banco), `ConferirExtrato.tsx`, `cloud.extrato`; regras em `docs/CONCILIACAO.md` | Financeiro > Conferir extrato |
 | Tema claro e escuro (botão lua/sol) | `Temas.tsx` + bloco `:root[data-tema="oficina"]` em `styles.css` | o app inteiro |
 
 ## Checklist de todo formulário novo (conferir ANTES de entregar)
@@ -80,4 +81,4 @@ Alterar o componente ou a variável de CSS. As telas não repetem estilo própri
 
 ## Cores e tema escuro
 - O app tem só claro e escuro (decisão do dono). Para ajustar o escuro, trocar as variáveis no bloco `:root[data-tema="oficina"]` de `styles.css` (`--bg`, `--panel`, `--ink`, `--main`, `--hero-bg`...).
-- Regra: **nenhuma cor escrita direto em componente ou tela**, só variáveis. Assim os dois temas valem para todas as telas, atuais e futuras.
+- Regra: **nenhuma cor escrita direto em componente ou tela**, só variáveis. E só variáveis que existem (`--panel`, `--main`, `--warn`...): variável inventada cai no valor de reserva e quebra o tema escuro (o teste em `padroes.test.ts` barra). Assim os dois temas valem para todas as telas, atuais e futuras.

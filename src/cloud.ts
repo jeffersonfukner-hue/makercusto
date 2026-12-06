@@ -7,6 +7,7 @@ import { validatePrinter, type UserPrinter, type UserPrinterDraft } from './doma
 import { lerSupplier, normalizarSupplier, ordenarSuppliers, validateSupplier, type Supplier, type SupplierDraft } from './domain/supplier'
 import { normalizeSupply, validateSupply, type Supply, type SupplyDraft } from './domain/supply'
 import { validarResposta, type RespostaQA } from './domain/qa'
+import type { Importacao, LinhaExtrato, MovimentoSistema, Ref, Vinculo } from './domain/conciliacao/analise'
 import { normalizarContaFin, parseContasFin, validarContaFin, type ContaFin, type ContaFinDraft } from './domain/contasFin'
 import { parseComprovantes, validarComprovante, type Comprovante, type ComprovanteDraft } from './domain/comprovante'
 import { normalizarCompra, parseCompras, validarCompra, type Compra, type CompraDraft } from './domain/compras'
@@ -61,7 +62,7 @@ const comprovanteParaLinha = (c: ComprovanteDraft) => ({ valor_centavos: c.valor
 export const lancParaLinha = (l: LancamentoDraft) => ({ data: l.data, tipo: l.tipo, descricao: l.descricao, categoria: l.categoria, valor_centavos: l.valorCents, conta_id: l.contaId, referente: l.referente,
   socio_id: l.socioId, devolver: l.devolver, vence: l.vence, a_pagar: l.aPagar, compra_id: l.compraId, conta_fin_id: l.contaFinId, pago_com_id: l.pagoComId })
 const contaFinParaLinha = (c: ContaFinDraft) => ({ tipo: c.tipo, nome: c.nome, banco: c.banco, dono: c.dono, bandeira: c.bandeira, final: c.final, fechamento: c.fechamento,
-  vencimento: c.vencimento, saldo_inicial_centavos: c.saldoInicialCents, saldo_desde: c.saldoDesde || null, ativa: c.ativa })
+  vencimento: c.vencimento, saldo_inicial_centavos: c.saldoInicialCents, saldo_desde: c.saldoDesde || null, banco_codigo: c.bancoCodigo, agencia: c.agencia, numero: c.numero, ativa: c.ativa })
 export const compraParaLinha = (c: CompraDraft) => ({ ref: c.ref, data: c.data, tipo_local: c.tipoLocal, local: c.local, link: c.link, conta_fin_id: c.contaFinId, chave_nf: c.chaveNf ?? '', loja: c.loja, forma: c.forma, parcelas: c.parcelas, primeiro_venc: c.primeiroVenc,
   socio_id: c.socioId, devolver: c.devolver, frete_centavos: c.freteCents, juros_centavos: c.jurosCents, itens: c.itens, obs: c.obs })
 const filaParaLinha = (x: ItemFilaDraft) => ({ impressora_id: x.impressoraId, impressora: x.impressora, dia: x.dia, produto: x.produto, parte: x.parte, impressoes: x.impressoes,
@@ -389,10 +390,10 @@ export function createCloud(db: Db) {
     },
     contasFin: {
       async list(): Promise<ContaFin[]> {
-        const { data, error } = await db.from('contas_fin').select('id, tipo, nome, banco, dono, bandeira, final, fechamento, vencimento, saldo_inicial_centavos, saldo_desde, ativa')
+        const { data, error } = await db.from('contas_fin').select('id, tipo, nome, banco, dono, bandeira, final, fechamento, vencimento, saldo_inicial_centavos, saldo_desde, banco_codigo, agencia, numero, ativa')
         if (error) throw new Error('Não foi possível carregar as contas e cartões da nuvem.')
         return parseContasFin(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, tipo: r.tipo, nome: r.nome, banco: r.banco, dono: r.dono, bandeira: r.bandeira, final: r.final,
-          fechamento: r.fechamento, vencimento: r.vencimento, saldoInicialCents: r.saldo_inicial_centavos, saldoDesde: r.saldo_desde ?? '', ativa: r.ativa }))))
+          fechamento: r.fechamento, vencimento: r.vencimento, saldoInicialCents: r.saldo_inicial_centavos, saldoDesde: r.saldo_desde ?? '', bancoCodigo: r.banco_codigo ?? '', agencia: r.agencia ?? '', numero: r.numero ?? '', ativa: r.ativa }))))
       },
       async save(d: ContaFinDraft): Promise<void> {
         const e = validarContaFin(d)
@@ -409,6 +410,88 @@ export function createCloud(db: Db) {
       async remove(id: string): Promise<void> {
         const { error } = await db.from('contas_fin').delete().eq('id', id)
         if (error) throw new Error('Não foi possível excluir na nuvem.')
+      },
+    },
+    // Conferência de extrato (Pro, só na nuvem). Regras em docs/CONCILIACAO.md; o banco trava vínculo e justificativa.
+    extrato: {
+      async importacoes(contaId: string): Promise<Importacao[]> {
+        const { data, error } = await db.from('extrato_importacoes').select('id, conta_fin_id, arquivo, inicio, fim, saldo_centavos, saldo_em, linhas_total, linhas_novas, criado_em')
+          .eq('conta_fin_id', contaId).order('criado_em', { ascending: false }).limit(200)
+        if (error) throw new Error('Não foi possível carregar as importações de extrato.')
+        return (data ?? []).map((r: any) => ({ id: r.id, contaId: r.conta_fin_id, arquivo: r.arquivo, inicio: r.inicio ?? '', fim: r.fim ?? '', saldoCents: r.saldo_centavos == null ? null : Number(r.saldo_centavos),
+          saldoEm: r.saldo_em ?? '', total: r.linhas_total, novas: r.linhas_novas, criadoEm: r.criado_em }))
+      },
+      async linhas(contaId: string): Promise<LinhaExtrato[]> {
+        const { data, error } = await db.from('extrato_linhas').select('id, importacao_id, conta_fin_id, data, valor_centavos, descricao, status, vinculo_tipo, vinculo_confianca, sugestoes, nota, alertas, alerta_status, alerta_nota')
+          .eq('conta_fin_id', contaId).order('data', { ascending: false }).limit(5000)
+        if (error) throw new Error('Não foi possível carregar o extrato.')
+        return (data ?? []).map((r: any) => ({ id: r.id, importacaoId: r.importacao_id, contaId: r.conta_fin_id, data: r.data, valorCents: Number(r.valor_centavos), descricao: r.descricao,
+          status: r.status, vinculoTipo: r.vinculo_tipo, confianca: r.vinculo_confianca, sugestoes: Array.isArray(r.sugestoes) ? r.sugestoes : [], nota: r.nota ?? '',
+          alertas: r.alertas ?? [], alertaStatus: r.alerta_status, alertaNota: r.alerta_nota ?? '' }))
+      },
+      async vinculos(linhaIds: string[]): Promise<Vinculo[]> {
+        const out: Vinculo[] = []
+        for (let i = 0; i < linhaIds.length; i += 200) {
+          const { data, error } = await db.from('extrato_vinculos').select('linha_id, origem, origem_id').in('linha_id', linhaIds.slice(i, i + 200))
+          if (error) throw new Error('Não foi possível carregar o que já foi conferido.')
+          for (const r of data ?? []) out.push({ linhaId: r.linha_id, origem: r.origem, origemId: r.origem_id })
+        }
+        return out
+      },
+      async movimentos(contaId: string, de: string, ate: string): Promise<MovimentoSistema[]> {
+        if (!db.rpc) return []
+        const { data, error } = await db.rpc('movimentos_da_conta', { p_conta: contaId, p_de: de, p_ate: ate })
+        if (error) throw new Error('Não foi possível ler os lançamentos da conta.')
+        return (data ?? []).map((r: any) => ({ origem: r.origem, origemId: r.origem_id, grupo: r.grupo, rotulo: r.rotulo ?? '', data: r.data, valorCents: Number(r.valor_centavos) }))
+      },
+      /** Grava a importação e só as linhas novas (a mesma linha do banco nunca entra duas vezes). Devolve quantas eram novas. */
+      async importar(x: { contaId: string; arquivo: string; inicio: string; fim: string; saldoCents: number | null; saldoEm: string
+        linhas: { data: string; valorCents: number; descricao: string; fitid: string | null; tipoBanco: string | null; chave: string }[] }): Promise<{ id: string; novas: number }> {
+        const existentes = new Set<string>()
+        const chaves = x.linhas.map((l) => l.chave)
+        for (let i = 0; i < chaves.length; i += 200) {
+          const { data, error } = await db.from('extrato_linhas').select('chave').eq('conta_fin_id', x.contaId).in('chave', chaves.slice(i, i + 200))
+          if (error) throw new Error('Não foi possível conferir o extrato já importado.')
+          for (const r of data ?? []) existentes.add(r.chave)
+        }
+        const novas = x.linhas.filter((l) => !existentes.has(l.chave))
+        const { data: imp, error } = await db.from('extrato_importacoes').insert({ conta_fin_id: x.contaId, arquivo: x.arquivo.slice(0, 200), formato: 'ofx', inicio: x.inicio || null, fim: x.fim || null,
+          saldo_centavos: x.saldoCents, saldo_em: x.saldoEm || null, linhas_total: x.linhas.length, linhas_novas: novas.length }).select('id').single()
+        if (error || !imp) throw new Error(limitMsg('importações', 2000, error ?? {}, 'Não foi possível gravar a importação.'))
+        for (let i = 0; i < novas.length; i += 500) {
+          const { error: e } = await db.from('extrato_linhas').upsert(novas.slice(i, i + 500).map((l) => ({ importacao_id: imp.id, conta_fin_id: x.contaId, data: l.data, valor_centavos: l.valorCents,
+            descricao: l.descricao, fitid: l.fitid, tipo_banco: l.tipoBanco, chave: l.chave })), { onConflict: 'conta_fin_id,chave', ignoreDuplicates: true })
+          if (e) throw new Error(limitMsg('linhas de extrato', 50000, e, 'Não foi possível gravar as linhas do extrato.'))
+        }
+        return { id: imp.id, novas: novas.length }
+      },
+      async aplicarAnalise(payload: unknown[]): Promise<{ vinculadas: number; sugeridas: number; alertas: number }> {
+        if (!db.rpc) return { vinculadas: 0, sugeridas: 0, alertas: 0 }
+        const { data, error } = await db.rpc('aplicar_analise_extrato', { p_payload: payload })
+        if (error) throw new Error('Não foi possível gravar a conferência automática.')
+        return data ?? { vinculadas: 0, sugeridas: 0, alertas: 0 }
+      },
+      async vincular(linhaId: string, refs: Ref[]): Promise<void> {
+        if (!db.rpc) return
+        const { error } = await db.rpc('vincular_linha_extrato', { p_linha: linhaId, p_refs: refs, p_tipo: 'manual' })
+        if (error) throw new Error(error.message || 'Não foi possível conferir a linha.')
+      },
+      async desvincular(linhaId: string): Promise<void> {
+        if (!db.rpc) return
+        const { error } = await db.rpc('desvincular_linha_extrato', { p_linha: linhaId })
+        if (error) throw new Error(error.message || 'Não foi possível desfazer a conferência.')
+      },
+      async justificar(linhaId: string, nota: string | null): Promise<void> {
+        const { error } = await db.from('extrato_linhas').update(nota ? { status: 'ignorada', nota: nota.trim().slice(0, 300) } : { status: 'pendente' }).eq('id', linhaId)
+        if (error) throw new Error(error.message || 'Não foi possível gravar a justificativa.')
+      },
+      async alerta(linhaId: string, status: 'reconhecido' | 'contestado' | 'aberto', nota: string): Promise<void> {
+        const { error } = await db.from('extrato_linhas').update({ alerta_status: status, alerta_nota: status === 'aberto' ? null : nota.trim().slice(0, 300) }).eq('id', linhaId)
+        if (error) throw new Error(error.message || 'Não foi possível gravar a revisão do alerta.')
+      },
+      async excluirImportacao(id: string): Promise<void> {
+        const { error } = await db.from('extrato_importacoes').delete().eq('id', id)
+        if (error) throw new Error('Não foi possível desfazer a importação.')
       },
     },
     compras: {

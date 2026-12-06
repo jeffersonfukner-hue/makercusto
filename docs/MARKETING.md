@@ -47,3 +47,4 @@ Lista viva para usar depois em landing page, tutorial e vídeo. Sempre que entra
 - Cada parte na impressora certa: logos na impressora pequena enquanto a peça grande roda na outra, com o custo de cada uma.
 - Créditos de IA no plano Pro (ler comprovantes e notas com IA), com compra de créditos extras.
 - Análises (BI): comparar placas, desperdício por configuração, lucro por produto e canal.
+- Conferir extrato do banco: importa o OFX, o app acha a conta sozinho, confere cada linha com o que foi lançado e avisa cobrança estranha (assinatura esquecida, cobrança dupla, valor de teste de fraude, tarifa).

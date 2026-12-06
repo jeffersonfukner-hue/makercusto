@@ -184,6 +184,17 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] "Conferir" com o saldo do banco: mostra se bateu ou a diferença?
 - [ ] Compra no cartão de um sócio: entra como paga por ele (Sócios), sem fatura em Contas?
 
+## 7i. Conferir extrato (Financeiro)
+- [ ] Em Bancos e cartões, ao escolher o banco, o código aparece sozinho? Agência e conta salvam e aparecem na ficha?
+- [ ] Em Conferir extrato, "Baixar extrato de exemplo" e depois "Importar extrato" com ele: entra e mostra quantas linhas são novas?
+- [ ] Importar o mesmo arquivo de novo diz que as linhas já estavam no app (nada repete)?
+- [ ] Um pedido recebido ou uma despesa com o mesmo valor e a mesma conta aparece em Conferidas sozinho?
+- [ ] "Escolher o lançamento" soma e só deixa conferir quando bate com o banco?
+- [ ] "Não precisa lançar" pede o motivo e a linha vai para Justificadas?
+- [ ] A aba Alertas mostra a cobrança de R$ 1,99 e a duplicada de R$ 85,00? "É nossa" e "Contestar" pedem anotação?
+- [ ] Desfazer conferência e Desfazer importação funcionam?
+- [ ] No tema escuro, o aviso de salvamento do canto fica legível (fundo escuro, letra clara)?
+
 ## 7c. Demonstração
 - [ ] Abrir makercusto-preview.pages.dev/#/demo numa janela anônima. Abre o Painel com a oficina de exemplo e a faixa amarela "Demonstração"?
 - [ ] Na demo, as telas (Produto, Pedidos, Financeiro > Sócios, Filamentos) aparecem cheias e fazem sentido para quem nunca viu o app?

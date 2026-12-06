@@ -176,6 +176,8 @@ export const AJUDA = {
   donoContaFin: 'Empresa ou o sócio dono da conta ou do cartão. Compra no cartão de um sócio entra como paga por ele.',
   finalCartao: 'Só os 4 últimos números, para reconhecer o cartão. O número completo nunca é pedido nem guardado.',
   fechamentoCartao: 'Dia em que a fatura fecha. Compra feita a partir desse dia cai na fatura seguinte. Com ele, o app calcula sozinho o vencimento.',
+  dadosExtrato: 'Opcional. Com o código do banco, a agência e a conta, o app reconhece sozinho de qual conta é o extrato (arquivo OFX) que você importar em Conferir extrato.',
+  conferirExtrato: 'Baixe no app ou site do banco o extrato em OFX (também chamado de Money ou Quicken). O app lê no aparelho, reconhece a conta, confere cada linha com o que foi lançado e avisa cobranças estranhas.',
   saldoInicial: 'Quanto tinha na conta no dia escolhido. Dali para frente, o app soma o que entrou e tira o que saiu.',
   dataAcerto: 'Dia do acerto. As vendas entram como um pedido entregue nesta data.',
 } as const

@@ -1,0 +1,270 @@
+// Financeiro > Conferir extrato (Pro, só na nuvem). Autorizado pelo dono em 05/12/2026; regras em docs/CONCILIACAO.md.
+// 1) Importa o OFX do banco (lido no aparelho); 2) o app reconhece a conta e confere cada linha com o que foi lançado;
+// 3) a pessoa resolve o que sobrou: conferir com um lançamento, justificar ou revisar o alerta.
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Abas } from './Abas'
+import { Aviso } from './Aviso'
+import { Info, QuickForm } from './Campos'
+import { ICONES, Acao } from './Icones'
+import { BotaoConfirmar, Modal } from './Janela'
+import { Numeros } from './Numeros'
+import { Tabela } from './Tabela'
+import { AJUDA } from './ajuda'
+import type { createCloud } from './cloud'
+import { ALERT_INFO, type AlertFlag } from './domain/conciliacao/alerts'
+import { analisarExtrato, candidatos, chaveMov, linhasDoExtrato, periodoDoExtrato, resumoExtrato, temAlerta,
+  type Importacao, type LinhaExtrato, type MovimentoSistema, type Vinculo } from './domain/conciliacao/analise'
+import { identifyAccount } from './domain/conciliacao/identifyAccount'
+import { dayDiff } from './domain/conciliacao/matching'
+import { decodeOfxBytes, parseOfx } from './domain/conciliacao/ofxParser'
+import { nomeContaFin, type ContaFin } from './domain/contasFin'
+import { diaBR, money } from './format'
+import { salvando } from './salvamento'
+
+export type ApiExtrato = ReturnType<typeof createCloud>['extrato']
+type Aba = 'ext-pendentes' | 'ext-alertas' | 'ext-conferidas' | 'ext-justificadas' | 'ext-importacoes'
+const sinal = (c: number) => (c < 0 ? `- ${money(-c)}` : money(c))
+const somaDias = (iso: string, n: number) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10) }
+
+export function ConferirExtrato({ api, contas, hoje }: { api: ApiExtrato | null; contas: ContaFin[]; hoje: string }) {
+  const bancarias = contas.filter((c) => c.tipo === 'conta')
+  const [contaId, setContaId] = useState(() => bancarias.find((c) => c.ativa)?.id ?? bancarias[0]?.id ?? '')
+  const [aba, setAba] = useState<Aba>('ext-pendentes')
+  const [linhas, setLinhas] = useState<LinhaExtrato[]>([])
+  const [imps, setImps] = useState<Importacao[]>([])
+  const [vinc, setVinc] = useState<Vinculo[]>([])
+  const [movs, setMovs] = useState<MovimentoSistema[]>([])
+  const [carregando, setCarregando] = useState(false)
+  const [erro, setErro] = useState('')
+  const [info, setInfo] = useState('')
+  const [escolher, setEscolher] = useState<LinhaExtrato | null>(null)
+  const [justificar, setJustificar] = useState<LinhaExtrato | null>(null)
+  const [revisar, setRevisar] = useState<{ l: LinhaExtrato; status: 'reconhecido' | 'contestado' } | null>(null)
+  const conta = bancarias.find((c) => c.id === contaId) ?? null
+
+  const carregar = useCallback(async (id = contaId) => {
+    if (!api || !id) return
+    setCarregando(true); setErro('')
+    try {
+      const [l, i] = await Promise.all([api.linhas(id), api.importacoes(id)])
+      const datas = l.map((x) => x.data).sort()
+      const [v, m] = await Promise.all([api.vinculos(l.map((x) => x.id)), datas.length ? api.movimentos(id, somaDias(datas[0], -95), somaDias(datas.at(-1)!, 95)) : Promise.resolve([])])
+      setLinhas(l); setImps(i); setVinc(v); setMovs(m)
+    } catch (e) { setErro((e as Error).message) } finally { setCarregando(false) }
+  }, [api, contaId])
+  useEffect(() => { setLinhas([]); setImps([]); setVinc([]); setMovs([]); void carregar() }, [carregar])
+
+  /** Confere sozinho o que der (confiança alta), sugere o resto e marca os alertas. */
+  const analisar = async (id: string) => {
+    if (!api) return null
+    const l = await api.linhas(id)
+    const datas = l.map((x) => x.data).sort()
+    if (!datas.length) return null
+    const [v, m] = await Promise.all([api.vinculos(l.map((x) => x.id)), api.movimentos(id, somaDias(datas[0], -95), somaDias(datas.at(-1)!, 95))])
+    return api.aplicarAnalise(analisarExtrato(l, m, v))
+  }
+  const acao = async (titulo: string, fn: () => Promise<void>, ok = '') => {
+    setErro(''); setInfo('')
+    try { await salvando(titulo, async () => { await fn() }); if (ok) setInfo(ok); await carregar() } catch (e) { setErro((e as Error).message) }
+  }
+
+  const importar = async (f: File) => {
+    if (!api) return
+    setErro(''); setInfo('')
+    try {
+      const sts = parseOfx(decodeOfxBytes(new Uint8Array(await f.arrayBuffer())))
+      const st = sts.find((s) => s.kind === 'bank') ?? sts[0]
+      if (!st || !st.transactions.length) throw new Error('O arquivo não tem movimentos.')
+      if (st.kind === 'card') throw new Error('Este é um extrato de cartão. Por enquanto a conferência é só de conta no banco.')
+      const achou = identifyAccount(st, bancarias.map((c) => ({ id: c.id, bank_code: c.bancoCodigo, agency: c.agencia, account_number: c.numero, is_active: c.ativa })))
+      let destino = contaId
+      let aviso = ''
+      if (achou.status === 'found') destino = achou.accountId
+      else if (!contaId) throw new Error('Cadastre a conta em Bancos e cartões antes de importar.')
+      else aviso = achou.status === 'ambiguous' ? ' Mais de uma conta parece com este extrato: confira se a conta escolhida está certa.'
+        : ` O app não reconheceu a conta do arquivo${st.accountId ? ` (${st.accountId})` : ''}; entrou na conta escolhida. Para reconhecer sozinho, preencha banco, agência e conta em Bancos e cartões.`
+      const nome = nomeContaFin(bancarias.find((c) => c.id === destino)!)
+      const { inicio, fim } = periodoDoExtrato(st)
+      let msg = ''
+      await salvando(`Importando o extrato de ${nome}`, async (passo) => {
+        passo(`Lendo ${st.transactions.length} linhas de ${f.name}`)
+        const r = await api.importar({ contaId: destino, arquivo: f.name, inicio, fim, saldoCents: st.ledgerBalanceCents, saldoEm: st.ledgerBalanceDate ?? '', linhas: linhasDoExtrato(st) })
+        passo('Conferindo com os lançamentos')
+        const a = r.novas ? await analisar(destino) : null
+        msg = `${nome}: ${r.novas} linha${r.novas === 1 ? '' : 's'} nova${r.novas === 1 ? '' : 's'}${r.novas < st.transactions.length ? ` (${st.transactions.length - r.novas} já estavam no app)` : ''}.`
+          + (a ? ` ${a.vinculadas} conferida${a.vinculadas === 1 ? '' : 's'} sozinha${a.vinculadas === 1 ? '' : 's'}, ${a.sugeridas} com sugestão, ${a.alertas} com alerta.` : '')
+      })
+      setInfo(msg + aviso)
+      if (destino !== contaId) setContaId(destino); else await carregar(destino)
+      setAba('ext-pendentes')
+    } catch (e) { setErro((e as Error).message || 'Não deu para ler este arquivo.') }
+  }
+
+  const porChave = useMemo(() => new Map(movs.map((m) => [chaveMov(m), m])), [movs])
+  const doVinculo = (id: string) => vinc.filter((v) => v.linhaId === id).map((v) => porChave.get(chaveMov(v))?.rotulo ?? 'lançamento fora do período').join(' + ')
+  const sugestao = (l: LinhaExtrato) => l.sugestoes.map((r) => porChave.get(`${r.origem}:${r.origem_id}`)?.rotulo ?? '').filter(Boolean).join(' + ')
+  const r = resumoExtrato(linhas)
+  const pend = linhas.filter((l) => l.status === 'pendente')
+  const alertas = linhas.filter(temAlerta)
+  const revisados = linhas.filter((l) => l.alertaStatus === 'reconhecido' || l.alertaStatus === 'contestado')
+  const ultima = imps[0]
+
+  if (!api) return <section className="card2"><h2>Conferir extrato</h2><p className="note">A conferência de extrato fica na nuvem: entre na sua conta para usar.</p></section>
+  if (!bancarias.length) return <section className="card2"><h2>Conferir extrato</h2><p className="note">Cadastre primeiro a conta do banco em Bancos e cartões (com banco, agência e conta, o app reconhece o extrato sozinho).</p></section>
+
+  const colData = { titulo: 'Data', cel: (l: LinhaExtrato) => diaBR(l.data) }
+  const colDesc = { titulo: 'No banco', cel: (l: LinhaExtrato) => l.descricao || '(sem descrição)' }
+  const colValor = { titulo: 'Valor', cel: (l: LinhaExtrato) => sinal(l.valorCents), cls: (l: LinhaExtrato) => (l.valorCents < 0 ? 'num loss' : 'num') }
+  const flags = (l: LinhaExtrato) => l.alertas.map((a) => ALERT_INFO[a as AlertFlag]?.label ?? a).join(', ')
+
+  return (
+    <div className="extratotela">
+      <section className="card2">
+        <h2>Conferir extrato <Info label="Conferir extrato" text={AJUDA.conferirExtrato} /></h2>
+        <div className="rowacts">
+          <select aria-label="Conta" value={contaId} onChange={(e) => { setInfo(''); setContaId(e.target.value) }}>
+            {bancarias.map((c) => <option key={c.id} value={c.id}>{nomeContaFin(c)}{c.ativa ? '' : ' (parada)'}</option>)}
+          </select>
+          <label className="botao arquivo primary">{ICONES.arquivo}<span>Importar extrato (OFX)</span>
+            <input type="file" accept=".ofx,.OFX,application/x-ofx" className="sr" onChange={(e) => { const f = e.target.files?.[0]; if (f) void importar(f); e.target.value = '' }} /></label>
+          {pend.length > 0 && <button type="button" onClick={() => void acao('Conferindo de novo', async () => { const a = await analisar(contaId); if (a) setInfo(`${a.vinculadas} conferida(s), ${a.sugeridas} com sugestão, ${a.alertas} com alerta.`) })}>{ICONES.check}<span>Conferir de novo</span></button>}
+          <a href="/extrato-demo.ofx" download>Baixar extrato de exemplo</a>
+        </div>
+        {conta && !conta.numero && <p className="note">Dica: preencha banco, agência e conta de {nomeContaFin(conta)} em Bancos e cartões para o app reconhecer o arquivo sozinho.</p>}
+        {ultima && <p className="note">Último extrato: {ultima.inicio ? `${diaBR(ultima.inicio)} a ${diaBR(ultima.fim)}` : ultima.arquivo}{ultima.saldoCents != null ? `. Saldo no banco em ${diaBR(ultima.saldoEm || ultima.fim)}: ${sinal(ultima.saldoCents)}` : ''}.</p>}
+        <Aviso erro={erro} info={info} />
+        {carregando && <p className="note" aria-live="polite">Carregando...</p>}
+      </section>
+
+      {linhas.length > 0 && <Numeros itens={[
+        { valor: r.pendentes, rotulo: 'a conferir', ruim: r.pendentes > 0 },
+        { valor: r.alertas, rotulo: 'com alerta', ruim: r.alertas > 0 },
+        { valor: r.conferidas, rotulo: 'conferidas' },
+        { valor: money(r.pendenteSaiCents), rotulo: 'saídas sem lançamento', ruim: r.pendenteSaiCents > 0 },
+        { valor: money(r.pendenteEntraCents), rotulo: 'entradas sem lançamento' },
+      ]} />}
+
+      {linhas.length > 0 || imps.length > 0 ? (
+        <>
+          <Abas rotulo="Conferir extrato" ativa={aba} onChange={setAba} rolar abas={[
+            { chave: 'ext-pendentes', titulo: 'A conferir', contagem: r.pendentes, pendente: r.pendentes > 0 },
+            { chave: 'ext-alertas', titulo: 'Alertas', contagem: alertas.length, pendente: alertas.length > 0 },
+            { chave: 'ext-conferidas', titulo: 'Conferidas', contagem: r.conferidas },
+            { chave: 'ext-justificadas', titulo: 'Justificadas', contagem: r.justificadas },
+            { chave: 'ext-importacoes', titulo: 'Importações', contagem: imps.length },
+          ]} />
+          <section className="card2" role="tabpanel" id={`painel-${aba}`} aria-labelledby={`tab-${aba}`}>
+            {aba === 'ext-pendentes' && (pend.length ? (
+              <>
+                <p className="note">Linhas do banco sem lançamento no app. Confira com um lançamento, lance o que faltou (em Lançamentos ou no pedido) e clique em "Conferir de novo", ou justifique se não precisa lançar (ex.: transferência entre contas suas).</p>
+                <Tabela chave={(l) => l.id} linhas={pend} colunas={[colData, colDesc, colValor,
+                  { titulo: 'Situação', cel: (l) => (l.sugestoes.length ? <span>Parece ser: <strong>{sugestao(l) || 'lançamento'}</strong></span> : temAlerta(l) ? <span className="loss">{flags(l)}</span> : 'sem lançamento') }]}
+                  acoes={(l) => <>
+                    {l.sugestoes.length > 0 && <button type="button" className="primary" onClick={() => void acao('Conferindo a linha do extrato', () => api.vincular(l.id, l.sugestoes), 'Linha conferida.')}>{ICONES.check}<span>Confirmar</span></button>}
+                    <Acao icone="abrir" label="Escolher o lançamento" onClick={() => setEscolher(l)} />
+                    <Acao icone="editar" label="Não precisa lançar (justificar)" onClick={() => setJustificar(l)} />
+                  </>} />
+              </>
+            ) : <p className="note">Tudo conferido nesta conta.</p>)}
+
+            {aba === 'ext-alertas' && (
+              <>
+                {alertas.length ? (
+                  <>
+                    <p className="note">Saídas sem lançamento que parecem estranhas. Confira no banco: se é uma cobrança conhecida, marque "É nossa" (e lance a despesa); se não reconhece, marque "Contestar" e fale com o banco.</p>
+                    <Tabela chave={(l) => l.id} linhas={alertas} colunas={[colData, colDesc, colValor,
+                      { titulo: 'Alerta', cel: (l) => <span title={l.alertas.map((a) => ALERT_INFO[a as AlertFlag]?.hint ?? '').join(' ')}>{flags(l)}</span> }]}
+                      acoes={(l) => <>
+                        <button type="button" onClick={() => setRevisar({ l, status: 'reconhecido' })}>É nossa</button>
+                        <button type="button" className="danger" onClick={() => setRevisar({ l, status: 'contestado' })}>Contestar</button>
+                      </>} />
+                  </>
+                ) : <p className="note">Nenhum alerta aberto.</p>}
+                {revisados.length > 0 && <>
+                  <h3>Revisados</h3>
+                  <Tabela chave={(l) => l.id} linhas={revisados} colunas={[colData, colDesc, colValor,
+                    { titulo: 'Revisão', cel: (l) => `${l.alertaStatus === 'contestado' ? 'Contestada' : 'É nossa'}: ${l.alertaNota}` }]}
+                    acoes={(l) => <Acao icone="desfazer" label="Reabrir o alerta" onClick={() => void acao('Reabrindo o alerta', () => api.alerta(l.id, 'aberto', ''))} />} />
+                </>}
+              </>
+            )}
+
+            {aba === 'ext-conferidas' && (r.conferidas ? (
+              <Tabela chave={(l) => l.id} linhas={linhas.filter((l) => l.status === 'conferida')} colunas={[colData, colDesc, colValor,
+                { titulo: 'Conferida com', cel: (l) => <span>{doVinculo(l.id)} <small className="note">({l.vinculoTipo === 'auto' ? 'pelo app' : 'por você'})</small></span> }]}
+                acoes={(l) => <BotaoConfirmar icone="desfazer" label="Desfazer conferência" titulo="Desfazer a conferência?" texto="A linha volta para A conferir. O lançamento não é apagado." acao="Desfazer" perigoso={false}
+                  onConfirm={() => void acao('Desfazendo a conferência', () => api.desvincular(l.id))} />} />
+            ) : <p className="note">Nenhuma linha conferida ainda.</p>)}
+
+            {aba === 'ext-justificadas' && (r.justificadas ? (
+              <Tabela chave={(l) => l.id} linhas={linhas.filter((l) => l.status === 'ignorada')} colunas={[colData, colDesc, colValor, { titulo: 'Por quê', cel: (l) => l.nota }]}
+                acoes={(l) => <Acao icone="desfazer" label="Voltar para A conferir" onClick={() => void acao('Voltando a linha', () => api.justificar(l.id, null))} />} />
+            ) : <p className="note">Nenhuma linha justificada.</p>)}
+
+            {aba === 'ext-importacoes' && (imps.length ? (
+              <Tabela chave={(i) => i.id} linhas={imps} colunas={[
+                { titulo: 'Arquivo', cel: (i) => i.arquivo }, { titulo: 'Período', cel: (i) => (i.inicio ? `${diaBR(i.inicio)} a ${diaBR(i.fim)}` : '') },
+                { titulo: 'Linhas', cel: (i) => `${i.novas} novas de ${i.total}`, cls: () => 'num' }, { titulo: 'Saldo no banco', cel: (i) => (i.saldoCents == null ? '' : sinal(i.saldoCents)), cls: () => 'num' }]}
+                acoes={(i) => <BotaoConfirmar icone="excluir" label={`Desfazer a importação de ${i.arquivo}`} titulo="Desfazer esta importação?" acao="Desfazer importação"
+                  texto={`Apaga as ${i.novas} linhas que entraram com este arquivo, com as conferências e justificativas delas. Os lançamentos do app não mudam.`}
+                  onConfirm={() => void acao('Desfazendo a importação', () => api.excluirImportacao(i.id), 'Importação desfeita.')} />} />
+            ) : <p className="note">Nenhuma importação.</p>)}
+          </section>
+        </>
+      ) : !carregando && <section className="card2"><p className="note">Nenhum extrato importado nesta conta. No app ou site do banco, exporte o extrato em OFX e escolha o arquivo em "Importar extrato". Para ver como funciona, use o extrato de exemplo.</p></section>}
+
+      {escolher && <EscolherLancamento linha={escolher} movs={candidatos(escolher, movs, vinc)}
+        onClose={() => setEscolher(null)} onConferir={async (refs) => { await acao('Conferindo a linha do extrato', () => api.vincular(escolher.id, refs), 'Linha conferida.'); setEscolher(null) }} />}
+      {justificar && (
+        <QuickForm title="Não precisa lançar" note={`${diaBR(justificar.data)} · ${justificar.descricao} · ${sinal(justificar.valorCents)}`}
+          fields={[{ key: 'nota', label: 'Por quê', info: 'Ex.: transferência entre contas da empresa, estorno, aplicação automática.' }]}
+          validar={(v) => (v.nota?.trim() ? [] : [{ campo: 'nota', msg: 'Escreva o motivo.' }])}
+          onSave={async (v) => { await acao('Justificando a linha', () => api.justificar(justificar.id, v.nota), 'Linha justificada.') }} onClose={() => setJustificar(null)} />
+      )}
+      {revisar && (
+        <QuickForm title={revisar.status === 'reconhecido' ? 'Cobrança é nossa' : 'Contestar cobrança'} note={`${diaBR(revisar.l.data)} · ${revisar.l.descricao} · ${sinal(revisar.l.valorCents)}`}
+          fields={[{ key: 'nota', label: revisar.status === 'reconhecido' ? 'O que é' : 'O que você fez', info: revisar.status === 'reconhecido' ? 'Ex.: assinatura do fatiador. Lance a despesa em Lançamentos para não aparecer de novo.' : 'Ex.: liguei para o banco, protocolo 123.' }]}
+          validar={(v) => (v.nota?.trim() ? [] : [{ campo: 'nota', msg: 'Escreva uma anotação.' }])}
+          onSave={async (v) => { await acao('Revisando o alerta', () => api.alerta(revisar.l.id, revisar.status, v.nota), 'Alerta revisado.') }} onClose={() => setRevisar(null)} />
+      )}
+    </div>
+  )
+}
+
+/** Janela para escolher um ou mais lançamentos que somam o valor da linha do banco. */
+function EscolherLancamento({ linha, movs, onConferir, onClose }: {
+  linha: LinhaExtrato; movs: MovimentoSistema[]; onConferir: (refs: { origem: MovimentoSistema['origem']; origem_id: string }[]) => Promise<void>; onClose: () => void
+}) {
+  const [marcados, setMarcados] = useState<string[]>([])
+  const [indo, setIndo] = useState(false)
+  const soma = movs.filter((m) => marcados.includes(chaveMov(m))).reduce((t, m) => t + m.valorCents, 0)
+  const falta = linha.valorCents - soma
+  return (
+    <Modal titulo="Escolher o lançamento" onClose={onClose}>
+      <p className="note">{diaBR(linha.data)} · {linha.descricao} · <strong>{sinal(linha.valorCents)}</strong></p>
+      {movs.length ? (
+        <>
+          <p className="note">Lançamentos desta conta até 15 dias antes ou depois, ainda não conferidos. Marque um ou mais que somem o valor do banco.</p>
+          <ul className="escolhelanc">
+            {movs.map((m) => {
+              const k = chaveMov(m)
+              return (
+                <li key={k}><label className="check">
+                  <input type="checkbox" checked={marcados.includes(k)} onChange={(e) => setMarcados(e.target.checked ? [...marcados, k] : marcados.filter((x) => x !== k))} />
+                  <span>{diaBR(m.data)} · {m.rotulo}{m.grupo ? ' (fatura)' : ''}{dayDiff(m.data, linha.data) ? ` · ${Math.abs(dayDiff(m.data, linha.data))} dia(s) de diferença` : ''}</span>
+                  <strong className={m.valorCents < 0 ? 'loss' : undefined}>{sinal(m.valorCents)}</strong>
+                </label></li>
+              )
+            })}
+          </ul>
+          <p className={falta === 0 ? 'note' : 'note loss'} aria-live="polite">{marcados.length ? (falta === 0 ? 'A soma bate com o banco.' : `Falta ${money(Math.abs(falta))} para bater.`) : 'Nada marcado.'}</p>
+        </>
+      ) : <p className="note">Nenhum lançamento livre perto desta data. Lance o que faltou (em Lançamentos ou no pedido, escolhendo esta conta) e clique em "Conferir de novo".</p>}
+      <div className="rowacts modalacts">
+        <button type="button" onClick={onClose}>Cancelar</button>
+        <button type="button" className="go primary" disabled={!marcados.length || falta !== 0 || indo}
+          onClick={async () => { setIndo(true); try { await onConferir(movs.filter((m) => marcados.includes(chaveMov(m))).map((m) => ({ origem: m.origem, origem_id: m.origemId }))) } finally { setIndo(false) } }}>Conferir</button>
+      </div>
+    </Modal>
+  )
+}

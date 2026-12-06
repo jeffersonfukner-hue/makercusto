@@ -8,7 +8,7 @@ import { AcoesFicha, Ficha, FormComLista, ListaLateral, TituloLista, useFormList
 import { ListaFaltas } from './Pendencias'
 import { Tabela } from './Tabela'
 import { AJUDA } from './ajuda'
-import { BANCOS, BANDEIRAS, contaFinVazia, faltasContaFin, movimentosConta, nomeContaFin, saldoConta, type ContaFin, type ContaFinDraft, type TipoContaFin } from './domain/contasFin'
+import { BANCOS, BANDEIRAS, codigoDoBanco, contaFinVazia, faltasContaFin, movimentosConta, nomeContaFin, saldoConta, type ContaFin, type ContaFinDraft, type TipoContaFin } from './domain/contasFin'
 import { mergeOptions } from './domain/catalogo'
 import type { Compra } from './domain/compras'
 import type { Lancamento, ParcelaAPagar } from './domain/financeiro'
@@ -16,13 +16,13 @@ import type { Pedido } from './domain/pedidos'
 import type { Socio } from './domain/socios'
 import { centavosTexto, diaBR, money, paraCentavos } from './format'
 
-type Form = { tipo: TipoContaFin; nome: string; banco: string; dono: string; bandeira: string; final: string; fechamento: string; vencimento: string; saldo: string; negativo: boolean; saldoDesde: string; ativa: boolean }
-const vazio = (tipo: TipoContaFin, hoje: string): Form => ({ tipo, nome: '', banco: '', dono: '', bandeira: '', final: '', fechamento: '', vencimento: '', saldo: '', negativo: false, saldoDesde: hoje, ativa: true })
+type Form = { tipo: TipoContaFin; nome: string; banco: string; dono: string; bandeira: string; final: string; fechamento: string; vencimento: string; saldo: string; negativo: boolean; saldoDesde: string; bancoCodigo: string; agencia: string; numero: string; ativa: boolean }
+const vazio = (tipo: TipoContaFin, hoje: string): Form => ({ tipo, nome: '', banco: '', dono: '', bandeira: '', final: '', fechamento: '', vencimento: '', saldo: '', negativo: false, saldoDesde: hoje, bancoCodigo: '', agencia: '', numero: '', ativa: true })
 const dia = (s: string) => (s.trim() === '' ? 0 : Number(s))
 const paraDraft = (f: Form): ContaFinDraft => {
   const v = paraCentavos(f.saldo.replace('-', ''), 0)
   return { ...contaFinVazia(f.tipo), nome: f.nome, banco: f.banco, dono: f.dono, bandeira: f.bandeira, final: f.final, fechamento: dia(f.fechamento), vencimento: dia(f.vencimento),
-    saldoInicialCents: f.negativo ? -v : v, saldoDesde: f.saldoDesde, ativa: f.ativa }
+    saldoInicialCents: f.negativo ? -v : v, saldoDesde: f.saldoDesde, bancoCodigo: f.bancoCodigo, agencia: f.agencia, numero: f.numero, ativa: f.ativa }
 }
 const sinal = (c: number) => (c < 0 ? `- ${money(-c)}` : money(c))
 /** Nome do dono para mostrar: empresa ou o sócio. */
@@ -39,7 +39,7 @@ export function ContasFin({ hoje, lista, socios, lancs, pedidos, compras, fatura
   const [conferida, setConferida] = useState('')
   const fl = useFormLista<Form, ContaFin>({ itens: lista, vazio: () => vazio('conta', hoje), faltas: (x) => faltasContaFin(paraDraft(x)), prefixo: 'contafin',
     paraForm: (x) => ({ tipo: x.tipo, nome: x.nome, banco: x.banco, dono: x.dono, bandeira: x.bandeira, final: x.final, fechamento: x.fechamento ? String(x.fechamento) : '', vencimento: x.vencimento ? String(x.vencimento) : '',
-      saldo: centavosTexto(Math.abs(x.saldoInicialCents)), negativo: x.saldoInicialCents < 0, saldoDesde: x.saldoDesde || hoje, ativa: x.ativa }),
+      saldo: centavosTexto(Math.abs(x.saldoInicialCents)), negativo: x.saldoInicialCents < 0, saldoDesde: x.saldoDesde || hoje, bancoCodigo: x.bancoCodigo, agencia: x.agencia, numero: x.numero, ativa: x.ativa }),
     gravar: (x, id) => (id ? onUpdate({ id, ...paraDraft(x) }) : onAdd(paraDraft(x))), depoisDeNovo: (x) => vazio(x.tipo, hoje) })
   const { f, setF, c, editando, nota } = fl
   const set = (p: Partial<Form>) => setF({ ...f, ...p })
@@ -58,6 +58,7 @@ export function ContasFin({ hoje, lista, socios, lancs, pedidos, compras, fatura
       <Ficha id={fl.fichaId} titulo={`${nomeContaFin(x)}${x.ativa ? '' : ' (parado)'}`} linhas={[
         { rotulo: 'Tipo', valor: ehCartao ? 'Cartão de crédito' : 'Conta no banco' }, { rotulo: 'De quem', valor: donoTexto(x.dono, socios) },
         { rotulo: 'Saldo hoje', valor: ehCartao ? '' : <strong className={saldo < 0 ? 'loss' : undefined}>{sinal(saldo)}</strong> },
+        { rotulo: 'Banco, agência e conta', valor: !ehCartao && x.numero ? [x.bancoCodigo, x.agencia, x.numero].filter(Boolean).join(' · ') : '' },
         { rotulo: 'Fecha / vence', valor: ehCartao && x.fechamento ? `dia ${x.fechamento} / dia ${x.vencimento}` : '' },
         { rotulo: 'Próxima fatura', valor: ehCartao ? (prox ? `${money(prox.valor)} em ${diaBR(prox.vence)}` : x.dono ? 'paga pelo sócio' : 'nada em aberto') : '' },
       ]} acoes={<>
@@ -95,7 +96,7 @@ export function ContasFin({ hoje, lista, socios, lancs, pedidos, compras, fatura
           <div className="pair">
             <div className="field">
               <Label htmlFor={c.id('banco')}>Banco</Label>
-              <Combo id={c.id('banco')} missing={c.falta('banco')} value={f.banco} onChange={(v) => set({ banco: v })} options={bancos} placeholder="Ex.: Nubank" />
+              <Combo id={c.id('banco')} missing={c.falta('banco')} value={f.banco} onChange={(v) => set({ banco: v, bancoCodigo: !f.bancoCodigo || f.bancoCodigo === codigoDoBanco(f.banco) ? codigoDoBanco(v) : f.bancoCodigo })} options={bancos} placeholder="Ex.: Nubank" />
             </div>
             <Fld label="De quem é" info={AJUDA.donoContaFin}>
               <select value={f.dono} onChange={(e) => set({ dono: e.target.value })}>
@@ -124,6 +125,11 @@ export function ContasFin({ hoje, lista, socios, lancs, pedidos, compras, fatura
                 <DateParts id={c.id('saldoDesde')} missing={c.falta('saldoDesde')} legend="Dia do saldo" value={f.saldoDesde} onChange={(v) => set({ saldoDesde: v })} />
               </div>
               <label className="check"><input type="checkbox" checked={f.negativo} onChange={(e) => set({ negativo: e.target.checked })} /> O saldo estava negativo (cheque especial)</label>
+              <div className="trio">
+                <Fld id={c.id('bancoCodigo')} missing={c.falta('bancoCodigo')} label="Código do banco" info={AJUDA.dadosExtrato} mode="numeric" value={f.bancoCodigo} onChange={(v) => set({ bancoCodigo: v.replace(/\D/g, '').slice(0, 5) })} placeholder="Ex.: 260" />
+                <Fld id={c.id('agencia')} missing={c.falta('agencia')} label="Agência" mode="text" value={f.agencia} onChange={(v) => set({ agencia: v.slice(0, 12) })} placeholder="Ex.: 0001" />
+                <Fld id={c.id('numero')} missing={c.falta('numero')} label="Conta com dígito" mode="text" value={f.numero} onChange={(v) => set({ numero: v.slice(0, 20) })} placeholder="Ex.: 12345678-9" />
+              </div>
             </>
           )}
           <Fld id={c.id('nome')} missing={c.falta('nome')} label="Apelido (opcional)" mode="text" value={f.nome} onChange={(v) => set({ nome: v })} placeholder={cartao ? 'Ex.: Cartão do Jeff' : 'Ex.: Conta PJ'} maxLength={40} />

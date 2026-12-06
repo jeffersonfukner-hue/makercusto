@@ -11,6 +11,12 @@ describe('padrões de campo', () => {
   it('tipo de filamento só pela lista padrão (sem select de MATERIALS solto)', () => expect(fora(/MATERIALS\.map/)).toEqual([]))
   it('cor, marca e fornecedor só pelo CampoLista (sem Combo com COLORS/BRANDS)', () => expect(fora(/options=\{(colorOpts|brandOpts|cores|marcas)\}/)).toEqual([]))
   it('janela abre no body (form dentro de form recarregava a página)', () => expect(arquivos['./Janela.tsx']).toContain('createPortal('))
+  it('CSS só usa variáveis de cor que existem nos dois temas (fundo branco com letra clara no escuro, 06/12/2026)', () => {
+    const css = (import.meta.glob('./styles.css', { query: '?raw', import: 'default', eager: true }) as Record<string, string>)['./styles.css']
+    const definidas = new Set([...css.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1]))
+    const usadas = [...new Set([...css.matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1]))]
+    expect(usadas.filter((v) => !definidas.has(v) && !['--navh', '--nav-bg', '--nav-blur'].includes(v))).toEqual([])
+  })
 })
 
 describe('tipos de filamento da pessoa', () => {

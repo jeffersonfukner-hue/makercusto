@@ -4,7 +4,7 @@ Ponto de partida para um chat novo: ler AGENTS.md, docs/PERFIL.md, docs/PADROES.
 
 ## Onde paramos (05/12, fim do chat longo)
 - Main: Produto com ficha de leitura, variações e partes soltas; cálculo salvo abre travado; feedback de salvamento com log em todo o app; resumo do cálculo (WhatsApp, CSV, .xlsx); importar vendas do Mercado Livre; Análises; Equipe fase 1 (sócio pelo e-mail Google, migração aplicada).
-- Branch feat/conciliacao-extrato: motor da conferência (leitor OFX, identificação, vínculo, alertas) com testes. Banco já aplicado (tabelas do extrato, recebimentos com data, tipo receita, ajustes de segurança). Falta: campos banco/agência/conta no cadastro de contas, tela "Conferir extrato" com abas e ações, extrato-demo.ofx, docs/CONCILIACAO.md. Referência: repo prefabcontrol, docs/CONCILIACAO.md.
+- Conferir extrato (06/12) na main: Financeiro > Conferir extrato, dados do banco na conta, extrato-demo.ofx, docs/CONCILIACAO.md. Testar pelo roteiro 7i do QA. Depois: extrato de cartão, CSV, lançar despesa direto da linha. A branch feat/conciliacao-extrato pode ser apagada.
 - Equipe fase 2 (papéis) e fase 3 (pessoa física para empresa): docs/PLANO_EQUIPE.md.
 - ML: "A caminho" entra como Pronto; o dono pode pedir um status "Enviado".
 
@@ -20,6 +20,7 @@ Ponto de partida para um chat novo: ler AGENTS.md, docs/PERFIL.md, docs/PADROES.
   - Comparar variações lado a lado (inteiro x em partes, monocor x multicor) com insights: custo, lucro, tempo de máquina e filamento jogado fora (suporte, purga, torre). O leitor de G-code já identifica o tipo de cada trecho (;TYPE / ; FEATURE): dá para separar o suporte. Falta conferir com G-codes reais (Bambu, Orca, Cura).
 
 ## Feitos, mas só testados aqui (testar no uso)
+- Conferir extrato com OFX real do banco (testado só com o exemplo).
 - Variações do produto e comparação lado a lado (fase 3, sem o suporte do G-code).
 - Equipamento fora do resultado do mês; um só "Nome do trabalho" na Calculadora.
 - Produção por impressora (fase 5): falta imprimir dos pedidos, fila por máquina, avisos de cor, Imprimi desconta os rolos. Tabela `fila` já no Supabase.

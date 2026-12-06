@@ -12,6 +12,7 @@ import type { Compra, CompraDraft } from './domain/compras'
 import { Aviso } from './Aviso'
 import { Combo, DateParts, Fld, Label, QuickForm, type QuickField } from './Campos'
 import { ContasFin, opcoesContaFin } from './ContasFin'
+import { ConferirExtrato, type ApiExtrato } from './ConferirExtrato'
 import { nomeContaFin, type ContaFin, type ContaFinDraft } from './domain/contasFin'
 import { Acao, ICONES } from './Icones'
 import { BotaoConfirmar, BotaoExcluir } from './Janela'
@@ -32,7 +33,7 @@ import type { ApiRegistros } from './useRegistros'
 import { dividir, divisaoDoMes, faltasSocio, materialDoMes, reservaValida, resumoSocios, somaParticipacao, type Pendente, type ResumoSocio, type Socio, type SocioDraft } from './domain/socios'
 import { centavosTexto, diaBR, money, paraCentavos } from './format'
 
-type Aba = 'resultado' | 'lancamentos' | 'compras' | 'contas' | 'bancos' | 'socios'
+type Aba = 'resultado' | 'lancamentos' | 'compras' | 'contas' | 'bancos' | 'extrato' | 'socios'
 type Opcao = { value: string; label: string }
 /** Campo "Pago com" das janelas de pagamento (só aparece se houver conta cadastrada). */
 const campoConta = (opcoes: Opcao[], label = 'Pago com a conta'): QuickField[] => opcoes.length ? [{ key: 'conta', label, kind: 'select', info: AJUDA.pagoComConta, initial: opcoes.length === 1 ? opcoes[0].value : '', options: [{ value: '', label: 'Não informar' }, ...opcoes] }] : []
@@ -54,7 +55,7 @@ const sinal = (c: number) => (c < 0 ? `- ${money(-c)}` : money(c))
 export function Financeiro({ pedidos, filamentos, lancs, contas, onAddLanc, onUpdateLanc, onRemoveLanc, onAddConta, onUpdateConta, onRemoveConta,
   socios = [], onAddSocio = async () => {}, onUpdateSocio = async () => {}, onRemoveSocio = () => {},
   producoes = null, insumos = [], reserva = 10, onReserva = () => {},
-  compras = [], listas = { marcas: [], cores: [], fornecedores: [] }, onCompra = async () => {}, onExcluirCompra = async () => {}, onPagarParcela = async () => {}, contasFin = [], onAddContaFin = async () => {}, onUpdateContaFin = async () => {}, onRemoveContaFin = () => {}, comprovantes = [], onAddComp = async () => {}, onUpdateComp = async () => {}, onRemoveComp = () => {}, msg, hoje = hojeISO() }: {
+  compras = [], listas = { marcas: [], cores: [], fornecedores: [] }, onCompra = async () => {}, onExcluirCompra = async () => {}, onPagarParcela = async () => {}, contasFin = [], onAddContaFin = async () => {}, onUpdateContaFin = async () => {}, onRemoveContaFin = () => {}, comprovantes = [], onAddComp = async () => {}, onUpdateComp = async () => {}, onRemoveComp = () => {}, extrato = null, msg, hoje = hojeISO() }: {
   pedidos: Pedido[]; filamentos: Filament[]; lancs: Lancamento[]; contas: ContaFixa[]
   onAddLanc: (d: LancamentoDraft) => Promise<void>; onUpdateLanc: (l: Lancamento) => Promise<void>; onRemoveLanc: (id: string) => void
   onAddConta: (d: ContaFixaDraft) => Promise<void>; onUpdateConta: (c: ContaFixa) => Promise<void>; onRemoveConta: (id: string) => void
@@ -63,7 +64,7 @@ export function Financeiro({ pedidos, filamentos, lancs, contas, onAddLanc, onUp
   compras?: Compra[]; listas?: { marcas: string[]; cores: string[]; fornecedores: string[] }; onCompra?: (d: CompraDraft) => Promise<void>; onExcluirCompra?: (c: Compra) => Promise<void>; onPagarParcela?: (l: Lancamento[], data: string, contaFinId: string) => Promise<void>
   comprovantes?: Comprovante[]; onAddComp?: (d: ComprovanteDraft) => Promise<void>; onUpdateComp?: (c: Comprovante) => Promise<void>; onRemoveComp?: (id: string) => void
   contasFin?: ContaFin[]; onAddContaFin?: (d: ContaFinDraft) => Promise<void>; onUpdateContaFin?: (c: ContaFin) => Promise<void>; onRemoveContaFin?: (id: string) => void
-  msg: string; hoje?: string
+  extrato?: ApiExtrato | null; msg: string; hoje?: string
 }) {
   // Aviso do Painel pode abrir direto uma aba (ex.: Contas ou Sócios).
   const [aba, setAba] = useState<Aba>(() => { try { const a = sessionStorage.getItem(ABRIR_ABA_FIN); sessionStorage.removeItem(ABRIR_ABA_FIN); if (a === 'contas' || a === 'socios' || a === 'compras') return a } catch { /* sem armazenamento */ } return 'resultado' })
@@ -111,6 +112,7 @@ export function Financeiro({ pedidos, filamentos, lancs, contas, onAddLanc, onUp
         { chave: 'compras', titulo: 'Compras', contagem: compras.filter((x) => mesDe(x.data) === mes).length },
         { chave: 'contas', titulo: 'Contas', contagem: atrasadas, pendente: atrasadas > 0 },
         { chave: 'bancos', titulo: 'Bancos e cartões' },
+        { chave: 'extrato', titulo: 'Conferir extrato' },
         { chave: 'socios', titulo: 'Sócios', contagem: devAtrasadas, pendente: devAtrasadas > 0 },
       ]} />
       <div role="tabpanel" id="painel-resultado" aria-labelledby="tab-resultado" hidden={aba !== 'resultado'}>
@@ -131,6 +133,9 @@ export function Financeiro({ pedidos, filamentos, lancs, contas, onAddLanc, onUp
       <div role="tabpanel" id="painel-bancos" aria-labelledby="tab-bancos" hidden={aba !== 'bancos'}>
         <ContasFin hoje={hoje} lista={contasFin} socios={socios} lancs={lancs} pedidos={pedidos} compras={compras} faturas={parcelas}
           onAdd={onAddContaFin} onUpdate={onUpdateContaFin} onRemove={onRemoveContaFin} />
+      </div>
+      <div role="tabpanel" id="painel-extrato" aria-labelledby="tab-extrato" hidden={aba !== 'extrato'}>
+        {aba === 'extrato' && <ConferirExtrato api={extrato} contas={contasFin} hoje={hoje} />}
       </div>
       <div role="tabpanel" id="painel-socios" aria-labelledby="tab-socios" hidden={aba !== 'socios'}>
         <Socios hoje={hoje} mes={mes} socios={socios} contasEmpresa={contasEmpresa} resumo={resumo} sobrou={r.sobrou} lancs={lancs} onDevolver={onAddLanc}
