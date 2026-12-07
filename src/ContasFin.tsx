@@ -2,7 +2,7 @@
 // Regras em domain/contasFin.ts. Do cartão só ficam banco, bandeira e os 4 últimos números.
 import { useState } from 'react'
 import { Aviso } from './Aviso'
-import { Combo, DateParts, Fld, Label, QuickForm } from './Campos'
+import { Combo, DateParts, Fld, Label, QuickForm, Segmentos } from './Campos'
 import { ICONES } from './Icones'
 import { AcoesFicha, Ficha, FormComLista, ListaLateral, TituloLista, useFormLista } from './FormLista'
 import { ListaFaltas } from './Pendencias'
@@ -124,7 +124,9 @@ export function ContasFin({ hoje, lista, socios, lancs, pedidos, compras, fatura
                 <Fld id={c.id('saldoInicial')} missing={c.falta('saldoInicial')} label="Saldo nesse dia" info={AJUDA.saldoInicial} unit="R$" value={f.saldo} onChange={(v) => set({ saldo: v })} />
                 <DateParts id={c.id('saldoDesde')} missing={c.falta('saldoDesde')} legend="Dia do saldo" value={f.saldoDesde} onChange={(v) => set({ saldoDesde: v })} />
               </div>
-              <label className="check"><input type="checkbox" checked={f.negativo} onChange={(e) => set({ negativo: e.target.checked })} /> O saldo estava negativo (cheque especial)</label>
+              {/* Positivo/negativo em botões claros (06/12/2026: a caixinha marcava sem querer e a conta nasceu negativa) */}
+              <Segmentos legend="O saldo estava" value={f.negativo ? 'neg' : 'pos'} options={[{ value: 'pos', label: 'Positivo' }, { value: 'neg', label: 'Negativo (cheque especial)' }]}
+                onChange={(v) => set({ negativo: v === 'neg' })} />
               <div className="trio">
                 <Fld id={c.id('bancoCodigo')} missing={c.falta('bancoCodigo')} label="Código do banco" info={AJUDA.dadosExtrato} mode="numeric" value={f.bancoCodigo} onChange={(v) => set({ bancoCodigo: v.replace(/\D/g, '').slice(0, 5) })} placeholder="Ex.: 260" />
                 <Fld id={c.id('agencia')} missing={c.falta('agencia')} label="Agência" mode="text" value={f.agencia} onChange={(v) => set({ agencia: v.slice(0, 12) })} placeholder="Ex.: 0001" />

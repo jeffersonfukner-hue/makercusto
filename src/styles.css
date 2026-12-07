@@ -711,7 +711,7 @@ h3.bloco { font-size: .85rem; margin: 18px 0 0; color: var(--label); font-weight
 td.num { text-align: right; font-variant-numeric: tabular-nums }
 td.total { font-weight: 700 }
 ul.lista { padding-left: 18px; margin: 8px 0 0 } ul.lista li { margin: 4px 0 }
-label.check { display: flex; gap: 8px; align-items: center; margin: 12px 0 0; font-size: .9rem }
+label.check { display: flex; width: fit-content; max-width: 100%; gap: 8px; align-items: center; margin: 12px 0 0; font-size: .9rem } /* só a caixinha e o texto marcam (06/12/2026) */
 /* Extrato do mês: rótulo à esquerda e valor à direita, igual em qualquer tela. */
 .extrato { margin: 8px 0 0 } .extrato > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line) }
 .extrato dt { color: var(--ink) } .extrato dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap }
@@ -1135,7 +1135,7 @@ fieldset.semborda:disabled .input, fieldset.semborda:disabled input, fieldset.se
 .extratotela label.arquivo { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; min-height: var(--ctl, 36px); padding: 6px 14px; border: 1px solid var(--main); border-radius: var(--raio-campo); background: var(--main); color: var(--on-main); font-weight: 600 }
 .extratotela label.arquivo:focus-within { outline: 3px solid var(--main); outline-offset: 2px }
 .escolhelanc { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 4px; max-height: 50vh; overflow: auto }
-.escolhelanc label.check { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--raio-campo); color: var(--ink) }
+.escolhelanc label.check { display: flex; width: auto; gap: 8px; align-items: center; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--raio-campo); color: var(--ink) }
 .escolhelanc label.check span { flex: 1; min-width: 0 }
 
 /* Botão com cara de link dentro da área de salvar: ".save button" pintava a letra da cor de cima do verde e o fundo sumia (06/12/2026: "mudar nome ou tipo" ilegível nos dois temas). */
