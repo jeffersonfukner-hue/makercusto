@@ -23,12 +23,12 @@ import { normalizarConsig, parseConsig, validarConsig, type Consignacao, type Co
 import { normalizarPronto, ordenarProntos, validarPronto, type Pronto, type ProntoDraft } from './domain/prontos'
 import { MAX_REGISTROS, parseRegistros, type Registro } from './domain/consumo'
 import { SEM_TABELA } from './useRegistros'
-import { normalizarAchado, parseAchados, validarAchado, type Achado, type AchadoDraft } from './domain/achados'
+import { normalizarAchado, parseAchados, validarAchado, type Achado, type AchadoDraft, type AnuncioLido } from './domain/achados'
 import { addSavedProduct, productsFromRows, type ProductInput, type SavedProduct } from './domain/product'
 
 // Só o que usamos do cliente do Supabase, para poder testar sem rede.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type Db = { from: (table: string) => any; rpc?: (fn: string, args?: object) => any }
+export type Db = { from: (table: string) => any; rpc?: (fn: string, args?: object) => any; functions?: { invoke: (fn: string, opts: { body: object }) => Promise<{ data: any; error: unknown }> } }
 
 // Limite do plano vem com a mensagem pronta do banco ("Plano Grátis: limite de 10 produtos..."); limite de segurança, com a genérica.
 const limitMsg = (what: string, max: number, e: { message?: string }, fallback: string) =>
@@ -172,15 +172,15 @@ export function createCloud(db: Db) {
     },
     achados: {
       async list(): Promise<Achado[]> {
-        const { data, error } = await db.from('achados').select('id, nome, link_anuncio, link_stl, obs, situacao, criado_em').order('criado_em', { ascending: false })
+        const { data, error } = await db.from('achados').select('id, nome, link_anuncio, link_stl, obs, situacao, criado_em, preco_centavos, vendidos, foto').order('criado_em', { ascending: false })
         if (error) throw new Error('Não foi possível carregar os achados da nuvem.')
-        return parseAchados(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, nome: r.nome, linkAnuncio: r.link_anuncio, linkStl: r.link_stl, obs: r.obs, situacao: r.situacao, criadoEm: r.criado_em }))))
+        return parseAchados(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, nome: r.nome, linkAnuncio: r.link_anuncio, linkStl: r.link_stl, obs: r.obs, situacao: r.situacao, criadoEm: r.criado_em, precoCentavos: r.preco_centavos, vendidos: r.vendidos, foto: r.foto }))))
       },
       async save(d: AchadoDraft): Promise<void> {
         const e = validarAchado(d)
         if (e.length) throw new Error(e[0])
         const n = normalizarAchado(d)
-        const { error } = await db.from('achados').insert({ nome: n.nome, link_anuncio: n.linkAnuncio, link_stl: n.linkStl, obs: n.obs, situacao: n.situacao })
+        const { error } = await db.from('achados').insert({ nome: n.nome, link_anuncio: n.linkAnuncio, link_stl: n.linkStl, obs: n.obs, situacao: n.situacao, preco_centavos: n.precoCentavos, vendidos: n.vendidos, foto: n.foto })
         if (error) throw new Error(limitMsg('achados', 500, error, 'Não foi possível salvar o achado na nuvem.'))
       },
       async update(id: string, a: Achado): Promise<void> {
@@ -188,12 +188,19 @@ export function createCloud(db: Db) {
         const e = validarAchado(d)
         if (e.length) throw new Error(e[0])
         const n = normalizarAchado(d)
-        const { error } = await db.from('achados').update({ nome: n.nome, link_anuncio: n.linkAnuncio, link_stl: n.linkStl, obs: n.obs, situacao: n.situacao }).eq('id', id)
+        const { error } = await db.from('achados').update({ nome: n.nome, link_anuncio: n.linkAnuncio, link_stl: n.linkStl, obs: n.obs, situacao: n.situacao, preco_centavos: n.precoCentavos, vendidos: n.vendidos, foto: n.foto }).eq('id', id)
         if (error) throw new Error('Não foi possível atualizar o achado na nuvem.')
       },
       async remove(id: string): Promise<void> {
         const { error } = await db.from('achados').delete().eq('id', id)
         if (error) throw new Error('Não foi possível excluir o achado na nuvem.')
+      },
+      /** Lê título, preço, vendidos e foto do anúncio (função ler-anuncio, sem IA). */
+      async ler(url: string): Promise<AnuncioLido> {
+        if (!db.functions) throw new Error('Leitura de anúncio indisponível.')
+        const { data, error } = await db.functions.invoke('ler-anuncio', { body: { url } })
+        if (error || !data?.titulo) throw new Error('Não deu para ler este anúncio. Use o link de compartilhar do Mercado Livre ou escreva o nome.')
+        return { titulo: String(data.titulo), preco: String(data.preco ?? ''), vendidos: String(data.vendidos ?? ''), foto: String(data.foto ?? '') }
       },
     },
     brands: {

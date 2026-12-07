@@ -218,6 +218,8 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 ## 5e. Achados (links de anúncios)
 - [ ] Cadastros > Achados: colar só o link do Mercado Livre e guardar. Aparece na lista com "Mercado Livre" e o código MLB?
 - [ ] Colar só o link do MakerWorld (ou Printables) e guardar. Aparece "STL no MakerWorld"?
+- [ ] Colar o link de compartilhar do Mercado Livre (meli.la/...): em 1 a 3 segundos aparecem foto, nome, preço e vendidos?
+- [ ] No achado antigo, abrir e tocar "Buscar dados do anúncio". Foto, preço e vendidos aparecem na ficha e na lista?
 - [ ] Guardar sem nenhum link: o app pede pelo menos um?
 - [ ] Colar de novo o mesmo anúncio (mesmo vindo de outra busca): o app avisa que já está na lista?
 - [ ] Abrir um achado: os links abrem o anúncio e o STL em outra aba? Trocar a situação para "Vale produzir" e usar o filtro.

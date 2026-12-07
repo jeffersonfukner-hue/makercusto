@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { addAchado, chaveAnuncio, codigoML, filtrarAchados, normalizarLink, parseAchados, siteDoLink, tituloAchado, validarAchado, type AchadoDraft } from './achados'
+import { addAchado, aplicarLeitura, centavosDoTexto, tituloDoLink, chaveAnuncio, codigoML, filtrarAchados, normalizarLink, parseAchados, siteDoLink, tituloAchado, validarAchado, type AchadoDraft } from './achados'
 
-const d = (x: Partial<AchadoDraft>): AchadoDraft => ({ nome: '', linkAnuncio: '', linkStl: '', obs: '', situacao: 'nova', ...x })
+const d = (x: Partial<AchadoDraft>): AchadoDraft => ({ nome: '', linkAnuncio: '', linkStl: '', obs: '', situacao: 'nova', precoCentavos: null, vendidos: '', foto: '', ...x })
 const ML = 'https://produto.mercadolivre.com.br/MLB-4123456789-suporte-alexa-astronauta-_JM#position=3&tracking_id=abc'
 
 describe('achados', () => {
@@ -27,7 +27,8 @@ describe('achados', () => {
     expect(addAchado(l, d({ linkStl: 'https://makerworld.com/x' }), 'c', '2026-12-06T11:00:00Z').map((x) => x.id)).toEqual(['c', 'a'])
   })
   it('título, busca e leitura do aparelho', () => {
-    expect(tituloAchado(d({ linkAnuncio: ML }))).toBe('Mercado Livre MLB4123456789')
+    expect(tituloAchado(d({ linkAnuncio: ML }))).toBe('Suporte alexa astronauta')
+    expect(tituloAchado(d({ linkAnuncio: 'https://meli.la/1cSCRPv' }))).toBe('Mercado Livre')
     expect(tituloAchado(d({ linkStl: 'https://makerworld.com/x' }))).toBe('STL no MakerWorld')
     const l = addAchado(addAchado([], d({ nome: 'Suporte Alexa', linkAnuncio: ML }), 'a', '2026-12-06T10:00:00Z'),
       d({ nome: 'Vaso', linkStl: 'https://printables.com/x', situacao: 'boa' }), 'b', '2026-12-06T11:00:00Z')
@@ -36,5 +37,18 @@ describe('achados', () => {
     expect(filtrarAchados(l, '', 'boa').map((x) => x.id)).toEqual(['b'])
     expect(parseAchados(JSON.stringify([...l, { id: 'x' }])).length).toBe(2)
     expect(parseAchados('lixo')).toEqual([])
+  })
+  it('lê o título do link completo e junta a leitura do anúncio', () => {
+    expect(tituloDoLink('https://www.mercadolivre.com.br/organizador-de-maquiagem-porta-pinceis/up/MLBU5485127815?x=1')).toBe('Organizador de maquiagem porta pinceis')
+    expect(tituloDoLink('https://www.mercadolivre.com.br/suporte-headset/p/MLB28374651')).toBe('Suporte headset')
+    expect(tituloDoLink('https://meli.la/1cSCRPv')).toBe('')
+    expect(centavosDoTexto('45,90')).toBe(4590)
+    expect(centavosDoTexto('1.234,56')).toBe(123456)
+    expect(centavosDoTexto('abc')).toBeNull()
+    const lido = { titulo: 'Organizador De Maquiagem Preto', preco: '45,90', vendidos: '+25', foto: 'https://http2.mlstatic.com/x.webp' }
+    expect(aplicarLeitura(d({ linkAnuncio: 'https://meli.la/1' }), lido)).toMatchObject({ nome: 'Organizador De Maquiagem Preto', precoCentavos: 4590, vendidos: '+25' })
+    expect(aplicarLeitura(d({ nome: 'Meu nome' }), lido).nome).toBe('Meu nome')
+    expect(aplicarLeitura(d({}), { ...lido, foto: 'javascript:x' }).foto).toBe('')
+    expect(parseAchados(JSON.stringify([{ id: 'v', nome: '', linkAnuncio: ML, linkStl: '', obs: '', situacao: 'nova', criadoEm: '2026-12-06T10:00:00Z' }]))[0].precoCentavos).toBeNull()
   })
 })

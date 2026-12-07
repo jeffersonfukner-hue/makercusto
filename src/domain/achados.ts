@@ -8,7 +8,8 @@ export type SituacaoAchado = 'nova' | 'boa' | 'descartada'
 export const SITUACOES_ACHADO: { value: SituacaoAchado; label: string }[] = [
   { value: 'nova', label: 'Analisar' }, { value: 'boa', label: 'Vale produzir' }, { value: 'descartada', label: 'Descartada' },
 ]
-export interface Achado { id: string; nome: string; linkAnuncio: string; linkStl: string; obs: string; situacao: SituacaoAchado; criadoEm: string }
+/** precoCentavos, vendidos e foto vêm da leitura do anúncio (função ler-anuncio); ficam vazios se não deu para ler. */
+export interface Achado { id: string; nome: string; linkAnuncio: string; linkStl: string; obs: string; situacao: SituacaoAchado; criadoEm: string; precoCentavos: number | null; vendidos: string; foto: string }
 export type AchadoDraft = Omit<Achado, 'id' | 'criadoEm'>
 export const MAX_ACHADOS = 500
 export const MAX_LINK = 500
@@ -63,7 +64,7 @@ export function chaveAnuncio(s: string): string {
 /** Nome para mostrar: o que a pessoa escreveu ou o site e o código. */
 export function tituloAchado(a: Pick<Achado, 'nome' | 'linkAnuncio' | 'linkStl'>): string {
   if (a.nome.trim()) return a.nome.trim()
-  if (a.linkAnuncio) return [siteDoLink(a.linkAnuncio), codigoML(a.linkAnuncio)].filter(Boolean).join(' ')
+  if (a.linkAnuncio) return tituloDoLink(a.linkAnuncio) || [siteDoLink(a.linkAnuncio), codigoML(a.linkAnuncio)].filter(Boolean).join(' ')
   return `STL no ${siteDoLink(a.linkStl)}`
 }
 
@@ -75,12 +76,15 @@ export function faltasAchado(d: AchadoDraft): Falta[] {
   e('linkStl', !!stl && (!linkValido(stl) || stl.length > MAX_LINK), 'Link do STL inválido. Copie o endereço inteiro.')
   e('nome', d.nome.trim().length > 80, 'Nome com até 80 letras.')
   e('obs', d.obs.length > 500, 'Observação com até 500 letras.')
+  e('linkAnuncio', d.precoCentavos !== null && (!Number.isInteger(d.precoCentavos) || d.precoCentavos < 0 || d.precoCentavos > 100_000_000), 'Preço do anúncio inválido.')
+  e('linkAnuncio', d.vendidos.length > 20 || (!!d.foto && (!/^https:\/\//.test(d.foto) || d.foto.length > MAX_LINK)), 'Dados do anúncio inválidos. Busque de novo.')
   e('situacao', !SITUACOES_ACHADO.some((x) => x.value === d.situacao), 'Escolha a situação.')
   return l
 }
 export const validarAchado = (d: AchadoDraft) => mensagens(faltasAchado(d))
 export const normalizarAchado = (d: AchadoDraft): AchadoDraft => ({
   nome: d.nome.trim().replace(/\s+/g, ' '), linkAnuncio: normalizarLink(d.linkAnuncio), linkStl: normalizarLink(d.linkStl), obs: d.obs.trim(), situacao: d.situacao,
+  precoCentavos: d.precoCentavos, vendidos: d.vendidos.trim(), foto: d.foto.trim(),
 })
 /** Outro achado com o mesmo anúncio (para avisar antes de repetir). */
 export function repetido(l: Achado[], d: AchadoDraft, ignorarId?: string): Achado | undefined {
@@ -103,8 +107,33 @@ export function filtrarAchados(l: Achado[], busca: string, situacao: SituacaoAch
   return l.filter((a) => (situacao === 'todas' || a.situacao === situacao)
     && (!q || foldText([tituloAchado(a), a.linkAnuncio, a.linkStl, a.obs, siteDoLink(a.linkAnuncio), siteDoLink(a.linkStl)].join(' ')).includes(q)))
 }
+/** Achados guardados antes da leitura do anúncio não têm preço, vendidos e foto. */
+const completar = (x: any) => (x && typeof x === 'object' ? { precoCentavos: null, vendidos: '', foto: '', ...x } : x)
 const ehAchado = (x: any): x is Achado => !!x && typeof x.id === 'string' && typeof x.criadoEm === 'string' && typeof x.nome === 'string'
   && typeof x.linkAnuncio === 'string' && typeof x.linkStl === 'string' && typeof x.obs === 'string' && validarAchado(x).length === 0
 export function parseAchados(raw: string | null): Achado[] {
-  try { const d = JSON.parse(raw ?? '[]'); return Array.isArray(d) ? ordenarAchados(d.filter(ehAchado)).slice(0, MAX_ACHADOS) : [] } catch { return [] }
+  try { const d = JSON.parse(raw ?? '[]'); return Array.isArray(d) ? ordenarAchados(d.map(completar).filter(ehAchado)).slice(0, MAX_ACHADOS) : [] } catch { return [] }
 }
+
+/** Título que vem no próprio link completo do Mercado Livre (o texto entre o código e o "_JM", ou antes de /p/ e /up/). Link curto não tem. */
+export function tituloDoLink(s: string): string {
+  let path = ''
+  try { const u = new URL(s); if (siteDoLink(s) !== 'Mercado Livre') return ''; path = decodeURIComponent(u.pathname) } catch { return '' }
+  const m = path.match(/MLB-?\d+-(.+?)(?:-_JM|_JM|$)/i) ?? path.match(/^\/([^/]+)\/u?p\/MLB/i)
+  if (!m) return ''
+  const t = m[1].replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim()
+  return t.length < 4 ? '' : (t.charAt(0).toUpperCase() + t.slice(1)).slice(0, 80)
+}
+/** "45,90" ou "1.234,56" em centavos. */
+export function centavosDoTexto(s: string): number | null {
+  const m = s.trim().match(/^(\d{1,3}(?:\.\d{3})*|\d+),(\d{2})$/)
+  return m ? Number(m[1].replace(/\./g, '')) * 100 + Number(m[2]) : null
+}
+export interface AnuncioLido { titulo: string; preco: string; vendidos: string; foto: string }
+/** Junta o que a leitura do anúncio trouxe no rascunho, sem apagar o nome que a pessoa já escreveu. */
+export function aplicarLeitura(d: AchadoDraft, l: AnuncioLido): AchadoDraft {
+  return { ...d, nome: d.nome.trim() ? d.nome : l.titulo.slice(0, 80), precoCentavos: centavosDoTexto(l.preco), vendidos: l.vendidos.slice(0, 20),
+    foto: /^https:\/\//.test(l.foto) && l.foto.length <= MAX_LINK ? l.foto : '' }
+}
+/** Dá para buscar os dados: link do Mercado Livre. */
+export const podeLerAnuncio = (s: string) => siteDoLink(normalizarLink(s)) === 'Mercado Livre'

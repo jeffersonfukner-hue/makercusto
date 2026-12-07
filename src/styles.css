@@ -1140,3 +1140,7 @@ fieldset.semborda:disabled .input, fieldset.semborda:disabled input, fieldset.se
 
 /* Botão com cara de link dentro da área de salvar: ".save button" pintava a letra da cor de cima do verde e o fundo sumia (06/12/2026: "mudar nome ou tipo" ilegível nos dois temas). */
 .save .savenome button.linkish { color: var(--main); background: transparent; border: 0; margin: 0; padding: 0; min-height: 0; font-weight: 600 }
+
+/* Achados: foto e dados lidos do anúncio (a foto fica no Mercado Livre, aqui é só o link). */
+.achado-lido { display: flex; gap: 10px; align-items: center; margin: 4px 0 8px; font-size: .9rem } .achado-lido img { width: 56px; height: 56px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); flex: none }
+.achado-foto { width: 120px; max-width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; border: 1px solid var(--line) }

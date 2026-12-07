@@ -515,7 +515,7 @@ export default function App() {
         <Nav route="achados" account={account} />
         <Cabecalho titulo="Achados" ajuda="Links de anúncios que chamaram a atenção (Mercado Livre, Shopee...) e do STL do mesmo produto, para analisar depois se vale produzir." />
         <ImportBar count={ach.localCount} what="achados" onImport={ach.importLocal} />
-        <Achados list={ach.items} onAdd={ach.add} onUpdate={ach.update} onRemove={ach.remove} msg={ach.msg} />
+        <Achados list={ach.items} onAdd={ach.add} onUpdate={ach.update} onRemove={ach.remove} msg={ach.msg} ler={cloud?.achados.ler ?? null} />
       </main>
     )
   }
