@@ -248,6 +248,12 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] Abrir um achado: os links abrem o anúncio e o STL em outra aba? Trocar a situação para "Vale produzir" e usar o filtro.
 - [ ] Pelo celular da equipe (convidado em Meu perfil > Equipe): guardar um link. Ele aparece na sua lista?
 
+## 5f. Painel de canais
+- [ ] Canais de venda abre na aba Painel? Aparece um botão para cada canal (com a cor da marca) e "Todos"?
+- [ ] Em "Todos": os números batem com Painel > Análises (lucro por canal) no mesmo período?
+- [ ] Tocar num canal: números, colunas dos 6 meses e os produtos que mais dão lucro nele. Faz sentido?
+- [ ] No celular (320 px): os botões de canal rolam para o lado sem quebrar a tela?
+
 ## Como reportar
 Para cada falha: tela, o que fez, o que esperava, o que aconteceu e, se possível, um print.
 

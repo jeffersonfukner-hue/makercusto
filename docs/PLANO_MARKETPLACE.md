@@ -1,6 +1,6 @@
 # Plano: dashboard de marketplaces (pedido do dono, 06/12/2026)
 
-Estado: guardado para aplicar logo depois dos Achados. Não implementado.
+Estado: fase 1 entregue em 07/12/2026 (aba Painel em Canais de venda). Fases 2 a 4 pendentes.
 
 ## Ideia
 Remodelar a tela Canais de venda (#/canais) como um dashboard. As contas já existem (`domain/canais.ts`: `taxaItem`, `recebeItem`, `precoParaMargem`, `zonasMortas`; `domain/analises.ts`: `lucroPorCanal`). Muda a tela, não as regras.

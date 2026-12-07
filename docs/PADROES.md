@@ -52,6 +52,7 @@ Campo novo nunca nasce solto. Para cada campo, usar o componente da lista abaixo
 | Data | `DateParts` (`Campos.tsx`); em janela, `QuickForm` com `kind: 'date'` | Campo DD/MM/AAAA + calendário com mês e ano. Nunca `type="date"` |
 | Escolher filamento ou impressora cadastrados | `Escolher.tsx` | Primeira opção "Escolher da lista (opcional)": o valor continua digitável no campo ao lado |
 | Lista que cresce dentro do formulário | "caixa de loja" (`Itens.tsx` `SecaoItens`, `MaterialCalc.tsx`): busca + números pequenos + "+" em cima, lista com editar, remover e total embaixo | Itens comprados, material por cor. Blocos com lixeira no topo e "+ Adicionar" tracejado (`Repetir.tsx`) onde a caixa não couber |
+| Gráfico (barra de proporção, colunas por mês) | `Barra` e `GraficoMeses` (`Grafico.tsx`) | Análises e Painel de canais; lista em texto para leitor de tela |
 | Texto longo (observação) | `Fld` com `<textarea>` dentro | Estilo único (`.field .input textarea`); Pedidos e Achados |
 | Duas ou três opções (Tipo, Total/Por cor) | `Segmentos` (`Campos.tsx`) | Altura de um campo; explicação no "i", nunca texto solto embaixo |
 | Abas | `Abas.tsx` | Mesmo desenho do Financeiro, grudadas no conteúdo. Aba = seção da tela; pílula = filtro da lista |

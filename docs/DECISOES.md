@@ -624,3 +624,11 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Descrição comprida do banco (07/12, dono): na lista do extrato aparece o resumo ("Transferência enviada pelo Pix · NOME") com "…"; o toque abre o texto todo (`TextoLongo.tsx`). A lista não rola mais para o lado por causa dela.
 - Personalização no item do pedido (07/12, dono): texto que vai na peça (pode ser de outra pessoa, presente) com etapas a montar → montado → impresso. Fica no JSON dos itens (sem migração). Aparece na ficha do pedido, no filtro "Personalizar" de Pedidos e no quadro "Personalizar" da Produção. As observações do pedido continuam para cores, pagamento e endereço.
 - Instalar como app (07/12, dono): manifest.webmanifest com ícones 192 e 512, para o Chrome do computador oferecer "Instalar". Instruções em Ajuda > App e suporte.
+
+## Painel de canais, fase 1 (07/12/2026, pedido do dono)
+- Canais de venda ganhou a aba **Painel** (primeira e aberta ao entrar): botões "Todos" e um por canal (cadastrados e os que aparecem nos pedidos, inclusive "Sem canal"), período (este mês, 3 ou 12 meses), números grandes (vendido, lucro, margem, pedidos; taxas e média por pedido embaixo) e colunas dos últimos 6 meses.
+- "Todos": comparação entre canais com barras de vendido e lucro e a frase do canal com melhor margem (com pelo menos 2 pedidos). Um canal: os 5 produtos que mais dão lucro nele; se o canal só existe nos pedidos, convite para cadastrar.
+- Mesmas contas das Análises (`domain/analises.ts`: `pedidosDoCanal`, `canaisDoPainel`, `resumoCanal` reaproveitam `lucroPorCanal`, `ultimosMeses`, `lucroPorProduto`). Usa pedidos: sem plano Pro, a aba mostra a tela de plano.
+- Selo de cada canal com a cor da marca e as iniciais; as logos oficiais entram quando o dono puser os arquivos em `public/marca/`.
+- Componente compartilhado novo: `Grafico.tsx` (`Barra`, `GraficoMeses`, `rotuloMes`); as Análises passaram a usar o mesmo.
+- Leitura do STL: MakerWorld, Printables e Thingiverse bloqueiam a leitura pelo servidor (403, testado em 07/12); o nome do modelo sai do próprio link (`tituloDoStl`). A função `ler-anuncio` continua só para o Mercado Livre.

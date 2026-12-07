@@ -146,3 +146,24 @@ export function analiseClientes(l: Pedido[], de: string, hoje: string): ResumoCl
       .filter((x) => x.dias > DIAS_SUMIDO).sort((a, b) => b.vendido - a.vendido).slice(0, 8),
   }
 }
+
+// Painel de marketplaces (fase 1, 07/12/2026, docs/PLANO_MARKETPLACE.md): os mesmos números das Análises, só que de um canal.
+// Reaproveita ultimosMeses, lucroPorProduto e lucroPorCanal com os pedidos do canal (mudou a conta lá, muda aqui).
+export const SEM_CANAL = 'Sem canal'
+const chaveCanal = (nome: string) => foldText(nome.trim() || SEM_CANAL)
+/** Pedidos de um canal, pelo nome gravado no pedido (pedido antigo sem canal entra em "Sem canal"). */
+export const pedidosDoCanal = (l: Pedido[], canal: string) => l.filter((p) => chaveCanal(p.canalNome) === chaveCanal(canal))
+/** Nomes dos botões: os canais cadastrados e os que aparecem em pedidos (sem repetir), na ordem do cadastro. */
+export function canaisDoPainel(cadastrados: string[], l: Pedido[]): string[] {
+  const vistos = new Set<string>(); const out: string[] = []
+  for (const n of [...cadastrados, ...l.filter(conta).map((p) => p.canalNome.trim() || SEM_CANAL)]) {
+    const k = chaveCanal(n); if (!vistos.has(k)) { vistos.add(k); out.push(n.trim() || SEM_CANAL) }
+  }
+  return out
+}
+export interface ResumoCanal { pedidos: number; vendido: number; taxas: number; lucro: number; margem: number; ticket: number }
+/** Números grandes do canal no período (tudo zero quando não vendeu). */
+export function resumoCanal(l: Pedido[], de: string): ResumoCanal {
+  const r = lucroPorCanal(l, de).reduce((s, c) => ({ pedidos: s.pedidos + c.pedidos, vendido: s.vendido + c.vendido, taxas: s.taxas + c.taxas, lucro: s.lucro + c.lucro }), { pedidos: 0, vendido: 0, taxas: 0, lucro: 0 })
+  return { ...r, margem: r.vendido > 0 ? r.lucro / r.vendido : 0, ticket: r.pedidos ? Math.round(r.vendido / r.pedidos) : 0 }
+}

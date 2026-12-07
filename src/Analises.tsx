@@ -11,11 +11,8 @@ import { Tabela } from './Tabela'
 import { Numeros } from './Numeros'
 import { ListaLateral } from './FormLista'
 import { irPara } from './TambemE'
+import { Barra, rotuloMes } from './Grafico'
 
-const NOME_MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
-const rotuloMes = (m: string) => `${NOME_MES[Number(m.slice(5)) - 1]}/${m.slice(2, 4)}`
-const Barra = ({ v, max, ruim }: { v: number; max: number; ruim?: boolean }) =>
-  <span className={ruim ? 'barra ruim' : 'barra'} aria-hidden="true"><i style={{ width: `${max > 0 ? Math.max(v > 0 ? 2 : 0, Math.round((Math.max(0, v) / max) * 100)) : 0}%` }} /></span>
 
 export function Analises({ pedidos, linhas, fila = [], rolos = [], historico = null, hoje = hojeISO() }: { pedidos: Pedido[]; linhas: Linha[]; fila?: ItemFila[]; rolos?: Filament[]; historico?: ApiRegistros; hoje?: string }) {
   const { regs } = useRegistros(historico)

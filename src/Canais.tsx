@@ -19,6 +19,9 @@ import { linkMapa, resumoEndereco } from './domain/endereco'
 import { linkWhatsApp } from './domain/clientes'
 import { groupVersions } from './domain/versions'
 import { diaBR, money, numero } from './format'
+import { PainelCanais } from './PainelCanais'
+import { TelaBloqueada } from './SemConta'
+import type { Pedido } from './domain/pedidos'
 
 const t = (c: number) => (c / 100).toFixed(2).replace('.', ',')
 const n = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(',', '.')))
@@ -44,11 +47,11 @@ export function resumoRegra(c: Canal): string {
   return [...faixas, c.programaPct ? `programa de frete ${numero(c.programaPct, 1)}%${c.programaTetoCents ? ` (até ${money(c.programaTetoCents)})` : ''}` : '', c.pagamentoPct ? `pagamento ${numero(c.pagamentoPct, 2)}%` : ''].filter(Boolean).join(' · ')
 }
 
-export function Canais({ list, sugeridos, produtos, imposto, onImposto, onAdd, onAddSugerido, onUpdate, onRemove, msg }: {
-  list: Canal[]; sugeridos: Canal[]; produtos: Linha[]; imposto: Imposto; onImposto: (i: Imposto) => void
+export function Canais({ list, sugeridos, produtos, imposto, onImposto, onAdd, onAddSugerido, onUpdate, onRemove, msg, pedidos }: {
+  list: Canal[]; sugeridos: Canal[]; produtos: Linha[]; imposto: Imposto; onImposto: (i: Imposto) => void; pedidos: Pedido[] | null
   onAdd: (d: CanalDraft) => Promise<void>; onAddSugerido: (d: CanalDraft) => Promise<void>; onUpdate: (c: Canal) => Promise<void>; onRemove: (id: string) => void; msg: string
 }) {
-  const [aba, setAba] = useState<'onde' | 'canais' | 'imposto'>('onde')
+  const [aba, setAba] = useState<'painel' | 'onde' | 'canais' | 'imposto'>('painel')
   const fl = useFormLista<Form, Canal>({ itens: list, vazio, paraForm: doCanal, faltas: (x) => faltasCanal(paraDraft(x)), prefixo: 'canal',
     gravar: (x, id) => (id ? onUpdate({ id, ...paraDraft(x) }) : onAdd(paraDraft(x))) })
   const { f, setF, c, editando, nota, setNota } = fl
@@ -71,7 +74,11 @@ export function Canais({ list, sugeridos, produtos, imposto, onImposto, onAdd, o
 
   return (
     <>
-      <Abas rotulo="Canais de venda" ativa={aba} onChange={setAba} abas={[{ chave: 'onde', titulo: 'Onde vender' }, { chave: 'canais', titulo: 'Meus canais', contagem: list.length }, { chave: 'imposto', titulo: 'Imposto' }]} />
+      <Abas rotulo="Canais de venda" ativa={aba} onChange={setAba} abas={[{ chave: 'painel', titulo: 'Painel' }, { chave: 'onde', titulo: 'Onde vender' }, { chave: 'canais', titulo: 'Meus canais', contagem: list.length }, { chave: 'imposto', titulo: 'Imposto' }]} />
+      <div role="tabpanel" id="painel-painel" aria-labelledby="tab-painel" hidden={aba !== 'painel'}>
+        {aba === 'painel' && (pedidos ? <PainelCanais canais={list} pedidos={pedidos} linhas={produtos} onCanais={() => setAba('canais')} />
+          : <TelaBloqueada rota="pedidos" plano="Pro" />)}
+      </div>
       <div role="tabpanel" id="painel-onde" aria-labelledby="tab-onde" hidden={aba !== 'onde'}>
         <OndeVender canais={list.length ? list : sugeridos} produtos={produtos} imposto={imposto} />
       </div>

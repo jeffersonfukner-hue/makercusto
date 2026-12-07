@@ -530,7 +530,7 @@ export default function App() {
         <Nav route="canais" account={account} />
         <Cabecalho titulo="Canais de venda" ajuda="Onde você vende (venda direta, marketplaces e lojas), as taxas de cada um e o preço certo para cada canal." />
         <ImportBar count={can.localCount} what="canais" onImport={can.importLocal} />
-        <Canais list={can.items} sugeridos={canais} produtos={linhas} imposto={imposto} onImposto={setImposto} onAdd={addCanalMantendo} onAddSugerido={can.add} onUpdate={can.update} onRemove={can.remove} msg={can.msg} />
+        <Canais list={can.items} sugeridos={canais} produtos={linhas} imposto={imposto} onImposto={setImposto} onAdd={addCanalMantendo} onAddSugerido={can.add} onUpdate={can.update} onRemove={can.remove} msg={can.msg} pedidos={!plano || pode(plano, 'pedidos') ? ped.items : null} />
       </main>
     )
   }
