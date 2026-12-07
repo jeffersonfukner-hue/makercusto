@@ -5,12 +5,9 @@ import { hojeISO } from './domain/pedidos'
 import { csvResumo, linhasPlanilha, nomeArquivo, resumoCalculo, textoWhatsApp } from './domain/resumoCalculo'
 import { planilha } from './domain/xlsx'
 import { ICONES } from './Icones'
+import { baixarArquivo } from './baixarArquivo'
 
-function baixar(conteudo: BlobPart, nome: string, tipo: string) {
-  const url = URL.createObjectURL(new Blob([conteudo], { type: tipo }))
-  const a = document.createElement('a'); a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 2000)
-}
+const baixar = (conteudo: BlobPart, nome: string, tipo: string) => { void baixarArquivo(conteudo, nome, tipo) }
 
 export function CompartilharCalculo({ nome, input, r }: { nome: string; input: CostInput; r?: CostResult }) {
   const [msg, setMsg] = useState('')

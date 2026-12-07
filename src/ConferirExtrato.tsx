@@ -22,6 +22,7 @@ import { ENTRADAS, type LancamentoDraft } from './domain/financeiro'
 import { foldText } from './domain/texto'
 import { diaBR, money } from './format'
 import { salvando } from './salvamento'
+import { baixarArquivo } from './baixarArquivo'
 
 export type ApiExtrato = ReturnType<typeof createCloud>['extrato']
 type Aba = 'ext-pendentes' | 'ext-alertas' | 'ext-conferidas' | 'ext-justificadas' | 'ext-importacoes'
@@ -142,7 +143,9 @@ export function ConferirExtrato({ api, contas, hoje, categorias = [], onAddLanc 
             {/* Sem "accept": no celular o .ofx aparecia apagado (iPhone e Android não conhecem o tipo). O conteúdo é conferido ao ler. */}
             <input type="file" className="sr" onChange={(e) => { const f = e.target.files?.[0]; if (f) void importar(f); e.target.value = '' }} /></label>
           {pend.length > 0 && <button type="button" onClick={() => void acao('Conferindo de novo', async () => { const a = await analisar(contaId); if (a) setInfo(`${a.vinculadas} conferida(s), ${a.sugeridas} com sugestão, ${a.alertas} com alerta.`) })}>{ICONES.check}<span>Conferir de novo</span></button>}
-          <a href="/extrato-demo.ofx" download>Baixar extrato de exemplo</a>
+          <button type="button" className="linkish" onClick={async () => {
+            try { const r = await fetch('/extrato-demo.ofx'); await baixarArquivo(await r.arrayBuffer(), 'extrato-demo.ofx', 'application/x-ofx') } catch { setErro('Não deu para baixar o exemplo agora.') }
+          }}>Baixar extrato de exemplo (conta inventada, só para teste)</button>
         </div>
         {conta && !conta.numero && <p className="note">Dica: preencha banco, agência e conta de {nomeContaFin(conta)} em Bancos e cartões para o app reconhecer o arquivo sozinho.</p>}
         {ultima && <p className="note">Último extrato: {ultima.inicio ? `${diaBR(ultima.inicio)} a ${diaBR(ultima.fim)}` : ultima.arquivo}{ultima.saldoCents != null ? `. Saldo no banco em ${diaBR(ultima.saldoEm || ultima.fim)}: ${sinal(ultima.saldoCents)}` : ''}.</p>}
