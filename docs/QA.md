@@ -254,6 +254,11 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] Tocar num canal: números, colunas dos 6 meses e os produtos que mais dão lucro nele. Faz sentido?
 - [ ] No celular (320 px): os botões de canal rolam para o lado sem quebrar a tela?
 
+## 5g. Todos os produtos em cada canal
+- [ ] Canais > Onde vender: embaixo aparece a tabela com cada produto em cada canal, em verde, amarelo ou vermelho?
+- [ ] Mudar a meta para 40%: as cores e o "X de Y produtos batem" mudam? Ao voltar para a tela, a meta continua 40%?
+- [ ] Tocar no nome de um produto: sobe para o detalhe com aquele produto escolhido?
+
 ## Como reportar
 Para cada falha: tela, o que fez, o que esperava, o que aconteceu e, se possível, um print.
 

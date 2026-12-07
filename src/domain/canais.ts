@@ -151,3 +151,23 @@ export function zonasMortas(c: Canal, imp: Imposto = IMPOSTO_PADRAO): [number, n
   return out
 }
 export const naZonaMorta = (c: Canal, precoCents: number, imp: Imposto = IMPOSTO_PADRAO) => zonasMortas(c, imp).find(([a, b]) => precoCents >= a && precoCents <= b)
+
+// ---------- Fase 2 do painel (07/12/2026, docs/PLANO_MARKETPLACE.md): todos os produtos × canais, com semáforo contra a meta ----------
+export type Sinal = 'bom' | 'atencao' | 'ruim'
+/** Semáforo: bate a meta (bom), lucra mas abaixo da meta (atenção), prejuízo (ruim). */
+export const sinalMargem = (margem: number, metaPct: number): Sinal => (margem >= metaPct / 100 ? 'bom' : margem >= 0 ? 'atencao' : 'ruim')
+export interface CelulaCanal { canalId: string; recebe: number; lucro: number; margem: number; sinal: Sinal; precoMeta: number | null }
+export interface LinhaMatriz { id: string; nome: string; custo: number; preco: number; canais: CelulaCanal[]; melhor: string | null }
+/** Para cada produto, vendendo pelo preço dele: quanto recebe, lucra e a margem em cada canal; e o preço que bateria a meta. */
+export function matrizProdutos(produtos: { id: string; nome: string; custo: number; preco: number }[], canais: Canal[], metaPct: number, imp: Imposto = IMPOSTO_PADRAO): LinhaMatriz[] {
+  return produtos.filter((p) => p.preco > 0 && p.custo >= 0).map((p) => {
+    const cel = canais.map((c): CelulaCanal => {
+      const recebe = recebeItem(c, p.preco, imp); const lucro = recebe - p.custo; const margem = lucro / p.preco
+      return { canalId: c.id, recebe, lucro, margem, sinal: sinalMargem(margem, metaPct), precoMeta: precoParaMargem(c, p.custo, metaPct, imp) }
+    })
+    const top = [...cel].sort((a, b) => b.lucro - a.lucro)[0]
+    return { id: p.id, nome: p.nome, custo: p.custo, preco: p.preco, canais: cel, melhor: top && top.lucro > 0 ? top.canalId : null }
+  })
+}
+/** Por canal: quantos produtos batem a meta, para a frase do topo. */
+export const batemMeta = (m: LinhaMatriz[], canalId: string) => m.filter((l) => l.canais.find((c) => c.canalId === canalId)?.sinal === 'bom').length

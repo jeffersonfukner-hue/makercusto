@@ -8,7 +8,7 @@ import { ListaFaltas } from './Pendencias'
 import { Tabela } from './Tabela'
 import { AJUDA } from './ajuda'
 import {
-  CANAIS_SUGERIDOS, TIPOS_CANAL, faltasCanal, naZonaMorta, precoMinimo, precoParaMargem, recebeItem, taxaItem, taxaVelha, zonasMortas,
+  CANAIS_SUGERIDOS, TIPOS_CANAL, batemMeta, matrizProdutos, type Sinal, faltasCanal, naZonaMorta, precoMinimo, precoParaMargem, recebeItem, taxaItem, taxaVelha, zonasMortas,
   type Canal, type CanalDraft, type Faixa, type Imposto, type TipoCanal,
 } from './domain/canais'
 import { foldText } from './domain/texto'
@@ -19,7 +19,7 @@ import { linkMapa, resumoEndereco } from './domain/endereco'
 import { linkWhatsApp } from './domain/clientes'
 import { groupVersions } from './domain/versions'
 import { diaBR, money, numero } from './format'
-import { PainelCanais } from './PainelCanais'
+import { PainelCanais, SeloCanal } from './PainelCanais'
 import { TelaBloqueada } from './SemConta'
 import type { Pedido } from './domain/pedidos'
 
@@ -158,6 +158,11 @@ export function Canais({ list, sugeridos, produtos, imposto, onImposto, onAdd, o
   )
 }
 
+const META_KEY = 'makercusto:meta-canais'
+const lerMeta = () => { try { return localStorage.getItem(META_KEY) ?? '30' } catch { return '30' } }
+const gravarMeta = (v: string) => { try { localStorage.setItem(META_KEY, v) } catch { /* sem armazenamento */ } }
+const pctN = (x: number) => `${numero(Math.round(x * 100) || 0, 0)}%` // sem "-0%"
+
 /** Fase 2: onde vender. Para um produto, o preço de cada canal para a mesma margem, quanto você recebe e as zonas mortas. */
 function OndeVender({ canais, produtos, imposto }: { canais: Canal[]; produtos: Linha[]; imposto: Imposto }) {
   const ultimos = useMemo(() => groupVersions(produtos).map((g) => g.latest), [produtos])
@@ -167,6 +172,10 @@ function OndeVender({ canais, produtos, imposto }: { canais: Canal[]; produtos: 
   const [custo, setCusto] = useState('')
   const [margem, setMargem] = useState('')
   const [teste, setTeste] = useState('')
+  const [meta, setMeta] = useState(lerMeta)
+  const metaP = Number.isFinite(n(meta)) && n(meta) >= 0 && n(meta) < 100 ? n(meta) : 30
+  const matriz = useMemo(() => matrizProdutos(ultimos.map((x) => ({ id: x.id, nome: x.name, custo: x.unit, preco: x.priceIsSuggested ? x.suggested : x.price })), canais, metaP, imposto), [ultimos, canais, metaP, imposto])
+  const abrirProduto = (id: string) => { setRef(id); setCusto(''); setMargem(''); setTeste(''); document.getElementById('onde-topo')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
   const custoC = custo.trim() ? cents(custo) : l?.unit ?? NaN
   const margemP = margem.trim() ? n(margem) : l && base > 0 ? Math.max(0, Math.round(((base - l.unit) / base) * 100)) : 30
   const testeC = teste.trim() ? cents(teste) : NaN
@@ -182,7 +191,7 @@ function OndeVender({ canais, produtos, imposto }: { canais: Canal[]; produtos: 
   const maisBarato = linhas.filter((x) => x.p !== null).sort((a, b) => a.p! - b.p!)[0]
   return (
     <>
-      <section className="card2">
+      <section className="card2" id="onde-topo">
         <h2>Produto</h2>
         <p className="note">O preço de cada canal para você ter a mesma margem, já com as taxas do canal{imposto.regime === 'simples' ? ' e o imposto' : ''}. E, se você digitar um preço, quanto sobra em cada canal.</p>
         <div className="quad">
@@ -210,6 +219,27 @@ function OndeVender({ canais, produtos, imposto }: { canais: Canal[]; produtos: 
           ]} />
           <p className="note">Zona morta: faixa de preço em que você recebe menos do que cobrando um pouco abaixo (ex.: Shopee de R$ 80 a R$ 87,77 rende menos que R$ 79,99). O preço sugerido já pula essas faixas.</p>
         </>
+      )}
+      {matriz.length > 0 && (
+        <section className="card2 matriz">
+          <div className="row analise-topo">
+            <h2>Todos os produtos em cada canal</h2>
+            <div className="metafld"><Fld label="Meta de margem" info={AJUDA.metaCanais} unit="%" value={meta} onChange={(v) => { setMeta(v); gravarMeta(v) }} /></div>
+          </div>
+          <p className="note">Vendendo cada produto pelo preço dele, quanto sobra em cada canal. <span className="sinal bom">verde</span> bate a meta, <span className="sinal atencao">amarelo</span> lucra abaixo da meta, <span className="sinal ruim">vermelho</span> dá prejuízo. Toque no produto para ver o preço certo de cada canal.</p>
+          <ul className="frases">{canais.map((c) => <li key={c.id}><SeloCanal nome={c.nome} /> {c.nome}: <strong>{batemMeta(matriz, c.id)} de {matriz.length}</strong> produtos batem {numero(metaP, 0)}%</li>)}</ul>
+          <Tabela chave={(x) => x.id} linhas={matriz} colunas={[
+            { titulo: 'Produto', cel: (x) => <button type="button" className="linkish" onClick={() => abrirProduto(x.id)}>{x.nome}</button> },
+            { titulo: 'Preço', cel: (x) => money(x.preco) },
+            ...canais.map((c) => ({ titulo: c.nome, cel: (x: (typeof matriz)[number]) => {
+              const k = x.canais.find((y) => y.canalId === c.id)!
+              return <span className={`sinal ${k.sinal}${x.melhor === c.id ? ' melhor' : ''}`} title={k.precoMeta !== null && k.sinal !== 'bom' ? `Para ${numero(metaP, 0)}%: ${money(k.precoMeta)}` : undefined}>
+                <strong>{money(k.lucro)}</strong> <small>{pctN(k.margem)}</small>{k.sinal !== 'bom' && k.precoMeta !== null && <small className="meta"> meta a {money(k.precoMeta)}</small>}
+              </span>
+            } })),
+          ]} />
+          <p className="note">Lucro por peça já sem as taxas do canal{imposto.regime === 'simples' ? ' e o imposto' : ''}. O preço é o salvo no cálculo do produto; o contorno marca o canal onde sobra mais.</p>
+        </section>
       )}
     </>
   )

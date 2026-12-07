@@ -48,6 +48,7 @@ export const AJUDA = {
   contato: 'WhatsApp, e-mail ou telefone, para achar rápido na hora de comprar.',
   site: 'Endereço do site. Pode escrever sem o https.',
   obs: 'Prazo, frete e condições de pagamento.',
+  metaCanais: 'A margem que você quer em cada venda (lucro ÷ preço). Verde quando o canal dá essa margem no preço do produto. Fica guardada neste aparelho.',
   linkAnuncio: 'Abra o anúncio no app ou no site do Mercado Livre (ou outro marketplace), toque em Compartilhar > Copiar link e cole aqui. Opcional se tiver o link do STL.',
   linkStl: 'Link do modelo no MakerWorld, Printables, Thingiverse ou outro site de STL, do mesmo produto do anúncio. Opcional se tiver o link do anúncio.',
   obsAchado: 'O que chamou a atenção: preço, quantos vendidos, cor, quem pediu.',

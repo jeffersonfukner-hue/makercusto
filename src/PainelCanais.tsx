@@ -17,7 +17,7 @@ export const marcaDoCanal = (nome: string) => {
   const k = foldText(nome).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
   return ['mercado-livre', 'shopee', 'tiktok-shop', 'amazon', 'magalu', 'elo7', 'venda-direta'].find((m) => k.startsWith(m)) ?? 'outro'
 }
-const iniciais = (nome: string) => nome.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join('')
+const iniciais = (nome: string) => nome.replace(/\(.*?\)/g, '').split(/\s+/).map((p) => p.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join('')
 
 export function SeloCanal({ nome }: { nome: string }) {
   return <span className="canal-selo" data-marca={marcaDoCanal(nome)} aria-hidden="true">{nome === SEM_CANAL ? '?' : iniciais(nome)}</span>

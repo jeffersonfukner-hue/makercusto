@@ -1213,4 +1213,11 @@ td .linkish .canal-selo, td .linkish { vertical-align: middle } td .linkish .can
 .grafmeses-area .luc { display: block; width: 100%; background: var(--main) } .grafmeses-area .luc.ruim { background: var(--warn) }
 .painelcanais .analise-topo { flex-wrap: wrap; margin: 6px 0 10px } .painelcanais .analise-topo h2 { font-size: 1.25rem; margin: 0 } .painelcanais .analise-topo .modes { width: auto }
 @media (max-width: 480px) { .painelcanais .numeros strong { font-size: 1.25rem } .canal-botoes { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px } .canal-botoes button { flex: none } }
+.matriz .analise-topo h2 { font-size: 1.25rem; color: var(--ink); font-weight: 800; margin: 0 } .matriz .analise-topo { align-items: flex-end; margin-bottom: 6px }
 .painelcanais .analise-topo .qafiltro { display: inline-flex; width: auto; flex: none } .painelcanais .analise-topo h2 { color: var(--ink); font-weight: 800 }
+
+/* Fase 2 do painel de canais: semáforo por produto e canal. */
+.sinal { display: inline-block; padding: 2px 6px; border-radius: 5px; line-height: 1.3 } .sinal small { color: inherit; opacity: .85 } .sinal .meta { display: block; font-size: .72rem }
+.sinal.bom { background: color-mix(in srgb, var(--main) 18%, transparent) } .sinal.atencao { background: color-mix(in srgb, #f2b705 25%, transparent) } .sinal.ruim { background: color-mix(in srgb, var(--warn) 20%, transparent) }
+.sinal.melhor { box-shadow: inset 0 0 0 2px var(--main) } p .sinal { padding: 0 5px; font-weight: 600 }
+.matriz .metafld { width: 150px } .matriz .frases .canal-selo { width: 20px; height: 20px; font-size: .6rem; vertical-align: middle }

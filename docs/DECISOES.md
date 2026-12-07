@@ -632,3 +632,8 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Selo de cada canal com a cor da marca e as iniciais; as logos oficiais entram quando o dono puser os arquivos em `public/marca/`.
 - Componente compartilhado novo: `Grafico.tsx` (`Barra`, `GraficoMeses`, `rotuloMes`); as Análises passaram a usar o mesmo.
 - Leitura do STL: MakerWorld, Printables e Thingiverse bloqueiam a leitura pelo servidor (403, testado em 07/12); o nome do modelo sai do próprio link (`tituloDoStl`). A função `ler-anuncio` continua só para o Mercado Livre.
+
+## Painel de canais, fase 2 (07/12/2026)
+- Aba Onde vender ganhou "Todos os produtos em cada canal": cada produto salvo (versão mais nova), pelo preço salvo no cálculo, com lucro e margem por peça em cada canal e semáforo contra a meta (verde bate, amarelo lucra abaixo, vermelho prejuízo). Fora da meta, mostra o preço que bateria a meta naquele canal; contorno no canal onde sobra mais; resumo "X de Y produtos batem a meta" por canal. Tocar no produto abre o detalhe de cima (preço certo de cada canal).
+- Meta de margem: padrão 30%, guardada no aparelho (`makercusto:meta-canais`). Contas em `domain/canais.ts` (`matrizProdutos`, `sinalMargem`, `batemMeta`), as mesmas do preço por canal.
+- Ficou para a fase 2b, se o dono quiser: a mesma tabela com o preço praticado nos pedidos de cada canal (hoje usa o preço do cálculo).
