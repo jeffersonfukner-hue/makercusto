@@ -75,7 +75,7 @@ export const DICAS: Dica[] = [
     quando: 'Antes de fatiar qualquer impressão, principalmente multicor e com rolos trocados no AMS ou ACE.',
     caso: {
       aconteceu: 'Fui imprimir um emblema pequeno e fino, em 3 cores. No meio da impressão, a peça soltou da mesa. A mesa estava limpa e a impressora calibrada.',
-      pista: 'O fatiador mostrou um aviso de temperaturas de bico incompatíveis. Fechei sem ler.',
+      pista: 'O Anycubic Slicer Next mostrou o aviso "Selected nozzle temperatures are incompatible" (temperaturas de bico incompatíveis). Fechei sem ler.',
       causa: 'Um dos slots estava marcado como PETG, mas o rolo era PLA. Com isso, o fatiador usou temperaturas de dois materiais diferentes na mesma peça. Peça pequena e fina tem pouca área encostada na mesa, então qualquer desacerto na primeira camada já faz ela soltar.',
       resumo: 'O fatiador só acerta a temperatura se souber qual material você colocou.',
     },
@@ -91,11 +91,16 @@ export const DICAS: Dica[] = [
     }],
     porque: 'Cada material tem a sua faixa de temperatura de bico e de mesa. O fatiador monta a impressão com o material que está marcado no slot, não com o que está no rolo. Se os dois não batem, a temperatura sai errada para aquele filamento, e a primeira camada é a primeira a sentir.',
     duvidas: [
+      { pergunta: 'O que o aviso de temperaturas incompatíveis quer dizer?', resposta: 'Que a temperatura de bico de cada filamento precisa caber na faixa recomendada dos outros filamentos da mesma peça. Se não cabe, o fatiador avisa que pode entupir o bico ou até danificar a impressora. Quando aparecer, confira primeiro se algum slot está com o material errado.' },
       { pergunta: 'Como saber qual material está no rolo?', resposta: 'Está escrito na etiqueta do carretel. Se o rolo veio sem etiqueta, anote o material numa fita no próprio carretel assim que abrir.' },
       { pergunta: 'Por que o slot da impressora pode estar diferente do fatiador?', resposta: 'São dois cadastros: um no fatiador, outro na impressora (AMS ou ACE). Quando você troca o rolo e não atualiza os dois, eles ficam diferentes. Alguns rolos com etiqueta eletrônica atualizam sozinhos; os outros, não.' },
       { pergunta: 'Por que peça pequena solta mais fácil?', resposta: 'Tem pouca área encostada na mesa. Qualquer erro pequeno na primeira camada, como temperatura errada ou bico um pouco alto, já é suficiente para ela soltar. O brim aumenta a área grudada.' },
       { pergunta: 'Posso misturar PLA e PETG na mesma peça de propósito?', resposta: 'Depende da impressora. Na Kobra X, a Anycubic lista como mistura suportada só PLA + TPU, PLA + PVA e TPU + TPU; PLA + PETG não está na lista. Em outras máquinas é um uso avançado (por exemplo, PETG como interface de suporte em peça de PLA). Para logo e emblema comuns, use o mesmo material em todas as cores.' },
       { pergunta: 'A cor errada só entrava na camada 5, mas soltou outra cor. Por quê?', resposta: 'O bico troca de temperatura a cada troca de filamento, então a cor de PLA é impressa na temperatura de PLA. A mesa é uma só para a peça toda: alguns fatiadores aquecem a mesa para o material mais quente da lista, mesmo que ele não encoste na mesa. Com PETG na lista, a mesa pode ter ido para a temperatura de PETG, quente demais para a base de PLA. Para confirmar, olhe a temperatura da mesa na tela da impressora logo no começo da impressão.' },
+    ],
+    prints: [
+      { imagem: 'dicas/aviso-temperaturas-incompativeis.png', legenda: 'O aviso que apareceu ao fatiar com um slot marcado como PETG e o rolo de PLA' },
+      { imagem: 'dicas/slot-certo-temperaturas.png', legenda: 'Do jeito certo: os 4 slots como PLA, bico a 220 °C e mesa a 60 °C na placa Textured PEI' },
     ],
     aviso: 'Antes de fatiar, olhe a lista de filamentos e compare com os rolos. Leva 10 segundos e evita perder a impressão.',
     convite: 'Peça que solta no meio é filamento e hora de máquina perdidos. Coloque a taxa de falhas no custo e veja quanto isso pesa no preço.',
