@@ -62,12 +62,27 @@ Em **Financeiro > Movimentos > Entrou dinheiro**. Soma no "entrou" do mês e no 
 ### Como mudo ou apago um movimento que veio de uma compra?
 Abra o movimento e toque em **Abrir a compra**. A compra é corrigida ou excluída lá, e os movimentos dela acompanham.
 
+## Pedidos
+
+### Como anoto o nome ou texto que vai na peça (caneca personalizada, presente)?
+No pedido, em cada item, preencha **Personalização**, por exemplo o nome que vai na caneca. Pode ser de outra pessoa, quando é presente. O item ganha as etapas **A montar**, **Montado** (o texto já está no arquivo da peça) e **Impresso**, com um botão para passar de uma para a outra.
+
+### Onde vejo o que falta personalizar?
+Em **Produção**, no quadro **Personalizar**, aparecem todas as peças com texto que ainda não foram impressas, com o botão da próxima etapa. Em **Pedidos**, o filtro **Personalizar** mostra os pedidos com peça a personalizar.
+
 ## A pagar
 
 ### O que aparece em "A pagar"?
 As despesas fixas do mês (internet, energia, assinaturas), as faturas de cartão e as parcelas de compras a prazo. Quando pagar, toque em **Paguei**: aí o valor entra no "saiu" do mês.
 
 ## App e suporte
+
+### Como deixo o MakerCusto como um app, com ícone?
+No celular e no computador, o MakerCusto pode abrir como um app, numa janela própria e com ícone.
+- **iPhone (Safari ou Chrome):** abra o MakerCusto, toque em compartilhar (o quadrado com a seta) e em **Adicionar à Tela de Início**.
+- **Android (Chrome):** toque nos 3 pontinhos e em **Adicionar à tela inicial** (ou **Instalar app**).
+- **Computador (Chrome, Mac ou Windows):** clique no ícone de instalar no fim da barra de endereço ou, pelos 3 pontinhos, em **Transmitir, salvar e compartilhar > Instalar página como app**. No Mac, para fixar: com o app aberto, clique com o botão direito no ícone do Dock e em **Opções > Manter no Dock**.
+- **Mac com Safari:** menu **Arquivo > Adicionar ao Dock**.
 
 ### Como atualizo o app no celular?
 Quando sai uma versão nova, aparece no topo o botão de **atualizar** (uma seta em círculo) com um ponto colorido. Toque nele: o app limpa o que estava guardado e abre a versão nova. No app instalado na tela de início, esse botão fica sempre no topo.

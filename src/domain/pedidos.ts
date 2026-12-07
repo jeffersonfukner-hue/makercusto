@@ -16,7 +16,24 @@ const ORDEM: StatusPedido[] = ['orcamento', 'confirmado', 'producao', 'pronto', 
 export const proximoStatus = (s: StatusPedido): StatusPedido | null => { const i = ORDEM.indexOf(s); return i >= 0 && i < ORDEM.length - 1 ? ORDEM[i + 1] : null }
 export const aberto = (s: StatusPedido) => s !== 'entregue' && s !== 'cancelado'
 
-export interface ItemPedido { nome: string; qtd: number; precoCents: number; custoCents: number } // preço e custo de cada unidade
+export interface ItemPedido {
+  nome: string; qtd: number; precoCents: number; custoCents: number // preço e custo de cada unidade
+  // Personalização (07/12/2026, pedido do dono): texto que vai na peça (ex.: o nome na caneca), que pode ser de outra pessoa (presente).
+  // Etapas: a montar (pôr o texto no arquivo da peça) → montado → impresso. Sem texto, não há etapa.
+  personalizacao?: string; etapa?: EtapaPerson
+}
+export type EtapaPerson = 'montar' | 'montado' | 'impresso'
+export const ROTULO_ETAPA: Record<EtapaPerson, string> = { montar: 'A montar', montado: 'Montado', impresso: 'Impresso' }
+export const VERBO_ETAPA: Record<EtapaPerson, string> = { montar: 'Voltar para a montar', montado: 'Marcar montado', impresso: 'Marcar impresso' }
+export const proximaEtapa = (e: EtapaPerson | undefined): EtapaPerson | null => (e === 'montar' || !e ? 'montado' : e === 'montado' ? 'impresso' : null)
+/** Itens personalizados que ainda não foram impressos, nos pedidos em aberto. */
+export const personalizacoesPendentes = (l: Pedido[]) => l.filter((p) => aberto(p.status)).flatMap((p) => p.itens.filter((i) => i.personalizacao && i.etapa !== 'impresso').map((i) => ({ pedido: p, item: i })))
+export const temPersonalizacaoPendente = (p: Pedido) => aberto(p.status) && p.itens.some((i) => i.personalizacao && i.etapa !== 'impresso')
+const normItem = (i: ItemPedido): ItemPedido => {
+  const { personalizacao: pz, etapa, ...base } = i
+  const texto = (pz ?? '').trim().slice(0, 200)
+  return texto ? { ...base, nome: titleCase(base.nome.trim()), personalizacao: texto, etapa: etapa ?? 'montar' } : { ...base, nome: titleCase(base.nome.trim()) }
+}
 export interface Baixa { prontoId: string; nome: string; qtd: number } // saída do estoque de produtos prontos, para poder devolver
 export interface Pedido {
   id: string; numero: number
@@ -91,7 +108,7 @@ export function faltasPedido(d: PedidoDraft): Falta[] {
 export const validarPedido = (d: PedidoDraft) => mensagens(faltasPedido(d))
 
 export const normalizarPedido = (d: PedidoDraft): PedidoDraft => ({
-  ...d, clienteNome: titleCase(d.clienteNome.trim()), obs: d.obs.trim(), itens: d.itens.map((i) => ({ ...i, nome: titleCase(i.nome.trim()) })),
+  ...d, clienteNome: titleCase(d.clienteNome.trim()), obs: d.obs.trim(), itens: d.itens.map(normItem),
 })
 export const proximoNumero = (l: Pick<Pedido, 'numero'>[]) => l.reduce((m, p) => Math.max(m, p.numero), 0) + 1
 
@@ -164,6 +181,7 @@ export const devolverBaixa = (prontos: Pronto[], baixas: Baixa[]) =>
   baixas.flatMap((b) => { const p = prontos.find((x) => x.id === b.prontoId); return p ? [comQtd(p, p.qtd + b.qtd)] : [] })
 
 const ehItem = (i: any) => i && typeof i.nome === 'string' && typeof i.qtd === 'number' && typeof i.precoCents === 'number' && typeof i.custoCents === 'number'
+  && (i.personalizacao === undefined || typeof i.personalizacao === 'string') && (i.etapa === undefined || ['montar', 'montado', 'impresso'].includes(i.etapa))
 const ehPedido = (x: any): x is Pedido => !!x && typeof x.id === 'string' && typeof x.numero === 'number' && typeof x.clienteNome === 'string' &&
   Array.isArray(x.itens) && x.itens.every(ehItem) && Array.isArray(x.baixas) && STATUS_PEDIDO.some((s) => s.value === x.status) && validarPedido(x).length === 0
 // Pedidos de antes dos canais não tinham canal nem taxas: entram como venda sem canal e sem taxas.

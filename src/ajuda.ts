@@ -132,6 +132,7 @@ export const AJUDA = {
   dataPedido: 'Dia em que o cliente fez o pedido ou pediu o orçamento.',
   entregaPedido: 'Dia combinado para entregar. Pedido aberto com a data vencida aparece como atrasado.',
   statusPedido: 'Orçamento, Confirmado, Em produção, Pronto, Entregue ou Cancelado. O botão Avançar leva à próxima etapa.',
+  personalizacaoPedido: 'O texto que vai na peça (ex.: o nome na caneca). Pode ser de outra pessoa, quando é presente. O pedido mostra as etapas: a montar, montado e impresso.',
   produtoPedido: 'Escolha um produto salvo e o preço e o custo vêm preenchidos. Ou digite o nome de um produto avulso.',
   qtdPedido: 'Quantas unidades o cliente quer deste produto.',
   precoPedido: 'Quanto você cobra por unidade. Vem do preço que você cobra no produto, ou do sugerido.',

@@ -1,4 +1,4 @@
-import { ICONES } from './Icones'
+import { Acao, ICONES } from './Icones'
 import { AcoesFicha, Ficha, FormComLista, ListaLateral, TituloLista, useFormLista } from './FormLista'
 import { Adicionar, Bloco } from './Repetir'
 import { nomeContaFin, type ContaFin } from './domain/contasFin'
@@ -15,6 +15,7 @@ import {
   STATUS_PEDIDO, relatorioPedidos, aberto, aplicarBaixa, resumoPorCanal, atrasado, devolverBaixa, diasParaEntrega, faltasPedido, hojeISO, previaBaixa,
   proximoNumero, proximoStatus, resumoPedidos, rotuloStatus, totais, type Pedido, type PedidoDraft, type StatusPedido,
   MOEDAS, type Moeda,
+  proximaEtapa, ROTULO_ETAPA, temPersonalizacaoPendente, VERBO_ETAPA, type EtapaPerson,
 } from './domain/pedidos'
 import type { Pronto } from './domain/prontos'
 import { ORIGENS, precoParaMargem, taxasPedido, type Canal, type Imposto } from './domain/canais'
@@ -27,22 +28,22 @@ import { groupVersions } from './domain/versions'
 import { diaBR, money, pct } from './format'
 import { ABRIR_PEDIDO } from './domain/avisos'
 
-type ItemF = { ref: string; nome: string; qtd: string; preco: string; custo: string }
+type ItemF = { ref: string; nome: string; qtd: string; preco: string; custo: string; personalizacao: string; etapa?: EtapaPerson }
 type Form = { clienteId: string; clienteNome: string; data: string; entrega: string; status: StatusPedido; itens: ItemF[]; desconto: string; frete: string; freteGratis: boolean; moeda: Moeda; valorMoeda: string; cotacao: string; valorFinal: string; recebido: string; contaFinId: string; obs: string; canalId: string; origem: string }
-type Filtro = 'abertos' | 'atrasados' | 'entregues' | 'cancelados' | 'todos'
+type Filtro = 'abertos' | 'atrasados' | 'personalizar' | 'entregues' | 'cancelados' | 'todos'
 
 const t = (c: number) => (c / 100).toFixed(2).replace('.', ',')
 const cents = (s: string, vazio = 0) => (s.trim() === '' ? vazio : Math.round(Number(s.replace(/\./g, '').replace(',', '.')) * 100))
-const itemVazio = (): ItemF => ({ ref: '', nome: '', qtd: '1', preco: '', custo: '' })
+const itemVazio = (): ItemF => ({ ref: '', nome: '', qtd: '1', preco: '', custo: '', personalizacao: '' })
 const vazio = (canalId = ''): Form => ({ clienteId: '', clienteNome: '', data: hojeISO(), entrega: '', status: 'confirmado', itens: [itemVazio()], desconto: '', frete: '', freteGratis: false, moeda: '', valorMoeda: '', cotacao: '', valorFinal: '', recebido: '', contaFinId: '', obs: '', canalId, origem: '' })
 const doPedido = (p: Pedido): Form => ({
   clienteId: p.clienteId, clienteNome: p.clienteNome, data: p.data, entrega: p.entrega, status: p.status, obs: p.obs, canalId: p.canalId, origem: p.origem,
-  itens: p.itens.map((i) => ({ ref: '', nome: i.nome, qtd: String(i.qtd), preco: t(i.precoCents), custo: t(i.custoCents) })),
+  itens: p.itens.map((i) => ({ ref: '', nome: i.nome, qtd: String(i.qtd), preco: t(i.precoCents), custo: t(i.custoCents), personalizacao: i.personalizacao ?? '', etapa: i.etapa })),
   desconto: p.descontoCents ? t(p.descontoCents) : '', frete: p.freteCents ? t(p.freteCents) : '', freteGratis: p.freteGratis, moeda: p.moeda, valorMoeda: p.valorMoedaCents ? t(p.valorMoedaCents) : '', cotacao: p.cotacao ? String(p.cotacao).replace('.', ',') : '', valorFinal: p.valorFinalCents ? t(p.valorFinalCents) : '', recebido: p.recebidoCents ? t(p.recebidoCents) : '', contaFinId: p.contaFinId,
 })
 // O canal define as taxas: elas são calculadas aqui e gravadas no pedido (valores da época).
 const paraDraft = (f: Form, numero: number, baixas: Pedido['baixas'], canal: Canal | undefined, imp: Imposto): PedidoDraft => {
-  const itens = f.itens.map((i) => ({ nome: i.nome, qtd: i.qtd.trim() === '' ? NaN : Number(i.qtd), precoCents: cents(i.preco, NaN), custoCents: cents(i.custo, 0) }))
+  const itens = f.itens.map((i) => ({ nome: i.nome, qtd: i.qtd.trim() === '' ? NaN : Number(i.qtd), precoCents: cents(i.preco, NaN), custoCents: cents(i.custo, 0), ...(i.personalizacao.trim() ? { personalizacao: i.personalizacao, etapa: i.etapa } : {}) }))
   const descontoCents = cents(f.desconto)
   const vendas = itens.reduce((t, i) => t + (i.qtd || 0) * (i.precoCents || 0), 0) - (descontoCents || 0)
   const tx = taxasPedido(canal, itens, vendas, imp)
@@ -157,10 +158,14 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, co
     try { await onProntos(devolverBaixa(prontos, p.baixas)); await onUpdate({ ...p, baixas: [] }); setAviso('As peças voltaram para o estoque de prontos.') } catch (e) { setAviso((e as Error).message) }
   }
 
-  const visiveis = list.filter((p) => filtro === 'todos' ? true : filtro === 'abertos' ? aberto(p.status) : filtro === 'atrasados' ? atrasado(p, hoje)
+  const visiveis = list.filter((p) => filtro === 'todos' ? true : filtro === 'abertos' ? aberto(p.status) : filtro === 'atrasados' ? atrasado(p, hoje) : filtro === 'personalizar' ? temPersonalizacaoPendente(p)
     : filtro === 'entregues' ? p.status === 'entregue' : p.status === 'cancelado')
   const cliente = (p: Pedido) => clientes.find((x) => x.id === p.clienteId) ?? clientes.find((x) => foldText(x.nome) === foldText(p.clienteNome))
 
+  const mudarEtapa = async (p: Pedido, n: number, etapa: EtapaPerson) => {
+    try { await onUpdate({ ...p, itens: p.itens.map((x, i) => (i === n ? { ...x, etapa } : x)) }) } catch (e) { setAviso((e as Error).message) }
+  }
+  const pendPz = list.filter(temPersonalizacaoPendente).length
   const ficha = (p: Pedido) => {
     const tt = totais(p); const prox = proximoStatus(p.status); const cl = cliente(p)
     const wa = cl && linkWhatsApp(cl.telefone)
@@ -169,7 +174,19 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, co
     return (
       <Ficha id={fl.fichaId} titulo={`Pedido #${p.numero} · ${p.clienteNome}`} linhas={[
         { rotulo: 'Situação', valor: <span className={`pill st-${atrasado(p, hoje) ? 'atrasado' : p.status}`}>{atrasado(p, hoje) ? 'Atrasado' : rotuloStatus(p.status)}</span> },
-        { rotulo: 'Itens', valor: <ul className="fichaitens">{p.itens.map((i, n) => <li key={n}>{i.qtd} × {i.nome} <span className="note">{money(i.precoCents)} cada</span></li>)}</ul> },
+        { rotulo: 'Itens', valor: <ul className="fichaitens">{p.itens.map((i, n) => {
+          const prox = i.personalizacao ? proximaEtapa(i.etapa) : null
+          return (
+            <li key={n}>{i.qtd} × {i.nome} <span className="note">{money(i.precoCents)} cada</span>
+              {i.personalizacao && <div className="personaliz">
+                <span>Personalizar: <strong>{i.personalizacao}</strong></span>
+                <span className={`pill st-${i.etapa === 'impresso' ? 'entregue' : i.etapa === 'montado' ? 'producao' : 'atrasado'}`}>{ROTULO_ETAPA[i.etapa ?? 'montar']}</span>
+                {prox && p.status !== 'cancelado' && <button type="button" className={prox === 'montado' ? 'primary' : ''} onClick={() => void mudarEtapa(p, n, prox)}>{ICONES.check}<span>{VERBO_ETAPA[prox]}</span></button>}
+                {i.etapa && i.etapa !== 'montar' && <Acao icone="desfazer" label="Voltar uma etapa" onClick={() => void mudarEtapa(p, n, i.etapa === 'impresso' ? 'montado' : 'montar')} />}
+              </div>}
+            </li>
+          )
+        })}</ul> },
         { rotulo: 'Canal', valor: [p.canalNome, p.origem].filter(Boolean).join(' · ') }, { rotulo: 'Pedido em', valor: diaBR(p.data) },
         { rotulo: 'Entrega', valor: textoEntrega(p, hoje) }, { rotulo: 'Total', valor: <strong>{money(tt.total)}</strong> },
         { rotulo: 'Recebido', valor: p.status === 'cancelado' ? '' : tt.aReceber > 0 ? <span className="loss">{money(p.recebidoCents)} (falta {money(tt.aReceber)})</span> : 'pago' },
@@ -323,6 +340,7 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, co
                     <Fld id={c.id(`item-${n}-preco`)} missing={c.falta(`item-${n}-preco`)} label="Preço de cada" info={AJUDA.precoPedido} unit="R$" value={it.preco} onChange={(v) => setItem(n, { preco: v })} />
                     <Fld id={c.id(`item-${n}-custo`)} missing={c.falta(`item-${n}-custo`)} label="Custo de cada" info={AJUDA.custoPedido} unit="R$" value={it.custo} onChange={(v) => setItem(n, { custo: v })} />
                   </div>
+                  <Fld label="Personalização (opcional)" info={AJUDA.personalizacaoPedido} mode="text" value={it.personalizacao} onChange={(v) => setItem(n, { personalizacao: v.slice(0, 200) })} placeholder="Ex.: Ana Clara (nome que vai na caneca)" />
                   {!it.ref && it.nome.trim() && !it.custo.trim() && <p className="note">Produto digitado, sem custo: o lucro deste pedido vai parecer maior que o real. Calcule o custo em Produto (ou na Calculadora), salve e volte para escolher em "Produto salvo", ou digite o custo aqui.</p>}
                 </Bloco>
               ))}
@@ -346,7 +364,7 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, co
         <section className="card2">
           <TituloLista titulo="Pedidos" n={visiveis.length} />
           <div className="modes qafiltro" role="group" aria-label="Mostrar pedidos">
-            {([['abertos', 'Em aberto'], ['atrasados', 'Atrasados'], ['entregues', 'Entregues'], ['cancelados', 'Cancelados'], ['todos', 'Todos']] as const).map(([v, l]) => (
+            {([['abertos', 'Em aberto'], ['atrasados', 'Atrasados'], ['personalizar', `Personalizar (${pendPz})`], ['entregues', 'Entregues'], ['cancelados', 'Cancelados'], ['todos', 'Todos']] as const).map(([v, l]) => (
               <button type="button" key={v} aria-pressed={filtro === v} onClick={() => setFiltro(v)}>{l}</button>
             ))}
           </div>
@@ -356,7 +374,7 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, co
             <ListaLateral ativo={fl.modo.tipo === 'novo' ? null : fl.modo.id} destaque={fl.dest.destaque} onAbrir={fl.abrir} rotulo={(k) => { const p = list.find((x) => x.id === k.id); return `Abrir pedido ${p?.numero} de ${p?.clienteNome}` }}
               itens={visiveis.map((p) => {
                 const tt = totais(p); const st = atrasado(p, hoje) ? 'atrasado' : p.status
-                return { id: p.id, titulo: `#${p.numero} · ${p.clienteNome}`, sub: `${p.itens.map((i) => `${i.qtd} × ${i.nome}`).join(', ')} · ${textoEntrega(p, hoje).toLowerCase()}`,
+                return { id: p.id, titulo: `#${p.numero} · ${p.clienteNome}`, sub: `${p.itens.map((i) => `${i.qtd} × ${i.nome}${i.personalizacao ? ` (${i.personalizacao})` : ''}`).join(', ')}${temPersonalizacaoPendente(p) ? ' · personalizar' : ''} · ${textoEntrega(p, hoje).toLowerCase()}`,
                   valor: money(tt.total), nota: <><span className={`pill st-${st}`}>{atrasado(p, hoje) ? 'Atrasado' : rotuloStatus(p.status)}</span>{p.status !== 'cancelado' && tt.aReceber > 0 && <span className="loss"> falta {money(tt.aReceber)}</span>}</> }
               })} />
           )}

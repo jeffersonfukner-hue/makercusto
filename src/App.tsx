@@ -29,6 +29,7 @@ import { Composition } from './Composition'
 import { Dicas } from './Dicas'
 import { Ajuda } from './Ajuda'
 import { VersaoApp } from './VersaoApp'
+import { Personalizar } from './Personalizar'
 import { BotaoAtualizar } from './BotaoAtualizar'
 import { Dashboard, type AbaPainel } from './Dashboard'
 import { comPartesAtuais, type Linha } from './domain/trabalhos'
@@ -507,6 +508,7 @@ export default function App() {
         <Nav route="producao" account={account} />
         <Cabecalho titulo="Produção" ajuda="A fila de cada impressora: o que falta imprimir para os pedidos, o que vai em cada máquina e em que dia, e aviso quando duas impressoras precisam da mesma cor. Imprimi desconta os rolos." />
         <ImportBar count={fila.localCount} what="itens da fila" onImport={fila.importLocal} />
+        <Personalizar pedidos={ped.items} onUpdate={ped.update} />
         <Fila list={fila.items} onAdd={fila.add} onUpdate={fila.update} onRemove={fila.remove} msg={fila.msg || fil.msg} printers={prn.items} rolos={fil.items} onRolos={fil.updateMany}
           pedidos={ped.items} produtos={atual.produtos} linhas={linhas} tarifa={ultimoProduto?.input.tariff ?? 1.03} />
       </main>

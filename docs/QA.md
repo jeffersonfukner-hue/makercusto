@@ -212,6 +212,12 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] No app da tela de início, o botão de atualizar aparece no topo e traz a versão nova?
 - [ ] Na lista do extrato, o Pix comprido aparece resumido com "…" e abre ao tocar?
 
+## 7l. Personalização no pedido (07/12)
+- [ ] No pedido, o campo "Personalização" do item guarda o nome que vai na caneca?
+- [ ] A ficha mostra "A montar" com o botão "Marcar montado", e depois "Marcar impresso"? A seta volta uma etapa?
+- [ ] Produção mostra o quadro "Personalizar" com o que falta, e o filtro "Personalizar" de Pedidos funciona?
+- [ ] No Mac, o Chrome mostra o ícone de instalar na barra de endereço?
+
 ## 7c. Demonstração
 - [ ] Abrir makercusto-preview.pages.dev/#/demo numa janela anônima. Abre o Painel com a oficina de exemplo e a faixa amarela "Demonstração"?
 - [ ] Na demo, as telas (Produto, Pedidos, Financeiro > Sócios, Filamentos) aparecem cheias e fazem sentido para quem nunca viu o app?

@@ -144,3 +144,16 @@ describe('venda em moeda estrangeira', () => {
     expect(validarPedido(d)).toEqual(['Informe o valor combinado na moeda da venda.', 'Informe a cotação (quantos reais vale 1 unidade da moeda).'])
   })
 })
+
+describe('personalização do item (07/12/2026)', () => {
+  it('texto ganha etapa "a montar"; sem texto não guarda etapa; pendentes saem dos abertos', async () => {
+    const { normalizarPedido, personalizacoesPendentes, proximaEtapa } = await import('./pedidos')
+    const base = { nome: 'caneca', qtd: 1, precoCents: 5000, custoCents: 1000 }
+    const d = normalizarPedido({ ...rascunho(), itens: [{ ...base, personalizacao: '  Ana Clara ' }, { ...base, personalizacao: '', etapa: 'montado' }] } as never)
+    expect(d.itens[0]).toMatchObject({ personalizacao: 'Ana Clara', etapa: 'montar' })
+    expect('etapa' in d.itens[1]).toBe(false)
+    expect([proximaEtapa('montar'), proximaEtapa('montado'), proximaEtapa('impresso')]).toEqual(['montado', 'impresso', null])
+    const p = { ...(d as object), id: 'p', status: 'confirmado' } as never
+    expect(personalizacoesPendentes([p])).toHaveLength(1)
+  })
+})
