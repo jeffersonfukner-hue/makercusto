@@ -1,21 +1,54 @@
-# Área do super admin e analytics próprio (plano, 04/12/2026)
+# Plano: Área administrativa (07/12/2026)
 
-Pedido do dono: uma área só dele para fazer muita coisa sem pedir ao Claude, com um analytics próprio, enxuto, que ajude a decidir. Ainda não implementado.
+Pedido do dono: um lugar só dele para mudar configurações sem pedir ao Claude, receber pedidos de ajuda e ver como o app está sendo usado, para decidir melhorias.
+Status: **proposta, aguardando aprovação**. Nada foi construído ainda.
 
-## Já existe e vira a base
-- Área do dono (`#/qa`, só com `sou_dono()`): aba Tarefas (docs/TAREFAS.md) e Teste guiado (docs/QA.md).
-- Publicar e tirar do ar dicas e sites (tabela `dicas_publicadas`).
+## Princípios
+- Um lugar só: a atual "Área do dono (tarefas e QA)" vira uma aba da Área administrativa. Nada duplicado.
+- Poucos números, olhados toda semana. Número que não muda uma decisão nos próximos 30 a 60 dias fica de fora.
+- Plano gratuito: tudo no Supabase que já existe, sem ferramenta de analytics paga.
+- Privacidade: guardar só o que o app precisa (quem, o quê, quando, em qual tela). Nada de conteúdo dos cálculos, clientes ou pedidos dos usuários.
 
-## Primeira versão (hipótese, para o dono aprovar)
-- Painel com poucos números, sempre comparando com o período anterior:
-  1. Visitas nas páginas de dica (quais trazem mais gente).
-  2. Cliques no convite "Calcular grátis" (por dica).
-  3. Cálculos feitos sem conta.
-  4. Contas criadas e de onde vieram (dica, vídeo, direto).
-  5. Contas que viraram pagas (conversão) e cancelamentos.
-- Sem dados pessoais no analytics: só contagem por dia e por página (LGPD). Nada de rastrear pessoa.
-- Gravação: tabela de eventos simples no Supabase (nome do evento, página, dia), escrita pelo app, lida só pelo dono.
-- Depois: links de afiliado e textos editáveis pela área do admin, sem mexer no código.
+## Abas
+1. **Resumo**: os números da semana (ver "Painel de decisão").
+2. **Usuários**: lista com último acesso, plano, áreas que usa e um sinal "sumiu" (não volta há 14 dias).
+3. **Ajuda (tickets)**: pedidos de ajuda que chegam pelo app.
+4. **Configurações**: valores que o dono muda na hora.
+5. **Tarefas e QA**: a área de hoje, sem mudança.
 
-## Fora por enquanto
-- Gráficos detalhados, funil por pessoa, mapa de calor. Se um número não muda decisão, não entra.
+## Fase 1: Configurações e tickets (primeiro lote)
+- **Configurações** (tabela `config_sistema`, chave e valor, só o dono altera):
+  - WhatsApp do suporte (hoje fica no código; passa a ser editável).
+  - Aviso para todos: uma faixa no topo do app com texto e data de fim (ex.: "Manutenção hoje às 22h").
+  - Liga/desliga de recursos novos (ex.: mostrar Conferir extrato só para alguns), sem precisar de deploy.
+- **Tickets** (tabela `tickets`):
+  - Tocar na versão abre "Pedir ajuda": a pessoa escreve o problema. Versão, tela e aparelho vão junto, sozinhos.
+  - O dono vê a lista (aberto, respondendo, resolvido), responde pelo WhatsApp ou e-mail com um toque e marca como resolvido.
+  - O WhatsApp direto continua como opção.
+
+## Fase 2: Registro de uso e Painel de decisão
+- **Registro de uso** (tabela `eventos`: usuário, evento, tela, versão, data). Só uns 12 eventos-chave, por exemplo: entrou, calculou, salvou produto, criou pedido, registrou produção, importou extrato, lançou movimento, abriu dica, pediu ajuda.
+- **Painel de decisão** (8 a 10 números, por semana):
+  1. **Cadastros**: quantos entraram e quantos vieram da calculadora sem conta (conversão).
+  2. **Ativação**: % dos novos que chegam ao "momento de valor" em até 7 dias. Hipótese: salvar o primeiro produto com custo. Uma referência de mercado é mirar acima de 40% na primeira semana.
+  3. **Ativos na semana** e quantos voltaram na 2ª e na 4ª semana (retenção simples).
+  4. **Uso por área**: % dos ativos que usam Calculadora, Produto, Pedidos, Produção, Financeiro, Extrato e Dicas. Área pouco usada pede explicação melhor ou corte.
+  5. **Onde travam**: telas abertas sem salvar e erros ao salvar (o painel de salvamento já registra).
+  6. **Versão**: quantos estão em versão antiga.
+  7. **Pagantes** (quando a cobrança existir): quantos, receita do mês e cancelamentos.
+- Cada número com uma frase do tipo "o que fazer se cair".
+
+## Fase 3: Ações a partir dos números
+- Mensagem dentro do app para um grupo (ex.: quem não voltou há 14 dias, ou quem não salvou nenhum produto).
+- Exportar a lista de usuários em planilha.
+
+## Decisões do dono antes de começar
+- [ ] Aprovar as abas e a ordem das fases.
+- [ ] Momento de valor da ativação: salvar o primeiro produto com custo? Ou criar o primeiro pedido?
+- [ ] Texto curto na política de privacidade sobre o registro de uso.
+- [ ] Número do WhatsApp do suporte.
+
+## Referências
+- Lenny Rachitsky, "The most important bottom-up SaaS metrics to track" (ativação e retenção).
+- Under30CEO, "The Essential Metrics Dashboard for Early-Stage SaaS" (8 a 12 números, semanal, só o que muda decisão).
+- Statsig, "5 Key Activation Metrics for SaaS" (ativação e adoção de recursos).
