@@ -332,6 +332,39 @@ export const DICAS: Dica[] = [
   },
 
   {
+    id: 'logo-com-detalhe-fino',
+    titulo: 'Logo multicor com letras e traços finos bem definidos',
+    tipo: 'Acabamento',
+    sintoma: 'Letras e traços finos saem falhados, borrados ou somem no fatiamento.',
+    quando: 'Emblemas, chaveiros e placas com letras pequenas e traços finos em outra cor.',
+    caso: {
+      aconteceu: 'Imprimi um emblema de 3 cores, com uma âncora e letras finas em amarelo por cima do vermelho e do preto.',
+      causa: 'Com a configuração padrão, traço fino vira linha grossa ou some. Ajustando camada, largura de linha e gerador de paredes, os contornos da âncora e das letras saíram bem definidos.',
+      resumo: 'Detalhe fino pede camada fina, linha estreita na parede de fora e o gerador Arachne.',
+    },
+    variacoes: [{
+      fatiador: ORCA,
+      ajustes: [
+        { campo: 'Altura de camada', onde: 'Process › Quality › Layer height', valor: '0,12 mm' },
+        { campo: 'Largura da parede externa', onde: 'Process › Quality › Line width › Outer wall', valor: '0,3 mm' },
+        { campo: 'Largura padrão e 1ª camada', onde: 'Process › Quality › Line width › Default e First layer', valor: '0,3 mm' },
+        { campo: 'Gerador de paredes', onde: 'Process › Quality › Wall generator', valor: 'Arachne' },
+        { campo: 'Ironing', onde: 'Process › Quality › Ironing type', valor: 'All top surfaces', opcional: true },
+        { campo: 'Avoid crossing walls', onde: 'Process › Quality › Walls and surfaces', valor: 'marcado' },
+        { campo: 'Conferir na pré-visualização', onde: 'Fatiar › Preview: suba até as camadas da logo e veja se nenhuma letra sumiu', valor: 'tudo aparece' },
+      ],
+    }],
+    porque: 'Com bico de 0,4 mm, a linha padrão tem uns 0,42 mm: traço mais fino que isso some ou engorda. Linha de 0,3 mm na parede de fora desenha o contorno mais justo, a camada de 0,12 mm deixa as bordas mais nítidas e o Arachne ajusta a largura da linha ao traço, em vez de pular o que é fino.',
+    duvidas: [
+      { pergunta: 'Por que não usar camada ainda mais fina?', resposta: 'Abaixo de 0,1 mm o tempo cresce muito e o ganho é pequeno com bico de 0,4 mm. 0,12 mm é um bom equilíbrio para logo.' },
+      { pergunta: 'O que é o Arachne?', resposta: 'Um jeito de montar as paredes que varia a largura da linha conforme o traço. Em vez de deixar um traço fino sem linha nenhuma, ele imprime uma linha mais estreita no lugar.' },
+      { pergunta: 'Letras muito pequenas continuam sumindo. E agora?', resposta: 'Engrosse as letras no desenho (pelo menos 0,8 mm de traço para bico de 0,4 mm) ou use bico de 0,2 mm para peças com muito detalhe.' },
+      { pergunta: 'Vale para logo de uma cor só?', resposta: 'Vale para qualquer peça com traço fino. Na logo multicor, combine com as dicas de purga e de fios para a cor de cima sair limpa.' },
+    ],
+    aviso: 'Valores do emblema testado na Anycubic Kobra X com bico de 0,4 mm. Em outra impressora, use como ponto de partida.',
+    convite: 'Logo personalizada vende bem. Calcule o custo com purga, filamento e tempo de máquina antes de dar o preço.',
+  },
+  {
     id: 'costura-aparente',
     titulo: 'Costura vertical aparente (Z seam)',
     tipo: 'Acabamento',
@@ -396,6 +429,41 @@ export const DICAS: Dica[] = [
       { pergunta: 'Tem como limpar os fios depois?', resposta: 'Fios finos saem com uma passada rápida de soprador térmico ou isqueiro, sem parar no lugar para não derreter a peça.' },
     ],
     aviso: 'Mude uma coisa por vez e teste. Mudar tudo junto não mostra o que resolveu.',
+  },
+  {
+    id: 'fios-em-logo-sem-secadora',
+    titulo: 'Fios finos na logo multicor, sem ter secadora',
+    tipo: 'Acabamento',
+    sintoma: 'Fiapos finos (tipo cabelo) entre as letras e os traços da logo.',
+    quando: 'Logo ou peça com várias partes separadas na mesma camada, principalmente com rolo aberto há tempo.',
+    caso: {
+      aconteceu: 'O emblema saiu bonito, mas cheio de fios amarelos finos entre a âncora e as letras.',
+      pista: 'A tela da impressora mostrava 220 °C, e parecia que bastava baixar para 210 °C. Só que 220 °C era a primeira camada: as outras já estavam em 205 °C. Baixar "para 210" teria deixado mais quente.',
+      causa: 'O bico viaja entre partes separadas (letras e âncora) e solta um pouco de plástico no caminho. Com filamento que pegou umidade, isso piora. A temperatura já estava baixa; faltava retração.',
+      resumo: 'Antes de baixar a temperatura, confira qual é a das outras camadas. Sem secadora, ajuste a retração e seque o rolo na mesa da impressora.',
+    },
+    variacoes: [{
+      fatiador: ORCA,
+      ajustes: [
+        { campo: 'Conferir a temperatura das outras camadas', onde: 'Filamento › Print temperature › Other layers (a tela da impressora mostra a da 1ª camada no começo)', valor: 'saber o valor real' },
+        { campo: 'Bico nas outras camadas', onde: 'Filamento › Print temperature › Other layers', valor: '5 °C a menos' },
+        { campo: 'Retração (comprimento)', onde: 'Filamento › Setting Overrides › Length', valor: '+0,3 mm (ex.: 1,3 → 1,6)' },
+        { campo: 'Velocidade de retração', onde: 'Filamento › Setting Overrides › Retraction speed', valor: '40 mm/s' },
+        { campo: 'Avoid crossing walls', onde: 'Process › Quality › Walls and surfaces', valor: 'marcado' },
+        { campo: 'Salvar como perfil seu', onde: 'Ícone de salvar na janela do filamento, nome pelo material (veja a dica de perfil personalizado)', valor: 'perfil novo' },
+        { campo: 'Secar o rolo na mesa', onde: 'Rolo deitado na mesa a 50 °C, coberto com uma caixa de papelão', valor: '3 a 4 h' },
+      ],
+    }],
+    porque: 'O fio nasce quando o bico pinga plástico durante a viagem entre duas partes. Retração maior e mais rápida puxa o filamento de volta antes da viagem, e um pouco menos de temperatura deixa o plástico menos mole. A umidade faz o filamento "ferver" no bico e pingar mais, por isso secar ajuda tanto.',
+    duvidas: [
+      { pergunta: 'Por que a impressora mostra 220 °C se o perfil diz 205 °C?', resposta: 'O perfil tem duas temperaturas: a da primeira camada (mais quente, para grudar) e a das outras camadas. No começo da impressão a tela mostra a da primeira. Confira as duas antes de mudar qualquer coisa.' },
+      { pergunta: 'Dá para secar sem secadora?', resposta: 'Dá: rolo deitado na mesa aquecida a 50 °C, coberto com uma caixa de papelão, por 3 a 4 horas. Não passe de 55 °C para não deformar o carretel. Gire o rolo na metade do tempo.' },
+      { pergunta: 'Quanto de retração é seguro?', resposta: 'Em impressora de extrusão direta (como a Kobra X), aumente aos poucos, 0,2 a 0,3 mm por vez. Retração demais pode entupir. O teste de retração do fatiador (menu Calibration) mostra o melhor valor.' },
+      { pergunta: 'Mudou para todas as cores. Tem problema?', resposta: 'Se todos os slots usam o mesmo filamento (mesma marca e tipo), não: o ajuste vale para todos e evita fios em qualquer cor. Por isso o perfil deve ter o nome do material, não da cor.' },
+      { pergunta: 'Ainda ficaram alguns fios. Como tirar?', resposta: 'Uma passada rápida de soprador térmico, sem parar no mesmo ponto, faz os fios finos sumirem sem deformar a peça.' },
+    ],
+    aviso: 'Mude uma coisa por vez e imprima de novo. Se aparecer falha ou buraco na cor de cima, volte a temperatura 5 °C.',
+    convite: 'Peça com fio dá retrabalho, e retrabalho é tempo. Coloque o tempo de acabamento no custo da peça.',
   },
   {
     id: 'suporte-facil-de-tirar',
@@ -706,6 +774,39 @@ export const DICAS: Dica[] = [
 
   // ===== Ajustes e cuidados =====
   {
+    id: 'pontos-pretos-na-cor-clara',
+    titulo: 'Pontinhos escuros na cor clara? Aumente a purga só dessa troca',
+    tipo: 'Multicor',
+    sintoma: 'Pontos ou manchas pretas aparecem no amarelo, no branco ou em outra cor clara.',
+    quando: 'Logo ou peça multicor em que uma cor clara vem logo depois de uma escura.',
+    caso: {
+      aconteceu: 'No emblema de 3 cores, a âncora amarela saiu com alguns pontinhos pretos espalhados.',
+      pista: 'Os pontos só apareciam no amarelo, nunca no vermelho. Preto no vermelho quase não aparece; no amarelo, aparece na hora.',
+      causa: 'A troca do preto para o amarelo estava com 700 mm³ de purga na tabela, e o multiplicador geral era 0,7: na prática, uns 490 mm³. Pouco para limpar o preto do bico antes de imprimir uma cor clara.',
+      resumo: 'Escuro para claro precisa de mais purga. Aumente só essa troca, não a tabela inteira.',
+    },
+    variacoes: [{
+      fatiador: ORCA,
+      ajustes: [
+        { campo: 'Tabela de purga', onde: 'Botão Flushing volumes, ao lado da lista de filamentos', valor: 'aberta' },
+        { campo: 'Achar a troca', onde: 'Linha "From" da cor escura, coluna "To" da cor clara', valor: 'escura → clara' },
+        { campo: 'Aumentar só essa célula', onde: 'No emblema: de 700 para 1000 (com multiplicador 0,7, cerca de 700 mm³)', valor: '+40% mais ou menos' },
+        { campo: 'Deixar o resto igual', onde: 'Trocas entre cores escuras ou de claro para escuro não precisam de mais', valor: 'sem mudar' },
+        { campo: 'Fatiar e comparar', onde: 'Resumo de filamento: coluna Flushed', valor: 'purga um pouco maior' },
+        { campo: 'Conferir depois de trocar cor', onde: 'O fatiador recalcula a tabela quando a cor de um filamento muda', valor: 'valor mantido' },
+      ],
+    }],
+    porque: 'Na troca de cor, o bico ainda tem plástico da cor anterior. A purga empurra filamento novo até a cor sair limpa. De escuro para claro, qualquer resto aparece; de claro para escuro, quase nada aparece. Por isso vale aumentar só essas trocas, sem gastar purga a mais nas outras.',
+    duvidas: [
+      { pergunta: 'Por que não subir o multiplicador geral?', resposta: 'Ele aumenta todas as trocas, inclusive as que já saem limpas. Gasta filamento à toa. Mexendo só na célula escuro → claro, a purga extra vai só para onde precisa.' },
+      { pergunta: 'Quanto aumentar?', resposta: 'Comece com uns 40% a mais nessa troca. Se ainda aparecer ponto, suba mais 20% e teste de novo. Se sumir, tente baixar um pouco na próxima para economizar.' },
+      { pergunta: 'Meu valor voltou ao antigo. Por quê?', resposta: 'O fatiador recalcula a tabela quando você troca a cor de algum filamento. Depois de mudar cor, abra a tabela de novo e confira. Dá para desligar o recálculo automático nas preferências.' },
+      { pergunta: 'E se mesmo com mais purga continuar sujando?', resposta: 'Pode ser plástico preso fora do bico, que cai na peça. Limpe o bico e a escova de limpeza da impressora. Pontos pretos também podem vir de fios da cor escura arrastados na viagem.' },
+    ],
+    aviso: 'Mais purga é mais filamento gasto. Ajuste só as trocas que sujam e confira o custo da purga na calculadora.',
+    convite: 'Purga também é custo. No modo Avançado, a calculadora separa peça, purga e torre para você ver quanto cada troca de cor pesa no preço.',
+  },
+  {
     id: 'calibrar-filamento-novo',
     titulo: 'Calibrar um filamento novo (na ordem certa)',
     tipo: 'Ajustes e cuidados',
@@ -730,6 +831,37 @@ export const DICAS: Dica[] = [
     convite: 'Trocou de marca de filamento? Compare o custo por peça de cada rolo na calculadora.',
   },
   {
+    id: 'perfil-personalizado-no-slot',
+    titulo: 'Seu ajuste some quando sincroniza? Use perfil personalizado no slot',
+    tipo: 'Ajustes e cuidados',
+    sintoma: 'Você ajusta o filamento no fatiador, sincroniza com a impressora e volta tudo para o perfil padrão.',
+    quando: 'Depois de criar um perfil de filamento seu (temperatura, retração, fluxo) em impressora com AMS ou ACE.',
+    caso: {
+      aconteceu: 'Criei um perfil com menos fios para o PLA, mas toda vez que sincronizava com a impressora o fatiador voltava para o "Anycubic PLA" padrão.',
+      pista: 'O slot do ACE só mostrava o tipo (PLA) e a cor. O fatiador escolhia sozinho o perfil padrão que combinava.',
+      causa: 'O slot guardava o filamento padrão da marca, não o meu perfil. Na Kobra X dá para escolher o perfil personalizado no próprio slot, e aí o sincronismo passa a trazer o perfil certo.',
+      resumo: 'O ajuste vai junto no arquivo de impressão; o slot só precisa apontar para o perfil certo.',
+    },
+    variacoes: [{
+      fatiador: ORCA,
+      ajustes: [
+        { campo: 'Criar o perfil', onde: 'Lista de filamentos › ⋯ › Edit › ajuste › ícone de salvar', valor: 'perfil novo' },
+        { campo: 'Nome do perfil', onde: 'Pelo material e marca, não pela cor (ex.: "Anycubic PLA menos fios")', valor: 'material + ajuste' },
+        { campo: 'Escolher no slot', onde: 'Na tela da impressora ou no app: slot do ACE/AMS › filamento › perfil personalizado', valor: 'seu perfil' },
+        { campo: 'Sincronizar', onde: 'Botão de sincronizar filamentos no fatiador', valor: 'traz o seu perfil' },
+        { campo: 'Conferir antes de fatiar', onde: 'Lista de filamentos: cada slot com o nome do seu perfil', valor: 'nome certo' },
+      ],
+    }],
+    porque: 'Temperatura, retração e purga vão dentro do arquivo de impressão que o fatiador gera. A impressora só executa. O slot guarda qual filamento está ali; se ele apontar para o perfil padrão, o fatiador usa o padrão. Apontando para o seu, o ajuste vem junto em toda impressão.',
+    duvidas: [
+      { pergunta: 'Preciso mandar a configuração para a impressora?', resposta: 'Não. Os valores vão no arquivo de cada impressão. O que precisa é o slot apontar para o perfil certo, para o fatiador escolher ele sozinho.' },
+      { pergunta: 'Minha impressora não mostra perfis personalizados no slot.', resposta: 'Depende do modelo e da versão do firmware. Nesse caso, sincronize e troque o perfil de cada slot no fatiador antes de fatiar.' },
+      { pergunta: 'Um perfil por cor ou por material?', resposta: 'Por material e marca. O mesmo PLA em 4 cores usa o mesmo perfil. Crie outro só quando trocar de marca ou de tipo (PETG, TPU).' },
+      { pergunta: 'Editei o perfil de novo. Preciso refazer o slot?', resposta: 'Confira na tela da impressora se o slot mostra a versão nova antes de imprimir. Na dúvida, escolha o perfil de novo no slot e sincronize.' },
+    ],
+    aviso: 'Antes de imprimir, olhe a lista de filamentos no fatiador: o nome do seu perfil tem que aparecer em cada slot que você ajustou.',
+  },
+  {
     id: 'filamento-umido',
     titulo: 'Filamento úmido: como saber e secar',
     tipo: 'Ajustes e cuidados',
@@ -747,6 +879,7 @@ export const DICAS: Dica[] = [
     porque: 'A água dentro do filamento vira vapor no bico. Ela estoura, faz bolha e solta fio, e nenhuma configuração resolve isso.',
     duvidas: [
       { pergunta: 'Posso usar o forno de casa?', resposta: 'Com cuidado: muitos fornos não seguram temperatura baixa e podem deformar o carretel. Use termômetro e porta entreaberta. Uma secadora é mais segura.' },
+      { pergunta: 'Não tenho secadora. E agora?', resposta: 'Dá para usar a mesa da impressora: rolo deitado a 50 °C, coberto com uma caixa de papelão, por 3 a 4 horas, girando na metade. Não passe de 55 °C.' },
       { pergunta: 'Rolo novo, lacrado, precisa secar?', resposta: 'Geralmente não. Mas se der os sinais, seque. Alguns já chegam úmidos.' },
     ],
     aviso: 'Temperaturas são ponto de partida. Confira a recomendação do fabricante do filamento e não passe do que o carretel aguenta.',
