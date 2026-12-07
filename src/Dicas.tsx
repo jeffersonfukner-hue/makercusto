@@ -34,6 +34,7 @@ export function CardDica({ d, pub, hrefCalc, pagina }: { d: Dica; pub?: Publicac
     <article className="card dica">
       <div className="dica-tags">
         <span className="tag">{d.tipo}</span>
+        {d.caso && <span className="tag tag-caso">Caso real</span>}
         {d.variacoes.length === 1 ? <small>{v.fatiador}</small> : d.ferramenta && <small>{d.ferramenta}</small>}
         {pub && <span className={`dica-sit ${pub.publicada ? 'pub' : ''}`}>{pub.publicada ? 'Publicada' : 'A testar'}</span>}
       </div>
@@ -41,7 +42,16 @@ export function CardDica({ d, pub, hrefCalc, pagina }: { d: Dica; pub?: Publicac
         <Titulo>{d.titulo}</Titulo>
         <span className="dica-cnt" aria-live="polite">{`${feitos.size} de ${total}`}</span>
       </div>
-      {d.sintoma && <p className="dica-quando"><b>Sintoma:</b> {d.sintoma}</p>}
+      {d.caso && (
+        <div className="dica-caso">
+          <p className="dica-caso-rotulo">Caso real</p>
+          <p><b>O que aconteceu:</b> {d.caso.aconteceu}</p>
+          {d.caso.pista && <p><b>A pista ignorada:</b> {d.caso.pista}</p>}
+          <p><b>A causa:</b> {d.caso.causa}</p>
+          <p className="dica-caso-resumo">{d.caso.resumo}</p>
+        </div>
+      )}
+      {d.sintoma && !d.caso && <p className="dica-quando"><b>Sintoma:</b> {d.sintoma}</p>}
       <p className="dica-quando"><b>Quando usar:</b> {d.quando}</p>
       <div className="dica-barra" aria-hidden="true"><span style={{ width: `${total ? (feitos.size / total) * 100 : 0}%` }} /></div>
       {d.variacoes.length > 1 && (

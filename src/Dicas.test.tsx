@@ -123,3 +123,20 @@ describe('dica de curvar logo', () => {
   })
 })
 
+describe('formato caso real', () => {
+  const d = DICAS.find((x) => x.id === 'peca-soltou-confira-o-filamento')!
+  it('conta o caso antes do checklist: o que aconteceu, a pista, a causa e o resumo', () => {
+    const h = renderToString(<CardDica d={d} />)
+    for (const t of ['Caso real', 'O que aconteceu:', 'A pista ignorada:', 'A causa:', d.caso!.resumo]) expect(h).toContain(t)
+    expect(h.indexOf('O que aconteceu:')).toBeLessThan(h.indexOf('dica-lista'))
+    expect(h).not.toContain('Sintoma:')
+  })
+  it('dica sem caso continua igual', () => {
+    expect(renderToString(<CardDica d={DICAS.find((x) => x.id === 'cantos-levantando')!} />)).not.toContain('Caso real')
+  })
+  it('a busca acha por "caso real" e pelo conteúdo do caso', () => {
+    expect(buscarDicas(DICAS, 'caso real').map((x) => x.id)).toContain(d.id)
+    expect(buscarDicas(DICAS, 'emblema').map((x) => x.id)).toContain(d.id)
+  })
+})
+

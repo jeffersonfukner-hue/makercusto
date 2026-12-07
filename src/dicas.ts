@@ -9,6 +9,9 @@ export type Print = { imagem: string; legenda: string }
 /** Perguntas de quem está começando, respondidas dentro do próprio card. */
 export type Duvida = { pergunta: string; resposta: string }
 
+/** Formato "caso real": um problema que aconteceu de verdade, contado antes do checklist. A pessoa se vê na situação. */
+export type Caso = { aconteceu: string; pista?: string; causa: string; resumo: string }
+
 export type Dica = {
   id: string
   titulo: string
@@ -21,6 +24,8 @@ export type Dica = {
   duvidas?: Duvida[]
   prints?: Print[]
   aviso?: string
+  /** Quando a dica nasce de um problema real: o que aconteceu, a pista ignorada, a causa e o resumo em uma linha. */
+  caso?: Caso
   /** O que as variações representam. Padrão: "Fatiador". Ex.: "Filamento" quando cada variação é um material. */
   rotuloVariacao?: string
   /** Fatiador ou ferramenta, mostrado nas etiquetas quando as variações não são de fatiador. */
@@ -61,6 +66,38 @@ export const DICAS: Dica[] = [
     ],
     aviso: 'Os valores são ponto de partida. Use o que o fabricante do filamento indica no rolo.',
     convite: 'Cada impressão que solta da mesa é filamento e hora de máquina jogados fora. Veja quanto custa uma peça de verdade, com a taxa de falhas na conta.',
+  },
+  {
+    id: 'peca-soltou-confira-o-filamento',
+    titulo: 'Sua peça soltou da mesa? Confira o filamento no fatiador',
+    tipo: 'Primeira camada',
+    sintoma: 'A peça solta no meio da impressão, mesmo com a mesa limpa e a impressora calibrada.',
+    quando: 'Antes de fatiar qualquer impressão, principalmente multicor e com rolos trocados no AMS ou ACE.',
+    caso: {
+      aconteceu: 'Fui imprimir um emblema pequeno e fino, em 3 cores. No meio da impressão, a peça soltou da mesa. A mesa estava limpa e a impressora calibrada.',
+      pista: 'O fatiador mostrou um aviso de temperaturas de bico incompatíveis. Fechei sem ler.',
+      causa: 'Um dos slots estava marcado como PETG, mas o rolo era PLA. Com isso, o fatiador usou temperaturas de dois materiais diferentes na mesma peça. Peça pequena e fina tem pouca área encostada na mesa, então qualquer desacerto na primeira camada já faz ela soltar.',
+      resumo: 'O fatiador só acerta a temperatura se souber qual material você colocou.',
+    },
+    variacoes: [{
+      fatiador: ORCA,
+      ajustes: [
+        { campo: 'Material de cada slot no fatiador', onde: 'Lista de filamentos do projeto, à esquerda: compare com o que está escrito em cada rolo', valor: 'igual ao rolo' },
+        { campo: 'Cadastro do slot na impressora', onde: 'Na tela da impressora ou no app, em cada slot do AMS ou ACE: pode estar diferente do fatiador', valor: 'igual ao rolo' },
+        { campo: 'Fatiar de novo', onde: 'Fatie e leia os avisos que aparecerem', valor: 'sem aviso' },
+        { campo: 'Aviso amarelo', onde: 'Leia antes de fechar: quase sempre é algo sério', valor: 'lido' },
+        { campo: 'Brim em peça pequena e fina', onde: 'Process › Others › Brim type e Brim width', valor: '3 a 5 mm' },
+      ],
+    }],
+    porque: 'Cada material tem a sua faixa de temperatura de bico e de mesa. O fatiador monta a impressão com o material que está marcado no slot, não com o que está no rolo. Se os dois não batem, a temperatura sai errada para aquele filamento, e a primeira camada é a primeira a sentir.',
+    duvidas: [
+      { pergunta: 'Como saber qual material está no rolo?', resposta: 'Está escrito na etiqueta do carretel. Se o rolo veio sem etiqueta, anote o material numa fita no próprio carretel assim que abrir.' },
+      { pergunta: 'Por que o slot da impressora pode estar diferente do fatiador?', resposta: 'São dois cadastros: um no fatiador, outro na impressora (AMS ou ACE). Quando você troca o rolo e não atualiza os dois, eles ficam diferentes. Alguns rolos com etiqueta eletrônica atualizam sozinhos; os outros, não.' },
+      { pergunta: 'Por que peça pequena solta mais fácil?', resposta: 'Tem pouca área encostada na mesa. Qualquer erro pequeno na primeira camada, como temperatura errada ou bico um pouco alto, já é suficiente para ela soltar. O brim aumenta a área grudada.' },
+      { pergunta: 'Posso misturar PLA e PETG na mesma peça de propósito?', resposta: 'Dá, mas é um uso avançado (por exemplo, PETG como interface de suporte em peça de PLA). Para logo e emblema comuns, use o mesmo material em todas as cores.' },
+    ],
+    aviso: 'Antes de fatiar, olhe a lista de filamentos e compare com os rolos. Leva 10 segundos e evita perder a impressão.',
+    convite: 'Peça que solta no meio é filamento e hora de máquina perdidos. Coloque a taxa de falhas no custo e veja quanto isso pesa no preço.',
   },
   {
     id: 'cantos-levantando',
@@ -741,7 +778,7 @@ export function buscarDicas(lista: Dica[], q: string): Dica[] {
   const termo = sem(q.trim())
   if (!termo) return lista
   return lista.filter((d) => sem([
-    d.titulo, d.tipo, d.sintoma ?? '', d.quando,
+    d.titulo, d.tipo, d.sintoma ?? '', d.quando, d.caso ? `caso real ${d.caso.aconteceu} ${d.caso.pista ?? ''} ${d.caso.causa}` : '',
     ...d.variacoes.flatMap((v) => [v.fatiador, ...v.ajustes.map((a) => `${a.campo} ${a.onde}`)]),
     ...(d.duvidas ?? []).map((x) => x.pergunta),
   ].join(' ')).includes(termo))

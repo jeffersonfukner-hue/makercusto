@@ -395,6 +395,10 @@ html { min-height: 100vh; background-repeat: no-repeat }
 .dica-sit + .dica-sit { margin-left: 0 } .dica-sit { margin-left: auto; font-size: .72rem; font-weight: 600; padding: 2px 8px; border-radius: 4px; background: var(--chip); color: var(--mute) } .dica-sit.pub { background: var(--soft); color: var(--main) }
 .dica-dono { display: grid; gap: 6px; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line) } .dica-dono .note { margin: 0 }
 .dica-busca { margin-bottom: 10px }
+.dica-caso { display: grid; gap: 6px; padding: 10px 12px; border-left: 3px solid var(--amber-ink); background: var(--amber-soft); border-radius: 0 6px 6px 0 } .dica-caso p { margin: 0; font-size: .88rem; color: var(--ink) }
+.dica-caso-rotulo { font-size: .72rem !important; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--amber-ink) !important }
+.dica-caso-resumo { font-weight: 600; padding-top: 4px; border-top: 1px solid var(--line) }
+.dica .tag.tag-caso { background: var(--chip); color: var(--ink) }
 .dica-convite { display: grid; gap: 8px; padding: 10px 12px; border-left: 3px solid var(--main); background: var(--soft); border-radius: 0 6px 6px 0 } .dica-convite p { margin: 0; font-size: .88rem; color: var(--ink) }
 .btn-convite { justify-self: start; display: inline-flex; align-items: center; min-height: 36px; padding: 6px 14px; border-radius: 6px; background: var(--main); color: var(--on-main); font-weight: 600; font-size: .88rem; text-decoration: none } .btn-convite:hover { filter: brightness(1.08) }
 .dica-pagina { display: inline-flex; align-items: center; text-decoration: none; border: 1px solid var(--line); color: var(--ink) } .dica-modo { margin-bottom: 10px }
