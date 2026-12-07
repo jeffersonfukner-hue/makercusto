@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addAchado, aplicarLeitura, centavosDoTexto, tituloDoLink, chaveAnuncio, codigoML, filtrarAchados, normalizarLink, parseAchados, siteDoLink, tituloAchado, validarAchado, type AchadoDraft } from './achados'
+import { tituloDoStl, addAchado, aplicarLeitura, centavosDoTexto, tituloDoLink, chaveAnuncio, codigoML, filtrarAchados, normalizarLink, parseAchados, siteDoLink, tituloAchado, validarAchado, type AchadoDraft } from './achados'
 
 const d = (x: Partial<AchadoDraft>): AchadoDraft => ({ nome: '', linkAnuncio: '', linkStl: '', obs: '', situacao: 'nova', precoCentavos: null, vendidos: '', foto: '', ...x })
 const ML = 'https://produto.mercadolivre.com.br/MLB-4123456789-suporte-alexa-astronauta-_JM#position=3&tracking_id=abc'
@@ -30,6 +30,10 @@ describe('achados', () => {
     expect(tituloAchado(d({ linkAnuncio: ML }))).toBe('Suporte alexa astronauta')
     expect(tituloAchado(d({ linkAnuncio: 'https://meli.la/1cSCRPv' }))).toBe('Mercado Livre')
     expect(tituloAchado(d({ linkStl: 'https://makerworld.com/x' }))).toBe('STL no MakerWorld')
+    expect(tituloAchado(d({ linkStl: 'https://makerworld.com/pt/models/2417665-beauty-cosmetic-modular-organizer?from=search' }))).toBe('Beauty cosmetic modular organizer')
+    expect(tituloDoStl('https://www.printables.com/model/1068466-cable-organizer')).toBe('Cable organizer')
+    expect(tituloDoStl('https://cults3d.com/pt/modelo-3d/casa/vaso-espiral')).toBe('Vaso espiral')
+    expect(tituloDoStl('https://www.thingiverse.com/thing:3495390')).toBe('')
     const l = addAchado(addAchado([], d({ nome: 'Suporte Alexa', linkAnuncio: ML }), 'a', '2026-12-06T10:00:00Z'),
       d({ nome: 'Vaso', linkStl: 'https://printables.com/x', situacao: 'boa' }), 'b', '2026-12-06T11:00:00Z')
     expect(filtrarAchados(l, 'alexa', 'todas').map((x) => x.id)).toEqual(['a'])

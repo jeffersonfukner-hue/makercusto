@@ -6,7 +6,7 @@ import { Fld, Segmentos } from './Campos'
 import { AcoesFicha, Ficha, FormComLista, ListaLateral, TituloLista, useFormLista } from './FormLista'
 import { ListaFaltas } from './Pendencias'
 import { money } from './format'
-import { SITUACOES_ACHADO, aplicarLeitura, codigoML, podeLerAnuncio, type AnuncioLido, faltasAchado, filtrarAchados, normalizarLink, repetido, siteDoLink, tituloAchado, type Achado, type AchadoDraft, type SituacaoAchado } from './domain/achados'
+import { tituloDoStl, SITUACOES_ACHADO, aplicarLeitura, codigoML, podeLerAnuncio, type AnuncioLido, faltasAchado, filtrarAchados, normalizarLink, repetido, siteDoLink, tituloAchado, type Achado, type AchadoDraft, type SituacaoAchado } from './domain/achados'
 
 type Form = AchadoDraft
 const vazio = (): Form => ({ nome: '', linkAnuncio: '', linkStl: '', obs: '', situacao: 'nova', precoCentavos: null, vendidos: '', foto: '' })
@@ -58,7 +58,7 @@ export function Achados({ list, onAdd, onUpdate, onRemove, msg, ler }: { list: A
       { rotulo: 'Anúncio', valor: <LinkAberto href={a.linkAnuncio} /> },
       { rotulo: 'Preço no anúncio', valor: a.precoCentavos !== null ? money(a.precoCentavos) : '' },
       { rotulo: 'Vendidos', valor: a.vendidos },
-      { rotulo: 'STL', valor: <LinkAberto href={a.linkStl} /> },
+      { rotulo: 'STL', valor: a.linkStl ? <><LinkAberto href={a.linkStl} />{tituloDoStl(a.linkStl) && <><br />{tituloDoStl(a.linkStl)}</>}</> : '—' },
       { rotulo: 'Guardado em', valor: dataCurta(a.criadoEm) },
       { rotulo: 'Observação', valor: a.obs || '—' },
     ]} acoes={<AcoesFicha nome={tituloAchado(a)} onEditar={() => fl.editar(a)} onExcluir={() => { onRemove(a.id); fl.fechar() }} onNovo={fl.novo} novoLabel="Novo achado" />}>

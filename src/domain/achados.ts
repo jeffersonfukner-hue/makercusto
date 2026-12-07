@@ -65,7 +65,7 @@ export function chaveAnuncio(s: string): string {
 export function tituloAchado(a: Pick<Achado, 'nome' | 'linkAnuncio' | 'linkStl'>): string {
   if (a.nome.trim()) return a.nome.trim()
   if (a.linkAnuncio) return tituloDoLink(a.linkAnuncio) || [siteDoLink(a.linkAnuncio), codigoML(a.linkAnuncio)].filter(Boolean).join(' ')
-  return `STL no ${siteDoLink(a.linkStl)}`
+  return tituloDoStl(a.linkStl) || `STL no ${siteDoLink(a.linkStl)}`
 }
 
 export function faltasAchado(d: AchadoDraft): Falta[] {
@@ -137,3 +137,18 @@ export function aplicarLeitura(d: AchadoDraft, l: AnuncioLido): AchadoDraft {
 }
 /** Dá para buscar os dados: link do Mercado Livre. */
 export const podeLerAnuncio = (s: string) => siteDoLink(normalizarLink(s)) === 'Mercado Livre'
+
+/** Nome do modelo que vem no próprio link do site de STL (MakerWorld, Printables, Cults...). Os sites bloqueiam a leitura pelo servidor
+ *  (testado em 07/12/2026: 403), então o nome sai do endereço. Thingiverse não põe o nome no link. */
+export function tituloDoStl(s: string): string {
+  let path = ''
+  try { path = decodeURIComponent(new URL(s).pathname) } catch { return '' }
+  const site = siteDoLink(s)
+  const pedacos = path.split('/').filter(Boolean)
+  let slug = ''
+  if (site === 'MakerWorld' || site === 'Printables') slug = pedacos[pedacos.findIndex((p) => /^models?$/i.test(p)) + 1] ?? ''
+  else if (site === 'Cults' || site === 'Thangs' || site === 'MyMiniFactory') slug = pedacos[pedacos.length - 1] ?? ''
+  slug = slug.replace(/^\d+-/, '').replace(/-\d+$/, '').replace(/^3d-print-/, '')
+  const t = slug.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim()
+  return t.length < 3 || /^\d+$/.test(t) ? '' : (t.charAt(0).toUpperCase() + t.slice(1)).slice(0, 80)
+}
