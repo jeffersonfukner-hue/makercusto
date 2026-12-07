@@ -32,6 +32,8 @@ const MEMO = 'makercusto:extrato-categorias'
 const chaveDesc = (d: string) => foldText(d).replace(/\d+/g, '').replace(/\s+/g, ' ').trim().slice(0, 40)
 const lembrada = (d: string): string => { try { return (JSON.parse(localStorage.getItem(MEMO) ?? '{}') as Record<string, string>)[chaveDesc(d)] ?? '' } catch { return '' } }
 const lembrar = (d: string, cat: string) => { try { const m = JSON.parse(localStorage.getItem(MEMO) ?? '{}') as Record<string, string>; m[chaveDesc(d)] = cat; localStorage.setItem(MEMO, JSON.stringify(m)) } catch { /* sem armazenamento */ } }
+/** Categoria de quem aprova tudo sem escolher: fica fácil achar e corrigir depois em Movimentos. */
+export const A_CLASSIFICAR = 'A classificar'
 const SAIDAS_COMUNS = ['Tarifa do banco', 'Frete', 'Embalagem', 'Assinatura', 'Ferramenta', 'Manutenção', 'Energia', 'Internet']
 const somaDias = (iso: string, n: number) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10) }
 
@@ -51,6 +53,7 @@ export function ConferirExtrato({ api, contas, hoje, categorias = [], onAddLanc 
   const [escolher, setEscolher] = useState<LinhaExtrato | null>(null)
   const [justificar, setJustificar] = useState<LinhaExtrato | null>(null)
   const [lancarLinha, setLancarLinha] = useState<LinhaExtrato | null>(null)
+  const [aprovar, setAprovar] = useState(false)
   const [revisar, setRevisar] = useState<{ l: LinhaExtrato; status: 'reconhecido' | 'contestado' } | null>(null)
   const conta = bancarias.find((c) => c.id === contaId) ?? null
 
@@ -117,6 +120,41 @@ export function ConferirExtrato({ api, contas, hoje, categorias = [], onAddLanc 
     } catch (e) { setErro((e as Error).message || 'Não deu para ler este arquivo.') }
   }
 
+  /**
+   * Aprovar tudo (07/12/2026, pedido do dono): quem só quer importar e corrigir depois.
+   * Linha com sugestão: confere com ela. Sem sugestão: vira movimento com a categoria lembrada ou "A classificar", e confere.
+   * Alertas continuam abertos na aba Alertas.
+   */
+  const aprovarTudo = async () => {
+    if (!api || !onAddLanc) return
+    const pend = linhas.filter((l) => l.status === 'pendente')
+    const comSug = pend.filter((l) => l.sugestoes.length)
+    const sem = pend.filter((l) => !l.sugestoes.length)
+    let msg = ''
+    await acao('Aprovando o extrato', async () => {
+      for (const l of comSug) { try { await api.vincular(l.id, l.sugestoes) } catch { sem.push(l) } }
+      for (const l of sem) {
+        const saida = l.valorCents < 0
+        await onAddLanc({ tipo: saida ? 'despesa' : 'receita', data: l.data, valorCents: Math.abs(l.valorCents), categoria: lembrada(l.descricao) || A_CLASSIFICAR, descricao: l.descricao.slice(0, 80),
+          contaId: '', referente: '', socioId: '', devolver: false, vence: '', aPagar: false, compraId: '', contaFinId: contaId, pagoComId: '' })
+      }
+      if (sem.length) {
+        const datas = sem.map((l) => l.data).sort()
+        const [m, vs] = await Promise.all([api.movimentos(contaId, datas[0], datas.at(-1)!), api.vinculos(linhas.map((x) => x.id))])
+        const usados = new Set(vs.map(chaveMov))
+        for (const l of sem) {
+          const mov = m.find((x) => x.origem === 'lancamento' && x.data === l.data && x.valorCents === l.valorCents && !usados.has(chaveMov(x)))
+          if (!mov) continue
+          usados.add(chaveMov(mov))
+          try { await api.vincular(l.id, [{ origem: 'lancamento', origem_id: mov.origemId }]) } catch { /* fica em A conferir */ }
+        }
+      }
+      const semCat = sem.filter((l) => !lembrada(l.descricao)).length
+      msg = `${pend.length} linha${pend.length === 1 ? '' : 's'} aprovada${pend.length === 1 ? '' : 's'}.` + (semCat ? ` ${semCat} ficaram como "${A_CLASSIFICAR}": corrija em Movimentos quando quiser (filtro Saídas ou Entradas).` : '')
+    })
+    if (msg) setInfo(msg)
+    setAprovar(false)
+  }
   const porChave = useMemo(() => new Map(movs.map((m) => [chaveMov(m), m])), [movs])
   const doVinculo = (id: string) => vinc.filter((v) => v.linhaId === id).map((v) => porChave.get(chaveMov(v))?.rotulo ?? 'lançamento fora do período').join(' + ')
   const sugestao = (l: LinhaExtrato) => l.sugestoes.map((r) => porChave.get(`${r.origem}:${r.origem_id}`)?.rotulo ?? '').filter(Boolean).join(' + ')
@@ -185,6 +223,7 @@ export function ConferirExtrato({ api, contas, hoje, categorias = [], onAddLanc 
                     <Acao icone="abrir" label="Escolher o lançamento" onClick={() => setEscolher(l)} />
                     <Acao icone="editar" label="Não precisa lançar (justificar)" onClick={() => setJustificar(l)} />
                   </>} />
+                {onAddLanc && <div className="aprovartudo"><button type="button" className="primary" onClick={() => setAprovar(true)}>{ICONES.check}<span>Aprovar tudo ({pend.length})</span></button></div>}
               </>
             ) : <p className="note">Tudo conferido nesta conta.</p>)}
 
@@ -234,6 +273,23 @@ export function ConferirExtrato({ api, contas, hoje, categorias = [], onAddLanc 
         </>
       ) : !carregando && <section className="card2"><p className="note">Nenhum extrato importado nesta conta. No app ou site do banco, exporte o extrato em OFX e escolha o arquivo em "Importar extrato". Para ver como funciona, use o extrato de exemplo.</p></section>}
 
+      {aprovar && (() => {
+        const sug = pend.filter((l) => l.sugestoes.length).length
+        return (
+          <Modal titulo={`Aprovar as ${pend.length} linhas?`} onClose={() => setAprovar(false)}>
+            <ul>
+              {sug > 0 && <li>{sug} conferida{sug === 1 ? '' : 's'} com o movimento sugerido.</li>}
+              {pend.length - sug > 0 && <li>{pend.length - sug} vira{pend.length - sug === 1 ? '' : 'm'} movimento{pend.length - sug === 1 ? '' : 's'} novo{pend.length - sug === 1 ? '' : 's'} em Movimentos, com a categoria que o app já conhece ou "{A_CLASSIFICAR}".</li>}
+              {alertas.length > 0 && <li>Os {alertas.length} alerta{alertas.length === 1 ? '' : 's'} continua{alertas.length === 1 ? '' : 'm'} abertos para você olhar.</li>}
+            </ul>
+            <p className="note">Dá para corrigir depois: editar o movimento em Movimentos ou desfazer a conferência em Conferidas.</p>
+            <div className="rowacts modalacts">
+              <button type="button" onClick={() => setAprovar(false)}>Cancelar</button>
+              <button type="button" className="primary" onClick={() => void aprovarTudo()}>Aprovar tudo</button>
+            </div>
+          </Modal>
+        )
+      })()}
       {confirmar && (
         <Modal titulo="Este extrato é desta conta?" onClose={() => setConfirmar(null)}>
           <p>O arquivo <strong>{confirmar.f.name}</strong> {confirmar.doArquivo ? <>é da conta <strong>{confirmar.doArquivo}</strong></> : 'não diz de qual conta é'}, e não bate com nenhuma conta cadastrada.</p>

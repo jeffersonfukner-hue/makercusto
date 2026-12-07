@@ -203,6 +203,8 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] Num movimento que veio de uma compra, "Abrir a compra" leva direto para a compra?
 - [ ] Em Bancos e cartões, o Conferir extrato aparece embaixo das contas?
 - [ ] Em Conferir extrato, "Lançar" numa linha cria o movimento já conferido? Na próxima linha parecida, a categoria vem escolhida?
+- [ ] "Aprovar tudo" (botão flutuante) confere tudo de uma vez? O que o app não sabia aparece em Movimentos como "A classificar"?
+- [ ] Importar extrato de uma conta que não está cadastrada pergunta antes de gravar?
 
 ## 7c. Demonstração
 - [ ] Abrir makercusto-preview.pages.dev/#/demo numa janela anônima. Abre o Painel com a oficina de exemplo e a faixa amarela "Demonstração"?

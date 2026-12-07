@@ -1152,3 +1152,8 @@ fieldset.semborda:disabled .input, fieldset.semborda:disabled input, fieldset.se
 .novomov button[aria-pressed="true"], .filtros button[aria-pressed="true"] { border-color: var(--main); background: var(--soft); color: var(--ink) }
 .filtros { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px }
 .filtros button { border-radius: 16px; padding: 4px 12px; min-height: 32px; font-size: .85rem }
+
+/* Conferir extrato: "Aprovar tudo" flutua no pé da lista (07/12/2026). No celular, acima da barra de baixo. */
+.aprovartudo { position: sticky; bottom: 16px; z-index: 20; display: flex; justify-content: flex-end; margin-top: 12px; pointer-events: none }
+.aprovartudo button { pointer-events: auto; box-shadow: var(--glow, 0 6px 20px #0003); min-height: 48px; padding: 0 20px }
+@media (max-width: 899px) { .aprovartudo { bottom: calc(84px + env(safe-area-inset-bottom, 0px)) } }

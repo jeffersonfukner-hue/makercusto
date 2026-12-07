@@ -20,10 +20,11 @@ Autorizado pelo dono em 05/12/2026. Motor trazido do Kit Casa Pré (`src/domain/
 
 ## Fica para depois
 - Extrato de cartão de crédito (OFX de cartão é recusado com aviso).
-- CSV e PDF do banco; "Lançar todas" de uma vez.
+- CSV e PDF do banco.
 
 ## Lançar a partir do extrato (07/12/2026)
 - Na linha "A conferir" sem sugestão, "Lançar" cria despesa (saída) ou entrada (tipo receita) com data, valor e conta da linha, e já vincula.
 - A categoria fica lembrada no aparelho pela descrição do banco (sem números).
 - A tela fica em Bancos e cartões, embaixo das contas.
 - Extrato de exemplo: `public/extrato-demo.ofx` (bate com a conta Nubank da demo: 260, 0001, 12345678-9).
+- Aprovar tudo (07/12/2026, pedido do dono): botão flutuante em "A conferir". Linha com sugestão confere com ela; sem sugestão vira movimento com a categoria lembrada ou "A classificar", e confere. Alertas seguem abertos. Corrige-se depois em Movimentos.

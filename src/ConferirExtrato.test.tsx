@@ -33,7 +33,7 @@ function nuvem(movs: MovimentoSistema[]) {
       }
       return { vinculadas: p.filter((x) => (x as { refs?: unknown }).refs).length, sugeridas: 0, alertas: p.filter((x) => (x as { alertas?: unknown }).alertas).length }
     },
-    vincular: async () => {}, desvincular: async () => {}, justificar: async () => {}, alerta: async () => {}, excluirImportacao: async () => {},
+    vincular: async (id: string) => { const l = linhas.find((x) => x.id === id); if (l) l.status = 'conferida' }, desvincular: async () => {}, justificar: async () => {}, alerta: async () => {}, excluirImportacao: async () => {},
   }
   return { api: api as unknown as ApiExtrato, linhas, payloads }
 }
@@ -74,6 +74,31 @@ describe('Conferir extrato', () => {
     for (let i = 0; i < 3; i++) await espera()
     expect(n.linhas).toHaveLength(0)
     expect(document.body.textContent).toContain('Este extrato é desta conta?')
+    await act(async () => { root.unmount() })
+  })
+  it('Aprovar tudo: lança o que falta como "A classificar" e confere', async () => {
+    const movs: MovimentoSistema[] = []
+    const n = nuvem(movs)
+    const lancados: { categoria: string; tipo: string; valorCents: number }[] = []
+    const onAddLanc = async (d: { categoria: string; tipo: string; valorCents: number; data: string }) => {
+      lancados.push(d); movs.push({ origem: 'lancamento', origemId: `x${movs.length}`, grupo: null, rotulo: d.categoria, data: d.data, valorCents: d.tipo === 'despesa' ? -d.valorCents : d.valorCents })
+    }
+    const div = document.createElement('div'); document.body.append(div)
+    const root = createRoot(div)
+    await act(async () => { root.render(<ConferirExtrato api={n.api} contas={[nubank]} hoje="2026-12-05" onAddLanc={onAddLanc as never} />) })
+    await espera()
+    const input = div.querySelector('input[type="file"]') as HTMLInputElement
+    Object.defineProperty(input, 'files', { value: [new File([readFileSync(resolve(process.cwd(), 'public/extrato-demo.ofx'))], 'extrato-demo.ofx')] })
+    await act(async () => { input.dispatchEvent(new Event('change', { bubbles: true })) })
+    for (let i = 0; i < 5; i++) await espera()
+    const botao = [...div.querySelectorAll('button')].find((b) => b.textContent?.startsWith('Aprovar tudo'))!
+    await act(async () => { botao.click() })
+    const ok = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Aprovar tudo')!
+    await act(async () => { ok.click() })
+    for (let i = 0; i < 8; i++) await espera()
+    expect(lancados).toHaveLength(10)
+    expect(lancados.every((l) => l.categoria === 'A classificar')).toBe(true)
+    expect(n.linhas.every((l) => l.status === 'conferida')).toBe(true)
     await act(async () => { root.unmount() })
   })
 })
