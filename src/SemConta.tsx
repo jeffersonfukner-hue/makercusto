@@ -39,7 +39,7 @@ export function simulandoFundador(): VagaFundador | null {
 }
 
 /** Telas que funcionam sem conta. */
-export const ROTAS_LIVRES = ['calculadora', 'dicas', 'planos'] as const
+export const ROTAS_LIVRES = ['calculadora', 'dicas', 'planos', 'ajuda'] as const
 
 export function ChamadaConta({ titulo, texto, onEntrar }: { titulo: string; texto: string; onEntrar?: () => void }) {
   return (

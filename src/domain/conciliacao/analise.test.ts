@@ -49,3 +49,12 @@ describe('extrato de exemplo e dados da conta', () => {
     expect([cartao.agencia, cartao.numero]).toEqual(['', ''])
   })
 })
+
+describe('resumo da descrição do banco (07/12/2026)', () => {
+  test('Pix do Nubank vira tipo · nome', async () => {
+    const { resumoDescricao } = await import('./analise')
+    expect(resumoDescricao('Transferência enviada pelo Pix - 60.453.369 ZENAIDE NUNES DA ROSA - 60.453.369/0001-81 - COOP SICREDI NORTE SUL Agência: 720 Conta: 61548-1'))
+      .toBe('Transferência enviada pelo Pix · ZENAIDE NUNES DA ROSA')
+    expect(resumoDescricao('Pagamento de fatura')).toBe('Pagamento de fatura')
+  })
+})

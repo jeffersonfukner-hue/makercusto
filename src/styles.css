@@ -1157,3 +1157,30 @@ fieldset.semborda:disabled .input, fieldset.semborda:disabled input, fieldset.se
 .aprovartudo { position: sticky; bottom: 16px; z-index: 20; display: flex; justify-content: flex-end; margin-top: 12px; pointer-events: none }
 .aprovartudo button { pointer-events: auto; box-shadow: var(--glow, 0 6px 20px #0003); min-height: 48px; padding: 0 20px }
 @media (max-width: 899px) { .aprovartudo { bottom: calc(84px + env(safe-area-inset-bottom, 0px)) } }
+
+/* Ajuda (perguntas e respostas, 07/12/2026). */
+.ajudafaq input[type="search"] { width: 100%; max-width: 480px; margin-bottom: 8px }
+.ajudafaq h2 { margin: 18px 0 6px; font-size: 1.05rem }
+.ajudafaq details { border-top: 1px solid var(--line); padding: 10px 0 }
+.ajudafaq summary { cursor: pointer; font-weight: 600; color: var(--ink) }
+.ajudafaq details[open] summary { color: var(--main) }
+.ajudafaq details p, .ajudafaq details ul { margin: 8px 0 0; color: var(--label); line-height: 1.5 }
+
+/* Versão do app (07/12/2026): ao lado do Sair no computador; no fim do menu Mais no celular. Toque = suporte pelo WhatsApp. */
+button.versao { border: 0; background: transparent; min-height: 32px; padding: 4px 8px; font-size: .75rem; color: var(--mute); font-variant-numeric: tabular-nums; cursor: pointer; white-space: nowrap }
+button.versao:hover { color: var(--main); background: transparent }
+.navtools .sodesktopv { display: none }
+@media (min-width: 900px) { .navtools .sodesktopv { display: inline-flex; align-self: center; margin-left: auto } .menu .somobilev { display: none } }
+.menu button.versao { display: block; width: 100%; text-align: left; padding: 8px 12px; margin-top: 4px; border-top: 1px solid var(--line) }
+
+/* Texto comprido em lista (TextoLongo.tsx): uma linha com "…"; aberto, quebra normal. A tabela não rola para o lado por causa dele. */
+.textolongo { display: inline-flex; align-items: baseline; gap: 4px; max-width: 100%; min-width: 0 }
+.textolongo > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0 }
+.textolongo.aberto { display: inline; } .textolongo.aberto > span { white-space: normal; overflow-wrap: anywhere }
+.textolongo .mais3 { flex: none; border: 1px solid var(--line); background: var(--chip); color: var(--ink); min-height: 0; padding: 0 6px; line-height: 1.4; border-radius: 4px; font-size: .8rem; margin-left: 4px }
+.extratotela td[data-label="No banco"] { max-width: 420px; white-space: normal }
+
+/* Botão de atualizar (BotaoAtualizar.tsx): ponto na cor do tema quando há versão nova. */
+.iconbtn.atualizar { position: relative }
+.iconbtn.atualizar.nova { color: var(--main) }
+.iconbtn.atualizar .pontonovo { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--amber) }

@@ -27,6 +27,9 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { VagaFundador } from './domain/fundadores'
 import { Composition } from './Composition'
 import { Dicas } from './Dicas'
+import { Ajuda } from './Ajuda'
+import { VersaoApp } from './VersaoApp'
+import { BotaoAtualizar } from './BotaoAtualizar'
 import { Dashboard, type AbaPainel } from './Dashboard'
 import { comPartesAtuais, type Linha } from './domain/trabalhos'
 import { calcParaProduto, produtoParaCalc, calculateCost, faltasCusto, resumoLinhas, type CostInput, type CostResult } from './domain/cost'
@@ -95,8 +98,8 @@ function useRoute() {
     addEventListener('hashchange', on)
     return () => removeEventListener('hashchange', on)
   }, [])
-  const r = hash.replace(/^#\/?/, '')
-  return (['painel', 'filamentos', 'produto', 'impressoras', 'fornecedores', 'marcas', 'cores', 'estoque', 'inicio', 'dicas', 'qa', 'clientes', 'pedidos', 'producao', 'prontos', 'canais', 'achados', 'consignacao', 'planos', 'financeiro', 'perfil'] as const).find((x) => x === r) ?? 'calculadora'
+  const r = hash.replace(/^#\/?/, '').split('?')[0] // #/ajuda?p=... abre uma pergunta
+  return (['painel', 'filamentos', 'produto', 'impressoras', 'fornecedores', 'marcas', 'cores', 'estoque', 'inicio', 'dicas', 'qa', 'clientes', 'pedidos', 'producao', 'prontos', 'canais', 'achados', 'consignacao', 'planos', 'financeiro', 'perfil', 'ajuda'] as const).find((x) => x === r) ?? 'calculadora'
 }
 
 type Work = { name: string; kind: Kind }
@@ -615,6 +618,15 @@ export default function App() {
       </main>
     )
   }
+  if (route === 'ajuda') {
+    return (
+      <main className="wrap">
+        <Nav route="ajuda" account={account} />
+        <Cabecalho titulo="Ajuda" ajuda="Perguntas e respostas sobre o app. Busque pela dúvida ou abra o assunto." />
+        <Ajuda />
+      </main>
+    )
+  }
   if (route === 'dicas') {
     return (
       <main className="wrap">
@@ -638,6 +650,7 @@ let fundadorAtual = false
 function Ferramentas({ account, abrirCalc }: { account?: Account; abrirCalc: () => void }) {
   return (
     <span className="ferr">
+      <BotaoAtualizar />
       <BotaoIcone icone={ICONES.calculadora} label="Calculadora rápida" onClick={abrirCalc} />
       <TemaSeletor />
       {account && (account.user
@@ -713,6 +726,8 @@ function Nav({ route, account }: { route: string; account?: Account }) {
           <a href="#/estoque" aria-current={cur('estoque')} onClick={close}>Estoque de insumos</a>
           <a href="#/impressoras" aria-current={cur('impressoras')} onClick={close}>Impressoras</a>
           <a href="#/inicio" aria-current={cur('inicio')} onClick={close}>Início e preferências</a>
+          <a href="#/ajuda" aria-current={cur('ajuda')} onClick={close}>Ajuda (perguntas e respostas)</a>
+          <VersaoApp email={account?.user} className="somobilev" />
           {donoAtual && <a href="#/qa" aria-current={cur('qa')} onClick={close}>Área do dono (tarefas e QA)</a>}
           <a className="somobile" href="#/planos" aria-current={cur('planos')} onClick={close}>Planos</a>
         </div>
@@ -723,6 +738,7 @@ function Nav({ route, account }: { route: string; account?: Account }) {
       <span className="navtools">
         <span className="ferr-celular"><Ferramentas account={account} abrirCalc={abrirCalc} /></span>
         {account?.user && <button type="button" className="navitem sair" onClick={account.signOut}>{ICONES.sair}<span>Sair</span></button>}
+        <VersaoApp email={account?.user} className="sodesktopv" />
       </span>
     </nav>
     <header className="topo" aria-label="Ferramentas"><Ferramentas account={account} abrirCalc={abrirCalc} /></header>

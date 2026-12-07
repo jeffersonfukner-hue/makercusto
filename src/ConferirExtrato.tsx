@@ -12,7 +12,7 @@ import { Tabela } from './Tabela'
 import { AJUDA } from './ajuda'
 import type { createCloud } from './cloud'
 import { ALERT_INFO, type AlertFlag } from './domain/conciliacao/alerts'
-import { analisarExtrato, candidatos, chaveMov, linhasDoExtrato, periodoDoExtrato, resumoExtrato, temAlerta,
+import { analisarExtrato, candidatos, chaveMov, linhasDoExtrato, periodoDoExtrato, resumoDescricao, resumoExtrato, temAlerta,
   type Importacao, type LinhaExtrato, type MovimentoSistema, type Vinculo } from './domain/conciliacao/analise'
 import { identifyAccount } from './domain/conciliacao/identifyAccount'
 import { dayDiff } from './domain/conciliacao/matching'
@@ -23,6 +23,8 @@ import { foldText } from './domain/texto'
 import { diaBR, money } from './format'
 import { salvando } from './salvamento'
 import { baixarArquivo } from './baixarArquivo'
+import { linkAjuda } from './Ajuda'
+import { TextoLongo } from './TextoLongo'
 
 export type ApiExtrato = ReturnType<typeof createCloud>['extrato']
 type Aba = 'ext-pendentes' | 'ext-alertas' | 'ext-conferidas' | 'ext-justificadas' | 'ext-importacoes'
@@ -168,7 +170,7 @@ export function ConferirExtrato({ api, contas, hoje, categorias = [], onAddLanc 
   if (!bancarias.length) return <section className="card2"><h2>Conferir extrato</h2><p className="note">Cadastre primeiro a conta do banco em Bancos e cartões (com banco, agência e conta, o app reconhece o extrato sozinho).</p></section>
 
   const colData = { titulo: 'Data', cel: (l: LinhaExtrato) => diaBR(l.data) }
-  const colDesc = { titulo: 'No banco', cel: (l: LinhaExtrato) => l.descricao || '(sem descrição)' }
+  const colDesc = { titulo: 'No banco', cel: (l: LinhaExtrato) => (l.descricao ? <TextoLongo texto={l.descricao} resumo={resumoDescricao(l.descricao)} /> : '(sem descrição)') }
   const colValor = { titulo: 'Valor', cel: (l: LinhaExtrato) => sinal(l.valorCents), cls: (l: LinhaExtrato) => (l.valorCents < 0 ? 'num loss' : 'num') }
   const flags = (l: LinhaExtrato) => l.alertas.map((a) => ALERT_INFO[a as AlertFlag]?.label ?? a).join(', ')
 
@@ -189,6 +191,7 @@ export function ConferirExtrato({ api, contas, hoje, categorias = [], onAddLanc 
           }}>Baixar extrato de exemplo (conta inventada, só para teste)</button>
         </div>
         {conta && !conta.numero && <p className="note">Dica: preencha banco, agência e conta de {nomeContaFin(conta)} em Bancos e cartões para o app reconhecer o arquivo sozinho.</p>}
+        <p className="note">Dúvidas: <a href={linkAjuda('Como importo o extrato do banco?')}>como importar</a> · <a href={linkAjuda('Importei o extrato errado ou na conta errada. Como desfaço?')}>como desfazer uma importação</a> · <a href={linkAjuda('O que faz o botão "Aprovar tudo"?')}>Aprovar tudo</a></p>
         {ultima && <p className="note">Último extrato: {ultima.inicio ? `${diaBR(ultima.inicio)} a ${diaBR(ultima.fim)}` : ultima.arquivo}{ultima.saldoCents != null ? `. Saldo no banco em ${diaBR(ultima.saldoEm || ultima.fim)}: ${sinal(ultima.saldoCents)}` : ''}.</p>}
         <Aviso erro={erro} info={info} />
         {carregando && <p className="note" aria-live="polite">Carregando...</p>}
@@ -355,7 +358,7 @@ function EscolherLancamento({ linha, movs, onConferir, onClose }: {
   const falta = linha.valorCents - soma
   return (
     <Modal titulo="Escolher o lançamento" onClose={onClose}>
-      <p className="note">{diaBR(linha.data)} · {linha.descricao} · <strong>{sinal(linha.valorCents)}</strong></p>
+      <p className="note">{diaBR(linha.data)} · {resumoDescricao(linha.descricao)} · <strong>{sinal(linha.valorCents)}</strong></p>
       {movs.length ? (
         <>
           <p className="note">Lançamentos desta conta até 15 dias antes ou depois, ainda não conferidos. Marque um ou mais que somem o valor do banco.</p>

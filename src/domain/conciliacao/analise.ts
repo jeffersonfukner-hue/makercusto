@@ -83,3 +83,14 @@ export function resumoExtrato(linhas: LinhaExtrato[]) {
     pendenteSaiCents: pend.filter((l) => l.valorCents < 0).reduce((t, l) => t - l.valorCents, 0),
   }
 }
+
+/**
+ * Resumo da descrição do banco para a lista (07/12/2026): "Transferência enviada pelo Pix - 60.453.369 FULANA - 60.453.369/0001-81 - BANCO Agência..."
+ * vira "Transferência enviada pelo Pix · FULANA". O texto todo continua guardado e aparece ao tocar nos 3 pontinhos.
+ */
+export function resumoDescricao(d: string): string {
+  const partes = d.split(/\s+-\s+/).map((x) => x.trim()).filter(Boolean)
+  if (partes.length < 2) return d
+  const nome = partes.slice(1).map((x) => x.replace(/^[\d./*-]+\s*/, '').trim()).find((x) => /[A-Za-zÀ-ú]{2}/.test(x) && !/^(ag[eê]ncia|conta)\b/i.test(x))
+  return nome ? `${partes[0]} · ${nome.replace(/\s+Ag[eê]ncia:.*$/i, '')}` : partes[0]
+}

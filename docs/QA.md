@@ -206,6 +206,12 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] "Aprovar tudo" (botão flutuante) confere tudo de uma vez? O que o app não sabia aparece em Movimentos como "A classificar"?
 - [ ] Importar extrato de uma conta que não está cadastrada pergunta antes de gravar?
 
+## 7k. Ajuda, versão e atualizar (07/12)
+- [ ] Mais > Ajuda abre as perguntas, e a busca "desfazer" acha como desfazer a importação?
+- [ ] A versão aparece ao lado do Sair (computador) e no fim do menu Mais (celular)?
+- [ ] No app da tela de início, o botão de atualizar aparece no topo e traz a versão nova?
+- [ ] Na lista do extrato, o Pix comprido aparece resumido com "…" e abre ao tocar?
+
 ## 7c. Demonstração
 - [ ] Abrir makercusto-preview.pages.dev/#/demo numa janela anônima. Abre o Painel com a oficina de exemplo e a faixa amarela "Demonstração"?
 - [ ] Na demo, as telas (Produto, Pedidos, Financeiro > Sócios, Filamentos) aparecem cheias e fazem sentido para quem nunca viu o app?
