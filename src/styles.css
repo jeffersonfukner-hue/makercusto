@@ -795,7 +795,7 @@ button.acao:hover, a.acao:hover { border-color: var(--line-strong) }
 .tabs button { border-radius: 8px 8px 0 0 }
 .modes button, .modes { border-radius: 999px }
 .mesnav > button:not(.textbtn) { border-radius: 4px }
-button.textbtn, button.linkish { border: 0; background: transparent; min-height: 0; padding: 0 }
+button.textbtn, button.linkish { border: 0; background: transparent; min-height: 0; padding: 0 } button.linkish { color: var(--main) }
 
 /* Listas e tabelas com fundo intercalado: uma linha normal, a seguinte um pouco mais clara. O item escolhido continua em destaque. */
 .scroll table tbody tr:nth-child(even) > td { background: var(--zebra) }
@@ -1137,3 +1137,6 @@ fieldset.semborda:disabled .input, fieldset.semborda:disabled input, fieldset.se
 .escolhelanc { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 4px; max-height: 50vh; overflow: auto }
 .escolhelanc label.check { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--raio-campo); color: var(--ink) }
 .escolhelanc label.check span { flex: 1; min-width: 0 }
+
+/* Botão com cara de link dentro da área de salvar: ".save button" pintava a letra da cor de cima do verde e o fundo sumia (06/12/2026: "mudar nome ou tipo" ilegível nos dois temas). */
+.save .savenome button.linkish { color: var(--main); background: transparent; border: 0; margin: 0; padding: 0; min-height: 0; font-weight: 600 }
