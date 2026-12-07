@@ -1144,3 +1144,11 @@ fieldset.semborda:disabled .input, fieldset.semborda:disabled input, fieldset.se
 /* Achados: foto e dados lidos do anúncio (a foto fica no Mercado Livre, aqui é só o link). */
 .achado-lido { display: flex; gap: 10px; align-items: center; margin: 4px 0 8px; font-size: .9rem } .achado-lido img { width: 56px; height: 56px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); flex: none }
 .achado-foto { width: 120px; max-width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; border: 1px solid var(--line) }
+
+/* Financeiro > Movimentos (07/12/2026): botões "Lançar:" no topo e filtros da lista. Só variáveis do tema. */
+.novomov { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 12px }
+.novomov > span { color: var(--mute); font-size: .9rem; margin-right: 2px }
+.novomov button { display: inline-flex; align-items: center; gap: 6px }
+.novomov button[aria-pressed="true"], .filtros button[aria-pressed="true"] { border-color: var(--main); background: var(--soft); color: var(--ink) }
+.filtros { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px }
+.filtros button { border-radius: 16px; padding: 4px 12px; min-height: 32px; font-size: .85rem }

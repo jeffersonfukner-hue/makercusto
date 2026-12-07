@@ -61,3 +61,11 @@ describe('saldo da conta', () => {
     expect(saldoConta(conta, ls, peds)).toBe(150000 - 5000 + 20000 + 30000 - 7500)
   })
 })
+
+describe('entrada avulsa no saldo da conta (07/12/2026)', () => {
+  it('receita soma no saldo', () => {
+    const conta = { id: 'c', ...contaFinVazia('conta'), banco: 'Nubank', saldoDesde: '2026-12-01', saldoInicialCents: 1000 }
+    const l = { id: 'l', data: '2026-12-05', descricao: '', categoria: 'Venda avulsa', valorCents: 500, tipo: 'receita' as const, contaId: '', referente: '', socioId: '', devolver: false, vence: '', aPagar: false, compraId: '', contaFinId: 'c', pagoComId: '' }
+    expect(saldoConta(conta, [l], [])).toBe(1500)
+  })
+})

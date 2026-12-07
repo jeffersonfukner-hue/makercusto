@@ -15,7 +15,7 @@ import { totais, type Pedido } from './pedidos'
 import type { Filament } from './filament'
 import { proximoDiaUtil } from './feriados'
 
-export type TipoLancamento = 'despesa' | 'retirada' | 'aporte' | 'devolucao'
+export type TipoLancamento = 'despesa' | 'retirada' | 'aporte' | 'devolucao' | 'receita' // receita: dinheiro que entrou sem pedido (07/12/2026)
 export interface Lancamento {
   id: string; data: string; descricao: string; categoria: string; valorCents: number; tipo: TipoLancamento
   contaId: string; referente: string // pagamento de conta fixa: id da conta e mês a que se refere (AAAA-MM); avulsa: vazios
@@ -44,7 +44,10 @@ export const CATEGORIA_RETIRADA = 'Retirada' // retiradas antigas, sem o tipo
 export const RETIRADAS = ['Pró-labore', 'Divisão de lucro'] as const
 export const APORTES = ['Dinheiro', 'Material', 'Equipamento'] as const
 export const CATEGORIA_DEVOLUCAO = 'Devolução ao sócio'
-export const TIPOS: TipoLancamento[] = ['despesa', 'aporte', 'retirada', 'devolucao']
+export const TIPOS: TipoLancamento[] = ['despesa', 'receita', 'aporte', 'retirada', 'devolucao']
+export const CATEGORIA_RECEITA = 'Venda avulsa'
+/** Origens de uma entrada lançada à mão (dinheiro que entrou sem pedido). */
+export const ENTRADAS = [CATEGORIA_RECEITA, 'Venda em feira ou evento', 'Reembolso', 'Rendimento', 'Outra entrada']
 
 const ehData = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s))
 const ehMes = (s: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(s)
@@ -60,7 +63,7 @@ export function faltasLancamento(d: LancamentoDraft): Falta[] {
   e('data', !ehData(d.data), 'Informe a data do pagamento.')
   e('valor', !centavos(d.valorCents), 'Informe o valor, maior que zero.')
   e('descricao', d.descricao.trim().length > 80, 'Descrição com até 80 letras.')
-  e('categoria', d.tipo === 'despesa' && !d.categoria.trim(), 'Escolha a categoria.')
+  e('categoria', (d.tipo === 'despesa' || d.tipo === 'receita') && !d.categoria.trim(), 'Escolha a categoria.')
   e('categoria', d.categoria.trim().length > 40, 'Categoria com até 40 letras.')
   e('referente', !!d.referente && !ehMes(d.referente), 'Mês da conta inválido.')
   return l
@@ -71,6 +74,7 @@ const categoriaDe = (d: LancamentoDraft) =>
     : d.tipo === 'devolucao' ? CATEGORIA_DEVOLUCAO : d.tipo === 'aporte' ? d.categoria : titleCase(d.categoria.trim())
 export const normalizarLancamento = (d: LancamentoDraft): LancamentoDraft => {
   const credito = (d.tipo === 'despesa' && !!d.socioId) || d.tipo === 'aporte'
+  if (d.tipo === 'receita') d = { ...d, socioId: '' }
   const devolver = credito && !!d.devolver
   const aPagar = d.tipo === 'despesa' && !d.socioId && !!d.aPagar
   return { ...d, descricao: d.descricao.trim(), categoria: categoriaDe(d), devolver, vence: devolver || aPagar || (d.tipo === 'despesa' && !!d.compraId) ? d.vence : '', aPagar }
@@ -145,6 +149,7 @@ export function contasDoMes(contas: ContaFixa[], lancs: Lancamento[], mes: strin
 export interface Linha { categoria: string; valor: number }
 export interface Resultado {
   recebido: number; taxas: number; entrou: number // dos pedidos, pela data do pedido; taxas do canal na proporção do recebido
+  outrasEntradas: number // entradas lançadas à mão (tipo receita), já somadas em entrou
   porCategoria: Linha[]; saiu: number // compras de filamento + despesas pagas
   investimento: number // equipamento comprado e pago no mês: fora do resultado
   sobrou: number; retiradas: number; ficou: number
@@ -170,14 +175,15 @@ export function resultadoMes(o: { pedidos: Pedido[]; filamentos: Filament[]; lan
   for (const p of ped) if (p.freteGratis && p.freteCents) soma(CATEGORIA_FRETE_GRATIS, p.freteCents) // frete grátis que a oficina pagou
   const porCategoria = [...cat].map(([categoria, valor]) => ({ categoria, valor })).sort((a, b) => b.valor - a.valor || a.categoria.localeCompare(b.categoria, 'pt-BR'))
   const saiu = porCategoria.reduce((t, x) => t + x.valor, 0)
-  const entrou = recebido - taxas
+  const outrasEntradas = doMes.filter((l) => l.tipo === 'receita').reduce((t, l) => t + l.valorCents, 0)
+  const entrou = recebido - taxas + outrasEntradas
   const retiradas = doMes.filter((l) => l.tipo === 'retirada').reduce((t, l) => t + l.valorCents, 0)
   const entregues = o.pedidos.filter((p) => p.status === 'entregue' && mesDe(p.entrega || p.data) === o.mes)
   const aReceber = o.pedidos.filter((p) => p.status !== 'cancelado').reduce((t, p) => t + totais(p).aReceber, 0)
   const contasAbertas = contasDoMes(o.contas, o.lancs, o.mes, o.hoje).filter((c) => !c.pago).reduce((t, c) => t + c.conta.valorCents, 0)
     + o.lancs.filter((l) => l.aPagar && mesDe(l.vence) === o.mes).reduce((t, l) => t + l.valorCents, 0)
   return {
-    recebido, taxas, entrou, porCategoria, saiu, investimento, sobrou: entrou - saiu, retiradas, ficou: entrou - saiu - retiradas,
+    recebido, taxas, outrasEntradas, entrou, porCategoria, saiu, investimento, sobrou: entrou - saiu, retiradas, ficou: entrou - saiu - retiradas,
     lucroPedidos: entregues.reduce((t, p) => t + totais(p).lucro, 0), aReceber, contasAbertas,
   }
 }

@@ -18,15 +18,25 @@ import { identifyAccount } from './domain/conciliacao/identifyAccount'
 import { dayDiff } from './domain/conciliacao/matching'
 import { decodeOfxBytes, parseOfx } from './domain/conciliacao/ofxParser'
 import { nomeContaFin, type ContaFin } from './domain/contasFin'
+import { ENTRADAS, type LancamentoDraft } from './domain/financeiro'
+import { foldText } from './domain/texto'
 import { diaBR, money } from './format'
 import { salvando } from './salvamento'
 
 export type ApiExtrato = ReturnType<typeof createCloud>['extrato']
 type Aba = 'ext-pendentes' | 'ext-alertas' | 'ext-conferidas' | 'ext-justificadas' | 'ext-importacoes'
 const sinal = (c: number) => (c < 0 ? `- ${money(-c)}` : money(c))
+/** Categoria que a pessoa usou para a mesma descrição do banco: o app lembra no aparelho (07/12/2026). */
+const MEMO = 'makercusto:extrato-categorias'
+const chaveDesc = (d: string) => foldText(d).replace(/\d+/g, '').replace(/\s+/g, ' ').trim().slice(0, 40)
+const lembrada = (d: string): string => { try { return (JSON.parse(localStorage.getItem(MEMO) ?? '{}') as Record<string, string>)[chaveDesc(d)] ?? '' } catch { return '' } }
+const lembrar = (d: string, cat: string) => { try { const m = JSON.parse(localStorage.getItem(MEMO) ?? '{}') as Record<string, string>; m[chaveDesc(d)] = cat; localStorage.setItem(MEMO, JSON.stringify(m)) } catch { /* sem armazenamento */ } }
+const SAIDAS_COMUNS = ['Tarifa do banco', 'Frete', 'Embalagem', 'Assinatura', 'Ferramenta', 'Manutenção', 'Energia', 'Internet']
 const somaDias = (iso: string, n: number) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10) }
 
-export function ConferirExtrato({ api, contas, hoje }: { api: ApiExtrato | null; contas: ContaFin[]; hoje: string }) {
+export function ConferirExtrato({ api, contas, hoje, categorias = [], onAddLanc }: {
+  api: ApiExtrato | null; contas: ContaFin[]; hoje: string; categorias?: string[]; onAddLanc?: (d: LancamentoDraft) => Promise<void>
+}) {
   const bancarias = contas.filter((c) => c.tipo === 'conta')
   const [contaId, setContaId] = useState(() => bancarias.find((c) => c.ativa)?.id ?? bancarias[0]?.id ?? '')
   const [aba, setAba] = useState<Aba>('ext-pendentes')
@@ -39,6 +49,7 @@ export function ConferirExtrato({ api, contas, hoje }: { api: ApiExtrato | null;
   const [info, setInfo] = useState('')
   const [escolher, setEscolher] = useState<LinhaExtrato | null>(null)
   const [justificar, setJustificar] = useState<LinhaExtrato | null>(null)
+  const [lancarLinha, setLancarLinha] = useState<LinhaExtrato | null>(null)
   const [revisar, setRevisar] = useState<{ l: LinhaExtrato; status: 'reconhecido' | 'contestado' } | null>(null)
   const conta = bancarias.find((c) => c.id === contaId) ?? null
 
@@ -159,11 +170,12 @@ export function ConferirExtrato({ api, contas, hoje }: { api: ApiExtrato | null;
           <section className="card2" role="tabpanel" id={`painel-${aba}`} aria-labelledby={`tab-${aba}`}>
             {aba === 'ext-pendentes' && (pend.length ? (
               <>
-                <p className="note">Linhas do banco sem lançamento no app. Confira com um lançamento, lance o que faltou (em Lançamentos ou no pedido) e clique em "Conferir de novo", ou justifique se não precisa lançar (ex.: transferência entre contas suas).</p>
+                <p className="note">Linhas do banco sem lançamento no app. Clique em "Lançar" para trazer a linha para Movimentos (o app lembra a categoria na próxima vez), escolha um movimento que já existe, ou justifique se não precisa lançar (ex.: transferência entre contas suas).</p>
                 <Tabela chave={(l) => l.id} linhas={pend} colunas={[colData, colDesc, colValor,
                   { titulo: 'Situação', cel: (l) => (l.sugestoes.length ? <span>Parece ser: <strong>{sugestao(l) || 'lançamento'}</strong></span> : temAlerta(l) ? <span className="loss">{flags(l)}</span> : 'sem lançamento') }]}
                   acoes={(l) => <>
                     {l.sugestoes.length > 0 && <button type="button" className="primary" onClick={() => void acao('Conferindo a linha do extrato', () => api.vincular(l.id, l.sugestoes), 'Linha conferida.')}>{ICONES.check}<span>Confirmar</span></button>}
+                    {onAddLanc && !l.sugestoes.length && <button type="button" className="primary" onClick={() => setLancarLinha(l)}>{ICONES.mais}<span>Lançar</span></button>}
                     <Acao icone="abrir" label="Escolher o lançamento" onClick={() => setEscolher(l)} />
                     <Acao icone="editar" label="Não precisa lançar (justificar)" onClick={() => setJustificar(l)} />
                   </>} />
@@ -218,6 +230,33 @@ export function ConferirExtrato({ api, contas, hoje }: { api: ApiExtrato | null;
 
       {escolher && <EscolherLancamento linha={escolher} movs={candidatos(escolher, movs, vinc)}
         onClose={() => setEscolher(null)} onConferir={async (refs) => { await acao('Conferindo a linha do extrato', () => api.vincular(escolher.id, refs), 'Linha conferida.'); setEscolher(null) }} />}
+      {lancarLinha && onAddLanc && (() => {
+        const saida = lancarLinha.valorCents < 0
+        const opcoes = saida ? [...new Set([...categorias, ...SAIDAS_COMUNS])].sort((a, b) => a.localeCompare(b, 'pt-BR')) : ENTRADAS
+        const memo = lembrada(lancarLinha.descricao)
+        return (
+          <QuickForm title={saida ? 'Lançar despesa' : 'Lançar entrada'} note={`${diaBR(lancarLinha.data)} · ${lancarLinha.descricao} · ${sinal(lancarLinha.valorCents)}. Entra em Movimentos já conferida.`}
+            fields={[
+              { key: 'categoria', label: saida ? 'Categoria' : 'De onde veio', kind: 'select', options: [...new Set([memo, ...opcoes].filter(Boolean))], initial: memo || opcoes[0] },
+              { key: 'descricao', label: 'Descrição', initial: lancarLinha.descricao.slice(0, 80) },
+            ]}
+            validar={(v) => (v.categoria?.trim() ? [] : [{ campo: 'categoria', msg: 'Escolha a categoria.' }])}
+            onSave={async (v) => {
+              const l = lancarLinha
+              await acao('Lançando a linha do extrato', async () => {
+                await onAddLanc({ tipo: saida ? 'despesa' : 'receita', data: l.data, valorCents: Math.abs(l.valorCents), categoria: v.categoria, descricao: (v.descricao ?? '').trim().slice(0, 80),
+                  contaId: '', referente: '', socioId: '', devolver: false, vence: '', aPagar: false, compraId: '', contaFinId: contaId, pagoComId: '' })
+                lembrar(l.descricao, v.categoria)
+                // Confere com o movimento que acabou de nascer (mesma conta, data e valor, ainda livre).
+                const [m, vs] = await Promise.all([api.movimentos(contaId, l.data, l.data), api.vinculos(linhas.map((x) => x.id))])
+                const usados = new Set(vs.map(chaveMov))
+                const novo = m.find((x) => x.origem === 'lancamento' && x.valorCents === l.valorCents && !usados.has(chaveMov(x)))
+                if (novo) await api.vincular(l.id, [{ origem: 'lancamento', origem_id: novo.origemId }])
+              }, 'Lançado e conferido.')
+              setLancarLinha(null)
+            }} onClose={() => setLancarLinha(null)} />
+        )
+      })()}
       {justificar && (
         <QuickForm title="Não precisa lançar" note={`${diaBR(justificar.data)} · ${justificar.descricao} · ${sinal(justificar.valorCents)}`}
           fields={[{ key: 'nota', label: 'Por quê', info: 'Ex.: transferência entre contas da empresa, estorno, aplicação automática.' }]}
@@ -262,7 +301,7 @@ function EscolherLancamento({ linha, movs, onConferir, onClose }: {
           </ul>
           <p className={falta === 0 ? 'note' : 'note loss'} aria-live="polite">{marcados.length ? (falta === 0 ? 'A soma bate com o banco.' : `Falta ${money(Math.abs(falta))} para bater.`) : 'Nada marcado.'}</p>
         </>
-      ) : <p className="note">Nenhum lançamento livre perto desta data. Lance o que faltou (em Lançamentos ou no pedido, escolhendo esta conta) e clique em "Conferir de novo".</p>}
+      ) : <p className="note">Nenhum lançamento livre perto desta data. Use "Lançar" na linha, ou lance em Movimentos (ou no pedido) escolhendo esta conta, e clique em "Conferir de novo".</p>}
       <div className="rowacts modalacts">
         <button type="button" onClick={onClose}>Cancelar</button>
         <button type="button" className="go primary" disabled={!marcados.length || falta !== 0 || indo}

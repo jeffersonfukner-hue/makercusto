@@ -1,4 +1,4 @@
-// Nova compra (Financeiro > Compras): um lugar só para lançar o que foi comprado. Regras em domain/compras.ts.
+// Nova compra (Financeiro > Movimentos > Comprei material): um lugar só para lançar o que foi comprado. Regras em domain/compras.ts.
 import { ItensCompra, novoItem, paraItem, type FormItem } from './ItensCompra'
 import { useLista } from './CampoLista'
 import { lerNota, lerNotaXml, marketplaceDaNota, sugerirItem, type Nota } from './domain/notaFiscal'
@@ -56,8 +56,8 @@ const novaRef = () => `c-${Date.now().toString(36)}-${Math.random().toString(36)
 const resumoItens = (c: Compra) => c.itens.map((i) => i.tipo === 'filamento' ? `${i.qtd}× ${[i.material, i.cor, i.marca].filter(Boolean).join(' ')}` : `${i.tipo === 'insumo' ? `${i.qtd}× ` : ''}${i.nome}`).join(', ')
 export const formaTexto = (c: Pick<Compra, 'forma' | 'parcelas'>) => `${FORMAS.find((x) => x.value === c.forma)?.label ?? c.forma}${aPrazo(c.forma) && c.parcelas > 1 ? ` ${c.parcelas}x` : ''}`
 
-export function Compras({ mes, hoje, compras, socios, contasFin = [], listas, onSalvar, onExcluir, comprovantes = [], onAnexarComp }: {
-  mes: string; hoje: string; compras: Compra[]; socios: Socio[]; contasFin?: ContaFin[]
+export function Compras({ mes, hoje, compras, socios, contasFin = [], listas, onSalvar, onExcluir, comprovantes = [], onAnexarComp, abrirCompra }: {
+  mes: string; hoje: string; compras: Compra[]; socios: Socio[]; contasFin?: ContaFin[]; abrirCompra?: string // ref ou id: abre direto em leitura (vindo de Movimentos)
   listas: { marcas: string[]; cores: string[]; fornecedores: string[] }
   onSalvar: (d: CompraDraft) => Promise<void>; onExcluir: (c: Compra) => Promise<void>
   comprovantes?: Comprovante[]; onAnexarComp?: (d: ComprovanteDraft) => Promise<void>
@@ -70,7 +70,7 @@ export function Compras({ mes, hoje, compras, socios, contasFin = [], listas, on
   const [salvando, setSalvando] = useState(false)
   const [conferindo, setConferindo] = useState(false)
   // Padrão formulário + lista: a compra aberta aparece em leitura no lugar do formulário; a compra em andamento fica guardada.
-  const [aberta, setAberta] = useState<string | null>(null)
+  const [aberta, setAberta] = useState<string | null>(() => (abrirCompra ? compras.find((x) => x.ref === abrirCompra || x.id === abrirCompra)?.id ?? null : null))
   const dest = useDestaque(compras.map((x) => x.id))
   const [erro, setErro] = useState('')
   // Importar nota fiscal (PDF do DANFE ou XML): cada nota vira uma compra para conferir. Várias de uma vez entram numa fila.
@@ -134,7 +134,7 @@ export function Compras({ mes, hoje, compras, socios, contasFin = [], listas, on
       let semComp = ''
       if (comp && onAnexarComp && !aPrazo(draft.forma)) {
         try { await onAnexarComp({ ...comp, contaFinId: draft.contaFinId || contaDoComprovante(comp, contasFin)?.id || '', lancamentoId: ligadoACompra(draft.ref) }) }
-        catch (e) { semComp = ` O comprovante não foi guardado: ${(e as Error).message} Importe de novo em Lançamentos.` }
+        catch (e) { semComp = ` O comprovante não foi guardado: ${(e as Error).message} Importe de novo em Movimentos.` }
       }
       setComp(null)
       const [prox, ...resto] = fila

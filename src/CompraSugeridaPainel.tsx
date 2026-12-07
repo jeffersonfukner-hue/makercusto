@@ -1,4 +1,4 @@
-// Sugestão de compra no Painel: filamento que falta para a fila e os pedidos, cor no fim e insumo no aviso. Um toque abre Financeiro > Compras.
+// Sugestão de compra no Painel: filamento que falta para a fila e os pedidos, cor no fim e insumo no aviso. Um toque abre Financeiro > Movimentos > Comprei material.
 import { ABRIR_ABA_FIN } from './domain/avisos'
 import { compraSugerida, tituloSugestao } from './domain/compraSugerida'
 import type { Filament } from './domain/filament'

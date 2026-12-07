@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  addConta, addLancamento, categoriasUsadas, contasDoMes, nomeMes, parseContas, parseLancamentos, resultadoMes, somarMes, validarLancamento, vencimento,
+  addConta, addLancamento, categoriasUsadas, faltasLancamento, contasDoMes, nomeMes, parseContas, parseLancamentos, resultadoMes, somarMes, validarLancamento, vencimento,
   type ContaFixa, type Lancamento,
 } from './financeiro'
 import type { Pedido } from './pedidos'
@@ -74,5 +74,13 @@ describe('financeiro: resultado do mês (dinheiro real)', () => {
     expect(r.lucroPedidos).toBe(10000 - 4000 - 2000)
     expect(r.aReceber).toBe(5000)
     expect(r.contasAbertas).toBe(10000)
+  })
+})
+
+describe('entrada avulsa (receita, 07/12/2026)', () => {
+  it('soma em entrou e em outras entradas; precisa de categoria', () => {
+    const r = resultadoMes({ pedidos: [], filamentos: [], lancs: [lanc({ tipo: 'receita', categoria: 'Venda avulsa', valorCents: 5000 }), lanc({ valorCents: 1000 })], contas: [], mes: '2026-12', hoje: '2026-12-10' })
+    expect([r.entrou, r.outrasEntradas, r.saiu, r.sobrou]).toEqual([5000, 5000, 1000, 4000])
+    expect(faltasLancamento({ ...lanc({ tipo: 'receita', categoria: '' }) }).map((f) => f.campo)).toContain('categoria')
   })
 })

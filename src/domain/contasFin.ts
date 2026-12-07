@@ -100,7 +100,7 @@ export function movimentosConta(conta: ContaFin, lancs: Lancamento[], pedidos: P
     if (l.aPagar) continue
     const daConta = l.contaFinId === conta.id || l.pagoComId === conta.id
     if (!daConta || l.data < desde) continue
-    const entra = l.tipo === 'aporte'
+    const entra = l.tipo === 'aporte' || l.tipo === 'receita'
     if (l.tipo === 'aporte' && l.categoria !== 'Dinheiro') continue // material e equipamento não passam pela conta
     out.push({ data: l.data, descricao: l.descricao || l.categoria, valor: entra ? l.valorCents : -l.valorCents })
   }

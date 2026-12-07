@@ -1,4 +1,4 @@
-// Financeiro > Lançamentos > Comprovantes: lê o comprovante (PDF ou foto) no aparelho, guarda só os dados e liga ao lançamento.
+// Financeiro > Movimentos > Comprovantes: lê o comprovante (PDF ou foto) no aparelho, guarda só os dados e liga ao lançamento.
 // O que não achou par fica em "A identificar" até a pessoa dizer do que foi. Regras em domain/comprovante.ts.
 import { useRef, useState } from 'react'
 import { Aviso } from './Aviso'

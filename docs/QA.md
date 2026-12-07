@@ -195,6 +195,15 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] Desfazer conferência e Desfazer importação funcionam?
 - [ ] No tema escuro, o aviso de salvamento do canto fica legível (fundo escuro, letra clara)?
 
+## 7j. Financeiro simplificado (07/12)
+- [ ] As abas agora são Resumo, Movimentos, A pagar, Bancos e cartões e Sócios. Ficou mais claro?
+- [ ] Em Movimentos, os botões "Comprei material", "Paguei uma despesa", "Entrou dinheiro" e "Movimento de sócio" abrem o formulário certo?
+- [ ] "Entrou dinheiro" (ex.: venda na feira, R$ 50,00, na conta Nubank) soma no "entrou" do mês e no saldo da conta?
+- [ ] Os filtros Tudo, Entradas, Saídas e Compras de material mostram o que se espera?
+- [ ] Num movimento que veio de uma compra, "Abrir a compra" leva direto para a compra?
+- [ ] Em Bancos e cartões, o Conferir extrato aparece embaixo das contas?
+- [ ] Em Conferir extrato, "Lançar" numa linha cria o movimento já conferido? Na próxima linha parecida, a categoria vem escolhida?
+
 ## 7c. Demonstração
 - [ ] Abrir makercusto-preview.pages.dev/#/demo numa janela anônima. Abre o Painel com a oficina de exemplo e a faixa amarela "Demonstração"?
 - [ ] Na demo, as telas (Produto, Pedidos, Financeiro > Sócios, Filamentos) aparecem cheias e fazem sentido para quem nunca viu o app?

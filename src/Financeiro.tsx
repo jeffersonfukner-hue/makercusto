@@ -22,7 +22,7 @@ import { ListaFaltas, useConferir } from './Pendencias'
 import { Tabela } from './Tabela'
 import { AJUDA } from './ajuda'
 import {
-  APORTES, aportesDoMes, CATEGORIA_FILAMENTO, categoriasUsadas, RETIRADAS, contasDoMes, parcelasAPagar, type ParcelaAPagar, faltasConta, faltasLancamento, mesDe, nomeMes, resultadoMes, somarMes,
+  APORTES, aportesDoMes, CATEGORIA_FILAMENTO, CATEGORIA_RECEITA, ENTRADAS, categoriasUsadas, RETIRADAS, contasDoMes, parcelasAPagar, type ParcelaAPagar, faltasConta, faltasLancamento, mesDe, nomeMes, resultadoMes, somarMes,
   type ContaDoMes, type ContaFixa, type ContaFixaDraft, type Lancamento, type LancamentoDraft, type TipoLancamento,
 } from './domain/financeiro'
 import { hojeISO, type Pedido } from './domain/pedidos'
@@ -33,7 +33,9 @@ import type { ApiRegistros } from './useRegistros'
 import { dividir, divisaoDoMes, faltasSocio, materialDoMes, reservaValida, resumoSocios, somaParticipacao, type Pendente, type ResumoSocio, type Socio, type SocioDraft } from './domain/socios'
 import { centavosTexto, diaBR, money, paraCentavos } from './format'
 
-type Aba = 'resultado' | 'lancamentos' | 'compras' | 'contas' | 'bancos' | 'extrato' | 'socios'
+type Aba = 'resultado' | 'movimentos' | 'contas' | 'bancos' | 'socios'
+// Movimentos (07/12/2026, desenho aprovado pelo dono): uma lista só; "Comprei material" abre a tela de compra (que alimenta o estoque).
+type Sub = { ver: 'lanc'; tipo?: TipoLancamento; n: number } | { ver: 'compra'; abrir?: string; n: number }
 type Opcao = { value: string; label: string }
 /** Campo "Pago com" das janelas de pagamento (só aparece se houver conta cadastrada). */
 const campoConta = (opcoes: Opcao[], label = 'Pago com a conta'): QuickField[] => opcoes.length ? [{ key: 'conta', label, kind: 'select', info: AJUDA.pagoComConta, initial: opcoes.length === 1 ? opcoes[0].value : '', options: [{ value: '', label: 'Não informar' }, ...opcoes] }] : []
@@ -47,8 +49,8 @@ type FormSocio = { nome: string; participacao: string; ativo: boolean }
 const socioVazio = (): FormSocio => ({ nome: '', participacao: '', ativo: true })
 const paraSocio = (f: FormSocio): SocioDraft => ({ nome: f.nome, participacao: f.participacao.trim() === '' ? NaN : Number(f.participacao), ativo: f.ativo })
 /** Categoria padrão ao trocar o tipo do lançamento. */
-const categoriaPadrao = (t: TipoLancamento) => (t === 'retirada' ? RETIRADAS[0] : t === 'aporte' ? APORTES[0] : '')
-const TIPO_ROTULO: Record<TipoLancamento, string> = { despesa: 'Despesa do negócio', aporte: 'Sócio colocou', retirada: 'Retirada', devolucao: 'Devolução a sócio' }
+const categoriaPadrao = (t: TipoLancamento) => (t === 'retirada' ? RETIRADAS[0] : t === 'aporte' ? APORTES[0] : t === 'receita' ? CATEGORIA_RECEITA : '')
+const TIPO_ROTULO: Record<TipoLancamento, string> = { despesa: 'Despesa do negócio', receita: 'Entrou dinheiro', aporte: 'Sócio colocou', retirada: 'Retirada', devolucao: 'Devolução a sócio' }
 const paraConta = (f: FormConta): ContaFixaDraft => ({ nome: f.nome, categoria: f.categoria, valorCents: paraCentavos(f.valor, 0), dia: f.dia.trim() === '' ? NaN : Number(f.dia), ativa: f.ativa, desde: f.desde, diaUtil: f.diaUtil })
 const sinal = (c: number) => (c < 0 ? `- ${money(-c)}` : money(c))
 
@@ -67,7 +69,11 @@ export function Financeiro({ pedidos, filamentos, lancs, contas, onAddLanc, onUp
   extrato?: ApiExtrato | null; msg: string; hoje?: string
 }) {
   // Aviso do Painel pode abrir direto uma aba (ex.: Contas ou Sócios).
-  const [aba, setAba] = useState<Aba>(() => { try { const a = sessionStorage.getItem(ABRIR_ABA_FIN); sessionStorage.removeItem(ABRIR_ABA_FIN); if (a === 'contas' || a === 'socios' || a === 'compras') return a } catch { /* sem armazenamento */ } return 'resultado' })
+  const [inicio] = useState(() => { try { const a = sessionStorage.getItem(ABRIR_ABA_FIN); sessionStorage.removeItem(ABRIR_ABA_FIN); return a } catch { return null } })
+  const [sub, setSub] = useState<Sub>(() => (inicio === 'compras' ? { ver: 'compra', n: 1 } : { ver: 'lanc', n: 0 }))
+  const [aba, setAba] = useState<Aba>(() => (inicio === 'compras' ? 'movimentos' : inicio === 'contas' || inicio === 'socios' ? inicio : 'resultado'))
+  const lancar = (tipo: TipoLancamento) => setSub((x) => ({ ver: 'lanc', tipo, n: x.n + 1 }))
+  const abrirCompra = (abrir?: string) => setSub((x) => ({ ver: 'compra', abrir, n: x.n + 1 }))
   const [mes, setMes] = useState(mesDe(hoje))
   const r = resultadoMes({ pedidos, filamentos, lancs, contas, mes, hoje })
   const antes = resultadoMes({ pedidos, filamentos, lancs, contas, mes: somarMes(mes, -1), hoje })
@@ -107,24 +113,35 @@ export function Financeiro({ pedidos, filamentos, lancs, contas, onAddLanc, onUp
       ]} />
       <Aviso info={msg} />
       <Abas rotulo="Financeiro" ativa={aba} onChange={setAba} abas={[
-        { chave: 'resultado', titulo: 'Resultado' },
-        { chave: 'lancamentos', titulo: 'Lançamentos', contagem: lancs.filter((l) => mesDe(l.data) === mes).length },
-        { chave: 'compras', titulo: 'Compras', contagem: compras.filter((x) => mesDe(x.data) === mes).length },
-        { chave: 'contas', titulo: 'Contas', contagem: atrasadas, pendente: atrasadas > 0 },
+        { chave: 'resultado', titulo: 'Resumo' },
+        { chave: 'movimentos', titulo: 'Movimentos', contagem: lancs.filter((l) => mesDe(l.data) === mes).length },
+        { chave: 'contas', titulo: 'A pagar', contagem: atrasadas, pendente: atrasadas > 0 },
         { chave: 'bancos', titulo: 'Bancos e cartões' },
-        { chave: 'extrato', titulo: 'Conferir extrato' },
         { chave: 'socios', titulo: 'Sócios', contagem: devAtrasadas, pendente: devAtrasadas > 0 },
       ]} />
       <div role="tabpanel" id="painel-resultado" aria-labelledby="tab-resultado" hidden={aba !== 'resultado'}>
         <Resultado r={r} antes={antes.sobrou} mesAntes={nomeMes(somarMes(mes, -1))} aportes={aportesDoMes(lancs, mes)} aDevolver={aDevolver} />
       </div>
-      <div role="tabpanel" id="painel-lancamentos" aria-labelledby="tab-lancamentos" hidden={aba !== 'lancamentos'}>
-        <Comprovantes lista={comprovantes} lancs={lancs} contasFin={contasFin} categorias={categorias} onAdd={onAddComp} onUpdate={onUpdateComp} onRemove={onRemoveComp} onUpdateLanc={onUpdateLanc} onAddLanc={onAddLanc} />
-        <Lancamentos mes={mes} hoje={hoje} lancs={lancs} contas={contas} contasFin={contasFin} filamentos={filamentos} socios={socios} resumo={resumo}
-          irSocios={() => setAba('socios')} onAdd={onAddLanc} onUpdate={onUpdateLanc} onRemove={onRemoveLanc} />
-      </div>
-      <div role="tabpanel" id="painel-compras" aria-labelledby="tab-compras" hidden={aba !== 'compras'}>
-        <Compras mes={mes} hoje={hoje} compras={compras} socios={socios} contasFin={contasFin} listas={listas} comprovantes={comprovantes} onAnexarComp={onAddComp} onSalvar={onCompra} onExcluir={onExcluirCompra} />
+      <div role="tabpanel" id="painel-movimentos" aria-labelledby="tab-movimentos" hidden={aba !== 'movimentos'}>
+        <div className="novomov" role="group" aria-label="Lançar">
+          <span>Lançar:</span>
+          <button type="button" aria-pressed={sub.ver === 'compra'} onClick={() => abrirCompra()}>{ICONES.mais}<span>Comprei material</span></button>
+          <button type="button" aria-pressed={sub.ver === 'lanc' && sub.tipo === 'despesa'} onClick={() => lancar('despesa')}>{ICONES.mais}<span>Paguei uma despesa</span></button>
+          <button type="button" aria-pressed={sub.ver === 'lanc' && sub.tipo === 'receita'} onClick={() => lancar('receita')}>{ICONES.mais}<span>Entrou dinheiro</span></button>
+          <button type="button" aria-pressed={sub.ver === 'lanc' && sub.tipo === 'aporte'} onClick={() => lancar('aporte')}>{ICONES.mais}<span>Movimento de sócio</span></button>
+        </div>
+        {sub.ver === 'compra' ? (
+          <>
+            <p><button type="button" className="linkish" onClick={() => setSub((x) => ({ ver: 'lanc', n: x.n + 1 }))}>‹ Voltar para Movimentos</button></p>
+            <Compras key={sub.n} mes={mes} hoje={hoje} compras={compras} socios={socios} contasFin={contasFin} listas={listas} comprovantes={comprovantes} onAnexarComp={onAddComp} onSalvar={onCompra} onExcluir={onExcluirCompra} abrirCompra={sub.abrir} />
+          </>
+        ) : (
+          <>
+            <Comprovantes lista={comprovantes} lancs={lancs} contasFin={contasFin} categorias={categorias} onAdd={onAddComp} onUpdate={onUpdateComp} onRemove={onRemoveComp} onUpdateLanc={onUpdateLanc} onAddLanc={onAddLanc} />
+            <Lancamentos key={sub.n} mes={mes} hoje={hoje} lancs={lancs} contas={contas} contasFin={contasFin} filamentos={filamentos} socios={socios} resumo={resumo} tipoInicial={sub.tipo}
+              irSocios={() => setAba('socios')} onAdd={onAddLanc} onUpdate={onUpdateLanc} onRemove={onRemoveLanc} onAbrirCompra={abrirCompra} />
+          </>
+        )}
       </div>
       <div role="tabpanel" id="painel-contas" aria-labelledby="tab-contas" hidden={aba !== 'contas'}>
         <Contas mes={mes} hoje={hoje} doMes={doMes} contas={contas} onPagar={onAddLanc} onDesfazer={onRemoveLanc} parcelas={parcelas} onPagarParcela={onPagarParcela} contasEmpresa={contasEmpresa}
@@ -133,9 +150,8 @@ export function Financeiro({ pedidos, filamentos, lancs, contas, onAddLanc, onUp
       <div role="tabpanel" id="painel-bancos" aria-labelledby="tab-bancos" hidden={aba !== 'bancos'}>
         <ContasFin hoje={hoje} lista={contasFin} socios={socios} lancs={lancs} pedidos={pedidos} compras={compras} faturas={parcelas}
           onAdd={onAddContaFin} onUpdate={onUpdateContaFin} onRemove={onRemoveContaFin} />
-      </div>
-      <div role="tabpanel" id="painel-extrato" aria-labelledby="tab-extrato" hidden={aba !== 'extrato'}>
-        {aba === 'extrato' && <ConferirExtrato api={extrato} contas={contasFin} hoje={hoje} />}
+        {/* Conferir extrato fica dentro de Bancos e cartões (07/12/2026, desenho aprovado). */}
+        {aba === 'bancos' && extrato && contasFin.some((x) => x.tipo === 'conta') && <div id="extrato"><ConferirExtrato api={extrato} contas={contasFin} hoje={hoje} categorias={categorias} onAddLanc={onAddLanc} /></div>}
       </div>
       <div role="tabpanel" id="painel-socios" aria-labelledby="tab-socios" hidden={aba !== 'socios'}>
         <Socios hoje={hoje} mes={mes} socios={socios} contasEmpresa={contasEmpresa} resumo={resumo} sobrou={r.sobrou} lancs={lancs} onDevolver={onAddLanc}
@@ -150,6 +166,7 @@ function Resultado({ r, antes, mesAntes, aportes, aDevolver }: { r: ReturnType<t
   type L = { rotulo: string; valor: string; cls?: string }
   const linhas: L[] = [
     { rotulo: 'Recebido dos pedidos', valor: money(r.recebido) },
+    ...(r.outrasEntradas ? [{ rotulo: 'Outras entradas', valor: money(r.outrasEntradas) }] : []),
     ...(r.taxas ? [{ rotulo: 'Taxas dos canais', valor: `- ${money(r.taxas)}` }] : []),
     { rotulo: 'Entrou', valor: money(r.entrou), cls: 'total' },
     ...r.porCategoria.map((x) => ({ rotulo: x.categoria === CATEGORIA_FILAMENTO ? 'Filamento (compras)' : x.categoria, valor: `- ${money(x.valor)}` })),
@@ -175,12 +192,16 @@ function Resultado({ r, antes, mesAntes, aportes, aDevolver }: { r: ReturnType<t
   )
 }
 
-function Lancamentos({ mes, hoje, lancs, contas, contasFin, filamentos, socios, resumo, irSocios, onAdd, onUpdate, onRemove }: {
+type Filtro = 'tudo' | 'entradas' | 'saidas' | 'compras'
+const ENTRA = (t: TipoLancamento) => t === 'receita' || t === 'aporte'
+function Lancamentos({ mes, hoje, lancs, contas, contasFin, filamentos, socios, resumo, irSocios, onAdd, onUpdate, onRemove, tipoInicial, onAbrirCompra }: {
   mes: string; hoje: string; lancs: Lancamento[]; contas: ContaFixa[]; contasFin: ContaFin[]; filamentos: Filament[]; socios: Socio[]; resumo: ResumoSocio[]
   irSocios: () => void; onAdd: (d: LancamentoDraft) => Promise<void>; onUpdate: (l: Lancamento) => Promise<void>; onRemove: (id: string) => void
+  tipoInicial?: TipoLancamento; onAbrirCompra?: (ref: string) => void
 }) {
   const dataPadrao = mesDe(hoje) === mes ? hoje : `${mes}-01`
-  const [f, setF] = useState<FormLanc>(() => lancVazio(dataPadrao))
+  const [f, setF] = useState<FormLanc>(() => { const v = lancVazio(dataPadrao); return tipoInicial ? { ...v, tipo: tipoInicial, categoria: categoriaPadrao(tipoInicial) } : v })
+  const [filtro, setFiltro] = useState<Filtro>('tudo')
   // Padrão formulário + lista (FormLista.tsx): novo, ver (ficha em leitura) ou editar.
   const [modo, setModo] = useState<{ tipo: 'novo' } | { tipo: 'ver' | 'editar'; id: string }>({ tipo: 'novo' })
   const [base, setBase] = useState<FormLanc>(f) // como o formulário estava ao abrir: diferente disso = alteração sem salvar
@@ -213,7 +234,7 @@ function Lancamentos({ mes, hoje, lancs, contas, contasFin, filamentos, socios, 
   const deveA = resumo.find((x) => x.socio.id === f.socioId)?.aDevolver ?? 0
   const quem = (l: Lancamento) => !l.socioId ? '' : l.tipo === 'despesa' ? ` · pago por ${nomeSocio(l.socioId)}${l.devolver ? ' (a devolver)' : ''}`
     : l.tipo === 'aporte' ? ` · ${nomeSocio(l.socioId)}${l.devolver ? ' (a devolver)' : ' (investimento)'}` : ` · ${nomeSocio(l.socioId)}`
-  const escolherTipo = (t: TipoLancamento) => setF({ ...f, tipo: t, categoria: categoriaPadrao(t), socioId: t === 'despesa' ? '' : f.socioId, devolver: true, vence: '' })
+  const escolherTipo = (t: TipoLancamento) => setF({ ...f, tipo: t, categoria: categoriaPadrao(t), socioId: t === 'despesa' || t === 'receita' ? '' : f.socioId, devolver: true, vence: '' })
   // Pago com: conta ou cartão. Na despesa, escolher um de sócio já marca o sócio que pagou. No aporte em dinheiro, é a conta onde entrou.
   const opcoesFin = opcoesContaFin(f.tipo === 'despesa' ? contasFin : contasFin.filter((x) => !x.dono), socios, f.contaFinId, f.tipo !== 'despesa')
   const mostraFin = contasFin.length > 0 && (f.tipo !== 'aporte' || f.categoria === 'Dinheiro')
@@ -224,6 +245,8 @@ function Lancamentos({ mes, hoje, lancs, contas, contasFin, filamentos, socios, 
     ...filamentos.filter((x) => !x.compraId && mesDe(x.boughtAt) === mes).map((x) => ({ id: `fil-${x.id}`, data: x.boughtAt, descricao: `${x.name} (cadastro de filamentos)`, categoria: CATEGORIA_FILAMENTO, valor: x.priceCents })),
   ].sort((a, b) => b.data.localeCompare(a.data))
   const aberta = modo.tipo === 'ver' ? linhas.find((x) => x.id === modo.id) : undefined
+  const entra = (x: Linha) => !!x.lanc && ENTRA(x.lanc.tipo)
+  const filtradas = linhas.filter((x) => filtro === 'tudo' || (filtro === 'entradas' ? entra(x) : filtro === 'saidas' ? !entra(x) : !!x.lanc?.compraId || !x.lanc))
   const fin = (id: string) => contasFin.find((x) => x.id === id)
   const fichaLanc = (x: Linha) => {
     const l = x.lanc
@@ -231,21 +254,21 @@ function Lancamentos({ mes, hoje, lancs, contas, contasFin, filamentos, socios, 
     return (
       <Ficha titulo={l ? TIPO_ROTULO[l.tipo] : 'Filamento cadastrado'} linhas={[
         { rotulo: 'Valor', valor: <strong>{money(x.valor)}</strong> },
-        { rotulo: l?.aPagar ? 'Vence em' : l?.tipo === 'aporte' ? 'Data' : 'Pago em', valor: diaBR(l?.aPagar && l.vence ? l.vence : x.data) },
+        { rotulo: l?.aPagar ? 'Vence em' : l?.tipo === 'aporte' ? 'Data' : l?.tipo === 'receita' ? 'Recebido em' : 'Pago em', valor: diaBR(l?.aPagar && l.vence ? l.vence : x.data) },
         { rotulo: 'Categoria', valor: x.categoria },
         { rotulo: 'Descrição', valor: l ? l.descricao : x.descricao },
         { rotulo: 'Conta fixa', valor: l?.contaId ? nomeConta(l.contaId) ?? 'conta fixa' : '' },
         { rotulo: l?.tipo === 'despesa' ? 'Pago por' : 'Sócio', valor: l?.socioId ? nomeSocio(l.socioId) : l?.tipo === 'despesa' ? 'Caixa da empresa' : '' },
-        { rotulo: l?.tipo === 'aporte' ? 'Entrou na conta' : 'Pago com', valor: l && fin(l.contaFinId) ? nomeContaFin(fin(l.contaFinId)!) : '' },
+        { rotulo: l?.tipo === 'aporte' || l?.tipo === 'receita' ? 'Entrou na conta' : 'Pago com', valor: l && fin(l.contaFinId) ? nomeContaFin(fin(l.contaFinId)!) : '' },
         { rotulo: 'Volta para o sócio', valor: l?.socioId && (l.tipo === 'despesa' || l.tipo === 'aporte') ? (l.devolver ? `Sim${l.vence && !l.aPagar ? `, até ${diaBR(l.vence)}` : ''}` : 'Não, investimento') : '' },
-        { rotulo: 'Situação', valor: l?.aPagar ? 'A pagar (marque em Contas)' : '' },
+        { rotulo: 'Situação', valor: l?.aPagar ? 'A pagar (marque na aba A pagar)' : '' },
       ]} acoes={<>
         {l && !daCompra && <button type="button" className="primary" onClick={() => editar(l)}>Editar</button>}
         {l && !daCompra && <BotaoConfirmar label="Excluir" classe="danger" titulo={`Excluir lançamento de ${money(x.valor)}?`} texto="Não dá para desfazer." acao="Excluir"
           onConfirm={() => { onRemove(l.id); setModo({ tipo: 'novo' }) }} />}
-        <button type="button" onClick={novo}>{ICONES.mais}<span>Novo lançamento</span></button>
+        <button type="button" onClick={novo}>{ICONES.mais}<span>Novo movimento</span></button>
       </>}>
-        {daCompra && <p className="note">Veio de uma compra. Para mudar, edite ou exclua a compra na aba Compras.</p>}
+        {daCompra && <p className="note">Veio de uma compra. Para mudar, abra a compra.{onAbrirCompra && <> <button type="button" className="linkish" onClick={() => onAbrirCompra(l!.compraId)}>Abrir a compra</button></>}</p>}
         {!l && <p className="note">Rolo lançado no cadastro de filamentos. <a href="#/filamentos">Abrir Filamentos</a></p>}
       </Ficha>
     )
@@ -256,7 +279,7 @@ function Lancamentos({ mes, hoje, lancs, contas, contasFin, filamentos, socios, 
         <h2>{editando ? 'Editar lançamento' : 'Novo lançamento'}</h2>
         <form onSubmit={(e) => { e.preventDefault(); void salvar() }} noValidate>
           <fieldset className="startpref"><legend>O que foi</legend>
-            {(['despesa', 'aporte', 'retirada', 'devolucao'] as const).map((t) => (
+            {(['despesa', 'receita', 'aporte', 'retirada', 'devolucao'] as const).map((t) => (
               <label key={t}><input type="radio" name="tipolanc" checked={f.tipo === t} onChange={() => escolherTipo(t)} /> {TIPO_ROTULO[t]}</label>
             ))}
           </fieldset>
@@ -264,10 +287,10 @@ function Lancamentos({ mes, hoje, lancs, contas, contasFin, filamentos, socios, 
           {f.tipo === 'aporte' && <p className="note">Dinheiro, material ou equipamento que o sócio pôs na empresa. Não conta como receita nem despesa. Filamento cadastrado em Filamentos já entra nas despesas sozinho: para dizer que um sócio pagou, lance aqui como Material.</p>}
           {f.tipo === 'devolucao' && <p className="note">A empresa devolvendo ao sócio o que ele pagou ou emprestou. Não é despesa: o custo já entrou quando foi gasto.{f.socioId && <> A empresa deve a {nomeSocio(f.socioId)}: <strong>{money(deveA)}</strong>.</>}</p>}
           <div className="pair">
-            <Fld id={c.id('valor')} missing={c.falta('valor')} label={f.tipo === 'aporte' ? 'Valor' : 'Valor pago'} info={AJUDA.valorLancamento} unit="R$" value={f.valor} onChange={(v) => setF({ ...f, valor: v })} />
-            <DateParts id={c.id('data')} missing={c.falta('data')} legend={f.tipo === 'aporte' ? 'Data' : 'Pago em'} info={AJUDA.dataLancamento} value={f.data} onChange={(v) => setF({ ...f, data: v })} />
+            <Fld id={c.id('valor')} missing={c.falta('valor')} label={f.tipo === 'aporte' ? 'Valor' : f.tipo === 'receita' ? 'Valor recebido' : 'Valor pago'} info={AJUDA.valorLancamento} unit="R$" value={f.valor} onChange={(v) => setF({ ...f, valor: v })} />
+            <DateParts id={c.id('data')} missing={c.falta('data')} legend={f.tipo === 'aporte' ? 'Data' : f.tipo === 'receita' ? 'Recebido em' : 'Pago em'} info={AJUDA.dataLancamento} value={f.data} onChange={(v) => setF({ ...f, data: v })} />
           </div>
-          {(socios.length > 0 || precisaSocio) && (f.tipo !== 'retirada' || socios.length > 0) && (
+          {(socios.length > 0 || precisaSocio) && (f.tipo !== 'retirada' || socios.length > 0) && f.tipo !== 'receita' && (
             <div className="pair">
               <Fld id={c.id('socio')} missing={c.falta('socio')} label={f.tipo === 'despesa' ? 'Pago por' : f.tipo === 'retirada' ? 'Quem retirou (opcional)' : 'Sócio'}
                 info={f.tipo === 'despesa' ? AJUDA.pagoPor : f.tipo === 'retirada' ? AJUDA.quemRetirou : AJUDA.socioLanc}>
@@ -294,7 +317,7 @@ function Lancamentos({ mes, hoje, lancs, contas, contasFin, filamentos, socios, 
             </Fld>
           )}
           {mostraFin && (
-            <Fld label={f.tipo === 'aporte' ? 'Entrou na conta' : 'Pago com'} info={AJUDA.pagoComConta}>
+            <Fld label={f.tipo === 'aporte' || f.tipo === 'receita' ? 'Entrou na conta' : 'Pago com'} info={AJUDA.pagoComConta}>
               <select value={f.contaFinId} onChange={(e) => escolherFin(e.target.value)}>
                 <option value="">Não informar</option>
                 {opcoesFin.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -311,11 +334,16 @@ function Lancamentos({ mes, hoje, lancs, contas, contasFin, filamentos, socios, 
             <DateParts id={c.id('vence')} missing={c.falta('vence')} legend="Devolver até (opcional)" info={AJUDA.devolverAte} opcional value={f.vence} onChange={(v) => setF({ ...f, vence: v })} />
           )}
           <div className="pair">
+            {f.tipo === 'receita' && (
+              <Fld id={c.id('categoria')} missing={c.falta('categoria')} label="De onde veio" info={AJUDA.categoriaReceita}>
+                <select value={f.categoria} onChange={(e) => setF({ ...f, categoria: e.target.value })}>{[...new Set([...ENTRADAS, f.categoria].filter(Boolean))].map((x) => <option key={x}>{x}</option>)}</select>
+              </Fld>
+            )}
             {f.tipo === 'despesa' && (
               <CampoLista tipo="categoriaDespesa" id={c.id('categoria')} missing={c.falta('categoria')} info={AJUDA.categoriaDespesa} value={f.categoria} onChange={(v) => setF({ ...f, categoria: v })} placeholder="Ex.: Embalagem" />
             )}
             <Fld id={c.id('descricao')} missing={c.falta('descricao')} label="Descrição (opcional)" info={AJUDA.descricaoLancamento} mode="text" value={f.descricao} onChange={(v) => setF({ ...f, descricao: v })}
-              placeholder={f.tipo === 'despesa' ? 'Ex.: caixas para envio' : f.tipo === 'aporte' ? 'Ex.: impressora Bambu A1' : f.tipo === 'devolucao' ? 'Ex.: filamentos do cartão' : 'Ex.: pró-labore de dezembro'} maxLength={80} />
+              placeholder={f.tipo === 'despesa' ? 'Ex.: caixas para envio' : f.tipo === 'receita' ? 'Ex.: venda na feira' : f.tipo === 'aporte' ? 'Ex.: impressora Bambu A1' : f.tipo === 'devolucao' ? 'Ex.: filamentos do cartão' : 'Ex.: pró-labore de dezembro'} maxLength={80} />
           </div>
           <ListaFaltas faltas={c.mostrar} prefixo="lanc" />
           <p className="rowacts">
@@ -327,13 +355,18 @@ function Lancamentos({ mes, hoje, lancs, contas, contasFin, filamentos, socios, 
       </section>
     )} lista={
       <section className="card2">
-        <h2>Lançamentos de {nomeMes(mes)} <span className="note">({linhas.length})</span></h2>
+        <h2>Movimentos de {nomeMes(mes)} <span className="note">({linhas.length})</span></h2>
+        <div className="filtros" role="group" aria-label="Mostrar">
+          {([['tudo', 'Tudo'], ['entradas', 'Entradas'], ['saidas', 'Saídas'], ['compras', 'Compras de material']] as const).map(([k, t]) => (
+            <button key={k} type="button" aria-pressed={filtro === k} onClick={() => setFiltro(k)}>{t}</button>
+          ))}
+        </div>
         {modo.tipo === 'ver' && <Aviso info={nota} />}
-        {linhas.length ? (
+        {filtradas.length ? (
           <ListaLateral ativo={modo.tipo === 'novo' ? null : modo.id} destaque={dest.destaque} onAbrir={abrir} rotulo={(x) => `Abrir lançamento: ${linhas.find((k) => k.id === x.id)?.descricao}`}
-            itens={linhas.map((x) => ({ id: x.id, titulo: x.descricao || '-', sub: `${diaBR(x.data)} · ${x.categoria}`, valor: money(x.valor),
+            itens={filtradas.map((x) => ({ id: x.id, titulo: x.descricao || '-', sub: `${diaBR(x.data)} · ${x.categoria}`, valor: `${entra(x) ? '+' : '-'} ${money(x.valor)}`,
               nota: x.lanc?.compraId ? (x.lanc.aPagar ? 'a pagar' : 'da compra') : !x.lanc ? 'filamentos' : undefined }))} />
-        ) : <p className="note">Nada lançado neste mês. Compras de filamento entram aqui sozinhas, pela data da compra.</p>}
+        ) : <p className="note">{linhas.length ? 'Nada neste filtro.' : 'Nada lançado neste mês. Compras entram aqui sozinhas, pela data da compra. Vendas dos pedidos aparecem no Resumo.'}</p>}
       </section>
     } janela={troca.janela} />
   )
