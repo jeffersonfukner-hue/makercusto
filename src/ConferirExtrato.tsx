@@ -72,7 +72,9 @@ export function ConferirExtrato({ api, contas, hoje }: { api: ApiExtrato | null;
     if (!api) return
     setErro(''); setInfo('')
     try {
-      const sts = parseOfx(decodeOfxBytes(new Uint8Array(await f.arrayBuffer())))
+      const texto = decodeOfxBytes(new Uint8Array(await f.arrayBuffer()))
+      if (!/<OFX>|OFXHEADER/i.test(texto)) throw new Error(`${f.name} não é um extrato OFX. No app do banco, exporte o extrato no formato OFX (às vezes chamado de Money ou Quicken).`)
+      const sts = parseOfx(texto)
       const st = sts.find((s) => s.kind === 'bank') ?? sts[0]
       if (!st || !st.transactions.length) throw new Error('O arquivo não tem movimentos.')
       if (st.kind === 'card') throw new Error('Este é um extrato de cartão. Por enquanto a conferência é só de conta no banco.')
@@ -126,7 +128,8 @@ export function ConferirExtrato({ api, contas, hoje }: { api: ApiExtrato | null;
             {bancarias.map((c) => <option key={c.id} value={c.id}>{nomeContaFin(c)}{c.ativa ? '' : ' (parada)'}</option>)}
           </select>
           <label className="botao arquivo primary">{ICONES.arquivo}<span>Importar extrato (OFX)</span>
-            <input type="file" accept=".ofx,.OFX,application/x-ofx" className="sr" onChange={(e) => { const f = e.target.files?.[0]; if (f) void importar(f); e.target.value = '' }} /></label>
+            {/* Sem "accept": no celular o .ofx aparecia apagado (iPhone e Android não conhecem o tipo). O conteúdo é conferido ao ler. */}
+            <input type="file" className="sr" onChange={(e) => { const f = e.target.files?.[0]; if (f) void importar(f); e.target.value = '' }} /></label>
           {pend.length > 0 && <button type="button" onClick={() => void acao('Conferindo de novo', async () => { const a = await analisar(contaId); if (a) setInfo(`${a.vinculadas} conferida(s), ${a.sugeridas} com sugestão, ${a.alertas} com alerta.`) })}>{ICONES.check}<span>Conferir de novo</span></button>}
           <a href="/extrato-demo.ofx" download>Baixar extrato de exemplo</a>
         </div>
