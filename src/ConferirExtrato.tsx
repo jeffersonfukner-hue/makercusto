@@ -80,7 +80,9 @@ export function ConferirExtrato({ api, contas, hoje, categorias = [], onAddLanc 
     try { await salvando(titulo, async () => { await fn() }); if (ok) setInfo(ok); await carregar() } catch (e) { setErro((e as Error).message) }
   }
 
-  const importar = async (f: File) => {
+  // Arquivo de outra conta (07/12/2026: o dono importou o extrato pessoal na conta PJ): pergunta antes de gravar.
+  const [confirmar, setConfirmar] = useState<{ f: File; conta: string; doArquivo: string } | null>(null)
+  const importar = async (f: File, forcar = false) => {
     if (!api) return
     setErro(''); setInfo('')
     try {
@@ -95,6 +97,7 @@ export function ConferirExtrato({ api, contas, hoje, categorias = [], onAddLanc 
       let aviso = ''
       if (achou.status === 'found') destino = achou.accountId
       else if (!contaId) throw new Error('Cadastre a conta em Bancos e cartões antes de importar.')
+      else if (!forcar) { setConfirmar({ f, conta: nomeContaFin(bancarias.find((c) => c.id === contaId)!), doArquivo: [st.bankId, st.branchId, st.accountId].filter(Boolean).join(' · ') }); return }
       else aviso = achou.status === 'ambiguous' ? ' Mais de uma conta parece com este extrato: confira se a conta escolhida está certa.'
         : ` O app não reconheceu a conta do arquivo${st.accountId ? ` (${st.accountId})` : ''}; entrou na conta escolhida. Para reconhecer sozinho, preencha banco, agência e conta em Bancos e cartões.`
       const nome = nomeContaFin(bancarias.find((c) => c.id === destino)!)
@@ -231,6 +234,16 @@ export function ConferirExtrato({ api, contas, hoje, categorias = [], onAddLanc 
         </>
       ) : !carregando && <section className="card2"><p className="note">Nenhum extrato importado nesta conta. No app ou site do banco, exporte o extrato em OFX e escolha o arquivo em "Importar extrato". Para ver como funciona, use o extrato de exemplo.</p></section>}
 
+      {confirmar && (
+        <Modal titulo="Este extrato é desta conta?" onClose={() => setConfirmar(null)}>
+          <p>O arquivo <strong>{confirmar.f.name}</strong> {confirmar.doArquivo ? <>é da conta <strong>{confirmar.doArquivo}</strong></> : 'não diz de qual conta é'}, e não bate com nenhuma conta cadastrada.</p>
+          <p className="note">Se continuar, as linhas entram em <strong>{confirmar.conta}</strong>. Extrato de conta pessoal não deve entrar na conta da empresa.</p>
+          <div className="rowacts modalacts">
+            <button type="button" onClick={() => setConfirmar(null)}>Cancelar</button>
+            <button type="button" className="primary" onClick={() => { const f = confirmar.f; setConfirmar(null); void importar(f, true) }}>Importar em {confirmar.conta}</button>
+          </div>
+        </Modal>
+      )}
       {escolher && <EscolherLancamento linha={escolher} movs={candidatos(escolher, movs, vinc)}
         onClose={() => setEscolher(null)} onConferir={async (refs) => { await acao('Conferindo a linha do extrato', () => api.vincular(escolher.id, refs), 'Linha conferida.'); setEscolher(null) }} />}
       {lancarLinha && onAddLanc && (() => {

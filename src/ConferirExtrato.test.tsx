@@ -62,4 +62,18 @@ describe('Conferir extrato', () => {
     expect(n.linhas.find((l) => l.valorCents === -199)?.alertas).toContain('valor_teste')
     await act(async () => { root.unmount() })
   })
+  it('arquivo de outra conta: pergunta antes de gravar', async () => {
+    const n = nuvem([])
+    const div = document.createElement('div'); document.body.append(div)
+    const root = createRoot(div)
+    await act(async () => { root.render(<ConferirExtrato api={n.api} contas={[outra]} hoje="2026-12-05" />) })
+    await espera()
+    const input = div.querySelector('input[type="file"]') as HTMLInputElement
+    Object.defineProperty(input, 'files', { value: [new File([readFileSync(resolve(process.cwd(), 'public/extrato-demo.ofx'))], 'extrato-demo.ofx')] })
+    await act(async () => { input.dispatchEvent(new Event('change', { bubbles: true })) })
+    for (let i = 0; i < 3; i++) await espera()
+    expect(n.linhas).toHaveLength(0)
+    expect(document.body.textContent).toContain('Este extrato é desta conta?')
+    await act(async () => { root.unmount() })
+  })
 })
