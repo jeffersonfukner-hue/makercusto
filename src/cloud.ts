@@ -172,15 +172,15 @@ export function createCloud(db: Db) {
     },
     achados: {
       async list(): Promise<Achado[]> {
-        const { data, error } = await db.from('achados').select('id, nome, link_anuncio, link_stl, obs, situacao, criado_em, preco_centavos, vendidos, foto').order('criado_em', { ascending: false })
+        const { data, error } = await db.from('achados').select('id, nome, link_anuncio, link_stl, obs, situacao, criado_em, preco_centavos, vendidos, foto, gramas, horas, produto_id').order('criado_em', { ascending: false })
         if (error) throw new Error('Não foi possível carregar os achados da nuvem.')
-        return parseAchados(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, nome: r.nome, linkAnuncio: r.link_anuncio, linkStl: r.link_stl, obs: r.obs, situacao: r.situacao, criadoEm: r.criado_em, precoCentavos: r.preco_centavos, vendidos: r.vendidos, foto: r.foto }))))
+        return parseAchados(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, nome: r.nome, linkAnuncio: r.link_anuncio, linkStl: r.link_stl, obs: r.obs, situacao: r.situacao, criadoEm: r.criado_em, precoCentavos: r.preco_centavos, vendidos: r.vendidos, foto: r.foto, gramas: r.gramas === null ? null : Number(r.gramas), horas: r.horas === null ? null : Number(r.horas), produtoId: r.produto_id }))))
       },
       async save(d: AchadoDraft): Promise<void> {
         const e = validarAchado(d)
         if (e.length) throw new Error(e[0])
         const n = normalizarAchado(d)
-        const { error } = await db.from('achados').insert({ nome: n.nome, link_anuncio: n.linkAnuncio, link_stl: n.linkStl, obs: n.obs, situacao: n.situacao, preco_centavos: n.precoCentavos, vendidos: n.vendidos, foto: n.foto })
+        const { error } = await db.from('achados').insert({ nome: n.nome, link_anuncio: n.linkAnuncio, link_stl: n.linkStl, obs: n.obs, situacao: n.situacao, preco_centavos: n.precoCentavos, vendidos: n.vendidos, foto: n.foto, gramas: n.gramas, horas: n.horas, produto_id: n.produtoId })
         if (error) throw new Error(limitMsg('achados', 500, error, 'Não foi possível salvar o achado na nuvem.'))
       },
       async update(id: string, a: Achado): Promise<void> {
@@ -188,7 +188,7 @@ export function createCloud(db: Db) {
         const e = validarAchado(d)
         if (e.length) throw new Error(e[0])
         const n = normalizarAchado(d)
-        const { error } = await db.from('achados').update({ nome: n.nome, link_anuncio: n.linkAnuncio, link_stl: n.linkStl, obs: n.obs, situacao: n.situacao, preco_centavos: n.precoCentavos, vendidos: n.vendidos, foto: n.foto }).eq('id', id)
+        const { error } = await db.from('achados').update({ nome: n.nome, link_anuncio: n.linkAnuncio, link_stl: n.linkStl, obs: n.obs, situacao: n.situacao, preco_centavos: n.precoCentavos, vendidos: n.vendidos, foto: n.foto, gramas: n.gramas, horas: n.horas, produto_id: n.produtoId }).eq('id', id)
         if (error) throw new Error('Não foi possível atualizar o achado na nuvem.')
       },
       async remove(id: string): Promise<void> {

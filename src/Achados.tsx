@@ -5,12 +5,43 @@ import { AJUDA } from './ajuda'
 import { Fld, Segmentos } from './Campos'
 import { AcoesFicha, Ficha, FormComLista, ListaLateral, TituloLista, useFormLista } from './FormLista'
 import { ListaFaltas } from './Pendencias'
-import { money } from './format'
-import { tituloDoStl, SITUACOES_ACHADO, aplicarLeitura, codigoML, podeLerAnuncio, type AnuncioLido, faltasAchado, filtrarAchados, normalizarLink, repetido, siteDoLink, tituloAchado, type Achado, type AchadoDraft, type SituacaoAchado } from './domain/achados'
+import { money, numero } from './format'
+import type { Canal, Imposto } from './domain/canais'
+import type { CostInput } from './domain/cost'
+import type { Linha } from './domain/trabalhos'
+import { analisarAchado, canalDoAchado, centavosDoTexto, type AnaliseAchado, tituloDoStl, SITUACOES_ACHADO, aplicarLeitura, codigoML, podeLerAnuncio, type AnuncioLido, faltasAchado, filtrarAchados, normalizarLink, repetido, siteDoLink, tituloAchado, type Achado, type AchadoDraft, type SituacaoAchado } from './domain/achados'
 
-type Form = AchadoDraft
-const vazio = (): Form => ({ nome: '', linkAnuncio: '', linkStl: '', obs: '', situacao: 'nova', precoCentavos: null, vendidos: '', foto: '' })
-const paraForm = (a: Achado): Form => ({ nome: a.nome, linkAnuncio: a.linkAnuncio, linkStl: a.linkStl, obs: a.obs, situacao: a.situacao, precoCentavos: a.precoCentavos, vendidos: a.vendidos, foto: a.foto })
+// Números como texto no formulário (vírgula); viram número em paraDraft.
+type Form = AchadoDraft & { precoTxt: string; gramasTxt: string; horasTxt: string }
+const reaisTxt = (c: number) => (c / 100).toFixed(2).replace('.', ',')
+const txt = (v: number | null, casas: number) => (v === null ? '' : numero(v, casas))
+const vazio = (): Form => ({ nome: '', linkAnuncio: '', linkStl: '', obs: '', situacao: 'nova', precoCentavos: null, vendidos: '', foto: '', gramas: null, horas: null, produtoId: '', precoTxt: '', gramasTxt: '', horasTxt: '' })
+const paraForm = (a: Achado): Form => ({ nome: a.nome, linkAnuncio: a.linkAnuncio, linkStl: a.linkStl, obs: a.obs, situacao: a.situacao, precoCentavos: a.precoCentavos, vendidos: a.vendidos, foto: a.foto,
+  gramas: a.gramas, horas: a.horas, produtoId: a.produtoId, precoTxt: a.precoCentavos === null ? '' : reaisTxt(a.precoCentavos), gramasTxt: txt(a.gramas, 0), horasTxt: txt(a.horas, 1) })
+const num = (s: string) => { const t = s.trim().replace(/\./g, '').replace(',', '.'); return t === '' ? null : Number(t) }
+const precoDoTexto = (s: string) => { if (!s.trim()) return null; const c = centavosDoTexto(s.trim()); if (c !== null) return c; const v = num(s); return v === null || !Number.isFinite(v) ? NaN : Math.round(v * 100) }
+const paraDraft = ({ precoTxt, gramasTxt, horasTxt, ...d }: Form): AchadoDraft => ({ ...d, precoCentavos: precoDoTexto(precoTxt), gramas: num(gramasTxt), horas: num(horasTxt) })
+const comLeitura = (f: Form, l: AnuncioLido): Form => { const d = aplicarLeitura(paraDraft(f), l); return { ...f, ...d, precoTxt: d.precoCentavos === null ? f.precoTxt : reaisTxt(d.precoCentavos) } }
+
+/** Cartão "vale produzir?": preço do anúncio, taxas do canal, custo, quanto sobra e o semáforo contra a meta. */
+function CartaoAnalise({ an, canal, meta, exemplo, oQueFalta }: { an: AnaliseAchado | null; canal: Canal | undefined; meta: number; exemplo: boolean; oQueFalta: string }) {
+  if (!an) return <p className="note">{oQueFalta}</p>
+  const cor = an.sinal === 'bom' ? 'Vale produzir' : an.sinal === 'atencao' ? 'Lucra, mas abaixo da meta' : 'Dá prejuízo'
+  return (
+    <div className={`analise-achado sinal ${an.sinal}`} role="status">
+      <strong className="veredito">{cor}: sobra {money(an.lucro)} por peça ({numero(Math.round(an.margem * 100) || 0, 0)}%)</strong>
+      <ul>
+        <li>Preço no anúncio <span>{money(an.preco)}</span></li>
+        <li>Taxas do {canal?.nome ?? 'canal'} <span>− {money(an.taxa)}</span></li>
+        {an.imposto > 0 && <li>Imposto <span>− {money(an.imposto)}</span></li>}
+        <li>Custo de uma peça{an.origemCusto === 'estimado' ? ' (estimado)' : ''} <span>− {money(an.custo)}</span></li>
+        <li><b>Sobra</b> <span><b>{money(an.lucro)}</b></span></li>
+      </ul>
+      {an.sinal !== 'bom' && an.precoMeta !== null && <p className="note">Para {numero(meta, 0)}% de margem no {canal?.nome}, o preço teria que ser {money(an.precoMeta)}.</p>}
+      {an.origemCusto === 'estimado' && <p className="note">Custo pelas gramas e horas, com filamento, energia, impressora, mão de obra e falhas {exemplo ? 'de exemplo (salve um cálculo para usar os seus)' : 'do seu último cálculo salvo'}.</p>}
+    </div>
+  )
+}
 const nomeSituacao = (s: SituacaoAchado) => SITUACOES_ACHADO.find((x) => x.value === s)?.label ?? s
 const dataCurta = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) }
 /** Preço e vendidos lidos do anúncio, numa linha. */
@@ -22,27 +53,37 @@ function LinkAberto({ href }: { href: string }) {
   return <a href={href} target="_blank" rel="noopener noreferrer">{siteDoLink(href)}{codigoML(href) ? ` ${codigoML(href)}` : ''}</a>
 }
 
-export function Achados({ list, onAdd, onUpdate, onRemove, msg, ler }: { list: Achado[]; onAdd: (d: AchadoDraft) => Promise<void>; onUpdate: (a: Achado) => Promise<void>; onRemove: (id: string) => void; msg: string; ler: ((url: string) => Promise<AnuncioLido>) | null }) {
+export function Achados({ list, onAdd, onUpdate, onRemove, msg, ler, canais, imposto, produtos, oficina, meta }: { list: Achado[]; onAdd: (d: AchadoDraft) => Promise<void>; onUpdate: (a: Achado) => Promise<void>; onRemove: (id: string) => void; msg: string; ler: ((url: string) => Promise<AnuncioLido>) | null
+  canais: Canal[]; imposto: Imposto; produtos: Linha[]; oficina: { base: CostInput; exemplo: boolean }; meta: number }) {
+  const analisar = (d: AchadoDraft) => {
+    const canal = canalDoAchado(d, canais)
+    const prod = d.produtoId ? produtos.find((p) => p.id === d.produtoId) : undefined
+    const an = analisarAchado(d, canal, prod?.unit, oficina.base, meta, imposto)
+    const oQueFalta = !d.linkAnuncio ? 'Cole o link do anúncio para comparar.' : !canal ? `Cadastre o canal ${siteDoLink(d.linkAnuncio)} em Canais de venda para o app saber as taxas.`
+      : d.precoCentavos === null ? 'Falta o preço do anúncio.' : 'Informe gramas e horas de uma peça, ou escolha um produto parecido, para ver quanto sobra.'
+    return { an, canal, oQueFalta }
+  }
   const [busca, setBusca] = useState('')
   const [lendo, setLendo] = useState(false)
   const [aviso, setAviso] = useState('')
   const [filtro, setFiltro] = useState<SituacaoAchado | 'todas'>('todas')
-  const fl = useFormLista<Form, Achado>({ itens: list, vazio, paraForm, faltas: faltasAchado, prefixo: 'achado',
+  const fl = useFormLista<Form, Achado>({ itens: list, vazio, paraForm, faltas: (f) => faltasAchado(paraDraft(f)), prefixo: 'achado',
     gravar: (f, id) => {
-      const igual = repetido(list, f, id ?? undefined)
+      const d = paraDraft(f)
+      const igual = repetido(list, d, id ?? undefined)
       if (igual) throw new Error(`Esse anúncio já está na lista: ${tituloAchado(igual)}.`)
-      if (!id) return onAdd(f)
+      if (!id) return onAdd(d)
       const a = list.find((x) => x.id === id)!
-      return onUpdate({ ...a, ...f, linkAnuncio: normalizarLink(f.linkAnuncio), linkStl: normalizarLink(f.linkStl) })
+      return onUpdate({ ...a, ...d, linkAnuncio: normalizarLink(d.linkAnuncio), linkStl: normalizarLink(d.linkStl) })
     } })
   const { f, setF, c } = fl
   // Colou um link do Mercado Livre: busca título, preço, vendidos e foto sozinho (uma vez por link).
   const lidoDe = useRef('')
-  const buscar = async (alvo: Form, aplicar: (d: Form) => void | Promise<void>) => {
+  const buscar = async (alvo: Form, aplicar: (d: Form) => void | Promise<void>) => { // eslint-disable-line
     if (!ler) return
     const url = normalizarLink(alvo.linkAnuncio)
     lidoDe.current = url; setLendo(true); setAviso('')
-    try { await aplicar(aplicarLeitura(alvo, await ler(url))) } catch (e) { setAviso((e as Error).message) } finally { setLendo(false) }
+    try { await aplicar(comLeitura(alvo, await ler(url))) } catch (e) { setAviso((e as Error).message) } finally { setLendo(false) }
   }
   useEffect(() => {
     const url = normalizarLink(f.linkAnuncio)
@@ -62,9 +103,11 @@ export function Achados({ list, onAdd, onUpdate, onRemove, msg, ler }: { list: A
       { rotulo: 'Guardado em', valor: dataCurta(a.criadoEm) },
       { rotulo: 'Observação', valor: a.obs || '—' },
     ]} acoes={<AcoesFicha nome={tituloAchado(a)} onEditar={() => fl.editar(a)} onExcluir={() => { onRemove(a.id); fl.fechar() }} onNovo={fl.novo} novoLabel="Novo achado" />}>
+      <h3 className="analise-tit">Vale produzir?</h3>
+      {(() => { const x = analisar(a); return <CartaoAnalise an={x.an} canal={x.canal} meta={meta} exemplo={oficina.exemplo} oQueFalta={`${x.oQueFalta}${x.an ? '' : ' Toque em Editar.'}`} /> })()}
       <Segmentos legend="Situação" info={AJUDA.situacaoAchado} value={a.situacao} options={SITUACOES_ACHADO} onChange={(s) => void mudarSituacao(a, s)} />
       {ler && podeLerAnuncio(a.linkAnuncio) && (
-        <p className="rowacts"><button type="button" disabled={lendo} onClick={() => void buscar(paraForm(a), (d) => onUpdate({ ...a, ...d }))}>{lendo ? 'Buscando...' : a.foto || a.precoCentavos !== null ? 'Atualizar dados do anúncio' : 'Buscar dados do anúncio'}</button></p>
+        <p className="rowacts"><button type="button" disabled={lendo} onClick={() => void buscar(paraForm(a), (d) => onUpdate({ ...a, ...paraDraft(d) }))}>{lendo ? 'Buscando...' : a.foto || a.precoCentavos !== null ? 'Atualizar dados do anúncio' : 'Buscar dados do anúncio'}</button></p>
       )}
       <Aviso erro={aviso} />
     </Ficha>
@@ -89,6 +132,21 @@ export function Achados({ list, onAdd, onUpdate, onRemove, msg, ler }: { list: A
           <Fld id={c.id('obs')} missing={c.falta('obs')} label="Observação (opcional)" info={AJUDA.obsAchado}>
             <textarea rows={2} maxLength={500} value={f.obs} onChange={(e) => setF({ ...f, obs: e.target.value })} placeholder="Preço que viu, quantos vendidos, ideia de cor..." />
           </Fld>
+          <fieldset className="valefld">
+            <legend>Vale produzir? (opcional)</legend>
+            <div className="quad">
+              <Fld id={c.id('linkAnuncio') + '-preco'} label="Preço no anúncio" info={AJUDA.precoAchado} unit="R$" value={f.precoTxt} onChange={(v) => setF({ ...f, precoTxt: v })} />
+              <Fld id={c.id('gramas')} missing={c.falta('gramas')} label="Gramas de uma peça" info={AJUDA.gramasAchado} unit="g" value={f.gramasTxt} onChange={(v) => setF({ ...f, gramasTxt: v, produtoId: '' })} />
+              <Fld id={c.id('horas')} missing={c.falta('horas')} label="Horas de uma peça" info={AJUDA.horasAchado} unit="h" value={f.horasTxt} onChange={(v) => setF({ ...f, horasTxt: v, produtoId: '' })} placeholder="Ex.: 2,5" />
+              <Fld id={c.id('produtoId')} label="Ou um produto parecido" info={AJUDA.produtoAchado}>
+                <select value={f.produtoId} onChange={(e) => setF({ ...f, produtoId: e.target.value, ...(e.target.value ? { gramasTxt: '', horasTxt: '' } : {}) })}>
+                  <option value="">Nenhum</option>
+                  {produtos.map((p) => <option key={p.id} value={p.id}>{p.name} ({money(p.unit)})</option>)}
+                </select>
+              </Fld>
+            </div>
+            {(() => { const x = analisar(paraDraft(f)); return <CartaoAnalise an={x.an} canal={x.canal} meta={meta} exemplo={oficina.exemplo} oQueFalta={x.oQueFalta} /> })()}
+          </fieldset>
           {fl.editando && <Segmentos legend="Situação" info={AJUDA.situacaoAchado} value={f.situacao} options={SITUACOES_ACHADO} onChange={(s) => setF({ ...f, situacao: s })} />}
           <ListaFaltas faltas={c.mostrar} prefixo="achado" />
           <p className="rowacts">
@@ -110,7 +168,8 @@ export function Achados({ list, onAdd, onUpdate, onRemove, msg, ler }: { list: A
         </div>
         {!visiveis.length ? <p className="note">{list.length ? 'Nenhum achado neste filtro.' : 'Nenhum achado ainda. Cole o link do anúncio, o do STL ou os dois e toque em Guardar.'}</p> : (
           <ListaLateral ativo={fl.modo.tipo === 'novo' ? null : fl.modo.id} destaque={fl.dest.destaque} onAbrir={fl.abrir} rotulo={(x) => `Abrir achado ${tituloAchado(list.find((a) => a.id === x.id)!)}`}
-            itens={visiveis.map((a) => ({ id: a.id, titulo: tituloAchado(a), sub: sitesDe(a), nota: [resumoAnuncio(a), nomeSituacao(a.situacao), dataCurta(a.criadoEm)].filter(Boolean).join(' · ') }))} />
+            itens={visiveis.map((a) => { const an = analisar(a).an; return { id: a.id, titulo: tituloAchado(a), sub: [sitesDe(a), resumoAnuncio(a)].filter(Boolean).join(' · '),
+              valor: an ? <span className={`sinal ${an.sinal}`} title="Quanto sobra por peça">{money(an.lucro)}</span> : undefined, nota: `${nomeSituacao(a.situacao)} · ${dataCurta(a.criadoEm)}` } })} />
         )}
       </section>
     } />

@@ -259,6 +259,12 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] Mudar a meta para 40%: as cores e o "X de Y produtos batem" mudam? Ao voltar para a tela, a meta continua 40%?
 - [ ] Tocar no nome de um produto: sobe para o detalhe com aquele produto escolhido?
 
+## 5h. Vale produzir? (Achados)
+- [ ] Editar um achado do Mercado Livre e pôr gramas e horas de uma peça: aparece o cartão com taxa, custo, sobra e a cor certa?
+- [ ] Trocar para "Ou um produto parecido": o custo passa a ser o do produto escolhido?
+- [ ] O custo bate com a calculadora usando as mesmas gramas e horas (quantidade 1)?
+- [ ] Na lista, o valor colorido de cada achado é o quanto sobra por peça?
+
 ## Como reportar
 Para cada falha: tela, o que fez, o que esperava, o que aconteceu e, se possível, um print.
 

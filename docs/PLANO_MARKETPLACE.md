@@ -1,6 +1,6 @@
 # Plano: dashboard de marketplaces (pedido do dono, 06/12/2026)
 
-Estado: fases 1 e 2 entregues em 07/12/2026 (aba Painel; tabela de todos os produtos na aba Onde vender). Fases 3 e 4 pendentes.
+Estado: fases 1, 2 e 3 entregues em 07/12/2026 (aba Painel; tabela de todos os produtos em Onde vender; "Vale produzir?" nos Achados). Fase 4 (API do ML) pendente e talvez desnecessária: a função ler-anuncio já traz preço e vendidos do link de compartilhar.
 
 ## Ideia
 Remodelar a tela Canais de venda (#/canais) como um dashboard. As contas já existem (`domain/canais.ts`: `taxaItem`, `recebeItem`, `precoParaMargem`, `zonasMortas`; `domain/analises.ts`: `lucroPorCanal`). Muda a tela, não as regras.

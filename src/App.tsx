@@ -48,7 +48,7 @@ import { addFila, faltaImprimir, type ItemFila, type ItemFilaDraft } from './dom
 import { ProdutosProntos } from './ProdutosProntos'
 import { Canais } from './Canais'
 import { Achados } from './Achados'
-import { addAchado, type Achado, type AchadoDraft } from './domain/achados'
+import { addAchado, oficinaBase, type Achado, type AchadoDraft } from './domain/achados'
 import { ConsignacaoTela } from './Consignacao'
 import { addConsig, type Consignacao, type ConsignacaoDraft } from './domain/consignacao'
 import { CANAIS_SUGERIDOS, addCanal, type Canal, type CanalDraft, type Imposto } from './domain/canais'
@@ -88,7 +88,7 @@ import { SecaoItens, itensDoInput, itensParaInput, type ItemF } from './Itens'
 import { useList } from './useList'
 import { ESSENTIAL, inputForMode, type Mode } from './modes'
 import { cloud, onUser, signInWithGoogle, signOut, supabase, type Perfil } from './supabase'
-import { readBrands, readColors, writeBrands, writeColors, readFilaments, readMode, readPrinters, readProducts, readSaved, readStartPage, readSuppliers, readSupplies, readClientes, writeClientes, readPedidos, writePedidos, readProntos, writeProntos, readCanais, writeCanais, readAchados, writeAchados, readImposto, writeImposto, readReserva, writeReserva, readConsig, writeConsig, readLancamentos, writeLancamentos, readContas, writeContas, readSocios, writeSocios, readFila, writeFila, readCompras, writeCompras, readMateriais, writeMateriais, readComprovantes, writeComprovantes, readContasFin, writeContasFin, writeFilaments, writeMode, writePrinters, writeProducts, writeSaved, writeStartPage, writeSuppliers, writeSupplies } from './storage'
+import { readBrands, readColors, writeBrands, writeColors, readFilaments, readMode, readPrinters, readProducts, readSaved, readStartPage, readSuppliers, readSupplies, readClientes, writeClientes, readPedidos, writePedidos, readProntos, writeProntos, readCanais, writeCanais, readAchados, writeAchados, metaCanaisPct, readImposto, writeImposto, readReserva, writeReserva, readConsig, writeConsig, readLancamentos, writeLancamentos, readContas, writeContas, readSocios, writeSocios, readFila, writeFila, readCompras, writeCompras, readMateriais, writeMateriais, readComprovantes, writeComprovantes, readContasFin, writeContasFin, writeFilaments, writeMode, writePrinters, writeProducts, writeSaved, writeStartPage, writeSuppliers, writeSupplies } from './storage'
 
 const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(',', '.')))
 
@@ -520,7 +520,8 @@ export default function App() {
         <Nav route="achados" account={account} />
         <Cabecalho titulo="Achados" ajuda="Links de anúncios que chamaram a atenção (Mercado Livre, Shopee...) e do STL do mesmo produto, para analisar depois se vale produzir." />
         <ImportBar count={ach.localCount} what="achados" onImport={ach.importLocal} />
-        <Achados list={ach.items} onAdd={ach.add} onUpdate={ach.update} onRemove={ach.remove} msg={ach.msg} ler={cloud?.achados.ler ?? null} />
+        <Achados list={ach.items} onAdd={ach.add} onUpdate={ach.update} onRemove={ach.remove} msg={ach.msg} ler={cloud?.achados.ler ?? null}
+          canais={canais} imposto={imposto} produtos={groupVersions(linhas).map((g) => g.latest)} oficina={oficinaBase(saved)} meta={metaCanaisPct()} />
       </main>
     )
   }

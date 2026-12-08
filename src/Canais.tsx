@@ -21,6 +21,7 @@ import { groupVersions } from './domain/versions'
 import { diaBR, money, numero } from './format'
 import { PainelCanais, SeloCanal } from './PainelCanais'
 import { TelaBloqueada } from './SemConta'
+import { readMetaCanais, writeMetaCanais } from './storage'
 import type { Pedido } from './domain/pedidos'
 
 const t = (c: number) => (c / 100).toFixed(2).replace('.', ',')
@@ -158,9 +159,6 @@ export function Canais({ list, sugeridos, produtos, imposto, onImposto, onAdd, o
   )
 }
 
-const META_KEY = 'makercusto:meta-canais'
-const lerMeta = () => { try { return localStorage.getItem(META_KEY) ?? '30' } catch { return '30' } }
-const gravarMeta = (v: string) => { try { localStorage.setItem(META_KEY, v) } catch { /* sem armazenamento */ } }
 const pctN = (x: number) => `${numero(Math.round(x * 100) || 0, 0)}%` // sem "-0%"
 
 /** Fase 2: onde vender. Para um produto, o preço de cada canal para a mesma margem, quanto você recebe e as zonas mortas. */
@@ -172,7 +170,7 @@ function OndeVender({ canais, produtos, imposto }: { canais: Canal[]; produtos: 
   const [custo, setCusto] = useState('')
   const [margem, setMargem] = useState('')
   const [teste, setTeste] = useState('')
-  const [meta, setMeta] = useState(lerMeta)
+  const [meta, setMeta] = useState(readMetaCanais)
   const metaP = Number.isFinite(n(meta)) && n(meta) >= 0 && n(meta) < 100 ? n(meta) : 30
   const matriz = useMemo(() => matrizProdutos(ultimos.map((x) => ({ id: x.id, nome: x.name, custo: x.unit, preco: x.priceIsSuggested ? x.suggested : x.price })), canais, metaP, imposto), [ultimos, canais, metaP, imposto])
   const abrirProduto = (id: string) => { setRef(id); setCusto(''); setMargem(''); setTeste(''); document.getElementById('onde-topo')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
@@ -224,7 +222,7 @@ function OndeVender({ canais, produtos, imposto }: { canais: Canal[]; produtos: 
         <section className="card2 matriz">
           <div className="row analise-topo">
             <h2>Todos os produtos em cada canal</h2>
-            <div className="metafld"><Fld label="Meta de margem" info={AJUDA.metaCanais} unit="%" value={meta} onChange={(v) => { setMeta(v); gravarMeta(v) }} /></div>
+            <div className="metafld"><Fld label="Meta de margem" info={AJUDA.metaCanais} unit="%" value={meta} onChange={(v) => { setMeta(v); writeMetaCanais(v) }} /></div>
           </div>
           <p className="note">Vendendo cada produto pelo preço dele, quanto sobra em cada canal. <span className="sinal bom">verde</span> bate a meta, <span className="sinal atencao">amarelo</span> lucra abaixo da meta, <span className="sinal ruim">vermelho</span> dá prejuízo. Toque no produto para ver o preço certo de cada canal.</p>
           <ul className="frases">{canais.map((c) => <li key={c.id}><SeloCanal nome={c.nome} /> {c.nome}: <strong>{batemMeta(matriz, c.id)} de {matriz.length}</strong> produtos batem {numero(metaP, 0)}%</li>)}</ul>

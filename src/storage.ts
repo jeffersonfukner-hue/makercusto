@@ -108,3 +108,9 @@ export const writeConsig = (l: Consignacao[]) => wr('makercusto:consignacoes', l
 import { parseAchados, type Achado } from './domain/achados'
 export const readAchados = (): Achado[] => rd('makercusto:achados', parseAchados)
 export const writeAchados = (l: Achado[]) => wr('makercusto:achados', l)
+
+/** Meta de margem dos canais (Onde vender e Achados), guardada no aparelho. Texto como foi digitado; padrão 30. */
+export const readMetaCanais = (): string => { try { return armazem.getItem('makercusto:meta-canais') ?? '30' } catch { return '30' } }
+export const writeMetaCanais = (v: string) => { try { armazem.setItem('makercusto:meta-canais', v) } catch { /* vale só nesta sessão */ } }
+/** Meta em número (0 a 99), com 30 quando o texto não serve. */
+export const metaCanaisPct = (): number => { const v = Number(readMetaCanais().replace(',', '.')); return Number.isFinite(v) && v >= 0 && v < 100 ? v : 30 }

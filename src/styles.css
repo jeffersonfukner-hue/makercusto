@@ -1221,3 +1221,9 @@ td .linkish .canal-selo, td .linkish { vertical-align: middle } td .linkish .can
 .sinal.bom { background: color-mix(in srgb, var(--main) 18%, transparent) } .sinal.atencao { background: color-mix(in srgb, #f2b705 25%, transparent) } .sinal.ruim { background: color-mix(in srgb, var(--warn) 20%, transparent) }
 .sinal.melhor { box-shadow: inset 0 0 0 2px var(--main) } p .sinal { padding: 0 5px; font-weight: 600 }
 .matriz .metafld { width: 150px } .matriz .frases .canal-selo { width: 20px; height: 20px; font-size: .6rem; vertical-align: middle }
+
+/* Achados, fase 3: cartão "vale produzir?" com o mesmo semáforo da tabela de canais (.sinal). */
+.valefld { border: 0; border-top: 1px solid var(--line); padding: 10px 0 0; margin: 10px 0 } .valefld legend { font-weight: 700; padding: 0 }
+.analise-achado { display: block; padding: 10px 12px; border-radius: 8px; margin: 6px 0 } .analise-achado .veredito { display: block; margin-bottom: 6px }
+.analise-achado ul { list-style: none; margin: 0; padding: 0 } .analise-achado li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; border-bottom: 1px dashed color-mix(in srgb, var(--ink) 15%, transparent) }
+.analise-achado li span { white-space: nowrap; font-variant-numeric: tabular-nums } .analise-achado li:last-child { border-bottom: 0 } .analise-achado .note { margin: 6px 0 0 } .analise-tit { margin: 12px 0 4px; font-size: 1rem }

@@ -3,13 +3,17 @@
 // Os dois links são opcionais, mas pelo menos um é obrigatório. Semente da aba "Pesquisar anúncio" (docs/PLANO_MARKETPLACE.md).
 import { checar, mensagens, type Falta } from './faltas'
 import { foldText } from './texto'
+import { calculateCost, type CostInput } from './cost'
+import { precoParaMargem, recebeItem, sinalMargem, taxaItem, type Canal, type Imposto, type Sinal } from './canais'
 
 export type SituacaoAchado = 'nova' | 'boa' | 'descartada'
 export const SITUACOES_ACHADO: { value: SituacaoAchado; label: string }[] = [
   { value: 'nova', label: 'Analisar' }, { value: 'boa', label: 'Vale produzir' }, { value: 'descartada', label: 'Descartada' },
 ]
 /** precoCentavos, vendidos e foto vêm da leitura do anúncio (função ler-anuncio); ficam vazios se não deu para ler. */
-export interface Achado { id: string; nome: string; linkAnuncio: string; linkStl: string; obs: string; situacao: SituacaoAchado; criadoEm: string; precoCentavos: number | null; vendidos: string; foto: string }
+export interface Achado { id: string; nome: string; linkAnuncio: string; linkStl: string; obs: string; situacao: SituacaoAchado; criadoEm: string; precoCentavos: number | null; vendidos: string; foto: string
+  /** Fase 3: para saber se vale produzir. Gramas e horas de uma peça, ou um produto parecido já calculado (id da linha). */
+  gramas: number | null; horas: number | null; produtoId: string }
 export type AchadoDraft = Omit<Achado, 'id' | 'criadoEm'>
 export const MAX_ACHADOS = 500
 export const MAX_LINK = 500
@@ -78,6 +82,9 @@ export function faltasAchado(d: AchadoDraft): Falta[] {
   e('obs', d.obs.length > 500, 'Observação com até 500 letras.')
   e('linkAnuncio', d.precoCentavos !== null && (!Number.isInteger(d.precoCentavos) || d.precoCentavos < 0 || d.precoCentavos > 100_000_000), 'Preço do anúncio inválido.')
   e('linkAnuncio', d.vendidos.length > 20 || (!!d.foto && (!/^https:\/\//.test(d.foto) || d.foto.length > MAX_LINK)), 'Dados do anúncio inválidos. Busque de novo.')
+  e('gramas', d.gramas !== null && (!Number.isFinite(d.gramas) || d.gramas <= 0 || d.gramas > 100_000), 'Gramas de 1 a 100.000.')
+  e('horas', d.horas !== null && (!Number.isFinite(d.horas) || d.horas <= 0 || d.horas > 2_000), 'Horas de máquina maiores que zero.')
+  e('produtoId', d.produtoId.length > 60, 'Produto parecido inválido.')
   e('situacao', !SITUACOES_ACHADO.some((x) => x.value === d.situacao), 'Escolha a situação.')
   return l
 }
@@ -85,6 +92,7 @@ export const validarAchado = (d: AchadoDraft) => mensagens(faltasAchado(d))
 export const normalizarAchado = (d: AchadoDraft): AchadoDraft => ({
   nome: d.nome.trim().replace(/\s+/g, ' '), linkAnuncio: normalizarLink(d.linkAnuncio), linkStl: normalizarLink(d.linkStl), obs: d.obs.trim(), situacao: d.situacao,
   precoCentavos: d.precoCentavos, vendidos: d.vendidos.trim(), foto: d.foto.trim(),
+  gramas: d.gramas, horas: d.horas, produtoId: d.produtoId.trim(),
 })
 /** Outro achado com o mesmo anúncio (para avisar antes de repetir). */
 export function repetido(l: Achado[], d: AchadoDraft, ignorarId?: string): Achado | undefined {
@@ -108,7 +116,7 @@ export function filtrarAchados(l: Achado[], busca: string, situacao: SituacaoAch
     && (!q || foldText([tituloAchado(a), a.linkAnuncio, a.linkStl, a.obs, siteDoLink(a.linkAnuncio), siteDoLink(a.linkStl)].join(' ')).includes(q)))
 }
 /** Achados guardados antes da leitura do anúncio não têm preço, vendidos e foto. */
-const completar = (x: any) => (x && typeof x === 'object' ? { precoCentavos: null, vendidos: '', foto: '', ...x } : x)
+const completar = (x: any) => (x && typeof x === 'object' ? { precoCentavos: null, vendidos: '', foto: '', gramas: null, horas: null, produtoId: '', ...x } : x)
 const ehAchado = (x: any): x is Achado => !!x && typeof x.id === 'string' && typeof x.criadoEm === 'string' && typeof x.nome === 'string'
   && typeof x.linkAnuncio === 'string' && typeof x.linkStl === 'string' && typeof x.obs === 'string' && validarAchado(x).length === 0
 export function parseAchados(raw: string | null): Achado[] {
@@ -151,4 +159,35 @@ export function tituloDoStl(s: string): string {
   slug = slug.replace(/^\d+-/, '').replace(/-\d+$/, '').replace(/^3d-print-/, '')
   const t = slug.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim()
   return t.length < 3 || /^\d+$/.test(t) ? '' : (t.charAt(0).toUpperCase() + t.slice(1)).slice(0, 80)
+}
+
+// ---------- Fase 3 (07/12/2026): vale produzir este anúncio? ----------
+/** Oficina de exemplo (os mesmos valores iniciais da calculadora), para quem ainda não salvou nenhum cálculo. */
+export const OFICINA_EXEMPLO: CostInput = { grams: 50, pricePerKg: 100, hours: 3, watts: 150, tariff: 1.03, printerPrice: 3500, lifetimeHours: 3000,
+  laborMinutes: 10, laborRate: 20, failurePct: 10, quantity: 1, marginPct: 50 }
+/** A oficina do último cálculo salvo (filamento, energia, impressora, mão de obra, falhas). */
+export const oficinaBase = (salvos: { savedAt: string; input: CostInput }[]): { base: CostInput; exemplo: boolean } => {
+  const ult = [...salvos].sort((a, b) => b.savedAt.localeCompare(a.savedAt))[0]
+  return ult ? { base: ult.input, exemplo: false } : { base: OFICINA_EXEMPLO, exemplo: true }
+}
+/** Custo de UMA peça só com gramas e horas, usando o resto da oficina (filamento, energia, impressora, mão de obra, falhas) do cálculo base. */
+export function custoEstimado(base: CostInput, gramas: number, horas: number): number {
+  return calculateCost({ ...base, grams: gramas, hours: horas, quantity: 1, soldPrice: undefined, bought: [], lines: undefined }).unit
+}
+/** Canal para comparar: o cadastrado com o nome do site do anúncio (Mercado Livre, Shopee...). */
+export function canalDoAchado(a: Pick<Achado, 'linkAnuncio'>, canais: Canal[]): Canal | undefined {
+  const site = foldText(siteDoLink(a.linkAnuncio))
+  return site ? canais.find((c) => foldText(c.nome) === site) : undefined
+}
+export interface AnaliseAchado { preco: number; custo: number; taxa: number; imposto: number; recebe: number; lucro: number; margem: number; sinal: Sinal; precoMeta: number | null; origemCusto: 'produto' | 'estimado' }
+/** Cobrando o preço do anúncio, quanto sobra no canal dele. Sem preço, sem custo ou sem canal: null (a tela diz o que falta). */
+export function analisarAchado(a: Pick<Achado, 'precoCentavos' | 'gramas' | 'horas' | 'produtoId'>, canal: Canal | undefined, custoProduto: number | undefined,
+  base: CostInput, metaPct: number, imp: Imposto): AnaliseAchado | null {
+  if (!canal || a.precoCentavos === null || a.precoCentavos <= 0) return null
+  const origemCusto = custoProduto !== undefined ? 'produto' : a.gramas !== null && a.horas !== null ? 'estimado' : null
+  if (!origemCusto) return null
+  const custo = origemCusto === 'produto' ? custoProduto! : custoEstimado(base, a.gramas!, a.horas!)
+  const preco = a.precoCentavos, taxa = taxaItem(canal, preco), recebe = recebeItem(canal, preco, imp)
+  const lucro = recebe - custo, margem = lucro / preco
+  return { preco, custo, taxa, imposto: preco - taxa - recebe, recebe, lucro, margem, sinal: sinalMargem(margem, metaPct), precoMeta: precoParaMargem(canal, custo, metaPct, imp), origemCusto }
 }

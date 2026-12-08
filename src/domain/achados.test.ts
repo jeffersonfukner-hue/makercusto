@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { tituloDoStl, addAchado, aplicarLeitura, centavosDoTexto, tituloDoLink, chaveAnuncio, codigoML, filtrarAchados, normalizarLink, parseAchados, siteDoLink, tituloAchado, validarAchado, type AchadoDraft } from './achados'
+import { CANAIS_SUGERIDOS, IMPOSTO_PADRAO, recebeItem } from './canais'
+import type { CostInput } from './cost'
+import { analisarAchado, canalDoAchado, custoEstimado, tituloDoStl, addAchado, aplicarLeitura, centavosDoTexto, tituloDoLink, chaveAnuncio, codigoML, filtrarAchados, normalizarLink, parseAchados, siteDoLink, tituloAchado, validarAchado, type AchadoDraft } from './achados'
 
-const d = (x: Partial<AchadoDraft>): AchadoDraft => ({ nome: '', linkAnuncio: '', linkStl: '', obs: '', situacao: 'nova', precoCentavos: null, vendidos: '', foto: '', ...x })
+const d = (x: Partial<AchadoDraft>): AchadoDraft => ({ nome: '', linkAnuncio: '', linkStl: '', obs: '', situacao: 'nova', precoCentavos: null, vendidos: '', foto: '', gramas: null, horas: null, produtoId: '', ...x })
 const ML = 'https://produto.mercadolivre.com.br/MLB-4123456789-suporte-alexa-astronauta-_JM#position=3&tracking_id=abc'
 
 describe('achados', () => {
@@ -54,5 +56,22 @@ describe('achados', () => {
     expect(aplicarLeitura(d({ nome: 'Meu nome' }), lido).nome).toBe('Meu nome')
     expect(aplicarLeitura(d({}), { ...lido, foto: 'javascript:x' }).foto).toBe('')
     expect(parseAchados(JSON.stringify([{ id: 'v', nome: '', linkAnuncio: ML, linkStl: '', obs: '', situacao: 'nova', criadoEm: '2026-12-06T10:00:00Z' }]))[0].precoCentavos).toBeNull()
+  })
+  it('vale produzir: custo por gramas e horas ou por produto parecido, no canal do anúncio', () => {
+    const canais = CANAIS_SUGERIDOS.map((c, i) => ({ id: `c${i}`, ...c }))
+    const base: CostInput = { grams: 50, pricePerKg: 100, hours: 3, watts: 150, tariff: 1.03, printerPrice: 3500, lifetimeHours: 3000, laborMinutes: 10, laborRate: 20, failurePct: 10, quantity: 4, marginPct: 50 }
+    const ml = canalDoAchado({ linkAnuncio: 'https://meli.la/1' }, canais)!
+    expect(ml.nome).toBe('Mercado Livre')
+    expect(canalDoAchado({ linkAnuncio: '' }, canais)).toBeUndefined()
+    const custo = custoEstimado(base, 80, 3)
+    expect(custo).toBeGreaterThan(custoEstimado(base, 40, 3))
+    const a = analisarAchado({ precoCentavos: 4590, gramas: 80, horas: 3, produtoId: '' }, ml, undefined, base, 30, IMPOSTO_PADRAO)!
+    expect(a.custo).toBe(custo)
+    expect(a.recebe).toBe(recebeItem(ml, 4590))
+    expect(a.lucro).toBe(a.recebe - custo)
+    expect(a.origemCusto).toBe('estimado')
+    expect(analisarAchado({ precoCentavos: 4590, gramas: null, horas: null, produtoId: 'p1' }, ml, 1200, base, 30, IMPOSTO_PADRAO)!.custo).toBe(1200)
+    expect(analisarAchado({ precoCentavos: null, gramas: 80, horas: 3, produtoId: '' }, ml, undefined, base, 30, IMPOSTO_PADRAO)).toBeNull()
+    expect(analisarAchado({ precoCentavos: 4590, gramas: 80, horas: null, produtoId: '' }, ml, undefined, base, 30, IMPOSTO_PADRAO)).toBeNull()
   })
 })
