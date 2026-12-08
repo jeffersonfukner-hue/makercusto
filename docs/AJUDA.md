@@ -88,4 +88,4 @@ No celular e no computador, o MakerCusto pode abrir como um app, numa janela pr�
 Quando sai uma versão nova, aparece no topo o botão de **atualizar** (uma seta em círculo) com um ponto colorido. Toque nele: o app limpa o que estava guardado e abre a versão nova. No app instalado na tela de início, esse botão fica sempre no topo.
 
 ### Como peço ajuda e mostro qual versão estou usando?
-A versão aparece no fim do menu lateral (no computador) ou no fim do menu **Mais** (no celular), por exemplo **v2026.12.07-0045**. Toque nela para mandar uma mensagem de ajuda com a versão, a tela e o aparelho.
+A versão aparece no fim do menu lateral (no computador) ou no fim do menu **Mais** (no celular), por exemplo **v2026.12.07-0045**. Toque nela, escreva o que aconteceu e envie pelo app ou pelo WhatsApp. A versão, a tela e o aparelho vão junto.

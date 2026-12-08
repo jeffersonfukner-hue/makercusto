@@ -19,7 +19,7 @@ import { produtosSemCusto, usosDoProduto } from './domain/vinculos'
 import { supplierVazio } from './domain/supplier'
 import { BRANDS, COLORS, ehMarketplace } from './domain/catalogo'
 import { addCompra, insumosDaCompra, lancamentosDaCompra, normalizarCompra, rolosDaCompra, type Compra, type CompraDraft } from './domain/compras'
-import { AvisoConta, AvisoDemo, REABRIR } from './AvisoConta'
+import { AvisoConta, AvisoDemo, REABRIR, AvisoSistema } from './AvisoConta'
 import { armazem, emDemo, entrarDemo } from './armazem'
 import { Aviso } from './Aviso'
 import { EscolherFilamento, EscolherImpressora } from './Escolher'
@@ -29,6 +29,8 @@ import { Composition } from './Composition'
 import { Dicas } from './Dicas'
 import { Ajuda } from './Ajuda'
 import { VersaoApp } from './VersaoApp'
+import { AreaAdmin } from './AreaAdmin'
+import { configurarRegistro, registrar } from './registro'
 import { Personalizar } from './Personalizar'
 import { BotaoAtualizar } from './BotaoAtualizar'
 import { Dashboard, type AbaPainel } from './Dashboard'
@@ -40,7 +42,6 @@ import { useTabEntreCampos } from './Teclado'
 import { ChamadaConta, ROTAS_LIVRES, simulandoAssinatura, simulandoFundador, simulandoPlano, simulandoSemConta, TelaBloqueada } from './SemConta'
 import { AvisoPlano, Planos } from './Planos'
 import { PLANO_MINIMO, RECURSO_DA_ROTA, cabeProduto, nomePlano, pode, type Assinatura, type Plano } from './domain/planos'
-import { AreaDono } from './TesteGuiado'
 import { Clientes } from './Clientes'
 import { Pedidos } from './Pedidos'
 import { Fila } from './Fila'
@@ -180,6 +181,14 @@ export default function App() {
   const plano: Plano | null = semConta ? null : assinatura?.efetivo ?? null
   assinaturaAtual = semConta ? null : assinatura
   donoAtual = !semConta && souDono
+  // Registro de uso (área administrativa): só com conta; uma tela por dia, sem conteúdo.
+  useEffect(() => {
+    const c = cloud
+    if (!user || !c || emDemo()) { configurarRegistro(null); return }
+    configurarRegistro((e) => c.admin.evento(e))
+    registrar('entrou')
+  }, [user])
+  useEffect(() => { if (user) registrar('tela', route) }, [user, route])
   fundadorAtual = !semConta && !!vagaFundador?.fundador
   const fil = useList<Filament, FilamentDraft>({ nome: 'rolo de filamento', read: readFilaments, write: writeFilaments, user, api: cloud?.filaments ?? null,
     addLocal: addFilament, toDraft: ({ id: _id, ...d }) => d })
@@ -616,8 +625,8 @@ export default function App() {
     return (
       <main className="wrap">
         <Nav route="qa" account={account} />
-        <Cabecalho titulo="Área do dono" ajuda="Tarefas que só você pode fazer (cole links e códigos na anotação) e o teste guiado. Com conta, o Claude lê o que você marcou e escreveu." />
-        {souDono ? <AreaDono api={user && cloud ? cloud.qa : null} /> : <Aviso info="Esta área é só da conta do administrador." />}
+        <Cabecalho titulo="Área administrativa" ajuda="Só para o administrador: o resumo de uso para decidir melhorias, os usuários, os pedidos de ajuda, as configurações do sistema, as tarefas e o teste guiado." />
+        {souDono ? <AreaAdmin api={user && cloud ? cloud.admin : null} qa={user && cloud ? cloud.qa : null} /> : <Aviso info="Esta área é só da conta do administrador." />}
       </main>
     )
   }
@@ -731,7 +740,7 @@ function Nav({ route, account }: { route: string; account?: Account }) {
           <a href="#/inicio" aria-current={cur('inicio')} onClick={close}>Início e preferências</a>
           <a href="#/ajuda" aria-current={cur('ajuda')} onClick={close}>Ajuda (perguntas e respostas)</a>
           <VersaoApp email={account?.user} className="somobilev" />
-          {donoAtual && <a href="#/qa" aria-current={cur('qa')} onClick={close}>Área do dono (tarefas e QA)</a>}
+          {donoAtual && <a href="#/qa" aria-current={cur('qa')} onClick={close}>Área administrativa</a>}
           <a className="somobile" href="#/planos" aria-current={cur('planos')} onClick={close}>Planos</a>
         </div>
       </details>
@@ -746,6 +755,7 @@ function Nav({ route, account }: { route: string; account?: Account }) {
     </nav>
     <header className="topo" aria-label="Ferramentas"><Ferramentas account={account} abrirCalc={abrirCalc} /></header>
     {calc && <CalcRapida campo={campoCalc} onFechar={() => { setCalc(false); campoCalc?.focus() }} />}
+    <AvisoSistema />
     {emDemo() && <AvisoDemo />}
     {account && !account.user && !carregandoAtual && <AvisoConta onEntrar={account.signIn} />}
     {(!account || account.user) && <AvisoPlano assinatura={assinatura} />}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import qaMd from '../docs/QA.md?raw'
 import tarefasMd from '../docs/TAREFAS.md?raw'
+export { tarefasMd }
 import { Abas } from './Abas'
 import { Aviso } from './Aviso'
 import { Numeros } from './Numeros'
@@ -8,7 +9,7 @@ import { dataHoraBR } from './format'
 import { ID_GERAL, MAX_NOTA, gravar, parseQA, resumoQA, type RespostaQA, type StatusQA } from './domain/qa'
 import { readQA, writeQA } from './storage'
 
-type Api = { list: () => Promise<RespostaQA[]>; save: (r: RespostaQA) => Promise<void> } | null
+export type Api = { list: () => Promise<RespostaQA[]>; save: (r: RespostaQA) => Promise<void> } | null
 type Filtro = 'todas' | 'pendentes' | 'problemas'
 
 /** Textos da tela. O mesmo componente serve o teste guiado e a lista de tarefas do dono (mesma tabela, ids diferentes por seção). */
@@ -22,7 +23,7 @@ const TEXTOS_QA: Textos = {
   dicaNota: 'O que você quer mudar ou observou?', dicaFalhou: 'O que aconteceu e o que você esperava?', tudo: 'Tudo respondido.',
   geral: 'Observações gerais, ideias e alterações que você quer',
 }
-const TEXTOS_TAREFAS: Textos = {
+export const TEXTOS_TAREFAS: Textos = {
   ok: 'Feito', falhou: 'Travei', respondidas: 'marcadas', okNum: 'feitas', falhouNum: 'travadas',
   pendentes: 'Falta fazer', problemas: 'Travadas ou com anotação', escrever: 'Colar link ou anotar', salvar: 'Salvar', salva: 'Salvo. O Claude lê daqui.',
   dicaNota: 'Cole aqui o link, o código ou o que o Claude precisa', dicaFalhou: 'Onde travou?', tudo: 'Tudo feito.',

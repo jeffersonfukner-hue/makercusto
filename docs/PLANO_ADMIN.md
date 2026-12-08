@@ -1,7 +1,7 @@
 # Plano: Área administrativa (07/12/2026)
 
 Pedido do dono: um lugar só dele para mudar configurações sem pedir ao Claude, receber pedidos de ajuda e ver como o app está sendo usado, para decidir melhorias.
-Status: **proposta, aguardando aprovação**. Nada foi construído ainda.
+Status: **aprovado em 07/12/2026. Fases 1 e 2 e a planilha de usuários feitas em 07/12** (migração `20261208000000_admin.sql`, tela `AreaAdmin.tsx`). Falta da fase 3: mensagem dentro do app para um grupo.
 
 ## Princípios
 - Um lugar só: a atual "Área do dono (tarefas e QA)" vira uma aba da Área administrativa. Nada duplicado.
@@ -20,7 +20,7 @@ Status: **proposta, aguardando aprovação**. Nada foi construído ainda.
 - **Configurações** (tabela `config_sistema`, chave e valor, só o dono altera):
   - WhatsApp do suporte (hoje fica no código; passa a ser editável).
   - Aviso para todos: uma faixa no topo do app com texto e data de fim (ex.: "Manutenção hoje às 22h").
-  - Liga/desliga de recursos novos (ex.: mostrar Conferir extrato só para alguns), sem precisar de deploy.
+  - Liga/desliga de recursos novos: **depois** (ainda não feito).
 - **Tickets** (tabela `tickets`):
   - Tocar na versão abre "Pedir ajuda": a pessoa escreve o problema. Versão, tela e aparelho vão junto, sozinhos.
   - O dono vê a lista (aberto, respondendo, resolvido), responde pelo WhatsApp ou e-mail com um toque e marca como resolvido.
@@ -43,10 +43,10 @@ Status: **proposta, aguardando aprovação**. Nada foi construído ainda.
 - Exportar a lista de usuários em planilha.
 
 ## Decisões do dono antes de começar
-- [ ] Aprovar as abas e a ordem das fases.
-- [ ] Momento de valor da ativação: salvar o primeiro produto com custo? Ou criar o primeiro pedido?
+- [x] Aprovar as abas e a ordem das fases (07/12).
+- [ ] Momento de valor da ativação: começou como "Salvou produto"; o dono troca em Configurações.
 - [ ] Texto curto na política de privacidade sobre o registro de uso.
-- [ ] Número do WhatsApp do suporte.
+- [x] Número do WhatsApp do suporte: (43) 99865-0196, editável em Configurações.
 
 ## Referências
 - Lenny Rachitsky, "The most important bottom-up SaaS metrics to track" (ativação e retenção).

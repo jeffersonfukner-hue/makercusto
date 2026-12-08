@@ -7,6 +7,8 @@ import { validatePrinter, type UserPrinter, type UserPrinterDraft } from './doma
 import { lerSupplier, normalizarSupplier, ordenarSuppliers, validateSupplier, type Supplier, type SupplierDraft } from './domain/supplier'
 import { normalizeSupply, validateSupply, type Supply, type SupplyDraft } from './domain/supply'
 import { validarResposta, type RespostaQA } from './domain/qa'
+import { registrar } from './registro'
+import type { ResumoAdmin, StatusTicket, Ticket, UsuarioAdmin } from './domain/admin'
 import type { Importacao, LinhaExtrato, MovimentoSistema, Ref, Vinculo } from './domain/conciliacao/analise'
 import { normalizarContaFin, parseContasFin, validarContaFin, type ContaFin, type ContaFinDraft } from './domain/contasFin'
 import { parseComprovantes, validarComprovante, type Comprovante, type ComprovanteDraft } from './domain/comprovante'
@@ -113,6 +115,7 @@ export function createCloud(db: Db) {
         const [v] = addSavedProduct([], d.name, d.input, 'novo', new Date().toISOString(), d.kind)
         const { error } = await db.from('produtos').insert({ nome: v.name, entrada: { ...v.input, tipo: v.kind } })
         if (error) throw new Error(limitMsg('produtos', 50, error, 'Não foi possível salvar o produto na nuvem.'))
+        registrar('produto_salvo')
       },
       async remove(id: string): Promise<void> {
         const { error } = await db.from('produtos').delete().eq('id', id)
@@ -360,6 +363,7 @@ export function createCloud(db: Db) {
         const { error } = await db.from('pedidos').insert(pedidoParaLinha(normalizarPedido(d)))
         if (error?.code === '23505') throw new Error('Já existe um pedido com esse número. Recarregue a página e salve de novo.')
         if (error) throw new Error(limitMsg('pedidos', 2000, error, 'Não foi possível salvar o pedido na nuvem.'))
+        registrar('pedido_criado')
       },
       async update(id: string, p: Pedido): Promise<void> {
         const e = validarPedido(p)
@@ -410,6 +414,7 @@ export function createCloud(db: Db) {
         if (e.length) throw new Error(e[0])
         const { error } = await db.from('lancamentos').insert(lancParaLinha(normalizarLancamento(d)))
         if (error) throw new Error(limitMsg('lançamentos', 5000, error, 'Não foi possível salvar o lançamento na nuvem.'))
+        registrar('movimento_lancado')
       },
       async update(id: string, l: Lancamento): Promise<void> {
         const e = validarLancamento(l)
@@ -497,6 +502,7 @@ export function createCloud(db: Db) {
             descricao: l.descricao, fitid: l.fitid, tipo_banco: l.tipoBanco, chave: l.chave })), { onConflict: 'conta_fin_id,chave', ignoreDuplicates: true })
           if (e) throw new Error(limitMsg('linhas de extrato', 50000, e, 'Não foi possível gravar as linhas do extrato.'))
         }
+        registrar('extrato_importado')
         return { id: imp.id, novas: novas.length }
       },
       async aplicarAnalise(payload: unknown[]): Promise<{ vinculadas: number; sugeridas: number; alertas: number }> {
@@ -526,6 +532,47 @@ export function createCloud(db: Db) {
       async excluirImportacao(id: string): Promise<void> {
         const { error } = await db.from('extrato_importacoes').delete().eq('id', id)
         if (error) throw new Error('Não foi possível desfazer a importação.')
+      },
+    },
+    // Área administrativa (07/12/2026). Resumos e lista de usuários só respondem para o dono (o banco confere).
+    admin: {
+      async config(): Promise<{ chave: string; valor: unknown }[]> {
+        const { data, error } = await db.from('config_sistema').select('chave, valor')
+        if (error) throw new Error('Não foi possível ler as configurações.')
+        return data ?? []
+      },
+      async salvarConfig(chave: string, valor: unknown): Promise<void> {
+        const { error } = await db.from('config_sistema').upsert({ chave, valor, atualizado_em: new Date().toISOString() }, { onConflict: 'chave' })
+        if (error) throw new Error('Não foi possível salvar a configuração.')
+      },
+      async resumo(semanas = 8): Promise<ResumoAdmin> {
+        if (!db.rpc) throw new Error('Sem conexão com a nuvem.')
+        const { data, error } = await db.rpc('admin_resumo', { p_semanas: semanas })
+        if (error) throw new Error('Não foi possível carregar o resumo.')
+        return data as ResumoAdmin
+      },
+      async usuarios(): Promise<UsuarioAdmin[]> {
+        if (!db.rpc) throw new Error('Sem conexão com a nuvem.')
+        const { data, error } = await db.rpc('admin_usuarios', {})
+        if (error) throw new Error('Não foi possível carregar os usuários.')
+        return (data ?? []).map((r: any) => ({ userId: r.user_id, email: r.email ?? '', criadoEm: r.criado_em, ultimoUso: r.ultimo_uso, plano: r.plano, origem: r.origem, areas: r.areas ?? [], acoes30d: Number(r.acoes_30d ?? 0) }))
+      },
+      async tickets(): Promise<Ticket[]> {
+        const { data, error } = await db.from('tickets').select('id, user_id, email, texto, tela, versao, aparelho, status, nota, criado_em').order('criado_em', { ascending: false }).limit(500)
+        if (error) throw new Error('Não foi possível carregar os pedidos de ajuda.')
+        return (data ?? []).map((r: any) => ({ id: r.id, userId: r.user_id, email: r.email ?? '', texto: r.texto, tela: r.tela ?? '', versao: r.versao ?? '', aparelho: r.aparelho ?? '', status: r.status, nota: r.nota ?? '', criadoEm: r.criado_em }))
+      },
+      async ticket(id: string, x: { status?: StatusTicket; nota?: string }): Promise<void> {
+        const { error } = await db.from('tickets').update({ ...x, atualizado_em: new Date().toISOString() }).eq('id', id)
+        if (error) throw new Error('Não foi possível atualizar o pedido de ajuda.')
+      },
+      async pedirAjuda(t: { texto: string; tela: string; versao: string; aparelho: string; email: string | null }): Promise<void> {
+        const { error } = await db.from('tickets').insert({ texto: t.texto.trim().slice(0, 2000), tela: t.tela.slice(0, 120), versao: t.versao.slice(0, 60), aparelho: t.aparelho.slice(0, 120), email: t.email?.slice(0, 200) ?? null })
+        if (error) throw new Error(/Limite/.test(error.message ?? '') ? error.message : 'Não foi possível enviar. Tente pelo WhatsApp.')
+        registrar('ajuda_pedida')
+      },
+      async evento(e: { evento: string; tela: string | null; versao: string }): Promise<void> {
+        await db.from('eventos').insert(e)
       },
     },
     compras: {
@@ -768,6 +815,7 @@ export function createCloud(db: Db) {
         const extras = { ...(r.insumos?.length ? { insumos: r.insumos } : {}), ...(r.pronto ? { pronto: r.pronto } : {}) }
         const { data, error } = await db.from('producoes').insert({ quando: r.quando, nome: r.nome.slice(0, 120), qtd: r.qtd, descontos: r.descontos, ...(Object.keys(extras).length ? { extras } : {}) }).select('id').single()
         if (error) throw new Error(limitMsg('produções registradas', 500, error, 'Não foi possível guardar a produção na nuvem.'))
+        registrar('producao_registrada')
         return { ...r, id: data.id }
       },
       async remove(id: string): Promise<void> {

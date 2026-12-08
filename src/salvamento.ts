@@ -1,5 +1,6 @@
 // Feedback de salvamento (pedido do dono, 05/12/2026): toda gravação mostra as etapas até terminar e guarda um log
 // que a pessoa copia e manda quando algo falha. O log não leva os valores digitados, só o que aconteceu e quando.
+import { registrar } from './registro'
 export type Passo = { texto: string; ms: number; fim?: number; erro?: string }
 export interface Sessao { id: number; titulo: string; inicio: number; passos: Passo[]; status: 'andando' | 'ok' | 'erro'; erro?: { msg: string; stack?: string }; fim?: number }
 
@@ -37,6 +38,7 @@ export async function salvando<T>(titulo: string, fn: (p: typeof passo) => Promi
     const s = atual!; const ag = Date.now(); const err = e as Error
     const ult = s.passos[s.passos.length - 1]
     if (ult && ult.fim === undefined) { ult.fim = ag; ult.erro = err?.message ?? String(e) }
+    registrar('erro_salvar')
     s.status = 'erro'; s.fim = ag; s.erro = { msg: err?.message ?? String(e), stack: err?.stack?.split('\n').slice(0, 6).join('\n') }
     throw e
   } finally {

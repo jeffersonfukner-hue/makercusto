@@ -1243,3 +1243,21 @@ td .linkish .canal-selo, td .linkish { vertical-align: middle } td .linkish .can
   .extlinhas .extl-topo { grid-area: data; flex-direction: column; align-items: flex-start; gap: 2px }
   .extlinhas .extl-desc { grid-area: desc } .extlinhas .extl-extra { grid-area: extra } .extlinhas .extl-acoes { grid-area: acoes }
 }
+
+/* Área administrativa (AreaAdmin.tsx, 07/12/2026). Só variáveis do tema. */
+.admdicas { margin: 12px 0 0; padding-left: 18px; color: var(--label); font-size: .9rem; line-height: 1.5 }
+.admbarras { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px }
+.admbarras li { display: grid; grid-template-columns: minmax(90px, 140px) minmax(0, 1fr) 48px; gap: 10px; align-items: center }
+.admbarras .barra { height: 10px; background: var(--chip); border-radius: 5px; overflow: hidden }
+.admbarras .barra i { display: block; height: 100%; background: var(--main) }
+.admbarras strong { text-align: right; font-variant-numeric: tabular-nums }
+.admduas { display: grid; gap: 16px } @media (min-width: 900px) { .admduas { grid-template-columns: 1fr 1fr } }
+.admtickets { list-style: none; margin: 8px 0 0; padding: 0 }
+.admtickets > li { display: grid; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--line) }
+.admtickets .admtexto { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink) }
+.admtickets .extl-topo { display: flex; justify-content: space-between; gap: 8px; align-items: center }
+.admtickets .extl-acoes { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end }
+.admnota .rowacts input { flex: 1; min-width: 0 }
+.admconfig input, .admconfig textarea, .admconfig select { width: 100%; max-width: 520px }
+.admconfig h2 { margin-top: 18px }
+.avisoconta.sistema { border-color: var(--main) }

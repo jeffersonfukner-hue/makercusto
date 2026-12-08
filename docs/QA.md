@@ -218,6 +218,14 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] Produção mostra o quadro "Personalizar" com o que falta, e o filtro "Personalizar" de Pedidos funciona?
 - [ ] No Mac, o Chrome mostra o ícone de instalar na barra de endereço?
 
+## 7m. Área administrativa (07/12)
+- [ ] Mais > Área administrativa abre com Resumo, Usuários, Ajuda, Configurações, Tarefas e Teste guiado?
+- [ ] Depois de usar o app um pouco, o Resumo mostra você em "usaram nos últimos 7 dias" e as áreas que abriu?
+- [ ] Em Usuários, aparecem as contas e "Baixar planilha" abre no Excel?
+- [ ] Tocar na versão, escrever um problema e "Enviar pelo app": aparece na aba Ajuda? Dá para marcar Resolvido?
+- [ ] Em Configurações, escrever um aviso e salvar: a faixa aparece no topo para todos? "Fechar" some com ela?
+- [ ] Trocar o WhatsApp do suporte em Configurações muda o número do botão WhatsApp em "Pedir ajuda"?
+
 ## 7c. Demonstração
 - [ ] Abrir makercusto-preview.pages.dev/#/demo numa janela anônima. Abre o Painel com a oficina de exemplo e a faixa amarela "Demonstração"?
 - [ ] Na demo, as telas (Produto, Pedidos, Financeiro > Sócios, Filamentos) aparecem cheias e fazem sentido para quem nunca viu o app?

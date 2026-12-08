@@ -1,6 +1,5 @@
 // Suporte pelo WhatsApp com a versão do app (07/12/2026, pedido do dono).
-/** Número do suporte só com dígitos, com país e DDD (ex.: 5543999999999). Vazio: o botão copia a versão em vez de abrir o WhatsApp. */
-export const SUPORTE_WHATSAPP = '5543998650196'
+// O número do WhatsApp do suporte fica nas Configurações da área administrativa (config_sistema.whatsapp_suporte).
 
 export const versaoApp = () => ({ versao: String(import.meta.env.VITE_VERSAO ?? 'dev'), commit: String(import.meta.env.VITE_COMMIT ?? 'local') })
 

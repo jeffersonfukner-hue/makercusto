@@ -1,56 +1,75 @@
-// Achados: o membro da equipe guarda links nos dados do dono; outra pessoa não vê nada; pelo menos um link.
+// Área administrativa: configurações (todos leem, só o dono grava), tickets (cada um os seus; o dono vê e responde todos),
+// eventos (cada um grava os seus; ninguém lê direto) e resumos só para o dono.
 import { readFileSync, readdirSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 const DONO = '00000000-0000-0000-0000-00000000000a'
-const MEMBRO = '00000000-0000-0000-0000-00000000000b'
-const OUTRO = '00000000-0000-0000-0000-00000000000c'
+const ANA = '00000000-0000-0000-0000-00000000000b'
+const BIA = '00000000-0000-0000-0000-00000000000c'
 let db: PGlite
 const erro = async (p: Promise<unknown>) => { try { await p } catch (e) { return (e as Error).message } return '' }
-const como = async (u: string, email: string) => {
+const como = async (u: string | null) => {
   await db.exec('reset role')
-  await db.query(`select set_config('request.jwt.claim.sub', $1, false), set_config('request.jwt.claim.email', $2, false)`, [u, email])
+  if (!u) { await db.query(`select set_config('request.jwt.claim.sub', '', false)`); await db.exec('set role anon'); return }
+  await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [u])
   await db.exec('set role authenticated')
 }
-const todos = async (sql: string) => (await db.query<Record<string, unknown>>(sql)).rows
+const todos = async (sql: string, p: unknown[] = []) => (await db.query<Record<string, unknown>>(sql, p)).rows
 
 beforeAll(async () => {
   db = new PGlite()
   await db.exec(`
     create role anon nologin; create role authenticated nologin;
-    create schema auth; create table auth.users (id uuid primary key, email text);
+    create schema auth; create table auth.users (id uuid primary key, email text, created_at timestamptz not null default now());
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-    create function auth.email() returns text language sql stable as $$ select nullif(current_setting('request.jwt.claim.email', true), '') $$;
+    create function auth.email() returns text language sql stable as $$ select null::text $$;
     grant usage on schema auth to anon, authenticated; grant usage on schema public to anon, authenticated;
     grant execute on function auth.uid() to anon, authenticated; grant execute on function auth.email() to anon, authenticated;
-    insert into auth.users values ('${DONO}', 'dono@gmail.com'), ('${MEMBRO}', 'esposa@gmail.com'), ('${OUTRO}', 'outro@gmail.com');
+    insert into auth.users (id, email) values ('${DONO}', 'dono@gmail.com'), ('${ANA}', 'ana@gmail.com'), ('${BIA}', 'bia@gmail.com');
   `)
   const dir = new URL('./migrations/', import.meta.url)
   for (const f of readdirSync(dir).filter((x) => x.endsWith('.sql')).sort()) await db.exec(readFileSync(new URL(f, dir), 'utf8'))
-  await como(DONO, 'dono@gmail.com')
-  await db.query(`insert into public.oficina_membros (email, papel) values ('esposa@gmail.com', 'usuario')`)
-  await como(MEMBRO, 'esposa@gmail.com')
-  await db.query('select public.aceitar_convite()')
+  await db.exec(`insert into public.assinaturas (user_id, plano, origem) values ('${DONO}', 'pro', 'dono') on conflict (user_id) do update set origem = 'dono'`)
 })
 
-describe('achados', () => {
-  it('membro guarda o link nos dados do dono', async () => {
-    await como(MEMBRO, 'esposa@gmail.com')
-    await db.query(`insert into public.achados (link_anuncio, link_stl) values ('https://produto.mercadolivre.com.br/MLB-123456789-x', 'https://makerworld.com/x')`)
-    await como(DONO, 'dono@gmail.com')
-    expect(await todos('select user_id::text as u, situacao from public.achados')).toEqual([{ u: DONO, situacao: 'nova' }])
+describe('área administrativa', () => {
+  it('configurações: sem conta lê; usuário comum não grava; dono grava', async () => {
+    await como(null)
+    expect((await todos(`select valor from public.config_sistema where chave = 'whatsapp_suporte'`))[0].valor).toBe('5543998650196')
+    await como(ANA)
+    expect(await erro(db.query(`update public.config_sistema set valor = '"1"' where chave = 'whatsapp_suporte' returning chave`).then((r) => { if (!r.rows.length) throw new Error('nada') }))).not.toBe('')
+    await como(DONO)
+    expect((await todos(`update public.config_sistema set valor = '"5543000000000"' where chave = 'whatsapp_suporte' returning chave`)).length).toBe(1)
   })
-  it('sem nenhum link, ou situação fora da lista, não grava', async () => {
-    await como(DONO, 'dono@gmail.com')
-    expect(await erro(db.query(`insert into public.achados (nome) values ('sem link')`))).not.toBe('')
-    expect(await erro(db.query(`insert into public.achados (link_stl, situacao) values ('https://x.com', 'talvez')`))).not.toBe('')
+  it('tickets: cada um vê os seus, não escolhe status; dono vê e resolve', async () => {
+    await como(ANA)
+    await db.query(`insert into public.tickets (texto, tela) values ('erro ao salvar', 'pedidos')`)
+    expect(await erro(db.query(`insert into public.tickets (texto, status) values ('xxx', 'resolvido')`))).not.toBe('')
+    await como(BIA)
+    expect(await todos('select id from public.tickets')).toEqual([])
+    expect(await erro(db.query(`update public.tickets set status = 'resolvido'`))).toBe('') // não acha nada para mudar
+    await como(DONO)
+    const t = await todos('select id, status from public.tickets')
+    expect(t.length).toBe(1)
+    await db.query(`update public.tickets set status = 'resolvido', nota = 'ok' where id = $1`, [t[0].id])
+    await como(ANA)
+    expect((await todos('select status from public.tickets'))[0].status).toBe('resolvido')
   })
-  it('outra pessoa não vê nem altera', async () => {
-    await como(OUTRO, 'outro@gmail.com')
-    expect(await todos('select id from public.achados')).toEqual([])
-    await db.query(`update public.achados set situacao = 'descartada'`)
-    await como(DONO, 'dono@gmail.com')
-    expect(await todos('select situacao from public.achados')).toEqual([{ situacao: 'nova' }])
+  it('eventos: grava o próprio, não o de outro, e ninguém lê direto', async () => {
+    await como(ANA)
+    await db.query(`insert into public.eventos (evento, tela) values ('tela', 'pedidos'), ('produto_salvo', null)`)
+    expect(await erro(db.query(`insert into public.eventos (user_id, evento) values ('${BIA}', 'tela')`))).not.toBe('')
+    expect(await erro(db.query(`insert into public.eventos (evento) values ('qualquer')`))).not.toBe('')
+    expect(await erro(db.query('select * from public.eventos'))).not.toBe('')
+  })
+  it('resumo e usuários: só o dono', async () => {
+    await como(ANA)
+    expect(await erro(db.query('select public.admin_resumo(4)'))).toMatch(/administrador/)
+    await como(DONO)
+    const r = (await todos('select public.admin_resumo(4) as r'))[0].r as { total_usuarios: number; ativos_7d: number; areas: { tela: string }[]; tickets_abertos: number }
+    expect([r.total_usuarios, r.ativos_7d, r.areas[0]?.tela, r.tickets_abertos]).toEqual([3, 1, 'pedidos', 0])
+    const u = await todos('select email, plano, origem from public.admin_usuarios() order by email')
+    expect(u.map((x) => x.email)).toEqual(['ana@gmail.com', 'bia@gmail.com', 'dono@gmail.com'])
   })
 })

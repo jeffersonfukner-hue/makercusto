@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Abas } from './Abas'
 import { CONVITE_PADRAO, DICAS, TIPOS_DICA, buscarDicas, type Dica, type TipoDica } from './dicas'
 import { cloud } from './supabase'
+import { registrar } from './registro'
 import { LINKS, TIPOS_LINK, type Link, type TipoLink } from './links'
 
 type Filtro = 'todas' | TipoDica
@@ -23,6 +24,7 @@ export function ConviteCalculadora({ texto, href = '#/calculadora' }: { texto?: 
 /** `pagina`: na página pública da dica o título é o h1 e as imagens usam o caminho a partir da raiz do site. */
 export function CardDica({ d, pub, hrefCalc, pagina }: { d: Dica; pub?: Publicacao; hrefCalc?: string; pagina?: boolean }) {
   const Titulo = pagina ? 'h1' : 'h2'
+  useEffect(() => { if (pagina) registrar('dica_aberta') }, [pagina])
   const raiz = pagina ? '/' : import.meta.env.BASE_URL
   const [vi, setVi] = useState(0)
   const [feitos, setFeitos] = useState<Set<number>>(new Set())

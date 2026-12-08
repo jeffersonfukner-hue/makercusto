@@ -1,9 +1,26 @@
 import { useEffect, useState } from 'react'
 import { entrarDemo, sairDemo } from './armazem'
+import { useConfigSistema } from './configSistema'
+import { avisoAtivo } from './domain/admin'
 
 const KEY = 'makercusto.avisoConta'
 export const REABRIR = 'makercusto:avisoconta-reabrir'
 const lido = () => { try { return sessionStorage.getItem(KEY) === '1' } catch { return false } }
+
+/** Aviso para todos, escrito pelo dono em Área administrativa > Configurações (07/12/2026). Fecha até mudar o texto. */
+export function AvisoSistema() {
+  const cfg = useConfigSistema()
+  const chave = `makercusto.avisoSistema:${cfg.aviso.texto}`
+  const [fechado, setFechado] = useState(false)
+  useEffect(() => { try { setFechado(localStorage.getItem(chave) === '1') } catch { setFechado(false) } }, [chave])
+  if (fechado || !avisoAtivo(cfg, new Date().toLocaleDateString('sv-SE'))) return null
+  return (
+    <div className="avisoconta sistema" role="status">
+      <span>{cfg.aviso.texto}</span>
+      <button type="button" className="linkish" onClick={() => { try { localStorage.setItem(chave, '1') } catch { /* sem armazenamento */ } setFechado(true) }}>Fechar</button>
+    </div>
+  )
+}
 
 /** Faixa da demonstração: deixa claro que é um exemplo e que nada é salvo. */
 export function AvisoDemo() {
