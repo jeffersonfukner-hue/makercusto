@@ -90,3 +90,12 @@ Alterar o componente ou a variável de CSS. As telas não repetem estilo própri
 ## Cores e tema escuro
 - O app tem só claro e escuro (decisão do dono). Para ajustar o escuro, trocar as variáveis no bloco `:root[data-tema="oficina"]` de `styles.css` (`--bg`, `--panel`, `--ink`, `--main`, `--hero-bg`...).
 - Regra: **nenhuma cor escrita direto em componente ou tela**, só variáveis. E só variáveis que existem (`--panel`, `--main`, `--warn`...): variável inventada cai no valor de reserva e quebra o tema escuro (o teste em `padroes.test.ts` barra). Assim os dois temas valem para todas as telas, atuais e futuras.
+
+## Tela organizada (padrão do dono, 08/12/2026; começou em Canais de venda)
+Modelo: calculadora de preço de MDF que o dono aprovou. Valer para o app todo, tela por tela.
+1. **Uma pergunta por bloco, na ordem em que a pessoa pensa** (ex.: produto → taxas do canal → resultado → faixas de preço).
+2. **Resumo sempre à vista:** os 3 números que importam numa faixa fixa no topo (`.hero.resumo3`). Mexeu embaixo, muda em cima.
+3. **Escolher em cima, mudar embaixo:** botões de escolha (`BotoesCanal`) no topo; a escolha vale para todas as abas e só troca as informações. Ninguém sai da tela.
+4. **Só aparece o que vale para a escolha atual** (ex.: coluna Frete só se o canal cobra frete).
+5. **Destaque só no que importa agora** (ex.: a faixa de taxa em que o preço cai fica marcada; o resto é referência).
+Peças prontas: `.cascata` (preço menos cada parte, chip de %, lucro no fim), `.faixaspreco` (piso, alvo, mercado), `.faixastab` (tabela com a linha atual marcada).

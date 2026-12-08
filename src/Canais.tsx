@@ -1,6 +1,6 @@
 import { AcoesFicha, Ficha, FormComLista, ListaLateral, TituloLista, useFormLista } from './FormLista'
 import { Adicionar, Bloco } from './Repetir'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Abas } from './Abas'
 import { Aviso } from './Aviso'
 import { DateParts, Fld, Label } from './Campos'
@@ -19,7 +19,9 @@ import { linkMapa, resumoEndereco } from './domain/endereco'
 import { linkWhatsApp } from './domain/clientes'
 import { groupVersions } from './domain/versions'
 import { diaBR, money, numero } from './format'
-import { PainelCanais, SeloCanal } from './PainelCanais'
+import { BotoesCanal, PainelCanais, SeloCanal, TODOS } from './PainelCanais'
+import { PrecoCanal, formPrecoVazio } from './PrecoCanal'
+import { canaisDoPainel } from './domain/analises'
 import { TelaBloqueada } from './SemConta'
 import { readMetaCanais, writeMetaCanais } from './storage'
 import type { Pedido } from './domain/pedidos'
@@ -53,9 +55,18 @@ export function Canais({ list, sugeridos, produtos, imposto, onImposto, onAdd, o
   onAdd: (d: CanalDraft) => Promise<void>; onAddSugerido: (d: CanalDraft) => Promise<void>; onUpdate: (c: Canal) => Promise<void>; onRemove: (id: string) => void; msg: string
 }) {
   const [aba, setAba] = useState<'painel' | 'onde' | 'canais' | 'imposto'>('painel')
+  // Canal escolhido nos botões do topo: vale para todas as abas (trocar o canal só troca as informações).
+  const [sel, setSel] = useState(TODOS)
+  const [formPreco, setFormPreco] = useState(formPrecoVazio)
+  const base = list.length ? list : sugeridos
+  const nomes = canaisDoPainel(base.map((x) => x.nome), pedidos ?? [])
+  const canalSel = sel === TODOS ? undefined : base.find((x) => foldText(x.nome) === foldText(sel))
+  const salvoSel = sel === TODOS ? undefined : list.find((x) => foldText(x.nome) === foldText(sel))
   const fl = useFormLista<Form, Canal>({ itens: list, vazio, paraForm: doCanal, faltas: (x) => faltasCanal(paraDraft(x)), prefixo: 'canal',
     gravar: (x, id) => (id ? onUpdate({ id, ...paraDraft(x) }) : onAdd(paraDraft(x))) })
   const { f, setF, c, editando, nota, setNota } = fl
+  // Na aba Taxas, o canal escolhido no topo abre sozinho.
+  useEffect(() => { if (aba === 'canais' && salvoSel && fl.modo.tipo !== 'editar' && (fl.modo.tipo !== 'ver' || fl.modo.id !== salvoSel.id)) fl.abrir(salvoSel.id) }, [aba, salvoSel?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const faltamSugeridos = CANAIS_SUGERIDOS.filter((s) => !list.some((x) => foldText(x.nome) === foldText(s.nome)))
   const setFx = (i: number, p: Partial<FaixaF>) => setF({ ...f, faixas: f.faixas.map((x, k) => (k === i ? { ...x, ...p } : x)) })
   const ficha = (x: Canal) => (
@@ -75,13 +86,16 @@ export function Canais({ list, sugeridos, produtos, imposto, onImposto, onAdd, o
 
   return (
     <>
-      <Abas rotulo="Canais de venda" ativa={aba} onChange={setAba} abas={[{ chave: 'painel', titulo: 'Painel' }, { chave: 'onde', titulo: 'Onde vender' }, { chave: 'canais', titulo: 'Meus canais', contagem: list.length }, { chave: 'imposto', titulo: 'Imposto' }]} />
+      <BotoesCanal nomes={nomes} sel={sel} onSel={setSel} />
+      <Abas rolar rotulo="Canais de venda" ativa={aba} onChange={setAba} abas={[{ chave: 'painel', titulo: 'Painel' }, { chave: 'onde', titulo: 'Preço' }, { chave: 'canais', titulo: 'Taxas', contagem: list.length }, { chave: 'imposto', titulo: 'Imposto' }]} />
       <div role="tabpanel" id="painel-painel" aria-labelledby="tab-painel" hidden={aba !== 'painel'}>
-        {aba === 'painel' && (pedidos ? <PainelCanais canais={list} pedidos={pedidos} linhas={produtos} onCanais={() => setAba('canais')} />
+        {aba === 'painel' && (pedidos ? <PainelCanais canais={list} pedidos={pedidos} linhas={produtos} onCanais={() => setAba('canais')} sel={sel} onSel={setSel} />
           : <TelaBloqueada rota="pedidos" plano="Pro" />)}
       </div>
       <div role="tabpanel" id="painel-onde" aria-labelledby="tab-onde" hidden={aba !== 'onde'}>
-        <OndeVender canais={list.length ? list : sugeridos} produtos={produtos} imposto={imposto} />
+        {sel === TODOS ? <OndeVender canais={base} produtos={produtos} imposto={imposto} />
+          : canalSel ? <PrecoCanal canal={canalSel} produtos={produtos} imposto={imposto} form={formPreco} onForm={setFormPreco} onEditarTaxas={() => setAba('canais')} />
+          : <p className="note">{sel} aparece nos pedidos, mas não tem taxas cadastradas. <button type="button" className="linkish" onClick={() => { setAba('canais'); fl.novo() }}>Cadastrar em Taxas</button></p>}
       </div>
 
       <div role="tabpanel" id="painel-canais" aria-labelledby="tab-canais" hidden={aba !== 'canais'} data-tab="pagina">

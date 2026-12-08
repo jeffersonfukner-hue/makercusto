@@ -1,7 +1,7 @@
 // Aba Painel dos Canais de venda (fase 1 do docs/PLANO_MARKETPLACE.md): um botão por canal e "Todos" para comparar.
 // As contas são as das Análises (domain/analises.ts); aqui só muda o recorte por canal.
 import { useState } from 'react'
-import { SEM_CANAL, canaisDoPainel, inicioPeriodo, lucroPorCanal, lucroPorProduto, pedidosDoCanal, PERIODOS, resumoCanal, ultimosMeses, type Periodo } from './domain/analises'
+import { SEM_CANAL, inicioPeriodo, lucroPorCanal, lucroPorProduto, pedidosDoCanal, PERIODOS, resumoCanal, ultimosMeses, type Periodo } from './domain/analises'
 import type { Canal } from './domain/canais'
 import { hojeISO, type Pedido } from './domain/pedidos'
 import { foldText } from './domain/texto'
@@ -11,7 +11,7 @@ import { Barra, GraficoMeses } from './Grafico'
 import { Numeros } from './Numeros'
 import { Tabela } from './Tabela'
 
-const TODOS = '__todos'
+export const TODOS = '__todos'
 /** Marca do canal para a cor do selo (as logos oficiais entram depois em public/marca/). */
 export const marcaDoCanal = (nome: string) => {
   const k = foldText(nome).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
@@ -23,11 +23,20 @@ export function SeloCanal({ nome }: { nome: string }) {
   return <span className="canal-selo" data-marca={marcaDoCanal(nome)} aria-hidden="true">{nome === SEM_CANAL ? '?' : iniciais(nome)}</span>
 }
 
-export function PainelCanais({ canais, pedidos, linhas, onCanais, hoje = hojeISO() }: { canais: Canal[]; pedidos: Pedido[]; linhas: Linha[]; onCanais: () => void; hoje?: string }) {
-  const [sel, setSel] = useState(TODOS)
+/** Botões de canal no topo da tela Canais de venda: um por canal e "Todos". A escolha vale para todas as abas. */
+export function BotoesCanal({ nomes, sel, onSel }: { nomes: string[]; sel: string; onSel: (n: string) => void }) {
+  return (
+    <div className="canal-botoes" role="group" aria-label="Escolher canal">
+      <button type="button" aria-pressed={sel === TODOS} onClick={() => onSel(TODOS)}><span className="canal-selo" data-marca="todos" aria-hidden="true">∑</span><span>Todos</span></button>
+      {nomes.map((n) => <button type="button" key={n} aria-pressed={foldText(sel) === foldText(n)} onClick={() => onSel(n)}><SeloCanal nome={n} /><span>{n}</span></button>)}
+    </div>
+  )
+}
+
+export function PainelCanais({ canais, pedidos, linhas, onCanais, sel, onSel, hoje = hojeISO() }: { canais: Canal[]; pedidos: Pedido[]; linhas: Linha[]; onCanais: () => void; sel: string; onSel: (n: string) => void; hoje?: string }) {
+  const setSel = onSel
   const [periodo, setPeriodo] = useState<Periodo>('3m')
   const de = inicioPeriodo(periodo, hoje)
-  const nomes = canaisDoPainel(canais.map((c) => c.nome), pedidos)
   const ped = sel === TODOS ? pedidos : pedidosDoCanal(pedidos, sel)
   const r = resumoCanal(ped, de)
   const porCanal = lucroPorCanal(pedidos, de)
@@ -39,10 +48,6 @@ export function PainelCanais({ canais, pedidos, linhas, onCanais, hoje = hojeISO
   const cadastro = canais.find((c) => foldText(c.nome) === foldText(sel))
   return (
     <div className="painelcanais">
-      <div className="canal-botoes" role="group" aria-label="Escolher canal">
-        <button type="button" aria-pressed={sel === TODOS} onClick={() => setSel(TODOS)}><span className="canal-selo" data-marca="todos" aria-hidden="true">∑</span><span>Todos</span></button>
-        {nomes.map((n) => <button type="button" key={n} aria-pressed={foldText(sel) === foldText(n)} onClick={() => setSel(n)}><SeloCanal nome={n} /><span>{n}</span></button>)}
-      </div>
       <div className="row analise-topo">
         <h2>{sel === TODOS ? 'Todos os canais' : sel}</h2>
         <div className="modes qafiltro" role="group" aria-label="Período">
