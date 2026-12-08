@@ -1227,3 +1227,19 @@ td .linkish .canal-selo, td .linkish { vertical-align: middle } td .linkish .can
 .analise-achado { display: block; padding: 10px 12px; border-radius: 8px; margin: 6px 0 } .analise-achado .veredito { display: block; margin-bottom: 6px }
 .analise-achado ul { list-style: none; margin: 0; padding: 0 } .analise-achado li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; border-bottom: 1px dashed color-mix(in srgb, var(--ink) 15%, transparent) }
 .analise-achado li span { white-space: nowrap; font-variant-numeric: tabular-nums } .analise-achado li:last-child { border-bottom: 0 } .analise-achado .note { margin: 6px 0 0 } .analise-tit { margin: 12px 0 4px; font-size: 1rem }
+
+/* Conferir extrato: lista de linhas (07/12/2026: a tabela não cabia no celular). Uma linha = um cartão compacto, sem rolar para o lado. */
+.extlinhas { list-style: none; margin: 8px 0 0; padding: 0 }
+.extlinhas > li { display: grid; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--line); min-width: 0 }
+.extlinhas .extl-topo { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-variant-numeric: tabular-nums }
+.extlinhas .extl-desc, .extlinhas .extl-extra { min-width: 0; overflow: hidden }
+.extlinhas .extl-desc .textolongo { width: 100% }
+.extlinhas .extl-extra { font-size: .88rem; color: var(--label); overflow-wrap: anywhere }
+.extlinhas .extl-acoes { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end }
+.extlinhas .extl-acoes:empty { display: none }
+.extlinhas .extl-acoes button { min-height: 36px }
+@media (min-width: 900px) {
+  .extlinhas > li { grid-template-columns: 110px minmax(0, 1fr) auto; grid-template-areas: "data desc acoes" "data extra acoes"; column-gap: 14px; align-items: center }
+  .extlinhas .extl-topo { grid-area: data; flex-direction: column; align-items: flex-start; gap: 2px }
+  .extlinhas .extl-desc { grid-area: desc } .extlinhas .extl-extra { grid-area: extra } .extlinhas .extl-acoes { grid-area: acoes }
+}

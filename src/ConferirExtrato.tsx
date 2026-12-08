@@ -1,7 +1,7 @@
 // Financeiro > Conferir extrato (Pro, só na nuvem). Autorizado pelo dono em 05/12/2026; regras em docs/CONCILIACAO.md.
 // 1) Importa o OFX do banco (lido no aparelho); 2) o app reconhece a conta e confere cada linha com o que foi lançado;
 // 3) a pessoa resolve o que sobrou: conferir com um lançamento, justificar ou revisar o alerta.
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Abas } from './Abas'
 import { Aviso } from './Aviso'
 import { Info, QuickForm } from './Campos'
@@ -158,8 +158,8 @@ export function ConferirExtrato({ api, contas, hoje, categorias = [], onAddLanc 
     setAprovar(false)
   }
   const porChave = useMemo(() => new Map(movs.map((m) => [chaveMov(m), m])), [movs])
-  const doVinculo = (id: string) => vinc.filter((v) => v.linhaId === id).map((v) => porChave.get(chaveMov(v))?.rotulo ?? 'lançamento fora do período').join(' + ')
-  const sugestao = (l: LinhaExtrato) => l.sugestoes.map((r) => porChave.get(`${r.origem}:${r.origem_id}`)?.rotulo ?? '').filter(Boolean).join(' + ')
+  const doVinculo = (id: string) => vinc.filter((v) => v.linhaId === id).map((v) => resumoDescricao(porChave.get(chaveMov(v))?.rotulo ?? 'lançamento fora do período')).join(' + ')
+  const sugestao = (l: LinhaExtrato) => l.sugestoes.map((r) => resumoDescricao(porChave.get(`${r.origem}:${r.origem_id}`)?.rotulo ?? '')).filter(Boolean).join(' + ')
   const r = resumoExtrato(linhas)
   const pend = linhas.filter((l) => l.status === 'pendente')
   const alertas = linhas.filter(temAlerta)
@@ -169,9 +169,6 @@ export function ConferirExtrato({ api, contas, hoje, categorias = [], onAddLanc 
   if (!api) return <section className="card2"><h2>Conferir extrato</h2><p className="note">A conferência de extrato fica na nuvem: entre na sua conta para usar.</p></section>
   if (!bancarias.length) return <section className="card2"><h2>Conferir extrato</h2><p className="note">Cadastre primeiro a conta do banco em Bancos e cartões (com banco, agência e conta, o app reconhece o extrato sozinho).</p></section>
 
-  const colData = { titulo: 'Data', cel: (l: LinhaExtrato) => diaBR(l.data) }
-  const colDesc = { titulo: 'No banco', cel: (l: LinhaExtrato) => (l.descricao ? <TextoLongo texto={l.descricao} resumo={resumoDescricao(l.descricao)} /> : '(sem descrição)') }
-  const colValor = { titulo: 'Valor', cel: (l: LinhaExtrato) => sinal(l.valorCents), cls: (l: LinhaExtrato) => (l.valorCents < 0 ? 'num loss' : 'num') }
   const flags = (l: LinhaExtrato) => l.alertas.map((a) => ALERT_INFO[a as AlertFlag]?.label ?? a).join(', ')
 
   return (
@@ -218,8 +215,7 @@ export function ConferirExtrato({ api, contas, hoje, categorias = [], onAddLanc 
             {aba === 'ext-pendentes' && (pend.length ? (
               <>
                 <p className="note">Linhas do banco sem lançamento no app. Clique em "Lançar" para trazer a linha para Movimentos (o app lembra a categoria na próxima vez), escolha um movimento que já existe, ou justifique se não precisa lançar (ex.: transferência entre contas suas).</p>
-                <Tabela chave={(l) => l.id} linhas={pend} colunas={[colData, colDesc, colValor,
-                  { titulo: 'Situação', cel: (l) => (l.sugestoes.length ? <span>Parece ser: <strong>{sugestao(l) || 'lançamento'}</strong></span> : temAlerta(l) ? <span className="loss">{flags(l)}</span> : 'sem lançamento') }]}
+                <ListaLinhas linhas={pend} rotulo="Situação" extra={(l) => (l.sugestoes.length ? <span>Parece ser: <strong>{sugestao(l) || 'lançamento'}</strong></span> : temAlerta(l) ? <span className="loss">{flags(l)}</span> : 'sem lançamento')}
                   acoes={(l) => <>
                     {l.sugestoes.length > 0 && <button type="button" className="primary" onClick={() => void acao('Conferindo a linha do extrato', () => api.vincular(l.id, l.sugestoes), 'Linha conferida.')}>{ICONES.check}<span>Confirmar</span></button>}
                     {onAddLanc && !l.sugestoes.length && <button type="button" className="primary" onClick={() => setLancarLinha(l)}>{ICONES.mais}<span>Lançar</span></button>}
@@ -235,9 +231,8 @@ export function ConferirExtrato({ api, contas, hoje, categorias = [], onAddLanc 
                 {alertas.length ? (
                   <>
                     <p className="note">Saídas sem lançamento que parecem estranhas. Confira no banco: se é uma cobrança conhecida, marque "É nossa" (e lance a despesa); se não reconhece, marque "Contestar" e fale com o banco.</p>
-                    <Tabela chave={(l) => l.id} linhas={alertas} colunas={[colData, colDesc, colValor,
-                      { titulo: 'Alerta', cel: (l) => <span title={l.alertas.map((a) => ALERT_INFO[a as AlertFlag]?.hint ?? '').join(' ')}>{flags(l)}</span> }]}
-                      acoes={(l) => <>
+                    <ListaLinhas linhas={alertas} rotulo="Alerta" extra={(l) => <span title={l.alertas.map((a) => ALERT_INFO[a as AlertFlag]?.hint ?? '').join(' ')}>{flags(l)}</span>}
+                  acoes={(l) => <>
                         <button type="button" onClick={() => setRevisar({ l, status: 'reconhecido' })}>É nossa</button>
                         <button type="button" className="danger" onClick={() => setRevisar({ l, status: 'contestado' })}>Contestar</button>
                       </>} />
@@ -245,28 +240,26 @@ export function ConferirExtrato({ api, contas, hoje, categorias = [], onAddLanc 
                 ) : <p className="note">Nenhum alerta aberto.</p>}
                 {revisados.length > 0 && <>
                   <h3>Revisados</h3>
-                  <Tabela chave={(l) => l.id} linhas={revisados} colunas={[colData, colDesc, colValor,
-                    { titulo: 'Revisão', cel: (l) => `${l.alertaStatus === 'contestado' ? 'Contestada' : 'É nossa'}: ${l.alertaNota}` }]}
-                    acoes={(l) => <Acao icone="desfazer" label="Reabrir o alerta" onClick={() => void acao('Reabrindo o alerta', () => api.alerta(l.id, 'aberto', ''))} />} />
+                  <ListaLinhas linhas={revisados} rotulo="Revisão" extra={(l) => `${l.alertaStatus === 'contestado' ? 'Contestada' : 'É nossa'}: ${l.alertaNota}`}
+                  acoes={(l) => <Acao icone="desfazer" label="Reabrir o alerta" onClick={() => void acao('Reabrindo o alerta', () => api.alerta(l.id, 'aberto', ''))} />} />
                 </>}
               </>
             )}
 
             {aba === 'ext-conferidas' && (r.conferidas ? (
-              <Tabela chave={(l) => l.id} linhas={linhas.filter((l) => l.status === 'conferida')} colunas={[colData, colDesc, colValor,
-                { titulo: 'Conferida com', cel: (l) => <span>{doVinculo(l.id)} <small className="note">({l.vinculoTipo === 'auto' ? 'pelo app' : 'por você'})</small></span> }]}
-                acoes={(l) => <BotaoConfirmar icone="desfazer" label="Desfazer conferência" titulo="Desfazer a conferência?" texto="A linha volta para A conferir. O lançamento não é apagado." acao="Desfazer" perigoso={false}
+              <ListaLinhas linhas={linhas.filter((l) => l.status === 'conferida')} rotulo="Conferida com" extra={(l) => <span>{doVinculo(l.id)} <small className="note">({l.vinculoTipo === 'auto' ? 'pelo app' : 'por você'})</small></span>}
+                  acoes={(l) => <BotaoConfirmar icone="desfazer" label="Desfazer conferência" titulo="Desfazer a conferência?" texto="A linha volta para A conferir. O lançamento não é apagado." acao="Desfazer" perigoso={false}
                   onConfirm={() => void acao('Desfazendo a conferência', () => api.desvincular(l.id))} />} />
             ) : <p className="note">Nenhuma linha conferida ainda.</p>)}
 
             {aba === 'ext-justificadas' && (r.justificadas ? (
-              <Tabela chave={(l) => l.id} linhas={linhas.filter((l) => l.status === 'ignorada')} colunas={[colData, colDesc, colValor, { titulo: 'Por quê', cel: (l) => l.nota }]}
-                acoes={(l) => <Acao icone="desfazer" label="Voltar para A conferir" onClick={() => void acao('Voltando a linha', () => api.justificar(l.id, null))} />} />
+              <ListaLinhas linhas={linhas.filter((l) => l.status === 'ignorada')} rotulo="Por quê" extra={(l) => l.nota}
+                  acoes={(l) => <Acao icone="desfazer" label="Voltar para A conferir" onClick={() => void acao('Voltando a linha', () => api.justificar(l.id, null))} />} />
             ) : <p className="note">Nenhuma linha justificada.</p>)}
 
             {aba === 'ext-importacoes' && (imps.length ? (
               <Tabela chave={(i) => i.id} linhas={imps} colunas={[
-                { titulo: 'Arquivo', cel: (i) => i.arquivo }, { titulo: 'Período', cel: (i) => (i.inicio ? `${diaBR(i.inicio)} a ${diaBR(i.fim)}` : '') },
+                { titulo: 'Arquivo', cel: (i) => <TextoLongo texto={i.arquivo} max={28} /> }, { titulo: 'Período', cel: (i) => (i.inicio ? `${diaBR(i.inicio)} a ${diaBR(i.fim)}` : '') },
                 { titulo: 'Linhas', cel: (i) => `${i.novas} novas de ${i.total}`, cls: () => 'num' }, { titulo: 'Saldo no banco', cel: (i) => (i.saldoCents == null ? '' : sinal(i.saldoCents)), cls: () => 'num' }]}
                 acoes={(i) => <BotaoConfirmar icone="excluir" label={`Desfazer a importação de ${i.arquivo}`} titulo="Desfazer esta importação?" acao="Desfazer importação"
                   texto={`Apaga as ${i.novas} linhas que entraram com este arquivo, com as conferências e justificativas delas. Os lançamentos do app não mudam.`}
@@ -383,5 +376,27 @@ function EscolherLancamento({ linha, movs, onConferir, onClose }: {
           onClick={async () => { setIndo(true); try { await onConferir(movs.filter((m) => marcados.includes(chaveMov(m))).map((m) => ({ origem: m.origem, origem_id: m.origemId }))) } finally { setIndo(false) } }}>Conferir</button>
       </div>
     </Modal>
+  )
+}
+
+/**
+ * Lista das linhas do extrato (07/12/2026: a tabela não cabia no celular e rolava para o lado).
+ * Cada linha: data e valor em cima, descrição resumida com "…", uma linha de situação e os botões embaixo.
+ */
+export function ListaLinhas({ linhas, rotulo, extra, acoes }: { linhas: LinhaExtrato[]; rotulo: string; extra: (l: LinhaExtrato) => ReactNode; acoes: (l: LinhaExtrato) => ReactNode }) {
+  return (
+    <ul className="extlinhas">
+      {linhas.map((l) => {
+        const x = extra(l)
+        return (
+          <li key={l.id}>
+            <div className="extl-topo"><span className="note">{diaBR(l.data)}</span><strong className={l.valorCents < 0 ? 'loss' : undefined}>{sinal(l.valorCents)}</strong></div>
+            <div className="extl-desc">{l.descricao ? <TextoLongo texto={l.descricao} resumo={resumoDescricao(l.descricao)} /> : '(sem descrição)'}</div>
+            {x !== '' && x != null && <div className="extl-extra"><span className="note">{rotulo}:</span> {x}</div>}
+            <div className="extl-acoes">{acoes(l)}</div>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
