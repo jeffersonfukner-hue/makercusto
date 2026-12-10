@@ -202,7 +202,8 @@ export function createCloud(db: Db) {
       async ler(url: string): Promise<AnuncioLido> {
         if (!db.functions) throw new Error('Leitura de anúncio indisponível.')
         const { data, error } = await db.functions.invoke('ler-anuncio', { body: { url } })
-        if (error || !data?.titulo) throw new Error('Não deu para ler este anúncio. Use o link de compartilhar do Mercado Livre ou escreva o nome.')
+        if (data?.erro === 'bloqueado') throw new Error('O Mercado Livre não deixa mais o app ler o anúncio sozinho. Preencha o preço à mão; o nome vem do link completo do produto (o link de compartilhar não traz o nome).')
+        if (error || !data?.titulo) throw new Error('Não deu para ler este anúncio. Preencha o nome e o preço à mão.')
         return { titulo: String(data.titulo), preco: String(data.preco ?? ''), vendidos: String(data.vendidos ?? ''), foto: String(data.foto ?? '') }
       },
     },

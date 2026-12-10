@@ -2,14 +2,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { Aviso } from './Aviso'
 import { AJUDA } from './ajuda'
-import { Fld, Segmentos } from './Campos'
-import { AcoesFicha, Ficha, FormComLista, ListaLateral, TituloLista, useFormLista } from './FormLista'
+import { Fld } from './Campos'
+import { AcoesFicha, Ficha, useFormLista } from './FormLista'
 import { ListaFaltas } from './Pendencias'
 import { money, numero } from './format'
 import type { Canal, Imposto } from './domain/canais'
 import type { CostInput } from './domain/cost'
 import type { Linha } from './domain/trabalhos'
-import { analisarAchado, canalDoAchado, centavosDoTexto, type AnaliseAchado, tituloDoStl, SITUACOES_ACHADO, aplicarLeitura, codigoML, podeLerAnuncio, type AnuncioLido, faltasAchado, filtrarAchados, normalizarLink, repetido, siteDoLink, tituloAchado, type Achado, type AchadoDraft, type SituacaoAchado } from './domain/achados'
+import { analisarAchado, canalDoAchado, centavosDoTexto, type AnaliseAchado, tituloDoStl, SITUACOES_ACHADO, colunasAchados, moverSituacao, aplicarLeitura, codigoML, podeLerAnuncio, type AnuncioLido, faltasAchado, filtrarAchados, normalizarLink, repetido, siteDoLink, tituloAchado, type Achado, type AchadoDraft, type SituacaoAchado } from './domain/achados'
 
 // Números como texto no formulário (vírgula); viram número em paraDraft.
 type Form = AchadoDraft & { precoTxt: string; gramasTxt: string; horasTxt: string }
@@ -42,7 +42,6 @@ function CartaoAnalise({ an, canal, meta, exemplo, oQueFalta }: { an: AnaliseAch
     </div>
   )
 }
-const nomeSituacao = (s: SituacaoAchado) => SITUACOES_ACHADO.find((x) => x.value === s)?.label ?? s
 const dataCurta = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) }
 /** Preço e vendidos lidos do anúncio, numa linha. */
 const resumoAnuncio = (a: Pick<Achado, 'precoCentavos' | 'vendidos'>) => [a.precoCentavos !== null ? money(a.precoCentavos) : '', a.vendidos && `${a.vendidos} vendidos`].filter(Boolean).join(' · ')
@@ -66,7 +65,10 @@ export function Achados({ list, onAdd, onUpdate, onRemove, msg, ler, canais, imp
   const [busca, setBusca] = useState('')
   const [lendo, setLendo] = useState(false)
   const [aviso, setAviso] = useState('')
-  const [filtro, setFiltro] = useState<SituacaoAchado | 'todas'>('todas')
+  const [tela, setTela] = useState<'quadro' | 'ficha'>('quadro')
+  const [coluna, setColuna] = useState<SituacaoAchado>('nova')
+  const [arrastando, setArrastando] = useState<string | null>(null)
+  const [sobre, setSobre] = useState<SituacaoAchado | null>(null)
   const fl = useFormLista<Form, Achado>({ itens: list, vazio, paraForm, faltas: (f) => faltasAchado(paraDraft(f)), prefixo: 'achado',
     gravar: (f, id) => {
       const d = paraDraft(f)
@@ -91,7 +93,7 @@ export function Achados({ list, onAdd, onUpdate, onRemove, msg, ler, canais, imp
     const t = setTimeout(() => { void buscar(f, (d) => setF(d)) }, 600)
     return () => clearTimeout(t)
   }, [f.linkAnuncio, fl.aberto]) // eslint-disable-line react-hooks/exhaustive-deps
-  const visiveis = filtrarAchados(list, busca, filtro)
+  const visiveis = filtrarAchados(list, busca, 'todas')
   const mudarSituacao = (a: Achado, s: SituacaoAchado) => onUpdate({ ...a, situacao: s })
   const ficha = (a: Achado) => (
     <Ficha id={fl.fichaId} titulo={tituloAchado(a)} linhas={[
@@ -102,18 +104,18 @@ export function Achados({ list, onAdd, onUpdate, onRemove, msg, ler, canais, imp
       { rotulo: 'STL', valor: a.linkStl ? <><LinkAberto href={a.linkStl} />{tituloDoStl(a.linkStl) && <><br />{tituloDoStl(a.linkStl)}</>}</> : '—' },
       { rotulo: 'Guardado em', valor: dataCurta(a.criadoEm) },
       { rotulo: 'Observação', valor: a.obs || '—' },
-    ]} acoes={<AcoesFicha nome={tituloAchado(a)} onEditar={() => fl.editar(a)} onExcluir={() => { onRemove(a.id); fl.fechar() }} onNovo={fl.novo} novoLabel="Novo achado" />}>
+    ]} acoes={<AcoesFicha nome={tituloAchado(a)} onEditar={() => fl.editar(a)} onExcluir={() => { onRemove(a.id); fl.fechar(); setTela('quadro') }} onNovo={fl.novo} novoLabel="Novo achado" />}>
       <h3 className="analise-tit">Vale produzir?</h3>
       {(() => { const x = analisar(a); return <CartaoAnalise an={x.an} canal={x.canal} meta={meta} exemplo={oficina.exemplo} oQueFalta={`${x.oQueFalta}${x.an ? '' : ' Toque em Editar.'}`} /> })()}
-      <Segmentos legend="Situação" info={AJUDA.situacaoAchado} value={a.situacao} options={SITUACOES_ACHADO} onChange={(s) => void mudarSituacao(a, s)} />
+      <Fld label="Coluna do quadro" info={AJUDA.situacaoAchado}><select value={a.situacao} onChange={(e) => void mudarSituacao(a, e.target.value as SituacaoAchado)}>{SITUACOES_ACHADO.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}</select></Fld>
       {ler && podeLerAnuncio(a.linkAnuncio) && (
         <p className="rowacts"><button type="button" disabled={lendo} onClick={() => void buscar(paraForm(a), (d) => onUpdate({ ...a, ...paraDraft(d) }))}>{lendo ? 'Buscando...' : a.foto || a.precoCentavos !== null ? 'Atualizar dados do anúncio' : 'Buscar dados do anúncio'}</button></p>
       )}
       <Aviso erro={aviso} />
     </Ficha>
   )
-  return (
-    <FormComLista janela={fl.troca.janela} form={fl.aberto ? ficha(fl.aberto) : (
+  // Quadro (Kanban): uma coluna por situação. Tocar no cartão abre a ficha; voltar leva ao quadro.
+  const formulario = (
       <section className="card2" id={fl.formId} tabIndex={-1}>
         <h2>{fl.editando ? 'Editar achado' : 'Novo achado'}</h2>
         <form onSubmit={(e) => { e.preventDefault(); void fl.salvar() }} noValidate>
@@ -147,7 +149,7 @@ export function Achados({ list, onAdd, onUpdate, onRemove, msg, ler, canais, imp
             </div>
             {(() => { const x = analisar(paraDraft(f)); return <CartaoAnalise an={x.an} canal={x.canal} meta={meta} exemplo={oficina.exemplo} oQueFalta={x.oQueFalta} /> })()}
           </fieldset>
-          {fl.editando && <Segmentos legend="Situação" info={AJUDA.situacaoAchado} value={f.situacao} options={SITUACOES_ACHADO} onChange={(s) => setF({ ...f, situacao: s })} />}
+          {fl.editando && <Fld label="Coluna do quadro" info={AJUDA.situacaoAchado}><select value={f.situacao} onChange={(e) => setF({ ...f, situacao: e.target.value as SituacaoAchado })}>{SITUACOES_ACHADO.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}</select></Fld>}
           <ListaFaltas faltas={c.mostrar} prefixo="achado" />
           <p className="rowacts">
             <button type="submit" className="primary">{fl.editando ? 'Salvar alterações' : 'Guardar achado'}</button>
@@ -156,22 +158,58 @@ export function Achados({ list, onAdd, onUpdate, onRemove, msg, ler, canais, imp
           <Aviso info={fl.nota} />
         </form>
       </section>
-    )} lista={
-      <section className="card2">
-        <TituloLista titulo="Achados" n={list.length} />
-        <Aviso erro={msg} info={fl.aberto ? fl.nota : ''} />
+  )
+  const abrir = (id: string) => { fl.abrir(id); setTela('ficha') }
+  const mover = (a: Achado, s: SituacaoAchado) => { if (s !== a.situacao) void onUpdate({ ...a, situacao: s }) }
+  const cols = colunasAchados(visiveis)
+  if (tela === 'ficha') return (
+    <>
+      {fl.troca.janela}
+      <p className="rowacts voltaquadro"><button type="button" onClick={() => setTela('quadro')}>← Voltar ao quadro</button></p>
+      {fl.aberto ? ficha(fl.aberto) : formulario}
+    </>
+  )
+  return (
+    <section className="kanban-tela">
+      {fl.troca.janela}
+      <div className="kanban-topo">
         <input type="search" className="pendsearch" placeholder="Buscar: nome, site, MLB..." value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar achado" />
-        <div className="modes qafiltro" role="group" aria-label="Mostrar achados">
-          {([['todas', 'Todos'], ...SITUACOES_ACHADO.map((s) => [s.value, s.label])] as [SituacaoAchado | 'todas', string][]).map(([v, l]) => (
-            <button type="button" key={v} aria-pressed={filtro === v} onClick={() => setFiltro(v)}>{l}</button>
+        <button type="button" className="primary" onClick={() => { fl.novo(); setTela('ficha') }}>+ Novo achado</button>
+      </div>
+      <Aviso erro={msg} info={fl.nota} />
+      {!list.length ? <p className="note">Nenhum achado ainda. Toque em Novo achado e cole o link do anúncio, o do STL ou os dois.</p> : <>
+        <div className="kanban-colbtns" role="group" aria-label="Coluna do quadro">
+          {cols.map((k) => <button type="button" key={k.situacao} aria-pressed={coluna === k.situacao} onClick={() => setColuna(k.situacao)}>{k.label}<span className="cnt">{k.itens.length}</span></button>)}
+        </div>
+        <div className="kanban">
+          {cols.map((k) => (
+            <section key={k.situacao} className={`kanban-col${coluna === k.situacao ? ' ativa' : ''}${arrastando && sobre === k.situacao ? ' sobre' : ''}`} aria-label={k.label}
+              onDragOver={(e) => { if (arrastando) { e.preventDefault(); setSobre(k.situacao) } }} onDragLeave={() => setSobre(null)}
+              onDrop={(e) => { e.preventDefault(); const a = list.find((x) => x.id === arrastando); if (a) mover(a, k.situacao); setArrastando(null); setSobre(null) }}>
+              <h3>{k.label} <span className="cnt">{k.itens.length}</span></h3>
+              {!k.itens.length ? <p className="note">{busca ? 'Nada nesta busca.' : 'Vazio.'}</p> : k.itens.map((a) => {
+                const an = analisar(a).an
+                const i = SITUACOES_ACHADO.findIndex((x) => x.value === a.situacao)
+                return (
+                  <article key={a.id} className={`kanban-card${fl.dest.destaque === a.id ? ' pisca' : ''}`} draggable onDragStart={(e) => { e.dataTransfer.setData('text/plain', a.id); setArrastando(a.id) }} onDragEnd={() => { setArrastando(null); setSobre(null) }}>
+                    <button type="button" className="kanban-abre" onClick={() => abrir(a.id)} aria-label={`Abrir achado ${tituloAchado(a)}`}>
+                      {a.foto ? <img src={a.foto} alt="" width={48} height={48} loading="lazy" referrerPolicy="no-referrer" /> : <span className="kanban-semfoto" aria-hidden="true">{a.linkStl ? 'STL' : '?'}</span>}
+                      <span className="kanban-txt"><strong>{tituloAchado(a)}</strong>
+                        <small>{[resumoAnuncio(a), a.linkStl ? 'tem STL' : ''].filter(Boolean).join(' · ') || sitesDe(a)}</small>
+                        {an && <span className={`sinal ${an.sinal}`} title="Quanto sobra por peça">sobra {money(an.lucro)}</span>}</span>
+                    </button>
+                    <span className="kanban-mover">
+                      <button type="button" disabled={i <= 0} onClick={() => mover(a, moverSituacao(a.situacao, -1))} aria-label={`Voltar ${tituloAchado(a)} para ${SITUACOES_ACHADO[Math.max(0, i - 1)].label}`}>‹</button>
+                      <button type="button" disabled={i >= SITUACOES_ACHADO.length - 1} onClick={() => mover(a, moverSituacao(a.situacao, 1))} aria-label={`Avançar ${tituloAchado(a)} para ${SITUACOES_ACHADO[Math.min(SITUACOES_ACHADO.length - 1, i + 1)].label}`}>›</button>
+                    </span>
+                  </article>
+                )
+              })}
+            </section>
           ))}
         </div>
-        {!visiveis.length ? <p className="note">{list.length ? 'Nenhum achado neste filtro.' : 'Nenhum achado ainda. Cole o link do anúncio, o do STL ou os dois e toque em Guardar.'}</p> : (
-          <ListaLateral ativo={fl.modo.tipo === 'novo' ? null : fl.modo.id} destaque={fl.dest.destaque} onAbrir={fl.abrir} rotulo={(x) => `Abrir achado ${tituloAchado(list.find((a) => a.id === x.id)!)}`}
-            itens={visiveis.map((a) => { const an = analisar(a).an; return { id: a.id, titulo: tituloAchado(a), sub: [sitesDe(a), resumoAnuncio(a)].filter(Boolean).join(' · '),
-              valor: an ? <span className={`sinal ${an.sinal}`} title="Quanto sobra por peça">{money(an.lucro)}</span> : undefined, nota: `${nomeSituacao(a.situacao)} · ${dataCurta(a.criadoEm)}` } })} />
-        )}
-      </section>
-    } />
+        <p className="note">No computador, arraste o cartão para outra coluna. No celular, use ‹ e › no cartão.</p>
+      </>}
+    </section>
   )
 }

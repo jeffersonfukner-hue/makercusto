@@ -1301,3 +1301,40 @@ td .linkish .canal-selo, td .linkish { vertical-align: middle } td .linkish .can
 .faixaspreco li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line) }
 .faixaspreco li:last-child { border-bottom: 0 } .faixaspreco li > strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; white-space: nowrap }
 .faixaspreco li .note { display: block } .faixaspreco li.ruim > strong { color: var(--warn) } .faixaspreco li.atencao > strong { color: var(--amber) }
+
+/* Achados em quadro (Kanban, src/Achados.tsx, 10/12/2026). Celular: escolhe a coluna em cima e vê só ela. Computador: colunas lado a lado. */
+.kanban-topo { display: flex; gap: 8px; align-items: center; margin-bottom: 10px } .kanban-topo .pendsearch { flex: 1; min-width: 0; margin: 0 }
+.kanban-colbtns { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 8px }
+.kanban-colbtns button { flex: none; display: inline-flex; gap: 6px; align-items: center; min-height: 40px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); font-weight: 600 }
+.kanban-colbtns button[aria-pressed="true"] { border-color: var(--main); box-shadow: inset 0 0 0 1px var(--main); background: var(--chip) }
+.kanban-colbtns .cnt, .kanban-col h3 .cnt { font-size: .72rem; background: var(--soft); color: var(--ink); border-radius: 999px; padding: 0 7px }
+.kanban { display: block }
+.kanban-col { display: none; border-radius: 8px } .kanban-col.ativa { display: block }
+.kanban-col h3 { display: none; margin: 0 0 8px; font-size: .9rem }
+.kanban-card { display: flex; align-items: stretch; gap: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px }
+.kanban-card.pisca { animation: pisca .8s ease-in-out 3 }
+.kanban-abre { flex: 1; min-width: 0; display: flex; gap: 10px; align-items: flex-start; text-align: left; padding: 8px; background: transparent; border: 0; color: inherit; cursor: pointer }
+.kanban-abre:focus-visible { outline: 2px solid var(--main); outline-offset: -2px; border-radius: 8px }
+.kanban-abre img, .kanban-semfoto { width: 48px; height: 48px; flex: none; border-radius: 6px; object-fit: cover; background: var(--chip) }
+.kanban-semfoto { display: grid; place-items: center; font-size: .7rem; font-weight: 800; color: var(--mute) }
+.kanban-txt { min-width: 0; display: grid; gap: 2px } .kanban-txt strong { font-size: .88rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.kanban-txt small { color: var(--mute); font-size: .76rem } .kanban-txt .sinal { justify-self: start; font-size: .76rem; padding: 0 6px; border-radius: 6px }
+.kanban-mover { display: flex; flex-direction: column; border-left: 1px solid var(--line) }
+.kanban-mover button { flex: 1; min-width: 36px; min-height: 22px; border: 0; background: transparent; color: var(--main); font-size: 1.2rem; font-weight: 700; cursor: pointer }
+.kanban-mover button:disabled { color: var(--line); cursor: default } .kanban-mover button + button { border-top: 1px solid var(--line) }
+.voltaquadro { margin: 0 0 8px }
+@media (min-width: 900px) {
+  .kanban-colbtns { display: none }
+  .kanban { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(190px, 1fr); gap: 10px; overflow-x: auto; padding-bottom: 6px; align-items: start }
+  .kanban-col, .kanban-col.ativa { display: block; background: var(--soft); padding: 8px; min-height: 160px }
+  .kanban-col h3 { display: flex; gap: 6px; align-items: center }
+  .kanban-col.sobre { box-shadow: inset 0 0 0 2px var(--main) }
+  .kanban-card { cursor: grab }
+}
+@media (prefers-reduced-motion: reduce) { .kanban-card.pisca { animation: none } }
+.kanban-tela { min-width: 0; max-width: 100% } .kanban-colbtns { max-width: 100% }
+@media (min-width: 900px) {
+  .kanban { grid-auto-columns: minmax(150px, 1fr) }
+  .kanban-card { flex-direction: column; gap: 0 } .kanban-abre { flex-direction: column; gap: 6px } .kanban-abre img, .kanban-semfoto { width: 100%; height: 64px }
+  .kanban-mover { flex-direction: row; border-left: 0; border-top: 1px solid var(--line) } .kanban-mover button { min-height: 30px } .kanban-mover button + button { border-top: 0; border-left: 1px solid var(--line) }
+}

@@ -2,6 +2,7 @@
 // Só aceita endereços do Mercado Livre (não serve de proxy para outros sites). Usado pela tela Achados (cloud.ts > lerAnuncio).
 // Testado em 06/12/2026: link curto de compartilhar (meli.la) traz tudo; link completo do produto cai na tela de login do ML,
 // e aí o app usa o título que vem no próprio link (domain/achados.ts > tituloDoLink).
+// 10/12/2026: o ML passou a bloquear a leitura vinda de servidores (tela de verificação); a função avisa com erro 'bloqueado'.
 // Publicada no makercusto-novo com verify_jwt (só quem tem a chave do app chama).
 const HOSTS = /(^|\.)(meli\.la|mercadolivre\.com|mercadolivre\.com\.br|mercadolibre\.com)$/i
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' }
@@ -24,6 +25,8 @@ Deno.serve(async (req) => {
     const final = new URL(r.url)
     if (!HOSTS.test(final.hostname)) return json({ erro: 'O link levou para fora do Mercado Livre.' }, 400)
     const html = (await r.text()).slice(0, 600_000)
+    // Desde 10/12/2026 o ML manda servidores para a verificação de "tráfego suspeito". Não tentamos contornar: avisamos o app.
+    if (/\/gz\/account-verification/i.test(final.pathname) || html.includes('suspicious-traffic')) return json({ erro: 'bloqueado', final: final.origin + final.pathname })
     let titulo = ent(meta(html, 'og:title'))
     let preco = ''
     const pm = titulo.match(/\s+-\s+R\$\s*([\d.]+,\d{2})\s*$/)

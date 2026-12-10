@@ -57,7 +57,7 @@ export const AJUDA = {
   linkStl: 'Link do modelo no MakerWorld, Printables, Thingiverse ou outro site de STL, do mesmo produto do anúncio. Opcional se tiver o link do anúncio.',
   obsAchado: 'O que chamou a atenção: preço, quantos vendidos, cor, quem pediu.',
   nomeAchado: 'Um nome curto para achar depois. Se deixar em branco, aparece o site e o código do anúncio.',
-  situacaoAchado: 'Analisar: ainda não viu. Vale produzir: passou na análise. Descartada: não compensa (fica na lista para não analisar de novo).',
+  situacaoAchado: 'Em que passo está: novos, analisando, vale produzir, testando a amostra, no catálogo ou descartado (fica guardado para não analisar de novo).',
   nomeMarca: 'Nome da marca como está na etiqueta do rolo.',
   listaPronta: 'A lista do app não muda. Toque em copiar para levar o nome ao formulário e criar a sua variação (ex.: Azul vira Azul Bebê) ou guardar seus dados.',
   nomeCor: 'Escreva como quiser: o nome fica sempre em "Título" (Preto Fosco).',

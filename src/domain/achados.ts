@@ -6,10 +6,21 @@ import { foldText } from './texto'
 import { calculateCost, type CostInput } from './cost'
 import { precoParaMargem, recebeItem, sinalMargem, taxaItem, type Canal, type Imposto, type Sinal } from './canais'
 
-export type SituacaoAchado = 'nova' | 'boa' | 'descartada'
+// Quadro (Kanban) de 10/12/2026: as colunas são as situações, na ordem do caminho de um achado até virar produto.
+export type SituacaoAchado = 'nova' | 'analisando' | 'boa' | 'testando' | 'catalogo' | 'descartada'
 export const SITUACOES_ACHADO: { value: SituacaoAchado; label: string }[] = [
-  { value: 'nova', label: 'Analisar' }, { value: 'boa', label: 'Vale produzir' }, { value: 'descartada', label: 'Descartada' },
+  { value: 'nova', label: 'Novos' }, { value: 'analisando', label: 'Analisando' }, { value: 'boa', label: 'Vale produzir' },
+  { value: 'testando', label: 'Testando' }, { value: 'catalogo', label: 'No catálogo' }, { value: 'descartada', label: 'Descartados' },
 ]
+/** Coluna ao lado (-1 volta, +1 avança). Nas pontas, fica onde está. */
+export function moverSituacao(s: SituacaoAchado, passo: -1 | 1): SituacaoAchado {
+  const i = SITUACOES_ACHADO.findIndex((x) => x.value === s)
+  return SITUACOES_ACHADO[Math.max(0, Math.min(SITUACOES_ACHADO.length - 1, i + passo))].value
+}
+/** Achados de cada coluna, na ordem das colunas (os mais novos primeiro dentro da coluna). */
+export function colunasAchados(l: Achado[]): { situacao: SituacaoAchado; label: string; itens: Achado[] }[] {
+  return SITUACOES_ACHADO.map((c) => ({ situacao: c.value, label: c.label, itens: l.filter((a) => a.situacao === c.value) }))
+}
 /** precoCentavos, vendidos e foto vêm da leitura do anúncio (função ler-anuncio); ficam vazios se não deu para ler. */
 export interface Achado { id: string; nome: string; linkAnuncio: string; linkStl: string; obs: string; situacao: SituacaoAchado; criadoEm: string; precoCentavos: number | null; vendidos: string; foto: string
   /** Fase 3: para saber se vale produzir. Gramas e horas de uma peça, ou um produto parecido já calculado (id da linha). */

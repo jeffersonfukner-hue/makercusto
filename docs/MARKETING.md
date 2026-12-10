@@ -50,3 +50,4 @@ Lista viva para usar depois em landing page, tutorial e vídeo. Sempre que entra
 - Conferir extrato do banco: importa o OFX, o app acha a conta sozinho, confere cada linha com o que foi lançado e avisa cobrança estranha (assinatura esquecida, cobrança dupla, valor de teste de fraude, tarifa).
 - Achados: a equipe garimpa anúncios no Mercado Livre e guarda o link junto com o STL do MakerWorld; o app reconhece o site, o código do anúncio e não deixa repetir.
 - Formar preço por canal: toca no logo do marketplace e vê na hora o preço certo, o preço "de" para promoção, quanto cada taxa leva, o piso sem prejuízo e se o preço do concorrente compensa. Avisa quando a tarifa fixa come o lucro e sugere vender em kit.
+- Achados em quadro (Kanban): do anúncio garimpado até o produto no catálogo, cada ideia anda por colunas (novos, analisando, vale produzir, testando, no catálogo), com quanto sobra por peça no próprio cartão.

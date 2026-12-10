@@ -75,3 +75,20 @@ describe('achados', () => {
     expect(analisarAchado({ precoCentavos: 4590, gramas: 80, horas: null, produtoId: '' }, ml, undefined, base, 30, IMPOSTO_PADRAO)).toBeNull()
   })
 })
+
+describe('quadro de achados', () => {
+  it('move para a coluna do lado e para nas pontas', async () => {
+    const { moverSituacao } = await import('./achados')
+    expect(moverSituacao('nova', 1)).toBe('analisando')
+    expect(moverSituacao('boa', -1)).toBe('analisando')
+    expect(moverSituacao('nova', -1)).toBe('nova')
+    expect(moverSituacao('descartada', 1)).toBe('descartada')
+  })
+  it('separa por coluna na ordem do caminho', async () => {
+    const { colunasAchados } = await import('./achados')
+    const base = { nome: 'X', linkAnuncio: '', linkStl: 'https://printables.com/x', obs: '', criadoEm: '2026-12-10T10:00:00Z', precoCentavos: null, vendidos: '', foto: '', gramas: null, horas: null, produtoId: '' }
+    const cols = colunasAchados([{ ...base, id: '1', situacao: 'testando' }, { ...base, id: '2', situacao: 'nova' }])
+    expect(cols.map((c) => c.situacao)).toEqual(['nova', 'analisando', 'boa', 'testando', 'catalogo', 'descartada'])
+    expect(cols[3].itens.map((a) => a.id)).toEqual(['1'])
+  })
+})
