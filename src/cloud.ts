@@ -202,7 +202,9 @@ export function createCloud(db: Db) {
       async ler(url: string): Promise<AnuncioLido> {
         if (!db.functions) throw new Error('Leitura de anúncio indisponível.')
         const { data, error } = await db.functions.invoke('ler-anuncio', { body: { url } })
-        if (data?.erro === 'bloqueado') throw new Error('O Mercado Livre não deixa mais o app ler o anúncio sozinho. Preencha o preço à mão; o nome vem do link completo do produto (o link de compartilhar não traz o nome).')
+        if (data?.erro === 'bloqueado') throw new Error('O Mercado Livre não deixa o app ler a página do anúncio. Preencha o preço à mão, ou peça ao administrador para conectar o Mercado Livre (Área do dono > Configurações).')
+        if (data?.erro === 'sem-codigo') throw new Error('Este link não mostra o código do anúncio. Abra o anúncio e copie o link do produto (o que tem MLB no endereço).')
+        if (data?.erro === 'api') throw new Error('O Mercado Livre não devolveu este anúncio. Confira o link ou preencha à mão.')
         if (error || !data?.titulo) throw new Error('Não deu para ler este anúncio. Preencha o nome e o preço à mão.')
         return { titulo: String(data.titulo), preco: String(data.preco ?? ''), vendidos: String(data.vendidos ?? ''), foto: String(data.foto ?? '') }
       },
@@ -537,6 +539,21 @@ export function createCloud(db: Db) {
     },
     // Área administrativa (07/12/2026). Resumos e lista de usuários só respondem para o dono (o banco confere).
     admin: {
+      /** Conexão com a API oficial do Mercado Livre (10/12/2026): só diz se está ligada e com qual conta; os tokens ficam no servidor. */
+      async mlStatus(): Promise<{ conectado: boolean; conta: string; atualizadoEm: string | null }> {
+        if (!db.rpc) throw new Error('Sem conexão com a nuvem.')
+        const { data, error } = await db.rpc('ml_status', {})
+        if (error) throw new Error('Não foi possível ver a conexão com o Mercado Livre.')
+        return { conectado: !!data?.conectado, conta: String(data?.conta ?? ''), atualizadoEm: data?.atualizado_em ?? null }
+      },
+      async mlConectar(): Promise<string> {
+        if (!db.functions) throw new Error('Sem conexão com a nuvem.')
+        const { data, error } = await db.functions.invoke('ml-conectar', { body: {} })
+        if (data?.url) return String(data.url)
+        let msg = data?.erro as string | undefined
+        if (!msg && error) msg = await (error as any).context?.json?.().then((x: any) => x?.erro).catch(() => undefined)
+        throw new Error(msg || 'Não deu para começar a conexão com o Mercado Livre.')
+      },
       async config(): Promise<{ chave: string; valor: unknown }[]> {
         const { data, error } = await db.from('config_sistema').select('chave, valor')
         if (error) throw new Error('Não foi possível ler as configurações.')

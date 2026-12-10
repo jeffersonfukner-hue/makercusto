@@ -225,6 +225,7 @@ function Configuracoes({ api }: { api: ApiAdmin }) {
   }
   return (
     <section className="card2 admconfig">
+      <ConexaoML api={api} />
       <h2>Suporte</h2>
       <label className="lab" htmlFor="cfg-zap">WhatsApp que recebe os pedidos de ajuda</label>
       <input id="cfg-zap" inputMode="tel" value={zap} onChange={(e) => setZap(e.target.value)} placeholder="Ex.: 43 99865-0196" />
@@ -240,5 +241,22 @@ function Configuracoes({ api }: { api: ApiAdmin }) {
       <Aviso erro={msg.erro} info={msg.info} />
       <div className="rowacts"><button type="button" className="primary" onClick={() => void salvar()}>{ICONES.check}<span>Salvar configurações</span></button></div>
     </section>
+  )
+}
+
+/** Mercado Livre pela API oficial: os Achados leem título, preço e foto sem esbarrar na verificação de robôs do site. */
+function ConexaoML({ api }: { api: ApiAdmin }) {
+  const st = useCarregar(api.mlStatus)
+  const [erro, setErro] = useState('')
+  const conectar = async () => { setErro(''); try { window.location.href = await api.mlConectar() } catch (e) { setErro((e as Error).message) } }
+  return (
+    <>
+      <h2>Mercado Livre</h2>
+      {st.erro ? <Aviso erro={st.erro} /> : !st.dado ? <p className="note">Carregando...</p> : st.dado.conectado
+        ? <p className="note">Conectado{st.dado.conta ? ` com a conta ${st.dado.conta}` : ''}{st.dado.atualizadoEm ? ` (token renovado em ${diaBR(st.dado.atualizadoEm.slice(0, 10))})` : ''}. Os Achados buscam título, preço e foto pela API oficial.</p>
+        : <p className="note">Desligado. O Mercado Livre bloqueia a leitura da página dos anúncios; conectando a sua conta, os Achados passam a usar a API oficial (gratuita).</p>}
+      <p className="rowacts"><button type="button" onClick={() => void conectar()}>{st.dado?.conectado ? 'Conectar de novo' : 'Conectar Mercado Livre'}</button></p>
+      <Aviso erro={erro} />
+    </>
   )
 }
