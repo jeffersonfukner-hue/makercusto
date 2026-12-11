@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react'
 import { Abas } from './Abas'
 import { Compras, ParcelasAPagar } from './Compras'
 import type { Compra, CompraDraft } from './domain/compras'
+import type { PlanoEdicao } from './domain/editarCompra'
 import { Aviso } from './Aviso'
 import { Combo, DateParts, Fld, Label, QuickForm, type QuickField } from './Campos'
 import { ContasFin, opcoesContaFin } from './ContasFin'
@@ -35,7 +36,7 @@ import { centavosTexto, diaBR, money, paraCentavos } from './format'
 
 type Aba = 'resultado' | 'movimentos' | 'contas' | 'bancos' | 'socios'
 // Movimentos (07/12/2026, desenho aprovado pelo dono): uma lista só; "Comprei material" abre a tela de compra (que alimenta o estoque).
-type Sub = { ver: 'lanc'; tipo?: TipoLancamento; n: number } | { ver: 'compra'; abrir?: string; n: number }
+type Sub = { ver: 'lanc'; tipo?: TipoLancamento; n: number } | { ver: 'compra'; abrir?: string; editar?: boolean; n: number }
 type Opcao = { value: string; label: string }
 /** Campo "Pago com" das janelas de pagamento (só aparece se houver conta cadastrada). */
 const campoConta = (opcoes: Opcao[], label = 'Pago com a conta'): QuickField[] => opcoes.length ? [{ key: 'conta', label, kind: 'select', info: AJUDA.pagoComConta, initial: opcoes.length === 1 ? opcoes[0].value : '', options: [{ value: '', label: 'Não informar' }, ...opcoes] }] : []
@@ -57,13 +58,13 @@ const sinal = (c: number) => (c < 0 ? `- ${money(-c)}` : money(c))
 export function Financeiro({ pedidos, filamentos, lancs, contas, onAddLanc, onUpdateLanc, onRemoveLanc, onAddConta, onUpdateConta, onRemoveConta,
   socios = [], onAddSocio = async () => {}, onUpdateSocio = async () => {}, onRemoveSocio = () => {},
   producoes = null, insumos = [], reserva = 10, onReserva = () => {},
-  compras = [], listas = { marcas: [], cores: [], fornecedores: [] }, onCompra = async () => {}, onExcluirCompra = async () => {}, onPagarParcela = async () => {}, contasFin = [], onAddContaFin = async () => {}, onUpdateContaFin = async () => {}, onRemoveContaFin = () => {}, comprovantes = [], onAddComp = async () => {}, onUpdateComp = async () => {}, onRemoveComp = () => {}, extrato = null, msg, hoje = hojeISO() }: {
+  compras = [], listas = { marcas: [], cores: [], fornecedores: [] }, onCompra = async () => {}, onEditarCompra, onPreverEdicao, onExcluirCompra = async () => {}, onPagarParcela = async () => {}, contasFin = [], onAddContaFin = async () => {}, onUpdateContaFin = async () => {}, onRemoveContaFin = () => {}, comprovantes = [], onAddComp = async () => {}, onUpdateComp = async () => {}, onRemoveComp = () => {}, extrato = null, msg, hoje = hojeISO() }: {
   pedidos: Pedido[]; filamentos: Filament[]; lancs: Lancamento[]; contas: ContaFixa[]
   onAddLanc: (d: LancamentoDraft) => Promise<void>; onUpdateLanc: (l: Lancamento) => Promise<void>; onRemoveLanc: (id: string) => void
   onAddConta: (d: ContaFixaDraft) => Promise<void>; onUpdateConta: (c: ContaFixa) => Promise<void>; onRemoveConta: (id: string) => void
   socios?: Socio[]; onAddSocio?: (d: SocioDraft) => Promise<void>; onUpdateSocio?: (x: Socio) => Promise<void>; onRemoveSocio?: (id: string) => void
   producoes?: ApiRegistros; insumos?: Supply[]; reserva?: number; onReserva?: (n: number) => void
-  compras?: Compra[]; listas?: { marcas: string[]; cores: string[]; fornecedores: string[] }; onCompra?: (d: CompraDraft) => Promise<void>; onExcluirCompra?: (c: Compra) => Promise<void>; onPagarParcela?: (l: Lancamento[], data: string, contaFinId: string) => Promise<void>
+  compras?: Compra[]; listas?: { marcas: string[]; cores: string[]; fornecedores: string[] }; onCompra?: (d: CompraDraft) => Promise<void>; onEditarCompra?: (antiga: Compra, d: CompraDraft) => Promise<void>; onPreverEdicao?: (antiga: Compra, d: CompraDraft) => PlanoEdicao; onExcluirCompra?: (c: Compra) => Promise<void>; onPagarParcela?: (l: Lancamento[], data: string, contaFinId: string) => Promise<void>
   comprovantes?: Comprovante[]; onAddComp?: (d: ComprovanteDraft) => Promise<void>; onUpdateComp?: (c: Comprovante) => Promise<void>; onRemoveComp?: (id: string) => void
   contasFin?: ContaFin[]; onAddContaFin?: (d: ContaFinDraft) => Promise<void>; onUpdateContaFin?: (c: ContaFin) => Promise<void>; onRemoveContaFin?: (id: string) => void
   extrato?: ApiExtrato | null; msg: string; hoje?: string
@@ -73,7 +74,7 @@ export function Financeiro({ pedidos, filamentos, lancs, contas, onAddLanc, onUp
   const [sub, setSub] = useState<Sub>(() => (inicio === 'compras' ? { ver: 'compra', n: 1 } : { ver: 'lanc', n: 0 }))
   const [aba, setAba] = useState<Aba>(() => (inicio === 'compras' ? 'movimentos' : inicio === 'contas' || inicio === 'socios' || inicio === 'movimentos' || inicio === 'bancos' ? inicio : 'resultado'))
   const lancar = (tipo: TipoLancamento) => setSub((x) => ({ ver: 'lanc', tipo, n: x.n + 1 }))
-  const abrirCompra = (abrir?: string) => setSub((x) => ({ ver: 'compra', abrir, n: x.n + 1 }))
+  const abrirCompra = (abrir?: string, editar = false) => setSub((x) => ({ ver: 'compra', abrir, editar, n: x.n + 1 }))
   const [mes, setMes] = useState(mesDe(hoje))
   const r = resultadoMes({ pedidos, filamentos, lancs, contas, mes, hoje })
   const antes = resultadoMes({ pedidos, filamentos, lancs, contas, mes: somarMes(mes, -1), hoje })
@@ -133,7 +134,7 @@ export function Financeiro({ pedidos, filamentos, lancs, contas, onAddLanc, onUp
         {sub.ver === 'compra' ? (
           <>
             <p><button type="button" className="linkish" onClick={() => setSub((x) => ({ ver: 'lanc', n: x.n + 1 }))}>‹ Voltar para Movimentos</button></p>
-            <Compras key={sub.n} mes={mes} hoje={hoje} compras={compras} socios={socios} contasFin={contasFin} listas={listas} comprovantes={comprovantes} onAnexarComp={onAddComp} onSalvar={onCompra} onExcluir={onExcluirCompra} abrirCompra={sub.abrir} />
+            <Compras key={sub.n} mes={mes} hoje={hoje} compras={compras} socios={socios} contasFin={contasFin} listas={listas} comprovantes={comprovantes} onAnexarComp={onAddComp} onSalvar={onCompra} onEditar={onEditarCompra} onPrever={onPreverEdicao} onExcluir={onExcluirCompra} abrirCompra={sub.abrir} editarAoAbrir={sub.editar} />
           </>
         ) : (
           <>
@@ -197,7 +198,7 @@ const ENTRA = (t: TipoLancamento) => t === 'receita' || t === 'aporte'
 function Lancamentos({ mes, hoje, lancs, contas, contasFin, filamentos, socios, resumo, irSocios, onAdd, onUpdate, onRemove, tipoInicial, onAbrirCompra }: {
   mes: string; hoje: string; lancs: Lancamento[]; contas: ContaFixa[]; contasFin: ContaFin[]; filamentos: Filament[]; socios: Socio[]; resumo: ResumoSocio[]
   irSocios: () => void; onAdd: (d: LancamentoDraft) => Promise<void>; onUpdate: (l: Lancamento) => Promise<void>; onRemove: (id: string) => void
-  tipoInicial?: TipoLancamento; onAbrirCompra?: (ref: string) => void
+  tipoInicial?: TipoLancamento; onAbrirCompra?: (ref: string, editar?: boolean) => void
 }) {
   const dataPadrao = mesDe(hoje) === mes ? hoje : `${mes}-01`
   const [f, setF] = useState<FormLanc>(() => { const v = lancVazio(dataPadrao); return tipoInicial ? { ...v, tipo: tipoInicial, categoria: categoriaPadrao(tipoInicial) } : v })
@@ -264,11 +265,12 @@ function Lancamentos({ mes, hoje, lancs, contas, contasFin, filamentos, socios, 
         { rotulo: 'Situação', valor: l?.aPagar ? 'A pagar (marque na aba A pagar)' : '' },
       ]} acoes={<>
         {l && !daCompra && <button type="button" className="primary" onClick={() => editar(l)}>Editar</button>}
+        {daCompra && onAbrirCompra && <button type="button" className="primary" onClick={() => onAbrirCompra(l!.compraId, true)}>Editar a compra</button>}
         {l && !daCompra && <BotaoConfirmar label="Excluir" classe="danger" titulo={`Excluir lançamento de ${money(x.valor)}?`} texto="Não dá para desfazer." acao="Excluir"
           onConfirm={() => { onRemove(l.id); setModo({ tipo: 'novo' }) }} />}
         <button type="button" onClick={novo}>{ICONES.mais}<span>Novo movimento</span></button>
       </>}>
-        {daCompra && <p className="note">Veio de uma compra. Para mudar, abra a compra.{onAbrirCompra && <> <button type="button" className="linkish" onClick={() => onAbrirCompra(l!.compraId)}>Abrir a compra</button></>}</p>}
+        {daCompra && <p className="note">Veio de uma compra. Para mudar, edite a compra: rolos, estoque e lançamentos se ajustam juntos.{onAbrirCompra && <> <button type="button" className="linkish" onClick={() => onAbrirCompra(l!.compraId)}>Ver a compra</button></>}</p>}
         {!l && <p className="note">Rolo lançado no cadastro de filamentos. <a href="#/filamentos">Abrir Filamentos</a></p>}
       </Ficha>
     )

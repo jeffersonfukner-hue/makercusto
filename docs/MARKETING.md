@@ -55,3 +55,4 @@ Lista viva para usar depois em landing page, tutorial e vídeo. Sempre que entra
 - Navegação nova (10/12/2026): tela Início com os números do dia e botões grandes do que mais se faz; botão "Lançar algo novo" que abre pedido, cálculo, G-code, compra ou gasto de qualquer tela; no celular, barra de baixo com o + no meio, como app de banco.
 - Calculadora nova (10/12/2026): o preço aparece em destaque enquanto você digita e, logo abaixo, quanto sobra em cada canal (venda direta, Mercado Livre, Shopee, TikTok, loja) com as taxas de verdade e o preço que bate a sua meta.
 - Ficha do produto nova (10/12/2026): custo, preço e lucro de cara, quanto sobra em cada canal, para onde vai cada real e quantas peças venderam no mês, com "Espiar" para ver as partes e os pedidos sem sair da tela.
+- Editar compra (11/12/2026): errou o fornecedor ou o tamanho da embalagem? Edite a compra e o app ajusta filamentos, estoque e financeiro juntos, sem mexer no que já foi usado.

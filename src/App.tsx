@@ -20,6 +20,7 @@ import { produtosSemCusto, usosDoProduto } from './domain/vinculos'
 import { supplierVazio } from './domain/supplier'
 import { BRANDS, COLORS, ehMarketplace } from './domain/catalogo'
 import { addCompra, insumosDaCompra, lancamentosDaCompra, normalizarCompra, rolosDaCompra, type Compra, type CompraDraft } from './domain/compras'
+import { planoEdicaoCompra } from './domain/editarCompra'
 import { AvisoConta, AvisoDemo, REABRIR, AvisoSistema } from './AvisoConta'
 import { armazem, emDemo, entrarDemo } from './armazem'
 import { Aviso } from './Aviso'
@@ -244,10 +245,8 @@ export default function App() {
   const com = useList<Compra, CompraDraft>({ nome: 'compra', read: readCompras, write: writeCompras, user, api: cloud?.compras ?? null,
     addLocal: addCompra, toDraft: ({ id: _id, ...d }) => d })
   // Nova compra: grava a compra e, ligados pelo ref, os rolos, a entrada no estoque e os lançamentos (pagos ou a pagar).
-  const registrarCompra = async (d: CompraDraft) => {
-    const c = normalizarCompra(d)
-    await com.add(c)
-    // O que foi digitado de novo entra nas listas da pessoa (as do app não mudam).
+  // O que foi digitado de novo na compra entra nas listas da pessoa (as do app não mudam). Vale para nova e editada.
+  const listasDaCompra = async (c: CompraDraft) => {
     const tem = (l: string[], v: string) => !v.trim() || l.some((x) => foldText(x) === foldText(v.trim()))
     if (c.tipoLocal !== 'marketplace' && !tem(sup.items.map((x) => x.name), c.local)) await sup.add({ ...supplierVazio(), name: c.local })
     for (const i of c.itens.filter((x) => x.tipo === 'filamento')) {
@@ -255,6 +254,11 @@ export default function App() {
       if (!tem([...COLORS, ...col.items.map((x) => x.name)], i.cor)) await col.add({ name: i.cor })
       if (!tem([...MATERIALS, ...mat.items.map((x) => x.name)], i.material)) await mat.add({ name: i.material })
     }
+  }
+  const registrarCompra = async (d: CompraDraft) => {
+    const c = normalizarCompra(d)
+    await com.add(c)
+    await listasDaCompra(c)
     for (const r of rolosDaCompra(c)) await fil.add(r)
     for (const i of insumosDaCompra(c)) {
       const s = stock.items.find((x) => foldText(x.name.trim()) === foldText(i.nome.trim()))
@@ -262,6 +266,27 @@ export default function App() {
       else await stock.add({ name: i.nome, category: 'Insumos', qty: i.qtd, min: 0, costCents: i.custoCents, supplier: i.loja })
     }
     for (const l of lancamentosDaCompra(c)) await lan.add(l)
+  }
+  // Editar a compra (11/12/2026): ajusta no lugar rolos, estoque e lançamentos ligados a ela. Regras em domain/editarCompra.ts.
+  const preverEdicao = (antiga: Compra, d: CompraDraft) => planoEdicaoCompra(antiga, normalizarCompra({ ...d, ref: antiga.ref }), { rolos: fil.items, estoque: stock.items, lancs: lan.items })
+  const editarCompra = async (antiga: Compra, d: CompraDraft) => {
+    const c = normalizarCompra({ ...d, ref: antiga.ref })
+    const p = planoEdicaoCompra(antiga, c, { rolos: fil.items, estoque: stock.items, lancs: lan.items })
+    if (p.erros.length) throw new Error(p.erros.join(' '))
+    await com.update({ id: antiga.id, ...c }, { lancar: true })
+    await listasDaCompra(c)
+    await fil.updateMany(p.rolos.atualizar)
+    if (p.rolos.remover.length) await fil.remove(p.rolos.remover)
+    for (const r of p.rolos.criar) await fil.add(r)
+    await stock.updateMany(p.estoque.atualizar)
+    for (const s of p.estoque.criar) await stock.add(s)
+    await lan.updateMany(p.lancs.atualizar)
+    if (p.lancs.remover.length) {
+      await lan.remove(p.lancs.remover)
+      // Comprovante ligado a uma parcela que deixou de existir volta para a fila "A identificar".
+      for (const x of cmp.items.filter((x) => p.lancs.remover.includes(x.lancamentoId))) await cmp.update({ ...x, lancamentoId: '' })
+    }
+    for (const l of p.lancs.criar) await lan.add(l)
   }
   // Excluir a compra: some com os lançamentos dela e com os rolos ainda não usados; o estoque volta.
   const excluirCompra = async (c: Compra) => {
@@ -499,7 +524,7 @@ export default function App() {
           onAddLanc={lan.add} onUpdateLanc={(l) => lan.update({ id: l.id, ...normalizarLancamento(l) })} onRemoveLanc={lan.remove}
           onAddConta={cfx.add} onUpdateConta={(c) => cfx.update({ id: c.id, ...normalizarConta(c) })} onRemoveConta={cfx.remove}
           producoes={user && cloud ? cloud.producoes : null} insumos={stock.items} reserva={reserva} onReserva={setReserva}
-          compras={com.items} listas={{ marcas: brd.items.map((b) => b.name), cores: col.items.map((x) => x.name), fornecedores: sup.items.map((x) => x.name) }} onCompra={registrarCompra} onExcluirCompra={excluirCompra} onPagarParcela={pagarParcela}
+          compras={com.items} listas={{ marcas: brd.items.map((b) => b.name), cores: col.items.map((x) => x.name), fornecedores: sup.items.map((x) => x.name) }} onCompra={registrarCompra} onEditarCompra={editarCompra} onPreverEdicao={preverEdicao} onExcluirCompra={excluirCompra} onPagarParcela={pagarParcela}
           socios={soc.items} onAddSocio={soc.add} onUpdateSocio={(x) => soc.update({ id: x.id, ...normalizarSocio(x) })} onRemoveSocio={soc.remove}
           comprovantes={cmp.items} onAddComp={cmp.add} onUpdateComp={(x) => cmp.update(x)} onRemoveComp={cmp.remove}
           contasFin={cfn.items} onAddContaFin={cfn.add} onUpdateContaFin={(x) => cfn.update({ id: x.id, ...normalizarContaFin(x) })} onRemoveContaFin={cfn.remove}

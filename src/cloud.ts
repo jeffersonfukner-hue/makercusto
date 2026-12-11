@@ -632,6 +632,14 @@ export function createCloud(db: Db) {
         const { error } = await db.from('compras').delete().eq('id', id)
         if (error) throw new Error('Não foi possível excluir a compra na nuvem.')
       },
+      async update(id: string, c: Compra): Promise<void> {
+        const { id: _id, ...d } = c
+        const e = validarCompra(d)
+        if (e.length) throw new Error(e[0])
+        const { error } = await db.from('compras').update(compraParaLinha(normalizarCompra(d))).eq('id', id)
+        if (error?.code === '23505' && d.chaveNf) throw new Error('Essa nota fiscal já foi lançada em outra compra.')
+        if (error) throw new Error('Não foi possível salvar as alterações da compra na nuvem.')
+      },
     },
     fila: {
       async list(): Promise<ItemFila[]> {

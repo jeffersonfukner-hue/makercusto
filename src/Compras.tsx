@@ -15,8 +15,9 @@ import { Tabela } from './Tabela'
 import { AJUDA } from './ajuda'
 import {
   aPrazo, dividirParcelas, ondeComprou, TIPOS_LOCAL, type TipoLocal, totalPago, insumosDaCompra, rolosDaCompra, FORMAS, faltasCompra, somarMeses, totalCompra, totalItem,
-  type Compra, type CompraDraft, type FormaPagamento,
+  normalizarCompra, type Compra, type CompraDraft, type FormaPagamento,
 } from './domain/compras'
+import type { PlanoEdicao } from './domain/editarCompra'
 import { mesDe, nomeMes, type Lancamento } from './domain/financeiro'
 import { AnexoComprovante } from './Comprovantes'
 import { avisoValorComprovante, contaDoComprovante, ligadoACompra, type Comprovante, type ComprovanteDraft, type DadosComprovante } from './domain/comprovante'
@@ -52,25 +53,38 @@ function juros(f: Form): number {
   const pago = paraCentavos(f.totalComJuros)
   return Number.isFinite(pago) && Number.isFinite(base) ? pago - base : NaN
 }
+/** Compra salva de volta no formulário, para editar. */
+const compraParaForm = (x: Compra): Form => ({
+  chaveNf: x.chaveNf ?? '', data: x.data, tipoLocal: x.tipoLocal, local: x.local, loja: x.loja, link: x.link, contaFinId: x.contaFinId, forma: x.forma, parcelas: String(x.parcelas), primeiroVenc: x.primeiroVenc,
+  socioId: x.socioId, devolver: x.socioId ? x.devolver : true, frete: x.freteCents ? centavosTexto(x.freteCents) : '', totalComJuros: x.jurosCents > 0 ? centavosTexto(totalPago(x)) : '',
+  itens: x.itens.map((i) => ({ tipo: i.tipo, qtd: String(i.qtd), preco: centavosTexto(i.precoCents), material: i.material, marca: i.marca, cor: i.cor, peso: String(i.pesoG || 1000), nome: i.nome, categoria: i.categoria, link: i.link, porEmbalagem: String(i.porEmbalagem || 1) })),
+})
 const novaRef = () => `c-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
 const resumoItens = (c: Compra) => c.itens.map((i) => i.tipo === 'filamento' ? `${i.qtd}× ${[i.material, i.cor, i.marca].filter(Boolean).join(' ')}` : `${i.tipo === 'insumo' ? `${i.qtd}× ` : ''}${i.nome}`).join(', ')
 export const formaTexto = (c: Pick<Compra, 'forma' | 'parcelas'>) => `${FORMAS.find((x) => x.value === c.forma)?.label ?? c.forma}${aPrazo(c.forma) && c.parcelas > 1 ? ` ${c.parcelas}x` : ''}`
 
-export function Compras({ mes, hoje, compras, socios, contasFin = [], listas, onSalvar, onExcluir, comprovantes = [], onAnexarComp, abrirCompra }: {
+export function Compras({ mes, hoje, compras, socios, contasFin = [], listas, onSalvar, onEditar, onPrever, onExcluir, comprovantes = [], onAnexarComp, abrirCompra, editarAoAbrir = false }: {
   mes: string; hoje: string; compras: Compra[]; socios: Socio[]; contasFin?: ContaFin[]; abrirCompra?: string // ref ou id: abre direto em leitura (vindo de Movimentos)
+  editarAoAbrir?: boolean // com abrirCompra: abre já no formulário, editando
   listas: { marcas: string[]; cores: string[]; fornecedores: string[] }
   onSalvar: (d: CompraDraft) => Promise<void>; onExcluir: (c: Compra) => Promise<void>
+  onEditar?: (antiga: Compra, d: CompraDraft) => Promise<void>; onPrever?: (antiga: Compra, d: CompraDraft) => PlanoEdicao
   comprovantes?: Comprovante[]; onAnexarComp?: (d: ComprovanteDraft) => Promise<void>
 }) {
   // Comprovante anexado (só à vista): lido no aparelho, ligado à compra ao salvar.
   const [comp, setComp] = useState<DadosComprovante | null>(null)
-  const [f, setF] = useState<Form>(() => vazio(mesDe(hoje) === mes ? hoje : `${mes}-01`))
-  const [ref, setRef] = useState(novaRef)
+  const inicial = abrirCompra ? compras.find((x) => x.ref === abrirCompra || x.id === abrirCompra) : undefined
+  const editarInicial = !!(inicial && editarAoAbrir && onEditar)
+  // Editar compra (11/12/2026): a compra aberta vai para o formulário; a compra nova em andamento fica guardada e volta depois.
+  const [editando, setEditando] = useState<Compra | null>(editarInicial ? inicial! : null)
+  const [guardada, setGuardada] = useState<{ f: Form; ref: string } | null>(null)
+  const [f, setF] = useState<Form>(() => (editarInicial ? compraParaForm(inicial!) : vazio(mesDe(hoje) === mes ? hoje : `${mes}-01`)))
+  const [ref, setRef] = useState(() => (editarInicial ? inicial!.ref : novaRef()))
   const [nota, setNota] = useState('')
   const [salvando, setSalvando] = useState(false)
   const [conferindo, setConferindo] = useState(false)
   // Padrão formulário + lista: a compra aberta aparece em leitura no lugar do formulário; a compra em andamento fica guardada.
-  const [aberta, setAberta] = useState<string | null>(() => (abrirCompra ? compras.find((x) => x.ref === abrirCompra || x.id === abrirCompra)?.id ?? null : null))
+  const [aberta, setAberta] = useState<string | null>(() => (inicial && !editarInicial ? inicial.id : null))
   const dest = useDestaque(compras.map((x) => x.id))
   const [erro, setErro] = useState('')
   // Importar nota fiscal (PDF do DANFE ou XML): cada nota vira uma compra para conferir. Várias de uma vez entram numa fila.
@@ -125,7 +139,31 @@ export function Compras({ mes, hoje, compras, socios, contasFin = [], listas, on
   const lojas = [...new Set(compras.filter((x) => x.local.toLowerCase() === f.local.trim().toLowerCase()).map((x) => x.loja).filter(Boolean))]
   const parcelas = aPrazo(f.forma) && Number.isFinite(pago) && pago > 0 ? dividirParcelas(pago, Math.max(1, num(f.parcelas) || 1)) : []
   // Salvar em dois passos: confere (mostra o que vai acontecer) e confirma. Resultado sempre visível: salvo ou o erro.
-  const conferir = () => { setNota(''); setErro(''); if (c.conferir()) setConferindo(true) }
+  const previa = editando && onPrever && c.mostrar.length === 0 && conferindo ? onPrever(editando, draft) : null
+  const conferir = () => {
+    setNota(''); setErro('')
+    if (!c.conferir()) return
+    // Na edição, o que não pode (rolo em uso, estoque que já saiu) aparece antes de confirmar.
+    const p = editando && onPrever ? onPrever(editando, draft) : null
+    if (p?.erros.length) { setErro(`Não dá para salvar assim: ${p.erros.join(' ')}`); return }
+    setConferindo(true)
+  }
+  const editar = (x: Compra) => {
+    if (!editando) setGuardada({ f, ref })
+    setEditando(x); setF(compraParaForm(x)); setRef(x.ref); setComp(null); setFila([]); setAvisoNota(''); setNota(''); setErro(''); setConferindo(false); c.limpar()
+    setAberta(null); irParaTopo('compra-form')
+  }
+  const sairDaEdicao = () => {
+    setEditando(null); setF(guardada?.f ?? vazio(mesDe(hoje) === mes ? hoje : `${mes}-01`)); setRef(guardada?.ref ?? novaRef()); setGuardada(null); setConferindo(false); c.limpar()
+  }
+  const salvarEdicao = async (antiga: Compra) => {
+    setSalvando(true); setErro('')
+    try {
+      await onEditar!(antiga, draft)
+      sairDaEdicao(); setAberta(antiga.id); dest.destacar(antiga.id); irParaTopo('compra-ficha')
+      setNota(`Alterações salvas: ${money(pago)} em ${ondeComprou(normalizarCompra(draft))}. Rolos, estoque e lançamentos foram ajustados.`)
+    } catch (e) { setErro(`Não foi salva: ${(e as Error).message}`); window.setTimeout(() => document.getElementById('compra-aviso')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50) } finally { setSalvando(false) }
+  }
   const salvar = async () => {
     setSalvando(true); setErro('')
     try {
@@ -147,6 +185,7 @@ export function Compras({ mes, hoje, compras, socios, contasFin = [], listas, on
     } catch (e) { dest.cancelar(); window.setTimeout(() => document.getElementById('compra-aviso')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); setErro(`Não foi salva: ${(e as Error).message} Se o erro continuar, recarregue a página (pode ser versão antiga do app).`) } finally { setSalvando(false) }
   }
   const resumoConfirmar = () => {
+    if (editando && previa) return [`${money(pago)} em ${ondeComprou(normalizarCompra(draft))}`, ...previa.resumo]
     const rolos = rolosDaCompra(draft).length
     const est = insumosDaCompra(draft)
     const partes = [
@@ -171,30 +210,33 @@ export function Compras({ mes, hoje, compras, socios, contasFin = [], listas, on
       { rotulo: 'Link', valor: x.link && <a href={x.link} target="_blank" rel="noopener noreferrer">abrir o pedido</a> },
       { rotulo: 'Nota fiscal', valor: x.chaveNf ? `nº ${x.chaveNf.slice(25, 34).replace(/^0+/, '')}` : '' },
     ]} acoes={<>
+      {onEditar && <button type="button" className="primary" onClick={() => editar(x)}>Editar</button>}
       <BotaoConfirmar label="Excluir" classe="danger" titulo={`Excluir a compra de ${money(totalCompra(x))}?`} acao="Excluir"
         texto="Tira os lançamentos dela, os rolos que ainda não foram usados e devolve o estoque. Não dá para desfazer." onConfirm={() => { void onExcluir(x); setAberta(null) }} />
-      <button type="button" onClick={voltar}>{ICONES.mais}<span>{f.itens.length || f.local ? 'Voltar à compra em andamento' : 'Nova compra'}</span></button>
+      <button type="button" onClick={voltar}>{ICONES.mais}<span>{editando ? 'Voltar à edição' : f.itens.length || f.local ? 'Voltar à compra em andamento' : 'Nova compra'}</span></button>
     </>}>
       <h3>Itens</h3>
       <ul className="caixa-lista">{x.itens.map((i, n) => (
         <li key={n}><span className="caixa-nome">{i.tipo === 'filamento' ? `${i.material} ${i.cor}${i.marca ? ` ${i.marca}` : ''}` : i.nome}<small>{i.tipo === 'filamento' ? 'Filamento' : i.tipo === 'insumo' ? 'Insumo' : i.categoria || 'Despesa'}</small></span>
           <span className="caixa-qtd">{i.qtd} × {money(i.precoCents)}</span><strong className="caixa-tot">{money(totalItem(i))}</strong><span /></li>))}</ul>
-      <p className="note">Para corrigir uma compra, exclua e lance de novo.</p>
+      <p className="note">Editar ajusta rolos, estoque e lançamentos juntos. Rolo já usado e o que já saiu do estoque ficam protegidos.</p>
+      {aberta === x.id && <Aviso info={nota} />}
     </Ficha>
   )
   return (
     <>
       <FormComLista larga form={compraAberta ? ficha(compraAberta) : (
       <section className="card2" id="compra-form" tabIndex={-1}>
-        <h2>Nova compra</h2>
+        <h2>{editando ? `Editar compra em ${ondeComprou(editando)}` : 'Nova compra'}</h2>
+        {editando && <p className="note">Rolos, estoque e lançamentos desta compra se ajustam ao salvar. Rolo já usado e o que já saiu do estoque não podem ficar menores. <button type="button" className="linkish" onClick={sairDaEdicao}>Cancelar edição</button></p>}
         {/* Nota fiscal: lida no aparelho e descartada; da nota fica só a chave (44 números), para não lançar duas vezes. */}
-        <div className="importnota">
+        {!editando && <div className="importnota">
           <span className="lab importlab">Nota fiscal (opcional)<Info label="Importar nota fiscal" text={AJUDA.importarNota} /></span>
           <button type="button" className="importgrande" onClick={() => arquivoRef.current?.click()} disabled={lendo}>{ICONES.abrir}<span>{lendo ? 'Lendo...' : 'Importar nota fiscal (PDF ou XML)'}</span></button>
           <input ref={arquivoRef} type="file" accept="application/pdf,.pdf,.xml,text/xml,application/xml" multiple hidden onChange={(e) => void importar(e.target.files)} />
           {f.chaveNf && <p className="note">Da nota nº {f.chaveNf.slice(25, 34).replace(/^0+/, '')}.{fila.length ? ` ${fila.length} na fila.` : ''} <button type="button" className="linkish" onClick={() => { setF(vazio(f.data)); setFila([]); setAvisoNota('') }}>Descartar</button></p>}
           <Aviso info={avisoNota} />
-        </div>
+        </div>}
         <form onSubmit={(e) => { e.preventDefault(); conferir() }} onChange={() => setConferindo(false)} noValidate>
           <div className="pair">
             <Fld id={c.id('tipoLocal')} missing={c.falta('tipoLocal')} label="Onde comprou" info={AJUDA.ondeComprou}>
@@ -223,7 +265,7 @@ export function Compras({ mes, hoje, compras, socios, contasFin = [], listas, on
               </select>
             </Fld>
           )}
-          {onAnexarComp && !aPrazo(f.forma) && (
+          {onAnexarComp && !editando && !aPrazo(f.forma) && (
             <AnexoComprovante valor={comp} pagoCents={pago} contasFin={contasFin} jaImportados={new Set(comprovantes.map((x) => x.idTransacao).filter(Boolean))}
               onTirar={() => setComp(null)}
               onLido={(d) => {
@@ -283,10 +325,10 @@ export function Compras({ mes, hoje, compras, socios, contasFin = [], listas, on
               <ul>{resumoConfirmar().map((x) => <li key={x}>{x}</li>)}</ul>
               <p className="rowacts">
                 <button type="button" onClick={() => setConferindo(false)} disabled={salvando}>Voltar e corrigir</button>
-                <button type="button" className="primary" onClick={() => void salvar()} disabled={salvando}>{salvando ? 'Salvando...' : 'Confirmar e salvar'}</button>
+                <button type="button" className="primary" onClick={() => void (editando ? salvarEdicao(editando) : salvar())} disabled={salvando}>{salvando ? 'Salvando...' : 'Confirmar e salvar'}</button>
               </p>
             </div>
-          ) : <p className="rowacts"><button type="submit" className="primary">Salvar compra</button></p>}
+          ) : <p className="rowacts">{editando && <button type="button" onClick={sairDaEdicao}>Cancelar</button>}<button type="submit" className="primary">{editando ? 'Salvar alterações' : 'Salvar compra'}</button></p>}
           <div id="compra-aviso"><Aviso info={nota} erro={erro} /></div>
         </form>
       </section>

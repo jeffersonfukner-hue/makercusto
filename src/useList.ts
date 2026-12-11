@@ -47,14 +47,15 @@ export function useList<T extends { id: string }, D>(o: {
     } catch (e) { setMsg((e as Error).message) }
   }
   // Troca um item inteiro (ex.: nova quantidade em estoque).
-  const update = async (next: T) => {
+  // `lancar`: devolve o erro para quem chamou (ex.: editar compra mostra o erro no formulário e para antes de mexer no resto).
+  const update = async (next: T, opc: { lancar?: boolean } = {}) => {
     try {
       await salvando(`Salvando ${oque}`, async (passo) => {
         if (!online) { passo('Gravando neste aparelho'); const l = atual.current.map((x) => (x.id === next.id ? next : x)); setItems(l); o.write(l); return }
         passo('Gravando na nuvem'); await o.api!.update?.(next.id, next)
         passo('Atualizando a lista'); await recarregar()
       })
-    } catch (e) { setMsg((e as Error).message) }
+    } catch (e) { if (opc.lancar) throw e; setMsg((e as Error).message) }
   }
   const importLocal = async () => {
     if (!online) return
