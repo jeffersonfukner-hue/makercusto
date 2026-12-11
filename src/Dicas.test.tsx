@@ -140,3 +140,24 @@ describe('formato caso real', () => {
   })
 })
 
+
+describe('Criar e vender com IA', () => {
+  const ia = DICAS.filter((d) => d.tipo === 'Criar e vender com IA')
+  it('7 passos, em ordem, todos com prompt para copiar', () => {
+    expect(ia.map((d) => d.id)).toEqual(['ia-1-achar-produto', 'ia-2-medidas', 'ia-3-gerar-stl', 'ia-4-sem-suporte', 'ia-5-ajustar-e-kit', 'ia-6-anuncio', 'ia-7-plano-30-dias'])
+    for (const d of ia) expect(d.prompt?.length).toBeGreaterThan(100)
+  })
+  it('card mostra o prompt com o que trocar marcado e o botão Copiar', () => {
+    const html = renderToString(<CardDica d={ia[0]} />)
+    for (const t of ['Prompt para copiar', 'Copiar prompt', '<mark>[suporte de cabo', 'data-prompt=']) expect(html).toContain(t)
+  })
+  it('nascem a testar: o público não vê sem o dono publicar', () => {
+    const pub = renderToString(<Dicas inicial={['superficie-lisa-relevo']} />)
+    expect(pub).not.toContain('Claude no 3D')
+    expect(renderToString(<Dicas dono inicial={['superficie-lisa-relevo']} />)).toContain('Claude no 3D, passo 1')
+  })
+  it('busca acha pelo texto do prompt', () => {
+    expect(buscarDicas(DICAS, 'paquimetro').map((d) => d.id)).toContain('ia-2-medidas')
+    expect(buscarDicas(DICAS, 'OpenSCAD').map((d) => d.id)).toContain('ia-3-gerar-stl')
+  })
+})

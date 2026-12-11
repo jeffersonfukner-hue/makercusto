@@ -1,5 +1,5 @@
 /** Dicas em formato de card de configuração: cada ajuste é uma linha de checklist (campo, onde fica, valor). */
-export const TIPOS_DICA = ['Primeira camada', 'Acabamento', 'Cortar e emendar', 'Peças funcionais', 'Multicor', 'Ajustes e cuidados'] as const
+export const TIPOS_DICA = ['Primeira camada', 'Acabamento', 'Cortar e emendar', 'Peças funcionais', 'Multicor', 'Ajustes e cuidados', 'Criar e vender com IA'] as const
 export type TipoDica = (typeof TIPOS_DICA)[number]
 
 export type Ajuste = { campo: string; onde: string; valor: string; opcional?: boolean }
@@ -32,6 +32,8 @@ export type Dica = {
   ferramenta?: string
   /** Frase do convite para a calculadora, ligada ao assunto da dica. Sem ela, vale o convite padrão. */
   convite?: string
+  /** Texto pronto para colar numa IA (ex.: Claude). O que está entre [colchetes] a pessoa troca. Aparece com botão Copiar. */
+  prompt?: string
 }
 
 export const CONVITE_PADRAO = 'Sabe quanto custa de verdade cada peça que você imprime? Filamento, energia, desgaste e falhas, tudo na conta.'
@@ -40,6 +42,8 @@ export const CONVITE_PADRAO = 'Sabe quanto custa de verdade cada peça que você
 const ORCA = 'Anycubic Slicer Next, Orca e Bambu Studio'
 /** Ajustes feitos fora do fatiador (na mesa, na peça, no filamento). */
 const BANCADA = 'Na bancada'
+/** Dicas feitas numa conversa com o Claude (claude.ai ou app), não no fatiador. */
+const CLAUDE = 'Claude'
 
 export const DICAS: Dica[] = [
   // ===== Primeira camada =====
@@ -908,6 +912,162 @@ export const DICAS: Dica[] = [
     ],
     aviso: 'O bico fica muito quente. Use luva e não encoste no bloco aquecido.',
   },
+
+  // ===== Criar e vender com IA =====
+  // Sequência de 7 passos numa mesma conversa com o Claude: da ideia ao anúncio. Prompts escritos para o MakerCusto
+  // (inspirados num guia que o dono recebeu em 10/12/2026), ligando cada passo ao que o app já faz: Achados, calculadora e Canais de venda.
+  {
+    id: 'ia-1-achar-produto',
+    titulo: 'Claude no 3D, passo 1: achar um produto que já vende',
+    tipo: 'Criar e vender com IA',
+    quando: 'Antes de desenhar qualquer coisa. Comece por uma peça que as pessoas já compram.',
+    variacoes: [{
+      fatiador: CLAUDE,
+      ajustes: [
+        { campo: 'Conversa nova', onde: 'No Claude, pelo site ou pelo app', valor: 'nova' },
+        { campo: 'Busca na web', onde: 'Botão + embaixo da caixa de mensagem › Busca na web', valor: 'ligada' },
+        { campo: 'Tipos de peça', onde: 'Troque a lista entre [colchetes] pelo que te interessa', valor: 'o seu nicho' },
+        { campo: 'Nada de marca', onde: 'Sem logo, marca ou personagem famoso', valor: 'desenho próprio' },
+        { campo: 'Escolher uma ideia', onde: 'Responda na mesma conversa com a ideia escolhida', valor: '1 de 3' },
+      ],
+    }],
+    prompt: 'Quero vender peças impressas em 3D pela internet. Pesquise na web 10 produtos pequenos para casa que estão vendendo bem hoje no Brasil, dentro destes tipos: [suporte de cabo, organizador de gaveta, gancho, vaso, peça de prateleira]. Para cada um, me diga a faixa de preço comum, por que as pessoas compram e do que reclamam nas avaliações. Deixe de fora tudo que tem marca, logo ou personagem famoso. No fim, escolha as 3 melhores para quem está começando, explique o motivo e espere eu escolher uma.',
+    porque: 'Peça que já vende tem procura comprovada. E as reclamações nas avaliações mostram o que a sua versão precisa fazer melhor.',
+    duvidas: [
+      { pergunta: 'Os preços que o Claude traz são confiáveis?', resposta: 'São um retrato do que ele achou na web naquele momento. Abra os anúncios que ele citar e confira antes de decidir.' },
+      { pergunta: 'Onde guardo os anúncios que achei?', resposta: 'Nos Achados do MakerCusto: cole o link do anúncio e, se tiver, o do STL. Lá você vê se vale produzir.' },
+    ],
+    aviso: 'Peça com marca, logo ou personagem famoso pode ser derrubada pela plataforma e dar problema de direito autoral.',
+    convite: 'Achou uma ideia? Antes de produzir, veja quanto ela custa de verdade para você imprimir.',
+  },
+  {
+    id: 'ia-2-medidas',
+    titulo: 'Claude no 3D, passo 2: foto e link para tirar as medidas',
+    tipo: 'Criar e vender com IA',
+    quando: 'Com a ideia escolhida, antes de modelar. Na mesma conversa do passo 1.',
+    variacoes: [{
+      fatiador: CLAUDE,
+      ajustes: [
+        { campo: 'Mesma conversa', onde: 'Continue a conversa do passo 1', valor: 'mesma' },
+        { campo: 'Foto da peça', onde: 'Botão + › foto do celular ou print de um produto', valor: 'anexada' },
+        { campo: 'Link de onde encaixa', onde: 'Página da prateleira, mesa ou produto, colada no prompt', valor: 'colado' },
+        { campo: 'Medir o que faltar', onde: 'Régua ou paquímetro', valor: 'em mm' },
+        { campo: 'Resumo do projeto', onde: 'Leia as 5 linhas antes de seguir', valor: 'conferido' },
+      ],
+    }],
+    prompt: 'Segue a foto de [o objeto] e o link de [onde ele vai encaixar: prateleira, mesa ou produto]: [link]. Leia as medidas na página. Liste cada medida que você vai usar, em milímetros: largura, profundidade, altura e espessura da parede. Se faltar alguma, me peça para medir; não invente. Depois resuma o projeto em 5 linhas para eu conferir antes de você montar qualquer coisa.',
+    porque: 'Medida chutada é o motivo número um de peça que não encaixa. Pedir a lista antes obriga a IA a mostrar de onde tirou cada número.',
+    duvidas: [
+      { pergunta: 'A loja não mostra a espessura da prateleira. E agora?', resposta: 'Meça com paquímetro (ou régua) e mande o número em milímetros. É por isso que o prompt pede para a IA perguntar em vez de chutar.' },
+    ],
+    aviso: 'Nem toda loja mostra todas as medidas. Na dúvida, meça.',
+  },
+  {
+    id: 'ia-3-gerar-stl',
+    titulo: 'Claude no 3D, passo 3: gerar o arquivo STL com código',
+    tipo: 'Criar e vender com IA',
+    quando: 'Depois de conferir as medidas. Na mesma conversa.',
+    variacoes: [{
+      fatiador: CLAUDE,
+      ajustes: [
+        { campo: 'Criar arquivos', onde: 'Configurações › Capacidades › criar e editar arquivos (execução de código)', valor: 'ligado' },
+        { campo: 'Espessura da parede', onde: 'No prompt', valor: '2 mm ou mais' },
+        { campo: 'Medidas no topo do código', onde: 'No prompt: medidas como variáveis', valor: 'pedido' },
+        { campo: 'Quatro vistas', onde: 'Frente, lado, cima e baixo, olhadas com calma', valor: 'conferidas' },
+        { campo: 'Plano B: OpenSCAD', onde: 'Se o STL não aparecer para baixar, peça o código em OpenSCAD', valor: 'se precisar', opcional: true },
+      ],
+    }],
+    prompt: 'Agora monte o modelo 3D com código. Siga o visual da foto, inclusive a textura de fora. Crie um encaixe para prender [na beirada da prateleira]. Paredes com no mínimo 2 mm e cantos arredondados. Deixe todas as medidas como variáveis no topo do código. Exporte um arquivo STL para eu baixar e me mostre 4 imagens do modelo geradas pelo código: frente, lado, cima e baixo.',
+    porque: 'A IA não desenha como um programa de CAD: ela escreve código que gera a peça e devolve o arquivo. Por isso as vistas são desenhos do código, não fotos. Com as medidas em variáveis, outro tamanho é só trocar os números e pedir um STL novo.',
+    duvidas: [
+      { pergunta: 'O que é OpenSCAD?', resposta: 'Um programa grátis que transforma código em peça 3D. Cole o código, gere a peça (F6) e exporte o STL.' },
+      { pergunta: 'Serve para qualquer peça?', resposta: 'Vai bem em peça funcional e geométrica: suporte, caixa, gancho, encaixe, organizador. Personagem e forma orgânica não são o forte.' },
+    ],
+    aviso: 'Antes de imprimir, abra o STL no fatiador e confira as medidas com a régua do próprio programa.',
+  },
+  {
+    id: 'ia-4-sem-suporte',
+    titulo: 'Claude no 3D, passo 4: conferir para imprimir sem suporte',
+    tipo: 'Criar e vender com IA',
+    quando: 'Antes da primeira impressão do STL que a IA gerou.',
+    variacoes: [{
+      fatiador: CLAUDE,
+      ajustes: [
+        { campo: 'Sem suporte', onde: 'Nenhuma parte inclinada mais que 45 graus', valor: '45° no máximo' },
+        { campo: 'Lado para baixo', onde: 'A IA indica qual face vai na mesa', valor: 'fundo reto' },
+        { campo: 'Abrir no fatiador', onde: 'Orca, Bambu Studio, Anycubic Slicer Next ou o da sua impressora', valor: 'STL importado' },
+        { campo: 'Configurações sugeridas', onde: 'Camada, preenchimento, paredes e material', valor: 'ponto de partida' },
+        { campo: 'Tempo e gramas reais', onde: 'O que o fatiador mostra depois de fatiar', valor: 'na calculadora' },
+      ],
+    }],
+    prompt: 'Confira o modelo para impressão 3D antes de eu imprimir. Ele precisa sair sem suporte: nenhuma parte inclinada mais que 45 graus e o fundo reto na mesa. Diga qual lado vai para baixo. Sugira altura de camada, preenchimento, número de paredes, material e uma estimativa de tempo. Se alguma parte puder falhar, corrija o modelo, mande um STL novo e liste o que mudou.',
+    porque: 'Suporte gasta filamento e tempo e deixa marca na peça. E o tempo que a IA dá é estimativa: o número certo de tempo e gramas é o que o fatiador mostra.',
+    aviso: 'Use no preço o tempo e as gramas do fatiador, não os da IA.',
+    convite: 'Fatiou? Coloque o tempo e as gramas na calculadora e veja o custo real da peça.',
+  },
+  {
+    id: 'ia-5-ajustar-e-kit',
+    titulo: 'Claude no 3D, passo 5: ajustar depois do teste e montar o kit',
+    tipo: 'Criar e vender com IA',
+    quando: 'Depois da primeira impressão. Ela é um teste.',
+    variacoes: [{
+      fatiador: CLAUDE,
+      ajustes: [
+        { campo: 'Foto da peça no lugar', onde: 'Botão + › foto', valor: 'anexada' },
+        { campo: 'O que ficou errado', onde: 'Troque o que está entre [colchetes]', valor: 'um problema por vez' },
+        { campo: 'Medidas antes e depois', onde: 'A IA lista cada mudança', valor: 'listadas' },
+        { campo: 'Imprimir de novo', onde: 'Até encaixar', valor: 'encaixou' },
+        { campo: 'Nome do arquivo final', onde: 'Ex.: suporte-cabo-v3.stl', valor: 'com versão' },
+      ],
+    }],
+    prompt: 'Imprimi. Segue a foto e o problema: [apertado demais / folgado / balança / textura lisa demais]. Mude só o necessário e me diga cada medida antes e depois. Mande o STL novo. Quando eu confirmar que encaixou, faça 3 versões para vender em kit: pequena, média e grande, com o mesmo visual, e estime o tempo e as gramas de cada uma.',
+    porque: 'Mudar uma coisa por vez mostra o que resolveu. E o kit de tamanhos aumenta o valor da venda sem desenhar nada do zero.',
+    duvidas: [
+      { pergunta: 'Como coloco o kit no MakerCusto?', resposta: 'Fatie cada tamanho, calcule cada um e use o kit em Canais de venda para ver o preço do conjunto.' },
+    ],
+    convite: 'Três tamanhos, três custos diferentes. Calcule cada um antes de montar o preço do kit.',
+  },
+  {
+    id: 'ia-6-anuncio',
+    titulo: 'Claude no 3D, passo 6: anúncio para cada marketplace',
+    tipo: 'Criar e vender com IA',
+    quando: 'Com a peça testada, o custo calculado e as fotos de verdade.',
+    variacoes: [{
+      fatiador: CLAUDE,
+      ajustes: [
+        { campo: 'Plataforma', onde: 'Troque [colchetes]: Mercado Livre, Shopee, TikTok Shop ou Elo7', valor: 'uma por vez' },
+        { campo: 'Busca na web', onde: 'Botão + › Busca na web (regras mudam)', valor: 'ligada' },
+        { campo: 'Custo da peça', onde: 'O custo calculado no MakerCusto', valor: 'valor real' },
+        { campo: 'Taxas', onde: 'Página oficial da plataforma ou Canais de venda', valor: 'conferidas' },
+        { campo: 'Fotos', onde: 'Da peça impressa, com luz de janela', valor: '7 fotos' },
+      ],
+    }],
+    prompt: 'Escreva o anúncio deste produto para [Mercado Livre]. Pesquise na web as regras atuais de título e de fotos dessa plataforma e siga. Quero: título com as palavras que o comprador digita na busca; descrição com medidas, material, cores e cuidados; e a lista de 7 fotos que devo tirar, dizendo o que cada uma mostra. O custo de produção da peça é R$ [custo do MakerCusto], a embalagem custa R$ [embalagem] e o frete fica em R$ [frete]. Com as taxas atuais da plataforma, mostre quanto sobra por venda.',
+    porque: 'A IA não sabe quanto custa a sua energia, o desgaste da máquina e as falhas. Por isso o prompt já leva o custo que você calculou: a conta de quanto sobra parte de um número real.',
+    duvidas: [
+      { pergunta: 'Posso usar o mesmo texto em todas as plataformas?', resposta: 'Melhor não. Cada uma tem limite de título, regras de foto e taxas próprias. Rode o prompt uma vez para cada plataforma.' },
+    ],
+    aviso: 'Confira as taxas na página oficial da plataforma antes de fechar o preço. As fotos são suas, da peça de verdade.',
+    convite: 'O preço do anúncio começa no custo certo. Calcule grátis e veja quanto sobra em cada canal.',
+  },
+  {
+    id: 'ia-7-plano-30-dias',
+    titulo: 'Claude no 3D, passo 7: plano dos primeiros 30 dias',
+    tipo: 'Criar e vender com IA',
+    quando: 'Com o primeiro produto anunciado ou quase.',
+    variacoes: [{
+      fatiador: CLAUDE,
+      ajustes: [
+        { campo: 'Busca na web', onde: 'Botão + › Busca na web', valor: 'ligada' },
+        { campo: 'Sem impressora ainda', onde: 'Deixe a parte entre [colchetes] no prompt', valor: 'se for o caso', opcional: true },
+        { campo: 'Números marcados como chute', onde: 'A IA indica quais são estimativa', valor: 'marcados' },
+        { campo: 'O que medir', onde: 'Visitas, vendas e avaliações', valor: 'toda semana' },
+      ],
+    }],
+    prompt: 'Monte um plano de 30 dias para essa loja, semana a semana: 5 produtos novos, fotos, anúncios e as primeiras avaliações. Diga quantos produtos anunciar e o que medir toda semana para saber o que repetir. [Se eu ainda não tiver impressora: pesquise na web 3 serviços de impressão 3D por encomenda, compare preço e prazo e mostre quanto sobra por venda.] Marque quais números são estimativa.',
+    porque: 'Um plano semana a semana tira a loja do improviso. Medir toda semana mostra quais produtos repetir e quais largar.',
+    aviso: 'Plano é ponto de partida, não garantia de venda. Confira os números com o que acontecer nas primeiras semanas.',
+  },
 ]
 
 const sem = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
@@ -919,6 +1079,6 @@ export function buscarDicas(lista: Dica[], q: string): Dica[] {
   return lista.filter((d) => sem([
     d.titulo, d.tipo, d.sintoma ?? '', d.quando, d.caso ? `caso real ${d.caso.aconteceu} ${d.caso.pista ?? ''} ${d.caso.causa}` : '',
     ...d.variacoes.flatMap((v) => [v.fatiador, ...v.ajustes.map((a) => `${a.campo} ${a.onde}`)]),
-    ...(d.duvidas ?? []).map((x) => x.pergunta),
+    ...(d.duvidas ?? []).map((x) => x.pergunta), d.prompt ?? '',
   ].join(' ')).includes(termo))
 }

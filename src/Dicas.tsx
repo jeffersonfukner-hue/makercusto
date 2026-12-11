@@ -20,6 +20,19 @@ export function ConviteCalculadora({ texto, href = '#/calculadora' }: { texto?: 
   )
 }
 
+/** Prompt pronto para colar na IA. O que está entre [colchetes] aparece marcado: é o que a pessoa troca. */
+export function PromptDica({ texto }: { texto: string }) {
+  const [copiado, setCopiado] = useState(false)
+  const copiar = () => { void navigator.clipboard?.writeText(texto).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 2000) }) }
+  return (
+    <div className="dica-prompt">
+      <p className="dica-prompt-rotulo">Prompt para copiar <small>troque o que está marcado</small></p>
+      <p className="dica-prompt-texto" data-prompt={texto}>{texto.split(/(\[[^\]]+\])/).map((t, i) => (i % 2 ? <mark key={i}>{t}</mark> : t))}</p>
+      <button type="button" className="dica-copiar" onClick={copiar} aria-live="polite">{copiado ? 'Copiado' : 'Copiar prompt'}</button>
+    </div>
+  )
+}
+
 /** Card de configuração: checklist dos ajustes. As marcações não ficam salvas; o botão Limpar zera. */
 /** `pagina`: na página pública da dica o título é o h1 e as imagens usam o caminho a partir da raiz do site. */
 export function CardDica({ d, pub, hrefCalc, pagina }: { d: Dica; pub?: Publicacao; hrefCalc?: string; pagina?: boolean }) {
@@ -72,6 +85,7 @@ export function CardDica({ d, pub, hrefCalc, pagina }: { d: Dica; pub?: Publicac
           </li>
         ))}
       </ul>
+      {d.prompt && <PromptDica texto={d.prompt} />}
       {d.aviso && <p className="aviso-dica">{d.aviso}</p>}
       <ConviteCalculadora texto={d.convite} href={hrefCalc} />
       <div className="dica-acoes">
