@@ -25,6 +25,7 @@ Regra do projeto: **cada coisa existe em um lugar só.** Mudou ali, muda em tudo
 | Tela travada (sem conta ou sem plano) | `SemConta.tsx` (`TelaBloqueada` com `plano`) | todas as áreas travadas |
 | Menu principal (lateral grafite no computador; barra de baixo com Lançar e Mais no celular) | itens e folhas em `Menu.tsx` (`MENU_PRINCIPAL`, `MENU_MAIS`, `BARRA`, `LANCAR`, `MenuPrincipal`, `FolhaLancar`, `FolhaMais`); `App.tsx` (`Nav`) só monta; ícones em `Icones.tsx`; estilo no bloco "Navegação simplificada" de `styles.css` | todas as telas |
 | Quanto sobra em cada canal (um preço, todos os canais) | `SobraCanais.tsx` sobre `matrizProdutos` (`domain/canais.ts`) | Calculadora |
+| Painel "Espiar" (detalhe por cima, sem sair da tela) | `Modal` com `className="espiar"` (`Janela.tsx`) e estilo no bloco "Ficha do produto" de `styles.css` | Ficha do produto |
 | Alertas do dia | `App.tsx` (`alertasDoDia`) + `AlertasPainel.tsx` | Painel e Início |
 | Acabamento (cantos e espaço) | variáveis `--raio`, `--raio-campo` e `--espaco` no `:root` (bloco "Navegação simplificada" de `styles.css`) | todas as telas |
 | Cadastro completo: documento (CPF ou CNPJ), contato, endereço com CEP automático | `CamposCadastro.tsx` (`CampoDocumento`, `CamposContato`, `CamposEndereco`, `CamposEmpresa`); regras em `domain/endereco.ts`, `domain/documento.ts`, `domain/cadastro.ts` | Clientes, Fornecedores, Canais (loja física) |

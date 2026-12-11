@@ -600,7 +600,7 @@ export default function App() {
         <Nav route="produto" account={account} />
         <ImportBar count={prod.localCount} what="produtos" onImport={prod.importLocal} />
         <AvisoPartes mudancas={atual.mudancas} />
-        <Produto filaments={rolos} printers={prn.items} supplies={stock.items} linhas={linhas} msg={avisoExcluir || prod.msg}
+        <Produto canais={canais} imposto={imposto} meta={metaCanaisPct()} pedidos={!plano || pode(plano, 'pedidos') ? ped.items : null} filaments={rolos} printers={prn.items} supplies={stock.items} linhas={linhas} msg={avisoExcluir || prod.msg}
           semCusto={produtosSemCusto(ped.items, linhas.map((l) => l.name))} onUnica={calcularProduto} produtos={atual.produtos}
           semGcode={!!plano && !pode(plano, 'gcode')}
           onSave={(name, input, kind) => salvando(`Salvando ${kind === 'parte' ? 'parte' : 'produto'}`, async (passo) => {

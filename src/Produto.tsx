@@ -17,6 +17,9 @@ import { fromHMS, toHMS } from './domain/time'
 import type { UserPrinter } from './domain/printers'
 import type { Supply } from './domain/supply'
 import { dataBR, dataHoraBR, money, numero, pct } from './format'
+import { FichaProduto } from './FichaProduto'
+import type { Canal, Imposto } from './domain/canais'
+import type { Pedido } from './domain/pedidos'
 import { readDraft, writeDraft } from './storage'
 import { AJUDA, type AjudaKey } from './ajuda'
 import { Fld, Info, QuickAdd, Segmentos } from './Campos'
@@ -102,6 +105,7 @@ type Props = {
   savedParts?: Linha[]
   onAddFilament?: (d: FilamentDraft) => Promise<void>; onAddPrinter?: (d: UserPrinterDraft) => Promise<void>; onAddSupply?: (d: SupplyDraft) => Promise<void>
   semGcode?: boolean // plano sem importação de G-code: mostra onde liberar
+  canais?: Canal[]; imposto?: Imposto; meta?: number; pedidos?: Pedido[] | null // ficha do produto: quanto sobra por canal e como está vendendo
 }
 
 // Produto aberto no editor (fica no rascunho, para voltar de onde parou).
@@ -115,7 +119,7 @@ const novaParte = (): NovaParte => ({ nome: '', per: '1' })
  * - com produto aberto: a seção escolhida de um lado (resumo, parte, itens, montagem e venda) e a lista das seções do outro.
  * Parte só nomeada fica "a calcular": vira pendência até ter tempo e peso. Cada parte pode ter a sua impressora.
  */
-export function Produto({ filaments, printers, supplies = [], linhas, onSave, onAbrir, onApagar, aberto, onAberto, msg, onAddFilament, onAddPrinter, onAddSupply, savedParts = [], semGcode, semCusto = [], onUnica, produtos = [] }: Props) {
+export function Produto({ filaments, printers, supplies = [], linhas, onSave, onAbrir, onApagar, aberto, onAberto, msg, onAddFilament, onAddPrinter, onAddSupply, savedParts = [], semGcode, semCusto = [], onUnica, produtos = [], canais = [], imposto, meta = 30, pedidos }: Props) {
   const [s, setS] = useState<State>(loadDraft)
   const [ed, setEd] = useState<Editor>(() => {
     // Só volta aberto o produto que tinha nome (problema do dono, 05/12: um rascunho sem nome escondia a lista de produtos).
@@ -388,25 +392,24 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
     const partes = sp ? sp.input.parts.filter((p) => !(sp.input.parts.length === 1 && p.name === 'Lote')) : []
     const novo = () => { setVerId(null); setCad({ nome: '', modo: 'partes', partes: [novaParte()], familia: '', tipo: 'novo' }); irParaTopo('cad-nome') }
     return (
-      <Ficha id="prod-ficha" titulo={l.name} linhas={[
-        { rotulo: 'Tipo', valor: tipoDe(l) },
-        { rotulo: 'Variação de', valor: l.name.includes(SEP) ? familiaDe(l.name) : '' },
-        { rotulo: 'Partes', valor: partes.length ? <ul className="ficha-partes">{partes.map((p, i) => <li key={i}>{p.name}{p.perProduct > 1 ? ` (${p.perProduct} por produto)` : ''}{!(p.hours > 0) && p.lines.every((x) => !(x.modelG + x.flushedG + x.towerG > 0)) ? <span className="loss"> · falta calcular</span> : ` · ${fmtTempo(p.hours)}`}</li>)}</ul> : '' },
-        { rotulo: l.kind === 'parte' ? 'Custo da parte' : 'Custo do produto', valor: money(l.unit) + (l.faltam.length ? ' (incompleto)' : '') },
-        { rotulo: 'Preço sugerido', valor: res ? `${money(res.suggestedPrice)} (margem ${pct((sp?.input.marginPct ?? 0) / 100)})` : '' },
-        { rotulo: 'Preço que você cobra', valor: res && !res.priceIsSuggested ? money(res.price) : '' },
-        { rotulo: 'Itens comprados', valor: sp?.input.bought.length ? sp.input.bought.map((b) => b.name).join(', ') : '' },
-        { rotulo: 'Versões salvas', valor: hist.length > 1 ? `${hist.length} (a última em ${dataHoraBR(l.savedAt)})` : dataHoraBR(l.savedAt) },
-      ]} acoes={<>
+      <FichaProduto l={l} tipo={tipoDe(l)} canais={canais} imposto={imposto} meta={meta} pedidos={pedidos ?? null}
+        partes={partes.map((p) => {
+          const falta = !(p.hours > 0) && p.lines.every((x) => !(x.modelG + x.flushedG + x.towerG > 0))
+          const c = res?.parts.find((x) => x.name === p.name.trim())
+          return { nome: p.name, sub: falta ? 'falta calcular' : `${fmtTempo(p.hours)}${p.perProduct > 1 ? ` · ${p.perProduct} por produto` : ''}`, custo: falta || !c ? null : c.subtotal }
+        })}
+        acoes={<>
         {l.kind !== 'parte' && sp && <button type="button" onClick={() => setVarDe(sp)}>{ICONES.duplicar}<span>Criar variação</span></button>}
         {l.kind === 'parte' && sp && <button type="button" onClick={() => void produtoComParte(sp).catch((e) => setSaveMsg((e as Error).message))}>{ICONES.mais}<span>Criar produto com esta parte</span></button>}
         <button type="button" onClick={() => { if (sp && produtoParaCalcLocal(sp.input) === null) editar(sp, true); else onAbrir(l) }}>{ICONES.calculadora}<span>Consultar custo</span></button>
         <AcoesFicha nome={l.name} onEditar={() => { if (sp) editar(sp); else onAbrir(l) }} onExcluir={() => { onApagar(hist); setVerId(null) }} onNovo={novo} novoLabel="Novo produto" />
       </>}>
+        <p className="note fp-extra">{[l.name.includes(SEP) ? `Variação de ${familiaDe(l.name)}` : '', sp?.input.bought.length ? `Itens: ${sp.input.bought.map((b) => b.name).join(', ')}` : '',
+          hist.length > 1 ? `${hist.length} versões, a última em ${dataHoraBR(l.savedAt)}` : `Salvo em ${dataHoraBR(l.savedAt)}`].filter(Boolean).join(' · ')}</p>
         {l.origem === 'calculo' && <p className="note">Cálculo antigo da Calculadora: Editar abre na Calculadora.</p>}
         {hist.length > 1 && <p className="note">Excluir apaga as {hist.length} versões.</p>}
         <Aviso info={saveMsg} />
-      </Ficha>
+      </FichaProduto>
     )
   })()
 

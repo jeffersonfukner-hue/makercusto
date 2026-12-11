@@ -1471,3 +1471,45 @@ button.folha-fechar { margin-top: 4px; min-height: 44px }
 @media (max-width: 859px) { .calcpainel .sobracanais { order: 2 } }
 /* Barra de baixo: os botões (Lançar e Mais) com ícone em cima e nome embaixo, como os links. */
 @media (max-width: 899px) { .barrabaixo .navitem { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-align: center } }
+
+/* ===== Ficha do produto (10/12/2026, lote 3 do quadro "navegação simplificada") ===== */
+.fichaprod { display: flex; flex-direction: column; gap: var(--espaco) }
+.fp-topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px }
+.fp-topo h2 { margin: 0; font-family: var(--display); font-size: 1.35rem; color: var(--ink) } .fp-topo p { margin: 2px 0 0; color: var(--mute); font-size: .88rem }
+.fp-selo { font-size: .75rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--soft); color: var(--main) }
+.fp-resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 4px }
+.fp-resumo > div { display: flex; flex-direction: column; gap: 3px; border: 1px solid var(--line); border-radius: var(--raio); padding: 10px 12px; min-width: 0 }
+.fp-resumo span { display: inline-flex; align-items: center; gap: 6px; font-size: .82rem; color: var(--label) }
+.fp-resumo strong { font-family: var(--display); font-size: 1.45rem; font-variant-numeric: tabular-nums; color: var(--ink) } .fp-resumo small { color: var(--mute); font-size: .76rem }
+.fp-lucro.bom { background: var(--soft) } .fp-lucro.bom strong { color: var(--main) }
+.fp-lucro.atencao { background: var(--amber-soft) } .fp-lucro.atencao strong { color: var(--amber-ink) }
+.fp-lucro.ruim { background: color-mix(in srgb, var(--warn) 14%, transparent) } .fp-lucro.ruim strong { color: var(--warn) }
+.fp-alerta { margin: 0; font-size: .88rem; background: var(--amber-soft); color: var(--amber-ink); border-radius: var(--raio); padding: 8px 12px }
+.fichaprod .sobracanais { border: 1px solid var(--line); border-radius: var(--raio); padding: 10px 12px; margin: 0 }
+.fp-colunas { display: flex; flex-wrap: wrap; gap: var(--espaco) } .fp-bloco { flex: 1 1 300px; min-width: 0; border: 1px solid var(--line); border-radius: var(--raio); padding: 10px 12px }
+.fp-bloco h3 { margin: 0 0 6px; font-family: var(--display); font-size: 1rem; color: var(--ink) } .fp-bloco .note { margin: 0 0 4px }
+button.fp-espiar { width: 100%; margin-top: 8px; min-height: 44px; justify-content: center }
+.fp-extra { margin: 0 }
+.fichaprod .gain { color: var(--main); font-weight: 600 }
+/* Painel "Espiar": por cima da ficha, ao lado no computador e de baixo no celular. */
+.modal.espiar { display: flex; flex-direction: column; gap: 8px; padding: 16px; width: min(440px, 100%); max-height: 100vh; overflow-y: auto }
+.modal.espiar h2 { margin: 0; font-family: var(--display); font-size: 1.15rem }
+.espiar-lista { list-style: none; margin: 0; padding: 0 }
+.espiar-lista li > span, .espiar-lista li > a { display: flex }
+.espiar-lista li { border-bottom: 1px solid var(--line) }
+.espiar-lista li, .espiar-lista a { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; color: var(--ink); text-decoration: none; font-size: .92rem }
+.espiar-lista a { width: 100%; padding: 0 } .espiar-lista span { display: flex; flex-direction: column; gap: 2px; min-width: 0 } .espiar-lista small { color: var(--mute); font-size: .78rem }
+.espiar-lista strong { white-space: nowrap }
+.espiar-total { display: flex; justify-content: space-between; margin: 4px 0; font-weight: 700 }
+@media (min-width: 900px) {
+  .modalback:has(> .modal.espiar) { justify-content: flex-end; align-items: stretch; padding: 0 }
+  .modal.espiar { height: 100vh; border-radius: 0; box-shadow: -8px 0 24px #0000002e }
+}
+@media (max-width: 899px) {
+  .modalback:has(> .modal.espiar) { align-items: flex-end; padding: 0 }
+  .modal.espiar { width: 100%; max-height: 86vh; border-radius: 12px 12px 0 0; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)) }
+}
+@media (max-width: 599px) {
+  .fp-resumo { grid-template-columns: repeat(3, minmax(0, 1fr)) } .fp-resumo > div { padding: 8px } .fp-resumo strong { font-size: 1.05rem }
+  .fp-resumo small { display: none } .fp-resumo span { font-size: .72rem; line-height: 1.15 }
+}
