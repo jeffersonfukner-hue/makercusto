@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Abas } from './Abas'
 import { CONVITE_PADRAO, DICAS, TIPOS_DICA, buscarDicas, type Dica, type TipoDica } from './dicas'
 import { cloud } from './supabase'
@@ -21,14 +21,15 @@ export function ConviteCalculadora({ texto, href = '#/calculadora' }: { texto?: 
 }
 
 /** Prompt pronto para colar na IA. O que está entre [colchetes] aparece marcado: é o que a pessoa troca. */
-export function PromptDica({ texto }: { texto: string }) {
+/** `acao`: botão extra ao lado do Copiar (ex.: "Abrir no Claude" nos Anúncios). */
+export function PromptDica({ texto, acao }: { texto: string; acao?: ReactNode }) {
   const [copiado, setCopiado] = useState(false)
   const copiar = () => { void navigator.clipboard?.writeText(texto).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 2000) }) }
   return (
     <div className="dica-prompt">
       <p className="dica-prompt-rotulo">Prompt para copiar <small>troque o que está marcado</small></p>
       <p className="dica-prompt-texto" data-prompt={texto}>{texto.split(/(\[[^\]]+\])/).map((t, i) => (i % 2 ? <mark key={i}>{t}</mark> : t))}</p>
-      <button type="button" className="dica-copiar" onClick={copiar} aria-live="polite">{copiado ? 'Copiado' : 'Copiar prompt'}</button>
+      <span className="dica-prompt-acoes"><button type="button" className="dica-copiar" onClick={copiar} aria-live="polite">{copiado ? 'Copiado' : 'Copiar prompt'}</button>{acao}</span>
     </div>
   )
 }

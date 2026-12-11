@@ -15,11 +15,11 @@ export type Recurso = 'gcode' | 'estoque' | 'canais' | 'painel' | 'pedidos' | 'f
 export const PLANO_MINIMO: Record<Recurso, Plano> = { gcode: 'comunidade', estoque: 'comunidade', canais: 'comunidade', painel: 'comunidade', pedidos: 'pro', financeiro: 'pro' }
 export const pode = (p: Plano, r: Recurso) => ORDEM[p] >= ORDEM[PLANO_MINIMO[r]]
 
-export type Limite = 'produtos' | 'rolos' | 'impressoras' | 'produtosComPartes'
+export type Limite = 'produtos' | 'rolos' | 'impressoras' | 'produtosComPartes' | 'anuncios'
 export const LIMITES: Record<Plano, Record<Limite, number>> = {
-  gratis: { produtos: 10, rolos: 5, impressoras: 1, produtosComPartes: 1 },
-  comunidade: { produtos: Infinity, rolos: Infinity, impressoras: Infinity, produtosComPartes: Infinity },
-  pro: { produtos: Infinity, rolos: Infinity, impressoras: Infinity, produtosComPartes: Infinity },
+  gratis: { produtos: 10, rolos: 5, impressoras: 1, produtosComPartes: 1, anuncios: 1 },
+  comunidade: { produtos: Infinity, rolos: Infinity, impressoras: Infinity, produtosComPartes: Infinity, anuncios: Infinity },
+  pro: { produtos: Infinity, rolos: Infinity, impressoras: Infinity, produtosComPartes: Infinity, anuncios: Infinity },
 }
 export const limite = (p: Plano, l: Limite) => LIMITES[p][l]
 
@@ -113,6 +113,7 @@ export const TABELA_PLANOS: { recurso: string; gratis: string; comunidade: strin
   { recurso: 'Importar G-code do fatiador', gratis: 'Não', comunidade: 'Sim', pro: 'Sim' },
   { recurso: 'Painel: respostas de produção e margens', gratis: 'Só o resumo', comunidade: 'Sim', pro: 'Sim' },
   { recurso: 'Estoque de insumos e produtos prontos', gratis: 'Não', comunidade: 'Sim', pro: 'Sim' },
+  { recurso: 'Anúncios para Mercado Livre e Shopee (prompt pronto para IA)', gratis: '1 produto, para testar', comunidade: 'Sem limite', pro: 'Sem limite' },
   { recurso: 'Canais de venda e onde vender', gratis: 'Não', comunidade: 'Sim', pro: 'Sim' },
   { recurso: 'Pedidos, clientes e consignação', gratis: 'Não', comunidade: 'Não', pro: 'Sim' },
   { recurso: 'Controle financeiro: despesas, contas fixas e resultado do mês', gratis: 'Não', comunidade: 'Não', pro: 'Sim' },

@@ -25,6 +25,7 @@ import { normalizarConsig, parseConsig, validarConsig, type Consignacao, type Co
 import { normalizarPronto, ordenarProntos, validarPronto, type Pronto, type ProntoDraft } from './domain/prontos'
 import { MAX_REGISTROS, parseRegistros, type Registro } from './domain/consumo'
 import { SEM_TABELA } from './useRegistros'
+import { parseAnuncios, type Anuncio, type AnuncioDraft } from './domain/anuncios'
 import { normalizarAchado, parseAchados, validarAchado, type Achado, type AchadoDraft, type AnuncioLido } from './domain/achados'
 import { addSavedProduct, productsFromRows, type ProductInput, type SavedProduct } from './domain/product'
 
@@ -171,6 +172,26 @@ export function createCloud(db: Db) {
       async remove(id: string): Promise<void> {
         const { error } = await db.from('insumos').delete().eq('id', id)
         if (error) throw new Error('Não foi possível excluir o item na nuvem.')
+      },
+    },
+    anuncios: {
+      async list(): Promise<Anuncio[]> {
+        const { data, error } = await db.from('anuncios').select('id, produto, canal, dados, atualizado_em').order('atualizado_em', { ascending: false })
+        if (error) throw new Error('Não foi possível carregar os anúncios da nuvem.')
+        return parseAnuncios(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, produto: r.produto, canal: r.canal, dados: r.dados, atualizadoEm: r.atualizado_em }))))
+      },
+      /** Um registro por produto e canal: salvar de novo substitui (upsert). */
+      async save(d: AnuncioDraft): Promise<void> {
+        const { error } = await db.from('anuncios').upsert({ produto: d.produto.trim(), canal: d.canal, dados: d.dados, atualizado_em: new Date().toISOString() }, { onConflict: 'user_id,produto_chave,canal' })
+        if (error) throw new Error(limitMsg('anúncios', 2000, error, 'Não foi possível salvar o anúncio na nuvem.'))
+      },
+      async update(_id: string, a: Anuncio): Promise<void> {
+        const { error } = await db.from('anuncios').upsert({ produto: a.produto.trim(), canal: a.canal, dados: a.dados, atualizado_em: new Date().toISOString() }, { onConflict: 'user_id,produto_chave,canal' })
+        if (error) throw new Error(limitMsg('anúncios', 2000, error, 'Não foi possível salvar o anúncio na nuvem.'))
+      },
+      async remove(id: string): Promise<void> {
+        const { error } = await db.from('anuncios').delete().eq('id', id)
+        if (error) throw new Error('Não foi possível excluir o anúncio na nuvem.')
       },
     },
     achados: {

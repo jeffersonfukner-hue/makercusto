@@ -400,8 +400,9 @@ html { min-height: 100vh; background-repeat: no-repeat }
 .dica-caso-resumo { font-weight: 600; padding-top: 4px; border-top: 1px solid var(--line) }
 .dica-prompt { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--chip) }
 .dica-prompt-rotulo { margin: 0; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ink) } .dica-prompt-rotulo small { font-weight: 400; text-transform: none; letter-spacing: 0; opacity: .75 }
-.dica-prompt-texto { margin: 0; font-size: .88rem; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere } .dica-prompt-texto mark { background: var(--amber-soft); color: var(--amber-ink); border-radius: 3px; padding: 0 2px; font-weight: 600 }
-.dica-copiar { justify-self: start; font-size: .82rem; padding: 4px 12px; min-height: 32px }
+.dica-prompt-texto { margin: 0; white-space: pre-wrap; font-size: .88rem; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere } .dica-prompt-texto mark { background: var(--amber-soft); color: var(--amber-ink); border-radius: 3px; padding: 0 2px; font-weight: 600 }
+.dica-prompt-acoes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
+.dica-copiar { justify-self: start; display: inline-flex; align-items: center; font-size: .82rem; padding: 4px 12px; min-height: 32px }
 .dica .tag.tag-caso { background: var(--chip); color: var(--ink) }
 .dica-convite { display: grid; gap: 8px; padding: 10px 12px; border-left: 3px solid var(--main); background: var(--soft); border-radius: 0 6px 6px 0 } .dica-convite p { margin: 0; font-size: .88rem; color: var(--ink) }
 .btn-convite { justify-self: start; display: inline-flex; align-items: center; min-height: 36px; padding: 6px 14px; border-radius: 6px; background: var(--main); color: var(--on-main); font-weight: 600; font-size: .88rem; text-decoration: none } .btn-convite:hover { filter: brightness(1.08) }

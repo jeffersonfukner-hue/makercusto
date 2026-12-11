@@ -92,6 +92,8 @@ const CONTEUDO: Record<string, Conteudo> = {
     itens: ['Aviso de zona morta: preço em que você recebe menos que um pouco abaixo', 'Taxas de cada canal no lucro do pedido', 'Vendas e lucro por canal no mês'], exemplo: <ExemploCanais /> },
   achados: { titulo: 'Achados', resumo: 'Guarde os links de anúncios que chamaram a atenção e o link do STL do mesmo produto, para analisar depois se vale produzir.',
     itens: ['Cole o link do Mercado Livre, Shopee ou outro marketplace', 'Link do MakerWorld, Printables ou outro site de STL ao lado', 'Quem é da sua equipe também guarda links na mesma lista'] },
+  anuncios: { titulo: 'Anúncios', resumo: 'Título, descrição e fotos de cada produto para o Mercado Livre e a Shopee, com o pedido para a IA já montado com o seu custo e as taxas do canal.',
+    itens: ['Prompt pronto para colar no Claude ou em outra IA, sem custo extra', 'O app separa título, descrição e fotos da resposta', 'Título dentro do limite de cada canal'] },
   consignacao: { titulo: 'Consignação', resumo: 'Peças que você deixa em lojas: o que está em cada loja, quando é o acerto e quanto você recebe.',
     itens: ['Acerto com vendidas e devolvidas', 'Aviso de acerto vencido e de peça parada', 'O que vendeu entra nos seus pedidos'] },
   painel: { titulo: 'Painel', resumo: 'Respostas de produção: quantas peças em N dias, quantas impressoras precisa, quanto filamento comprar, quando a impressora se paga.',

@@ -24,10 +24,11 @@ export function SeloCanal({ nome }: { nome: string }) {
 }
 
 /** Botões de canal no topo da tela Canais de venda: um por canal e "Todos". A escolha vale para todas as abas. */
-export function BotoesCanal({ nomes, sel, onSel }: { nomes: string[]; sel: string; onSel: (n: string) => void }) {
+/** `primeiro`: o botão antes dos canais (padrão "Todos"; nos Anúncios é a "Ficha" do produto). */
+export function BotoesCanal({ nomes, sel, onSel, primeiro = { rotulo: 'Todos', selo: '∑' } }: { nomes: string[]; sel: string; onSel: (n: string) => void; primeiro?: { rotulo: string; selo: string } }) {
   return (
     <div className="canal-botoes" role="group" aria-label="Escolher canal">
-      <button type="button" aria-pressed={sel === TODOS} onClick={() => onSel(TODOS)}><span className="canal-selo" data-marca="todos" aria-hidden="true">∑</span><span>Todos</span></button>
+      <button type="button" aria-pressed={sel === TODOS} onClick={() => onSel(TODOS)}><span className="canal-selo" data-marca="todos" aria-hidden="true">{primeiro.selo}</span><span>{primeiro.rotulo}</span></button>
       {nomes.map((n) => <button type="button" key={n} aria-pressed={foldText(sel) === foldText(n)} onClick={() => onSel(n)}><SeloCanal nome={n} /><span>{n}</span></button>)}
     </div>
   )

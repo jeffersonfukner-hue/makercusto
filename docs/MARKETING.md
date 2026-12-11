@@ -51,3 +51,4 @@ Lista viva para usar depois em landing page, tutorial e vídeo. Sempre que entra
 - Achados: a equipe garimpa anúncios no Mercado Livre e guarda o link junto com o STL do MakerWorld; o app reconhece o site, o código do anúncio e não deixa repetir.
 - Formar preço por canal: toca no logo do marketplace e vê na hora o preço certo, o preço "de" para promoção, quanto cada taxa leva, o piso sem prejuízo e se o preço do concorrente compensa. Avisa quando a tarifa fixa come o lucro e sugere vender em kit.
 - Achados em quadro (Kanban): do anúncio garimpado até o produto no catálogo, cada ideia anda por colunas (novos, analisando, vale produzir, testando, no catálogo), com quanto sobra por peça no próprio cartão.
+- Anúncios (10/12/2026): título, descrição e lista de fotos para Mercado Livre e Shopee com o pedido para a IA já montado com o custo real e as taxas do canal. Sem custo de IA para o cliente além da conta dele; o Grátis testa com 1 produto.

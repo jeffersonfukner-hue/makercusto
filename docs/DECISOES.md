@@ -659,3 +659,10 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Tipo novo de dica com 7 passos numa conversa com o Claude: achar produto, medidas, gerar STL, imprimir sem suporte, ajustar e kit, anúncio por marketplace, plano de 30 dias. Todas nascem **a testar** (sem publicar).
 - Campo novo `prompt` na dica: texto pronto com o que trocar entre [colchetes], marcado em amarelo, com botão "Copiar prompt" (app e página pública). Prompts reescritos para o MakerCusto, ligados aos Achados, à calculadora e a Canais de venda.
 - Depois (proposta em `docs/PLANO_ESTUDIO.md`, aguardando aprovação): aba de anúncios no produto, com prompt preenchido pelo app e sem custo de IA.
+
+## Anúncios, fase 1 do Estúdio (10/12/2026, aprovada pelo dono)
+- Tela **Anúncios** (Mais > Anúncios): produtos na lista ao lado; em cima, botões Ficha / Mercado Livre / Shopee (`BotoesCanal` com a opção `primeiro`); resumo fixo com custo, preço no canal e quanto sobra (preço do canal pela margem do preço salvo, `precoNoCanal`).
+- Ficha do produto (medidas, material e cores, cuidados, STL) vale para todos os canais. Em cada canal: 1) prompt pronto com os números do app (`promptAnuncio`, o que falta vai entre colchetes e aparece marcado), Copiar e Abrir no Claude; 2) cola a resposta e o app separa título, descrição e fotos (`lerResposta`); 3) título com contador do limite do canal, descrição, fotos, Copiar e Salvar.
+- Sem custo de IA: o app só monta o texto. Banco: tabela `anuncios` (um registro por produto e canal, upsert), migração `20261210200000_anuncios.sql`, aplicada e testada em 10/12.
+- Plano: Comunidade e Pro sem limite; Grátis com 1 produto para testar (gatilho `limite_gratis_anuncios` + `LIMITES.anuncios`). Linha nova na tabela de Planos.
+- Depois: fase 2 (do achado ao produto) e fase 3 (kit P/M/G), em `docs/PLANO_ESTUDIO.md`.

@@ -1,7 +1,7 @@
 # Plano: Estúdio de produto (da ideia ao anúncio em cada marketplace)
 
 Pedido do dono em 10/12/2026, a partir de um guia com 7 prompts para criar e vender peças 3D com o Claude.
-Situação: **proposta, aguardando aprovação**. Nada foi construído no app além das 7 dicas (tipo "Criar e vender com IA", a testar).
+Situação: fase 1 **aprovada e feita** (10/12/2026): tela Anúncios (Mais > Anúncios), Mercado Livre e Shopee, recurso dos planos pagos com 1 produto no Grátis para testar. Fases 2 e 3 esperam o dono.
 
 ## 1. A ideia
 
@@ -21,7 +21,7 @@ O que falta no app é o **fio** que liga essas partes a um produto: a ficha téc
 
 ## 2. Como fica (visão de quem usa)
 
-Dentro do produto, uma aba nova **Anúncios** (no padrão formulário + lista):
+Tela própria **Anúncios** (Mais > Anúncios; o plano previa uma aba dentro do produto, mas a tela própria segue o padrão de Canais de venda) (no padrão formulário + lista):
 
 - **Ficha do produto** (preenchida uma vez): medidas em mm, material, cores, cuidados, link do STL, versão (v1, v2...), lista das 7 fotos.
 - **Botões de canal com logo** (o mesmo padrão de Canais de venda). Ao tocar num canal, só o conteúdo muda: título, descrição e preço daquele canal, com quanto sobra (a conta que o app já faz).
@@ -38,9 +38,9 @@ Assim a IA segue as instruções certas, com números reais do app, e **sem cust
 3. **Kit P/M/G**: o prompt do passo 5 + criar as 3 variações do produto de uma vez.
 4. **Depois (exige autorização de gasto)**: chamar a IA direto pelo app. Tem custo por uso; só faz sentido como recurso de plano pago, se o dono quiser.
 
-## 4. Decisões para o dono
+## 4. Decisões do dono (10/12/2026)
 
-- Aprovar a fase 1 como a primeira seção.
-- Nome da aba: "Anúncios" ou "Estúdio".
-- Quais canais entram primeiro: Mercado Livre, Shopee, TikTok Shop, Elo7.
-- Se o recurso entra em todos os planos ou só nos pagos.
+- Fase 1 aprovada. Nome: **Anúncios**. Canais: **Mercado Livre e Shopee**. Recurso dos **planos pagos**.
+- Grátis: o dono sugeriu "1 por semana, por mês, ou 1 para testar e instigar". Feito: **1 produto para testar** (o mais simples de explicar e de travar no banco). Trocar para 1 por mês é só mudar o gatilho `limite_gratis_anuncios`.
+- Limite do título: Mercado Livre 60 caracteres; Shopee aparece como 100 ou 120 conforme a fonte, o app usa 100 (cabe nos dois). Conferir no Seller Centre.
+- A conferir no uso: se o link "Abrir no Claude" (claude.ai/new?q=) abre com o texto no app do celular.

@@ -106,6 +106,9 @@ export const readConsig = (): Consignacao[] => rd('makercusto:consignacoes', par
 export const writeConsig = (l: Consignacao[]) => wr('makercusto:consignacoes', l)
 
 import { parseAchados, type Achado } from './domain/achados'
+import { parseAnuncios, type Anuncio } from './domain/anuncios'
+export const readAnuncios = (): Anuncio[] => rd('makercusto:anuncios', parseAnuncios)
+export const writeAnuncios = (l: Anuncio[]) => wr('makercusto:anuncios', l)
 export const readAchados = (): Achado[] => rd('makercusto:achados', parseAchados)
 export const writeAchados = (l: Achado[]) => wr('makercusto:achados', l)
 
