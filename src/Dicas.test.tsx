@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { renderToString } from 'react-dom/server'
 import { Dicas, CardDica, CardLink, dicasVisiveis } from './Dicas'
 import { LINKS, TIPOS_LINK } from './links'
-import { DICAS, TIPOS_DICA, buscarDicas } from './dicas'
+import { DICAS, TIPOS_DICA, buscarDicas, ultimasPublicadas } from './dicas'
 
 describe('Dicas', () => {
   it('mostra os cards como checklist, com busca, filtro por tipo, prints e Limpar', () => {
@@ -159,5 +159,10 @@ describe('Criar e vender com IA', () => {
   it('busca acha pelo texto do prompt', () => {
     expect(buscarDicas(DICAS, 'paquimetro').map((d) => d.id)).toContain('ia-2-medidas')
     expect(buscarDicas(DICAS, 'OpenSCAD').map((d) => d.id)).toContain('ia-3-gerar-stl')
+  })
+  it('últimas dicas: mais recente primeiro, ignora id que não existe e respeita o limite', () => {
+    const [a, b, c] = DICAS
+    const r = ultimasPublicadas([{ id: a.id, em: '2026-12-01T10:00:00Z' }, { id: 'nao-existe', em: '2026-12-11T10:00:00Z' }, { id: c.id, em: '2026-12-05T10:00:00Z' }, { id: b.id, em: '2026-12-03T10:00:00Z' }], 2)
+    expect(r.map((d) => d.id)).toEqual([c.id, b.id])
   })
 })

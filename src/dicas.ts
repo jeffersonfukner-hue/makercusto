@@ -36,6 +36,12 @@ export type Dica = {
   prompt?: string
 }
 
+/** Dicas publicadas mais recentes primeiro (para o bloco "Últimas dicas" da página inicial). Ignora id que não existe mais no código. */
+export function ultimasPublicadas(pub: { id: string; em: string }[], n = 4): Dica[] {
+  const porId = new Map(DICAS.map((d) => [d.id, d]))
+  return [...pub].sort((a, b) => b.em.localeCompare(a.em)).map((p) => porId.get(p.id)).filter((d): d is Dica => !!d).slice(0, n)
+}
+
 export const CONVITE_PADRAO = 'Sabe quanto custa de verdade cada peça que você imprime? Filamento, energia, desgaste e falhas, tudo na conta.'
 
 /** Família Orca: o Anycubic Slicer Next e o Bambu Studio derivam do mesmo código, os nomes costumam ser iguais. */

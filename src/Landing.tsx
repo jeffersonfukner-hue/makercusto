@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { cloud } from './supabase'
+import { ultimasPublicadas, type Dica } from './dicas'
 
 export function LandingHero() {
   return (
@@ -30,9 +31,36 @@ function Waitlist() {
   )
 }
 
+/** Últimas dicas publicadas, com link para a página pública de cada uma (/dicas/<id>/). Sem banco ou sem dica publicada, não aparece. */
+export function UltimasDicas() {
+  const [lista, setLista] = useState<Dica[]>([])
+  useEffect(() => {
+    if (!cloud) return
+    let vivo = true
+    cloud.dicas.recentes().then((r) => { if (vivo) setLista(ultimasPublicadas(r)) }).catch(() => {})
+    return () => { vivo = false }
+  }, [])
+  if (!lista.length) return null
+  return (
+    <section aria-labelledby="ultimas-dicas">
+      <h2 id="ultimas-dicas">Últimas dicas de impressão 3D</h2>
+      <div className="pp-cards">
+        {lista.map((d) => (
+          <a className="card pp-card" key={d.id} href={`/dicas/${d.id}/`}>
+            <strong>{d.titulo}</strong>
+            <span>{d.sintoma ?? d.quando}</span>
+          </a>
+        ))}
+      </div>
+      <p className="note"><a href="/dicas/">Ver todas as dicas</a></p>
+    </section>
+  )
+}
+
 export function LandingSections() {
   return (
     <div className="landing">
+      <UltimasDicas />
       <section>
         <h2>O que o MakerCusto faz por você</h2>
         <div className="three-cards">

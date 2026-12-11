@@ -18,7 +18,13 @@ Os links entram nas dicas e em Sites úteis, sempre com aviso de que é link de 
 - [ ] Abrir uma página pública de dica (endereço /dicas/nome-da-dica/) numa aba anônima e conferir se aparece
 - [ ] Google Search Console (search.google.com/search-console): adicionar o site e colar aqui o código da tag HTML de verificação
 - [ ] No Search Console, enviar o sitemap: endereço do site + /sitemap.xml
-- [ ] Domínio makercusto.com.br: registrar no registro.br, ligar no Cloudflare Pages (Custom domains) e avisar aqui quando abrir. O Claude troca o endereço do site (VITE_SITE_URL) e as dicas passam a ser makercusto.com.br/dicas/
+- [x] Domínio makercusto.com.br: registrar no registro.br, ligar no Cloudflare Pages (Custom domains) e avisar aqui quando abrir. O Claude troca o endereço do site (VITE_SITE_URL) e as dicas passam a ser makercusto.com.br/dicas/
+- [ ] Cloudflare: Add a site > makercusto.com.br > plano Free. Anotar os 2 nameservers que aparecerem
+- [ ] Registro.br: no domínio, trocar os servidores DNS pelos 2 nameservers da Cloudflare (pode levar algumas horas)
+- [ ] Cloudflare Pages > projeto do MakerCusto > Custom domains: adicionar makercusto.com.br e www.makercusto.com.br (www redireciona para o principal)
+- [ ] Supabase > Authentication > URL Configuration: Site URL https://makercusto.com.br e incluir https://makercusto.com.br/** nas Redirect URLs (manter o .pages.dev enquanto testa)
+- [ ] Google Cloud > credencial OAuth do login: incluir https://makercusto.com.br nas origens autorizadas
+- [ ] Abrir makercusto.com.br, entrar com o Google e avisar aqui. Depois o Claude liga o redirecionamento do .pages.dev para o domínio
 
 ## 3. Conferir o que foi feito
 - [ ] Tela Dicas com a sua conta: aparece a barra "Só você vê esta barra"? Publicar e Tirar do ar funcionam?

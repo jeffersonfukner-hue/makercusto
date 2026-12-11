@@ -877,6 +877,12 @@ export function createCloud(db: Db) {
         if (error) throw new Error('Não foi possível carregar as dicas.')
         return (data ?? []).map((r: any) => String(r.dica_id))
       },
+      /** Publicadas com a data, para "Últimas dicas" na página inicial. */
+      async recentes(): Promise<{ id: string; em: string }[]> {
+        const { data, error } = await db.from('dicas_publicadas').select('dica_id, publicada_em').order('publicada_em', { ascending: false })
+        if (error) throw new Error('Não foi possível carregar as dicas.')
+        return (data ?? []).map((r: any) => ({ id: String(r.dica_id), em: String(r.publicada_em) }))
+      },
       async publicar(id: string, publicar: boolean): Promise<void> {
         const { error } = publicar
           ? await db.from('dicas_publicadas').insert({ dica_id: id })

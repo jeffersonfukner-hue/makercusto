@@ -56,3 +56,4 @@ Lista viva para usar depois em landing page, tutorial e vídeo. Sempre que entra
 - Calculadora nova (10/12/2026): o preço aparece em destaque enquanto você digita e, logo abaixo, quanto sobra em cada canal (venda direta, Mercado Livre, Shopee, TikTok, loja) com as taxas de verdade e o preço que bate a sua meta.
 - Ficha do produto nova (10/12/2026): custo, preço e lucro de cara, quanto sobra em cada canal, para onde vai cada real e quantas peças venderam no mês, com "Espiar" para ver as partes e os pedidos sem sair da tela.
 - Editar compra (11/12/2026): errou o fornecedor ou o tamanho da embalagem? Edite a compra e o app ajusta filamentos, estoque e financeiro juntos, sem mexer no que já foi usado.
+- Domínio próprio (11/12/2026): makercusto.com.br com a calculadora grátis na página inicial e as últimas dicas logo abaixo; as dicas em makercusto.com.br/dicas/ somam força no Google para o mesmo endereço.
