@@ -20,6 +20,12 @@ export const ICONES = {
   canais: <svg {...P} width={22} height={22}><path d="M4 8h16l-1.5 12h-13z" /><path d="M9 8a3 3 0 0 1 6 0" /></svg>,
   planos: <svg {...P} width={22} height={22}><path d="M12 3.5l2.5 5.3 5.8.7-4.3 4 1.1 5.8L12 16.5l-5.1 2.8 1.1-5.8-4.3-4 5.8-.7z" /></svg>,
   cadastros: <svg {...P} width={22} height={22}><path d="M4 6h16M4 12h16M4 18h10" /></svg>,
+  // Menu novo (10/12/2026): casa (Início), pessoas (Clientes), rolo (Filamentos), banco (Conferir extrato), raio (Lançar).
+  casa: <svg {...P} width={22} height={22}><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg>,
+  clientes: <svg {...P} width={22} height={22}><path d="M16 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1" /><circle cx="9.5" cy="7.5" r="3.5" /><path d="M21 20v-1a4 4 0 0 0-3-3.8M16 4.2a3.5 3.5 0 0 1 0 6.6" /></svg>,
+  rolo: <svg {...P} width={22} height={22}><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="3.5" /></svg>,
+  banco: <svg {...P} width={22} height={22}><path d="M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 21h18" /></svg>,
+  baixar: <svg {...P} width={22} height={22}><path d="M12 3v12M7 10l5 5 5-5M4 21h16" /></svg>,
   reticencias: <svg {...P} width={22} height={22}><circle cx="5" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="19" cy="12" r="1.2" /></svg>,
   // Ações de linha (lista, tabela, cartão). Um ícone por ação, o mesmo em todas as telas.
   editar: <svg {...P}><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="M13.5 6.5l4 4" /></svg>,

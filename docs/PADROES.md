@@ -23,7 +23,9 @@ Regra do projeto: **cada coisa existe em um lugar só.** Mudou ali, muda em tudo
 | Ações de linha com ícone (editar, excluir, abrir, duplicar, mais, menos, mensagem, mapa, desfazer, caixa, dinheiro) | `Icones.tsx` (`ICONES`, `Acao`, `AcaoLink`); `BotaoConfirmar` com `icone`; `BotaoExcluir` já usa a lixeira | todas as listas, tabelas e cartões |
 | Logo e ícone da marca | `Logo.tsx` (`Logo`, `IconeMarca`); arquivos fixos em `public/marca/` e `public/favicon.svg` | menu, aba do navegador, ícone do celular |
 | Tela travada (sem conta ou sem plano) | `SemConta.tsx` (`TelaBloqueada` com `plano`) | todas as áreas travadas |
-| Menu principal (barra embaixo no celular, lateral no computador) | `App.tsx` (`Nav`), ícones em `Icones.tsx`, estilo no bloco "Visual 2" de `styles.css` | todas as telas |
+| Menu principal (lateral grafite no computador; barra de baixo com Lançar e Mais no celular) | itens e folhas em `Menu.tsx` (`MENU_PRINCIPAL`, `MENU_MAIS`, `BARRA`, `LANCAR`, `MenuPrincipal`, `FolhaLancar`, `FolhaMais`); `App.tsx` (`Nav`) só monta; ícones em `Icones.tsx`; estilo no bloco "Navegação simplificada" de `styles.css` | todas as telas |
+| Alertas do dia | `App.tsx` (`alertasDoDia`) + `AlertasPainel.tsx` | Painel e Início |
+| Acabamento (cantos e espaço) | variáveis `--raio`, `--raio-campo` e `--espaco` no `:root` (bloco "Navegação simplificada" de `styles.css`) | todas as telas |
 | Cadastro completo: documento (CPF ou CNPJ), contato, endereço com CEP automático | `CamposCadastro.tsx` (`CampoDocumento`, `CamposContato`, `CamposEndereco`, `CamposEmpresa`); regras em `domain/endereco.ts`, `domain/documento.ts`, `domain/cadastro.ts` | Clientes, Fornecedores, Canais (loja física) |
 | Campo em reais (texto para centavos e volta) | `format.ts` (`paraCentavos`, `centavosTexto`) | Financeiro; as telas antigas migram quando forem mexidas |
 | Extrato (rótulo e valor, com linhas de total) | classe `.extrato` em `styles.css` | Financeiro (resultado do mês) |

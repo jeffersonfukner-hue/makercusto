@@ -1343,3 +1343,97 @@ td .linkish .canal-selo, td .linkish { vertical-align: middle } td .linkish .can
   .kanban-card { flex-direction: column; gap: 0 } .kanban-abre { flex-direction: column; gap: 6px } .kanban-abre img, .kanban-semfoto { width: 100%; height: 64px }
   .kanban-mover { flex-direction: row; border-left: 0; border-top: 1px solid var(--line) } .kanban-mover button { min-height: 30px } .kanban-mover button + button { border-top: 0; border-left: 1px solid var(--line) }
 }
+
+/* ===== Navegação simplificada (10/12/2026, quadro "MakerCusto: navegação simplificada", aprovado pelo dono) =====
+   Itens em src/Menu.tsx. Computador: menu lateral grafite, botão "Lançar algo novo" e grupos (Vender, Produzir, Dinheiro).
+   Celular: barra de baixo com Início, Calcular, Lançar (+), Pedidos e Mais; Lançar e Mais abrem uma folha que sobe de baixo.
+   Acabamento do quadro: cantos de 6 px e metade do espaço entre os blocos (vale para o app inteiro). */
+:root { --raio: 6px; --raio-campo: 6px; --espaco: 6px; --menu-acao: #0b8a6a }
+.hero { border-radius: var(--raio) }
+.menulateral { display: none } .barrabaixo { display: none }
+.menugrupo { display: flex; flex-direction: column; gap: 1px }
+.menugrupo-nome { font-size: .68rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--mute); padding: 10px 12px 3px }
+button.lancarbtn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin: 0 0 6px; border: 0; border-radius: var(--raio);
+  background: var(--menu-acao); color: #fff; font-weight: 600; cursor: pointer }
+button.lancarbtn:hover { background: var(--menu-acao); filter: brightness(1.1) }
+
+@media (min-width: 900px) {
+  /* Menu grafite nos dois temas: as variáveis do tema escuro valem só dentro dele (logo e textos acompanham). */
+  .nav { --bg:#14171b; --panel:#1b2227; --ink:#eef1f3; --mute:#a3adb5; --label:#d5dbe0; --line:#2c333b; --line-strong:#46505a; --soft:#1f3a33; --main:#2dd4a7; --chip:#262c33;
+    background: var(--panel); color: var(--ink); border-right: 0; padding: 18px 10px 14px; gap: 2px }
+  .nav .brand { margin-bottom: 14px }
+  .menulateral { display: flex; flex-direction: column; gap: 2px }
+  .nav .menulateral a.navitem, .nav .menulateral .more summary.navitem { min-height: 40px; color: var(--ink); opacity: .92; border-radius: var(--raio) }
+  .nav .menulateral a.navitem:hover, .nav .menulateral .more summary.navitem:hover { background: #26323a; color: #fff; opacity: 1 }
+  .nav .menulateral a.navitem[aria-current], .nav .menulateral .more summary.navitem[aria-current] { background: #e2f5ef; color: #0b3d33; opacity: 1 }
+  .nav .menulateral .more[open] summary.navitem:not([aria-current]) { background: transparent; color: var(--ink) }
+  .nav .menulateral .more .menu { padding-left: 34px } .nav .menulateral .more .menu a { color: var(--mute) } .nav .menulateral .more .menu a:hover { color: var(--ink) }
+  .nav .menulateral .more .menu a[aria-current] { color: var(--main) }
+  .nav .menulateral .more { margin-top: 6px }
+  .nav :focus-visible { outline: 3px solid #f5c542; outline-offset: 1px }
+}
+@media (max-width: 899px) {
+  .navlinks { display: block; padding: 0; background: transparent; border: 0; box-shadow: none; pointer-events: none }
+  .barrabaixo { pointer-events: auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end;
+    padding: 4px max(4px, env(safe-area-inset-left, 0px)) calc(4px + env(safe-area-inset-bottom, 0px)) max(4px, env(safe-area-inset-right, 0px));
+    background: var(--panel); border-top: 1px solid var(--line); box-shadow: 0 -4px 18px #16202a14 }
+  .barrabaixo .navitem { width: 100%; border: 0; background: transparent; cursor: pointer; color: var(--mute); font: 500 .7rem/1.1 var(--texto); padding: 4px 2px; min-height: 52px; border-radius: 0 }
+  .barrabaixo .navitem svg { width: 44px; height: 26px; padding: 2px 11px; border-radius: 999px; box-sizing: border-box }
+  .barrabaixo .navitem[aria-current] { color: var(--main) } .barrabaixo .navitem[aria-current] svg { background: var(--soft) }
+  .barrabaixo .barra-mais { display: inline-flex; align-items: center; justify-content: center; width: 50px; height: 50px; margin-top: -20px; border-radius: 14px;
+    background: var(--menu-acao); color: #fff; box-shadow: 0 6px 16px #0b8a6a59 }
+  .barrabaixo .barra-mais svg { width: 26px; height: 26px; padding: 0; background: transparent !important; stroke-width: 2.6 }
+  .barrabaixo .navitem:focus-visible { outline: 3px solid var(--main); outline-offset: -3px }
+}
+
+/* Folhas Lançar e Mais (usam a janela única do app, src/Janela.tsx). */
+.modal.folha { width: min(420px, 100%); max-height: 86vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 14px }
+.modal.folha h2 { margin: 0 0 4px; font-family: var(--display); font-size: 1.15rem }
+.folha-lista { display: grid; gap: 4px }
+a.folha-op { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 6px 12px; border-radius: var(--raio); background: var(--chip); color: var(--ink); text-decoration: none }
+a.folha-op svg { color: var(--main); flex: none } a.folha-op span { display: flex; flex-direction: column; gap: 1px } a.folha-op small { color: var(--mute); font-size: .78rem }
+a.folha-op:hover { background: var(--soft) }
+.folha-grupo h3 { margin: 6px 2px 4px; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--mute) }
+.folha-grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px }
+.folha-grade a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 76px; padding: 6px 4px; border: 1px solid var(--line); border-radius: var(--raio);
+  background: var(--panel); color: var(--ink); text-decoration: none; font-size: .76rem; font-weight: 600; text-align: center; line-height: 1.15 }
+.folha-grade a svg { color: var(--main) } .folha-grade a[aria-current] { border-color: var(--main); background: var(--soft) }
+.folha-mais > a, .folha-mais .somobilev { align-self: flex-start; font-size: .85rem }
+button.folha-fechar { margin-top: 4px; min-height: 44px }
+@media (max-width: 899px) {
+  .modalback:has(> .modal.folha) { align-items: flex-end; padding: 0 }
+  .modal.folha { width: 100%; border-radius: 12px 12px 0 0; padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)) }
+}
+@media (min-width: 900px) {
+  .modalback:has(> .modal.folha) { justify-content: flex-start; align-items: flex-start; padding: 70px 0 0 calc(var(--lateral) + 8px) }
+}
+
+/* Tela Início (10/12/2026, mesmo quadro). */
+.inicio { display: flex; flex-direction: column; gap: var(--espaco) }
+.inicio-topo h1 { margin: 0; font-family: var(--display); font-size: 1.6rem } .inicio-topo p { margin: 2px 0 0; color: var(--mute); font-size: .9rem }
+.inicio-numeros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px }
+@media (min-width: 700px) { .inicio-numeros { grid-template-columns: repeat(4, minmax(0, 1fr)) } }
+.inicio-numeros a { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--raio); background: var(--panel); color: var(--ink); text-decoration: none; min-width: 0 }
+.inicio-numeros strong { font-family: var(--display); font-size: 1.4rem; font-variant-numeric: tabular-nums } .inicio-numeros span { font-size: .82rem; line-height: 1.2 }
+.inicio-numeros a.escuro { background: var(--ink); border-color: var(--ink); color: var(--panel) }
+.inicio-numeros a.ruim { background: #fbe4de; border-color: #fbe4de; color: #7a2414 } .inicio-numeros a.bom { background: var(--soft); border-color: var(--soft); color: var(--main) }
+:root[data-tema="oficina"] .inicio-numeros a.ruim { background: #3a1a14; border-color: #3a1a14; color: #ffb4a3 }
+.inicio-bloco { background: var(--panel); border: 1px solid var(--line); border-radius: var(--raio); padding: 10px 12px; min-width: 0 }
+.inicio-bloco h2 { margin: 0 0 8px; font-family: var(--display); font-size: 1.02rem; color: var(--ink); font-weight: 700 }
+.inicio-atalhos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px }
+@media (min-width: 700px) { .inicio-atalhos { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) } }
+.inicio-atalhos a { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; min-height: 92px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--raio);
+  background: var(--panel); color: var(--ink); text-decoration: none }
+.inicio-atalhos a:hover { border-color: var(--line-strong) }
+.inicio-atalhos a svg { width: 26px; height: 26px } .inicio-atalhos a span { display: flex; flex-direction: column; gap: 2px }
+.inicio-atalhos a strong { font-size: .98rem } .inicio-atalhos a small { font-size: .78rem; color: var(--mute) }
+.inicio-atalhos a.destaque { background: var(--menu-acao); border-color: var(--menu-acao); color: #fff } .inicio-atalhos a.destaque small { color: #ffffffd9 }
+.inicio-colunas { display: flex; flex-wrap: wrap; gap: var(--espaco) } .inicio-colunas > * { flex: 1 1 320px }
+.inicio .alertaspainel { margin: 0 }
+.inicio-lista { list-style: none; margin: 0; padding: 0 }
+.inicio-lista a { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 48px; padding: 6px 2px; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none }
+.inicio-lista li:last-child a { border-bottom: 0 }
+.inicio-lista span { display: flex; flex-direction: column; gap: 2px; min-width: 0 } .inicio-lista strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .92rem }
+.inicio-lista small { color: var(--mute); font-size: .78rem } .inicio-lista em { font-style: normal; font-weight: 700; white-space: nowrap; font-size: .88rem } .inicio-lista em.ruim { color: var(--warn) }
+.inicio a:focus-visible { outline: 3px solid var(--main); outline-offset: 2px }
+.inicio .startpref { margin: 4px 0 0 }

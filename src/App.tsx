@@ -40,6 +40,8 @@ import { calcParaProduto, produtoParaCalc, calculateCost, faltasCusto, resumoLin
 import { BuscaCampo, Cabecalho } from './BuscaCampo'
 import { idCampo, ListaFaltas } from './Pendencias'
 import { useTabEntreCampos } from './Teclado'
+import { MenuPrincipal } from './Menu'
+import { Inicio } from './Inicio'
 import { ChamadaConta, ROTAS_LIVRES, simulandoAssinatura, simulandoFundador, simulandoPlano, simulandoSemConta, TelaBloqueada } from './SemConta'
 import { AvisoPlano, Planos } from './Planos'
 import { PLANO_MINIMO, RECURSO_DA_ROTA, cabeProduto, nomePlano, pode, type Assinatura, type Plano } from './domain/planos'
@@ -611,6 +613,24 @@ export default function App() {
       </main>
     )
   }
+  // Alertas do dia: os mesmos no Painel e no Início (um lugar só).
+  const alertasDoDia = () => [
+          !plano || pode(plano, 'financeiro') ? alertaAPagar({ socios: soc.items, lancs: lan.items, contas: cfx.items, hoje: hojeISO(),
+            cartoes: Object.fromEntries(cfn.items.filter((x) => x.tipo === 'cartao' && !x.dono).map((x) => [x.id, nomeContaFin(x)])) }) : null,
+          !plano || pode(plano, 'pedidos') ? alertaEntregas(ped.items, hojeISO()) : null,
+          alertaCompra({ rolos: fil.items, insumos: !plano || pode(plano, 'estoque') ? stock.items : [], podeComprar: !plano || pode(plano, 'financeiro'),
+            fila: !plano || pode(plano, 'pedidos') ? fila.items : [], faltas: !plano || pode(plano, 'pedidos') ? faltaImprimir(ped.items, fila.items, atual.produtos, linhas) : [] }),
+  ]
+  if (route === 'inicio' && !semConta) {
+    const al = alertasDoDia()
+    return (
+      <main className="wrap">
+        <Nav route="inicio" account={account} />
+        <Inicio nome={perfil?.nome ?? ''} hoje={hojeISO()} pedidos={!plano || pode(plano, 'pedidos') ? ped.items : null} fila={!plano || pode(plano, 'pedidos') ? fila.items : null}
+          alertas={al.some(Boolean) ? <AlertasPainel alertas={al} /> : null} />
+      </main>
+    )
+  }
   if (route === 'painel') {
     return (
       <main className="wrap">
@@ -623,13 +643,7 @@ export default function App() {
             {(!plano || pode(plano, 'painel')) && <button type="button" onClick={() => setAbaPainel('producao')}>Registrar produção</button>}
             {(!plano || pode(plano, 'pedidos')) && <a className="btnlink primary" href="#/pedidos" onClick={() => { try { sessionStorage.setItem('makercusto:novo-pedido', '1') } catch { /* sem armazenamento */ } }}>Novo pedido</a>}
           </>} />
-        <AlertasPainel alertas={[
-          !plano || pode(plano, 'financeiro') ? alertaAPagar({ socios: soc.items, lancs: lan.items, contas: cfx.items, hoje: hojeISO(),
-            cartoes: Object.fromEntries(cfn.items.filter((x) => x.tipo === 'cartao' && !x.dono).map((x) => [x.id, nomeContaFin(x)])) }) : null,
-          !plano || pode(plano, 'pedidos') ? alertaEntregas(ped.items, hojeISO()) : null,
-          alertaCompra({ rolos: fil.items, insumos: !plano || pode(plano, 'estoque') ? stock.items : [], podeComprar: !plano || pode(plano, 'financeiro'),
-            fila: !plano || pode(plano, 'pedidos') ? fila.items : [], faltas: !plano || pode(plano, 'pedidos') ? faltaImprimir(ped.items, fila.items, atual.produtos, linhas) : [] }),
-        ]} />
+        <AlertasPainel alertas={alertasDoDia()} />
         <AvisoPartes mudancas={atual.mudancas} />
         <ImportBar count={localCalcs} what="cálculos" onImport={importCalcs} />
         <Aviso erro={cloudMsg} />
@@ -722,47 +736,16 @@ function Nav({ route, account }: { route: string; account?: Account }) {
   }, [])
   const abrirCalc = () => { setCampoCalc(ultimoCampo.current?.isConnected ? ultimoCampo.current : null); setCalc((v) => !v) }
   const cur = (r: string) => (route === r ? 'page' : undefined)
-  const close = (e: { currentTarget: Element }) => e.currentTarget.closest('details')?.removeAttribute('open')
-  const registers = ['achados', 'anuncios', 'filamentos', 'marcas', 'cores', 'fornecedores', 'estoque', 'impressoras', 'clientes', 'prontos', 'consignacao']
   return (
     <>
     <nav className="nav" ref={ref} aria-label="Menu principal">
       <a className="brand" href="#/" aria-label="MakerCusto, início"><span className="brandcompleto"><Logo largura={150} /></span><span className="brandicone"><IconeMarca tamanho={48} /></span></a>
+      {/* Menu novo (10/12/2026): itens em src/Menu.tsx. Lateral no computador; barra de baixo com Lançar e Mais no celular. */}
       <div className="navlinks">
-      <a className="navitem" href="#/calculadora" aria-current={cur('calculadora')}>{ICONES.calculadora}<span><span className="curto">Calcular</span><span className="longo">Calculadora</span></span></a>
-      <a className="navitem" href="#/produto" aria-current={cur('produto')}>{ICONES.produtos}<span>Produto</span></a>
-      <a className="navitem" href="#/pedidos" aria-current={cur('pedidos')}>{ICONES.pedidos}<span>Pedidos</span></a>
-      <a className="navitem sodesktop" href="#/producao" aria-current={cur('producao')}>{ICONES.impressora}<span>Produção</span></a>
-      <a className="navitem" href="#/painel" aria-current={cur('painel')}>{ICONES.painel}<span>Painel</span></a>
-      <a className="navitem sodesktop" href="#/financeiro" aria-current={cur('financeiro')}>{ICONES.dinheiro}<span>Financeiro</span></a>
-      <a className="navitem sodesktop" href="#/canais" aria-current={cur('canais')}>{ICONES.canais}<span>Canais</span></a>
-      <a className="navitem sodesktop" href="#/dicas" aria-current={cur('dicas')}>{ICONES.dicas}<span>Dicas</span></a>
-      <details className="more">
-        <summary className="navitem" aria-current={registers.includes(route) ? 'page' : undefined}>{ICONES.cadastros}<span><span className="curto">Mais</span><span className="longo">Cadastros</span></span></summary>
-        <div className="menu">
-          <a className="somobile" href="#/dicas" aria-current={cur('dicas')} onClick={close}>Dicas</a>
-          <a className="somobile" href="#/producao" aria-current={cur('producao')} onClick={close}>Produção</a>
-          <a className="somobile" href="#/financeiro" aria-current={cur('financeiro')} onClick={close}>Financeiro</a>
-          <a href="#/clientes" aria-current={cur('clientes')} onClick={close}>Clientes</a>
-          <a className="somobile" href="#/canais" aria-current={cur('canais')} onClick={close}>Canais de venda</a>
-          <a href="#/achados" aria-current={cur('achados')} onClick={close}>Achados (links de anúncios)</a>
-          <a href="#/anuncios" aria-current={cur('anuncios')} onClick={close}>Anúncios (Mercado Livre e Shopee)</a>
-          <a href="#/consignacao" aria-current={cur('consignacao')} onClick={close}>Consignação</a>
-          <a href="#/prontos" aria-current={cur('prontos')} onClick={close}>Produtos prontos</a>
-          <a href="#/filamentos" aria-current={cur('filamentos')} onClick={close}>Filamentos</a>
-          <a href="#/marcas" aria-current={cur('marcas')} onClick={close}>Marcas</a>
-          <a href="#/cores" aria-current={cur('cores')} onClick={close}>Cores e tipos</a>
-          <a href="#/fornecedores" aria-current={cur('fornecedores')} onClick={close}>Fornecedores</a>
-          <a href="#/estoque" aria-current={cur('estoque')} onClick={close}>Estoque de insumos</a>
-          <a href="#/impressoras" aria-current={cur('impressoras')} onClick={close}>Impressoras</a>
-          <a href="#/inicio" aria-current={cur('inicio')} onClick={close}>Início e preferências</a>
-          <a href="#/ajuda" aria-current={cur('ajuda')} onClick={close}>Ajuda (perguntas e respostas)</a>
+        <MenuPrincipal route={route} extraMais={<>
+          {donoAtual && <a href="#/qa" aria-current={cur('qa')}>Área administrativa</a>}
           <VersaoApp email={account?.user} className="somobilev" />
-          {donoAtual && <a href="#/qa" aria-current={cur('qa')} onClick={close}>Área administrativa</a>}
-          <a className="somobile" href="#/planos" aria-current={cur('planos')} onClick={close}>Planos</a>
-        </div>
-      </details>
-      <a className="navitem sodesktop" href="#/planos" aria-current={cur('planos')}>{ICONES.planos}<span>Planos</span></a>
+        </>} />
       </div>
       {/* Celular: as ferramentas ficam na barra de cima. Computador: elas vão para o cabeçalho do topo e aqui fica só o Sair. */}
       <span className="navtools">

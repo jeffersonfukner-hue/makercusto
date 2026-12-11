@@ -666,3 +666,11 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Sem custo de IA: o app só monta o texto. Banco: tabela `anuncios` (um registro por produto e canal, upsert), migração `20261210200000_anuncios.sql`, aplicada e testada em 10/12.
 - Plano: Comunidade e Pro sem limite; Grátis com 1 produto para testar (gatilho `limite_gratis_anuncios` + `LIMITES.anuncios`). Linha nova na tabela de Planos.
 - Depois: fase 2 (do achado ao produto) e fase 3 (kit P/M/G), em `docs/PLANO_ESTUDIO.md`.
+
+## Navegação simplificada (10/12/2026, quadro "MakerCusto: navegação simplificada", aprovado pelo dono)
+- Lote 1 (feito): menu lateral grafite nos dois temas, com "Lançar algo novo" no topo e grupos Vender, Produzir e Dinheiro; o resto em "Mais opções". Celular: barra de baixo Início, Calcular, Lançar (+), Pedidos, Mais (antes: Calcular, Produto, Pedidos, Painel, Mais). Lançar e Mais abrem uma folha que sobe de baixo (no computador, ao lado do menu). Itens em `src/Menu.tsx`.
+- Tela Início (#/inicio) refeita: saudação, 4 números do dia (para entregar, na fila, atrasados, entregues no mês, em grade 2x2 no celular, sem rolar para o lado), 8 botões grandes, os mesmos alertas do Painel e os pedidos em andamento. A preferência "ao entrar, abrir" continua no fim.
+- Acabamento: cantos de 6 px (`--raio`, `--raio-campo`) e espaço menor entre blocos (`--espaco: 6px`), pedido do dono para caber mais na tela.
+- "Conferir extrato" no menu abre o Financeiro na aba Bancos e cartões (o Financeiro passou a aceitar também `movimentos` e `bancos` ao abrir).
+- Próximos lotes, aprovados no mesmo quadro: Calculadora em passos com o resultado fixo ao lado (no celular, preso no topo) e "quanto sobra em cada canal"; ficha do produto com custo, preço, lucro, canais e "Espiar" em painel lateral.
+- Sobrou no mês (no quadro) ficou como "entregues no mês" no Início até o Financeiro ter uma função pura para o resultado do mês reaproveitável.

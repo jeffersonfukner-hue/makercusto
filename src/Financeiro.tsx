@@ -71,7 +71,7 @@ export function Financeiro({ pedidos, filamentos, lancs, contas, onAddLanc, onUp
   // Aviso do Painel pode abrir direto uma aba (ex.: Contas ou Sócios).
   const [inicio] = useState(() => { try { const a = sessionStorage.getItem(ABRIR_ABA_FIN); sessionStorage.removeItem(ABRIR_ABA_FIN); return a } catch { return null } })
   const [sub, setSub] = useState<Sub>(() => (inicio === 'compras' ? { ver: 'compra', n: 1 } : { ver: 'lanc', n: 0 }))
-  const [aba, setAba] = useState<Aba>(() => (inicio === 'compras' ? 'movimentos' : inicio === 'contas' || inicio === 'socios' ? inicio : 'resultado'))
+  const [aba, setAba] = useState<Aba>(() => (inicio === 'compras' ? 'movimentos' : inicio === 'contas' || inicio === 'socios' || inicio === 'movimentos' || inicio === 'bancos' ? inicio : 'resultado'))
   const lancar = (tipo: TipoLancamento) => setSub((x) => ({ ver: 'lanc', tipo, n: x.n + 1 }))
   const abrirCompra = (abrir?: string) => setSub((x) => ({ ver: 'compra', abrir, n: x.n + 1 }))
   const [mes, setMes] = useState(mesDe(hoje))
