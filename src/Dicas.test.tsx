@@ -48,6 +48,13 @@ describe('Dicas', () => {
       }
     }
   })
+  it('seção Filamentos: dica do Onyon3D PLA Special Marble com faixa da etiqueta e prints', () => {
+    const d = DICAS.find((x) => x.id === 'onyon3d-pla-special-marble')!
+    expect(d.tipo).toBe('Filamentos')
+    const html = renderToString(<CardDica d={d} />)
+    for (const t of ['Onyon3D', '190 a 220 °C', '215 °C', '210 °C', 'Placa PEI Texturizada', 'dicas/onyon-marble-temperaturas.png']) expect(html).toContain(t)
+    expect(renderToString(<Dicas dono inicial={[]} />)).toContain('Filamentos')
+  })
   it('sites úteis: botão de modo, card com link seguro e aviso de afiliado só para o dono', () => {
     expect(renderToString(<Dicas />)).toContain('Sites úteis (')
     const meshy = LINKS.find((l) => l.id === 'link-meshy')!

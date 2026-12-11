@@ -690,3 +690,8 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Página `/privacidade/` (11/12): gerada no build, no sitemap e no rodapé das páginas públicas; link também no formulário da lista de espera. Diz só o que o app faz hoje (o que guarda, para que, onde fica, como pedir para apagar ou sair). Mudou o que o app guarda, atualizar `paginaPrivacidade`.
 - Depois: envio de e-mail para a lista quando as vendas abrirem (hoje é copiar os e-mails); link "Privacidade" também dentro do app.
 
+
+## Dicas: seção "Filamentos" (11/12/2026, pedido do dono)
+- Novo tipo de dica "Filamentos": uma dica por filamento e marca, com a faixa da etiqueta, o perfil no fatiador e prints em português (público brasileiro usa o fatiador em português).
+- Primeira: Onyon3D PLA Special Marble (`onyon3d-pla-special-marble`), a testar. Valores comprovados no Anycubic Slicer Next com Kobra X e bico 0,4: bico 215/210 °C, mesa 60 °C, ventoinha 0% na 1ª camada. Prints em `public/dicas/onyon-marble-*`.
+- Depois: dica de configuração da peça decorativa com esse filamento, só quando o dono confirmar que a impressão deu certo.

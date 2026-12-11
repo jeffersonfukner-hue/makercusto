@@ -1,5 +1,5 @@
 /** Dicas em formato de card de configuração: cada ajuste é uma linha de checklist (campo, onde fica, valor). */
-export const TIPOS_DICA = ['Primeira camada', 'Acabamento', 'Cortar e emendar', 'Peças funcionais', 'Multicor', 'Ajustes e cuidados', 'Criar e vender com IA'] as const
+export const TIPOS_DICA = ['Primeira camada', 'Acabamento', 'Cortar e emendar', 'Peças funcionais', 'Multicor', 'Ajustes e cuidados', 'Filamentos', 'Criar e vender com IA'] as const
 export type TipoDica = (typeof TIPOS_DICA)[number]
 
 export type Ajuste = { campo: string; onde: string; valor: string; opcional?: boolean }
@@ -917,6 +917,50 @@ export const DICAS: Dica[] = [
       { pergunta: 'E se não resolver?', resposta: 'Troque o bico. É uma peça barata e de desgaste.' },
     ],
     aviso: 'O bico fica muito quente. Use luva e não encoste no bloco aquecido.',
+  },
+
+  // ===== Filamentos =====
+  {
+    id: 'onyon3d-pla-special-marble',
+    titulo: 'Onyon3D PLA Special Marble: como configurar no fatiador',
+    tipo: 'Filamentos',
+    quando: 'Ao colocar um rolo de PLA Special Marble da Onyon3D na impressora pela primeira vez. Crie o perfil uma vez e use em todas as peças com esse rolo.',
+    variacoes: [{
+      fatiador: ORCA,
+      ajustes: [
+        { campo: 'Perfil próprio do filamento', onde: 'Filamento › botão ⋯ do slot › Editar. Parta do PLA da sua impressora e salve com o nome Onyon PLA Marble', valor: 'perfil novo' },
+        { campo: 'Tipo', onde: 'Configurações de material › Filamento › Informações básicas › Tipo', valor: 'PLA' },
+        { campo: 'Diâmetro', onde: 'Informações básicas › Diâmetro (está na etiqueta do rolo)', valor: '1,75 mm' },
+        { campo: 'Preço', onde: 'Informações básicas › Preço: quanto você pagou no rolo de 1 kg', valor: 'o seu preço' },
+        { campo: 'Temperatura recomendada do bico', onde: 'Informações básicas › Temperatura recomendada do bico: Mín e Máx da etiqueta', valor: '190 a 220 °C' },
+        { campo: 'Bico na primeira camada', onde: 'Filamento › Temperatura de impressão › Bico › Primeira camada', valor: '215 °C' },
+        { campo: 'Bico nas outras camadas', onde: 'Filamento › Temperatura de impressão › Bico › Outras camadas', valor: '210 °C' },
+        { campo: 'Mesa (Placa PEI Texturizada)', onde: 'Filamento › Temperatura da mesa › Placa PEI Texturizada, primeira e outras camadas. A etiqueta pede 55 a 65 °C', valor: '60 °C' },
+        { campo: 'Ventoinha na primeira camada', onde: 'Resfriamento › Resfriamento para camada específica › Special layers (First layer): velocidade do ventilador', valor: '0%' },
+        { campo: 'Ventoinha no resto da peça', onde: 'Resfriamento › Ventilador de resfriamento da peça › limiares mínimo e máximo', valor: '60 a 100%' },
+        { campo: 'Fluxo volumétrico máximo', onde: 'Filamento › Limitação de fluxo volumétrico. Se a peça sair com falhas em alta velocidade, baixe', valor: '13 mm³/s' },
+        { campo: 'Bico da impressora', onde: 'Na bancada: as partículas do efeito mármore pedem bico de 0,4 mm ou maior', valor: '0,4 mm ou maior' },
+        { campo: 'Salvar o perfil', onde: 'Ícone de disquete no topo das Configurações de material', valor: 'salvo' },
+      ],
+    }],
+    porque: 'O PLA Marble leva partículas que imitam pedra, por isso a peça sai fosca, com pintinhas, e as linhas de camada aparecem menos. Fora isso, imprime como um PLA comum, dentro da faixa da etiqueta. Começar no meio da faixa (210 °C) dá margem para subir se a peça sair fraca ou baixar se aparecerem fiapos.',
+    duvidas: [
+      { pergunta: 'O que diz a etiqueta do rolo?', resposta: 'Onyon3D, PLA Special Marble, item ASP0101: bico de 190 a 220 °C, mesa de 55 a 65 °C, rolo de 1 kg e filamento de 1,75 mm.' },
+      { pergunta: 'Por que criar um perfil só para esse rolo?', resposta: 'Para não mexer no perfil de PLA que você usa nos outros rolos. Com o nome da marca no perfil, você vê na lista de filamentos qual rolo está em cada slot e o fatiador usa a temperatura certa.' },
+      { pergunta: 'O campo Fornecedor continua mostrando outra marca. Tem problema?', resposta: 'Não. O perfil herda o fornecedor do PLA que serviu de base. O que conta para a impressão são as temperaturas, o tipo e o diâmetro.' },
+      { pergunta: 'Posso usar bico de 0,2 mm?', resposta: 'Não é recomendado. As partículas do efeito mármore podem entupir bicos finos. Com 0,4 mm ou maior não precisa trocar nada.' },
+      { pergunta: 'A peça saiu fraca ou com falhas. O que ajustar primeiro?', resposta: 'Suba o bico de 5 em 5 °C, sem passar de 220 °C. Se aparecerem fiapos, desça de 5 em 5 °C, sem passar de 190 °C. Uma torre de temperatura (menu Calibração) mostra o melhor valor para o seu rolo.' },
+      { pergunta: 'Precisa secar o filamento?', resposta: 'Como todo PLA, guarde o rolo fechado e com sílica quando não estiver usando. Rolo úmido estala no bico e deixa a superfície áspera.' },
+    ],
+    prints: [
+      { imagem: 'dicas/onyon-marble-etiqueta.jpg', legenda: 'Etiqueta do rolo: PLA Special Marble, bico 190 a 220 °C, mesa 55 a 65 °C, 1 kg, 1,75 mm' },
+      { imagem: 'dicas/onyon-marble-slots.png', legenda: 'Perfil Onyon PLA Marble escolhido nos slots da lista de filamentos' },
+      { imagem: 'dicas/onyon-marble-informacoes.png', legenda: 'Informações básicas: tipo PLA, 1,75 mm e temperatura recomendada do bico de 190 a 220 °C' },
+      { imagem: 'dicas/onyon-marble-temperaturas.png', legenda: 'Bico a 215 °C na primeira camada e 210 °C nas outras; mesa a 60 °C na Placa PEI Texturizada' },
+      { imagem: 'dicas/onyon-marble-resfriamento.png', legenda: 'Resfriamento: ventoinha desligada na primeira camada e de 60 a 100% no resto da peça' },
+    ],
+    aviso: 'Valores testados no Anycubic Slicer Next com a Kobra X e bico de 0,4 mm. Em outra impressora, use como ponto de partida e respeite a faixa da etiqueta.',
+    convite: 'Filamento especial custa mais que o PLA comum. Coloque o preço do seu rolo na calculadora e veja quanto custa cada peça.',
   },
 
   // ===== Criar e vender com IA =====
