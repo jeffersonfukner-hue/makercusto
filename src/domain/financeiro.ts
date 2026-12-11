@@ -218,3 +218,16 @@ export function parcelasAPagar(lancs: Lancamento[], hoje: string, cartoes: Recor
 export function aportesDoMes(lancs: Lancamento[], mes: string): number {
   return lancs.filter((l) => l.tipo === 'aporte' && mesDe(l.data) === mes).reduce((t, l) => t + l.valorCents, 0)
 }
+
+/** Cartões do topo da aba Contas: quanto falta pagar no mês (contas fixas e parcelas, atrasadas de antes incluídas), quanto já foi pago e o que está atrasado. */
+export function resumoContasMes(doMes: ContaDoMes[], parcelas: ParcelaAPagar[], mes: string) {
+  const abertas = doMes.filter((x) => !x.pago)
+  const parcMes = parcelas.filter((p) => p.vence.slice(0, 7) <= mes)
+  const atrasadas = [...abertas.filter((x) => x.atrasada).map((x) => x.conta.valorCents), ...parcMes.filter((p) => p.atrasada).map((p) => p.valor)]
+  return {
+    faltaPagar: abertas.reduce((s, x) => s + x.conta.valorCents, 0) + parcMes.reduce((s, p) => s + p.valor, 0),
+    contasAbertas: abertas.length + parcMes.length,
+    pago: doMes.reduce((s, x) => s + (x.pago ? x.pago.valorCents : 0), 0),
+    atrasadas: atrasadas.length, atrasadoValor: atrasadas.reduce((s, v) => s + v, 0),
+  }
+}

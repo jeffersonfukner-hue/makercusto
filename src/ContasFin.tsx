@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Aviso } from './Aviso'
 import { Combo, DateParts, Fld, Label, QuickForm, Segmentos } from './Campos'
 import { ICONES } from './Icones'
+import type { Sinal } from './FichaBase'
 import { AcoesFicha, Ficha, FormComLista, ListaLateral, TituloLista, useFormLista } from './FormLista'
 import { ListaFaltas } from './Pendencias'
 import { Tabela } from './Tabela'
@@ -55,12 +56,14 @@ export function ContasFin({ hoje, lista, socios, lancs, pedidos, compras, fatura
     const movs = ehCartao ? [] : movimentosConta(x, lancs, pedidos)
     const prox = doCartao(x.id)[0]
     return (
-      <Ficha id={fl.fichaId} titulo={`${nomeContaFin(x)}${x.ativa ? '' : ' (parado)'}`} linhas={[
-        { rotulo: 'Tipo', valor: ehCartao ? 'Cartão de crédito' : 'Conta no banco' }, { rotulo: 'De quem', valor: donoTexto(x.dono, socios) },
-        { rotulo: 'Saldo hoje', valor: ehCartao ? '' : <strong className={saldo < 0 ? 'loss' : undefined}>{sinal(saldo)}</strong> },
+      <Ficha id={fl.fichaId} titulo={`${nomeContaFin(x)}${x.ativa ? '' : ' (parado)'}`} sub={donoTexto(x.dono, socios)} selo={ehCartao ? 'Cartão de crédito' : 'Conta no banco'}
+        resumo={ehCartao
+          ? [{ rotulo: 'Próxima fatura', valor: prox ? money(prox.valor) : 'nada', sub: prox ? `vence ${diaBR(prox.vence)}` : x.dono ? 'paga pelo sócio' : 'nada em aberto', sinal: (prox?.atrasada ? 'ruim' : '') as Sinal },
+            { rotulo: 'Fecha e vence', valor: x.fechamento ? `dia ${x.fechamento} / ${x.vencimento}` : 'não informado' }]
+          : [{ rotulo: 'Saldo hoje', valor: sinal(saldo), sub: `começou com ${sinal(x.saldoInicialCents)} em ${diaBR(x.saldoDesde)}`, sinal: (saldo < 0 ? 'ruim' : 'bom') as Sinal },
+            { rotulo: 'Movimentos', valor: movs.length, sub: 'desde o saldo inicial' }]}
+        linhas={[
         { rotulo: 'Banco, agência e conta', valor: !ehCartao && x.numero ? [x.bancoCodigo, x.agencia, x.numero].filter(Boolean).join(' · ') : '' },
-        { rotulo: 'Fecha / vence', valor: ehCartao && x.fechamento ? `dia ${x.fechamento} / dia ${x.vencimento}` : '' },
-        { rotulo: 'Próxima fatura', valor: ehCartao ? (prox ? `${money(prox.valor)} em ${diaBR(prox.vence)}` : x.dono ? 'paga pelo sócio' : 'nada em aberto') : '' },
       ]} acoes={<>
         {!ehCartao && <button type="button" onClick={() => { setConferida(''); setConferindo(x) }}>{ICONES.dinheiro}<span>Conferir com o banco</span></button>}
         <AcoesFicha nome={nomeContaFin(x)} onEditar={() => fl.editar(x)} onExcluir={emUso(x.id) ? undefined : () => { onRemove(x.id); fl.fechar() }} onNovo={fl.novo} novoLabel="Nova conta ou cartão" />

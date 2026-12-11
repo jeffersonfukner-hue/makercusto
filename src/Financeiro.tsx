@@ -24,9 +24,10 @@ import { Tabela } from './Tabela'
 import { AJUDA } from './ajuda'
 import {
   APORTES, aportesDoMes, CATEGORIA_FILAMENTO, CATEGORIA_RECEITA, ENTRADAS, categoriasUsadas, RETIRADAS, contasDoMes, parcelasAPagar, type ParcelaAPagar, faltasConta, faltasLancamento, mesDe, nomeMes, resultadoMes, somarMes,
-  type ContaDoMes, type ContaFixa, type ContaFixaDraft, type Lancamento, type LancamentoDraft, type TipoLancamento,
+  type ContaDoMes, type ContaFixa, type ContaFixaDraft, type Lancamento, type LancamentoDraft, type TipoLancamento, resumoContasMes,
 } from './domain/financeiro'
-import { hojeISO, type Pedido } from './domain/pedidos'
+import { hojeISO, resumoPedidos, type Pedido } from './domain/pedidos'
+import { CartoesResumo, type Sinal } from './FichaBase'
 import type { Filament } from './domain/filament'
 import type { Registro } from './domain/consumo'
 import type { Supply } from './domain/supply'
@@ -145,7 +146,7 @@ export function Financeiro({ pedidos, filamentos, lancs, contas, onAddLanc, onUp
         )}
       </div>
       <div role="tabpanel" id="painel-contas" aria-labelledby="tab-contas" hidden={aba !== 'contas'}>
-        <Contas mes={mes} hoje={hoje} doMes={doMes} contas={contas} onPagar={onAddLanc} onDesfazer={onRemoveLanc} parcelas={parcelas} onPagarParcela={onPagarParcela} contasEmpresa={contasEmpresa}
+        <Contas aReceber={resumoPedidos(pedidos, hoje).aReceber} mes={mes} hoje={hoje} doMes={doMes} contas={contas} onPagar={onAddLanc} onDesfazer={onRemoveLanc} parcelas={parcelas} onPagarParcela={onPagarParcela} contasEmpresa={contasEmpresa}
           onAdd={onAddConta} onUpdate={onUpdateConta} onRemove={onRemoveConta} />
       </div>
       <div role="tabpanel" id="painel-bancos" aria-labelledby="tab-bancos" hidden={aba !== 'bancos'}>
@@ -253,16 +254,19 @@ function Lancamentos({ mes, hoje, lancs, contas, contasFin, filamentos, socios, 
     const l = x.lanc
     const daCompra = !!l?.compraId
     return (
-      <Ficha titulo={l ? TIPO_ROTULO[l.tipo] : 'Filamento cadastrado'} linhas={[
-        { rotulo: 'Valor', valor: <strong>{money(x.valor)}</strong> },
-        { rotulo: l?.aPagar ? 'Vence em' : l?.tipo === 'aporte' ? 'Data' : l?.tipo === 'receita' ? 'Recebido em' : 'Pago em', valor: diaBR(l?.aPagar && l.vence ? l.vence : x.data) },
-        { rotulo: 'Categoria', valor: x.categoria },
+      <Ficha titulo={l ? TIPO_ROTULO[l.tipo] : 'Filamento cadastrado'} sub={x.categoria} selo={l?.aPagar ? 'A pagar' : entra(x) ? 'Entrada' : 'Saída'}
+        resumo={[
+          { rotulo: 'Valor', valor: `${entra(x) ? '+' : '−'} ${money(x.valor)}`, sinal: (entra(x) ? 'bom' : '') as Sinal },
+          { rotulo: l?.aPagar ? 'Vence em' : l?.tipo === 'aporte' ? 'Data' : l?.tipo === 'receita' ? 'Recebido em' : 'Pago em', valor: diaBR(l?.aPagar && l.vence ? l.vence : x.data),
+            sinal: (l?.aPagar ? 'atencao' : '') as Sinal },
+        ]}
+        linhas={[
         { rotulo: 'Descrição', valor: l ? l.descricao : x.descricao },
         { rotulo: 'Conta fixa', valor: l?.contaId ? nomeConta(l.contaId) ?? 'conta fixa' : '' },
         { rotulo: l?.tipo === 'despesa' ? 'Pago por' : 'Sócio', valor: l?.socioId ? nomeSocio(l.socioId) : l?.tipo === 'despesa' ? 'Caixa da empresa' : '' },
         { rotulo: l?.tipo === 'aporte' || l?.tipo === 'receita' ? 'Entrou na conta' : 'Pago com', valor: l && fin(l.contaFinId) ? nomeContaFin(fin(l.contaFinId)!) : '' },
         { rotulo: 'Volta para o sócio', valor: l?.socioId && (l.tipo === 'despesa' || l.tipo === 'aporte') ? (l.devolver ? `Sim${l.vence && !l.aPagar ? `, até ${diaBR(l.vence)}` : ''}` : 'Não, investimento') : '' },
-        { rotulo: 'Situação', valor: l?.aPagar ? 'A pagar (marque na aba A pagar)' : '' },
+        { rotulo: 'Situação', valor: l?.aPagar ? 'A pagar: marque o pagamento na aba Contas' : '' },
       ]} acoes={<>
         {l && !daCompra && <button type="button" className="primary" onClick={() => editar(l)}>Editar</button>}
         {daCompra && onAbrirCompra && <button type="button" className="primary" onClick={() => onAbrirCompra(l!.compraId, true)}>Editar a compra</button>}
@@ -374,7 +378,8 @@ function Lancamentos({ mes, hoje, lancs, contas, contasFin, filamentos, socios, 
   )
 }
 
-function Contas({ mes, hoje, doMes, contas, onPagar, onDesfazer, onAdd, onUpdate, onRemove, parcelas, onPagarParcela, contasEmpresa }: {
+function Contas({ mes, hoje, doMes, contas, onPagar, onDesfazer, onAdd, onUpdate, onRemove, parcelas, onPagarParcela, contasEmpresa, aReceber }: {
+  aReceber: number
   mes: string; hoje: string; doMes: ContaDoMes[]; contas: ContaFixa[]
   parcelas: ParcelaAPagar[]; onPagarParcela: (l: Lancamento[], data: string, contaFinId: string) => Promise<void>; contasEmpresa: Opcao[]
   onPagar: (d: LancamentoDraft) => Promise<void>; onDesfazer: (id: string) => void
@@ -388,16 +393,27 @@ function Contas({ mes, hoje, doMes, contas, onPagar, onDesfazer, onAdd, onUpdate
   const { f, setF, c, editando, nota } = fl
   const vence = (x: ContaFixa) => `todo dia ${x.dia}${x.diaUtil ? ' (ou dia útil seguinte)' : ''}`
   const fichaConta = (x: ContaFixa) => (
-    <Ficha id={fl.fichaId} titulo={x.nome} linhas={[
-      { rotulo: 'Valor previsto', valor: money(x.valorCents) }, { rotulo: 'Vence', valor: vence(x) }, { rotulo: 'Categoria', valor: x.categoria },
-      { rotulo: 'Situação', valor: x.ativa ? 'Ativa' : 'Parada' }, { rotulo: 'Desde', valor: nomeMes(x.desde) },
-    ]} acoes={<AcoesFicha nome={x.nome} onEditar={() => fl.editar(x)} onExcluir={() => { onRemove(x.id); fl.fechar() }} onNovo={fl.novo} novoLabel="Nova conta fixa" />}>
+    <Ficha id={fl.fichaId} titulo={x.nome} sub={`${x.categoria} · desde ${nomeMes(x.desde)}`} selo={x.ativa ? 'Ativa' : 'Parada'}
+      resumo={(() => { const m = doMes.find((k) => k.conta.id === x.id); return [
+        { rotulo: 'Valor previsto', valor: money(x.valorCents) },
+        { rotulo: 'Vence', valor: `dia ${x.dia}`, sub: x.diaUtil ? 'ou no dia útil seguinte' : 'todo mês' },
+        { rotulo: `Em ${nomeMes(mes)}`, valor: m ? (m.pago ? money(m.pago.valorCents) : m.atrasada ? 'Atrasada' : 'A pagar') : 'Não vale', sub: m ? (m.pago ? `paga em ${diaBR(m.pago.data)}` : `vence ${diaBR(m.venc)}`) : 'conta parada ou ainda não começou',
+          sinal: (m ? (m.pago ? 'bom' : m.atrasada ? 'ruim' : 'atencao') : '') as Sinal },
+      ] })()}
+      linhas={[]} acoes={<AcoesFicha nome={x.nome} onEditar={() => fl.editar(x)} onExcluir={() => { onRemove(x.id); fl.fechar() }} onNovo={fl.novo} novoLabel="Nova conta fixa" />}>
       <p className="note">Excluir a conta não apaga os pagamentos já lançados. Para parar de pagar, edite e desmarque "Conta ativa".</p>
     </Ficha>
   )
   const situacao = (x: ContaDoMes) => x.pago ? `Paga em ${diaBR(x.pago.data)}` : x.atrasada ? 'Atrasada' : x.venc === hoje ? 'Vence hoje' : 'A pagar'
+  const rc = resumoContasMes(doMes, parcelas, mes)
   return (
     <>
+      <CartoesResumo itens={[
+        { rotulo: 'Falta pagar', valor: money(rc.faltaPagar), sub: rc.contasAbertas ? `${rc.contasAbertas} ${rc.contasAbertas === 1 ? 'conta ou parcela' : 'contas e parcelas'} até ${nomeMes(mes)}` : 'nada em aberto', sinal: rc.faltaPagar ? 'atencao' : 'bom' },
+        { rotulo: 'Já pago no mês', valor: money(rc.pago), sub: 'contas fixas pagas' },
+        { rotulo: 'Atrasado', valor: money(rc.atrasadoValor), sub: rc.atrasadas ? `${rc.atrasadas} vencida${rc.atrasadas === 1 ? '' : 's'}` : 'nada atrasado', sinal: rc.atrasadas ? 'ruim' : 'bom' },
+        { rotulo: 'A receber de pedidos', valor: <a href="#/pedidos">{money(aReceber)}</a>, sub: 'pedidos em aberto', info: 'O que os clientes ainda devem nos pedidos em aberto. Toque para abrir Pedidos.' },
+      ]} />
       <section className="card2">
         <h2>Contas de {nomeMes(mes)}</h2>
         {doMes.length ? (
