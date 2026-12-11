@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { avisoAtivo, configDe, normalizarWhats, sumiu, taxas, usuariosCsv, type UsuarioAdmin } from './admin'
+import { avisoAtivo, configDe, esperaCsv, juntarEspera, normalizarWhats, ondeEntrou, sumiu, taxas, usuariosCsv, type UsuarioAdmin } from './admin'
 
 const S = (ini: string, cadastros: number, ativaram: number, v2: number, v4 = 0) => ({ ini, cadastros, ativos: 0, ativaram, voltaram_s2: v2, voltaram_s4: v4, erros: 0 })
 describe('área administrativa', () => {
@@ -20,5 +20,16 @@ describe('área administrativa', () => {
     expect(sumiu(u, hoje)).toBe(true)
     expect(sumiu({ ...u, ultimoUso: null }, hoje)).toBe(false)
     expect(usuariosCsv([u], hoje).split('\n')[1]).toBe('a@b.com;2026-11-01;2026-11-20;17;pro;Pedidos, Calculadora;3')
+  })
+  it('lista de espera: uma pessoa por e-mail, desde a entrada mais antiga, mais nova primeiro', () => {
+    const p = juntarEspera([
+      { origem: 'site', chave: 's1', email: 'Ana@Gmail.com ', criadoEm: '2026-12-05T10:00:00Z', ordem: null },
+      { origem: 'fundador', chave: 'u1', email: 'ana@gmail.com', criadoEm: '2026-12-01T10:00:00Z', ordem: 3 },
+      { origem: 'site', chave: 's2', email: 'bia@gmail.com', criadoEm: '2026-12-10T10:00:00Z', ordem: null },
+    ])
+    expect(p.map((x) => x.email)).toEqual(['bia@gmail.com', 'ana@gmail.com'])
+    expect(p[1].desde).toBe('2026-12-01T10:00:00Z')
+    expect(ondeEntrou(p[1])).toBe('Página inicial e Fundadores (nº 3)')
+    expect(esperaCsv(p).split('\n')[2]).toBe('ana@gmail.com;2026-12-01;Página inicial e Fundadores (nº 3)')
   })
 })

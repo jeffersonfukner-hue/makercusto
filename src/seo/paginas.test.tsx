@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DICAS } from '../dicas'
 import { LINKS } from '../links'
-import { descricaoDica, paginaDica, paginaIndice, paginaSites, robots, sitemap } from './paginas'
+import { descricaoDica, paginaDica, paginaIndice, paginaPrivacidade, paginaSites, robots, sitemap } from './paginas'
 
 const o = { site: 'https://exemplo.pages.dev', css: ['/assets/index.css'] }
 const lisa = DICAS.find((d) => d.id === 'superficie-lisa-relevo')!
@@ -48,5 +48,10 @@ describe('páginas públicas das dicas', () => {
     expect(s).not.toContain('afiliado')
     expect(sitemap([gruda], o.site, '2026-12-05', true)).toContain('/dicas/sites-uteis/')
     expect(sitemap([gruda], o.site, '2026-12-05')).not.toContain('sites-uteis')
+  })
+  it('privacidade: canonical, o que guarda, como sair e no sitemap', () => {
+    const h = paginaPrivacidade(o)
+    for (const t of ['<link rel="canonical" href="https://exemplo.pages.dev/privacidade/" />', '<h1>Privacidade no MakerCusto</h1>', 'só o seu e-mail', 'sair da lista de espera', 'wa.me/5543998650196']) expect(h).toContain(t)
+    expect(sitemap([], o.site, '2026-12-11')).toContain('<loc>https://exemplo.pages.dev/privacidade/</loc>')
   })
 })

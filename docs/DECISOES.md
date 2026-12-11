@@ -686,3 +686,7 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - "Últimas dicas" (`UltimasDicas` em `Landing.tsx`): até 4, mais recentes pela data de publicação (`cloud.dicas.recentes`, `ultimasPublicadas` com teste); só para quem está sem conta, logo depois da calculadora.
 - Ligar DNS, Cloudflare Pages, Supabase Auth e OAuth do Google: tarefas do dono em `docs/TAREFAS.md`.
 - Depois: redirecionar `makercusto-preview.pages.dev` para o domínio quando o dono confirmar que o domínio abre e o login funciona.
+- Lista de espera na Área do dono (11/12, dono): aba "Lista de espera" com as duas listas juntas por e-mail (página inicial: só e-mail; Fundadores do Pro: conta Google e ordem). Copiar e-mails, baixar planilha e "Tirar da lista" com confirmação. Banco: `admin_lista_espera()` e `admin_remover_espera()` só para o dono (migração 20261211160000, aplicada; teste em rls17). Contas em `domain/admin.ts` (`juntarEspera`, `ondeEntrou`, `esperaCsv`).
+- Página `/privacidade/` (11/12): gerada no build, no sitemap e no rodapé das páginas públicas; link também no formulário da lista de espera. Diz só o que o app faz hoje (o que guarda, para que, onde fica, como pedir para apagar ou sair). Mudou o que o app guarda, atualizar `paginaPrivacidade`.
+- Depois: envio de e-mail para a lista quando as vendas abrirem (hoje é copiar os e-mails); link "Privacidade" também dentro do app.
+

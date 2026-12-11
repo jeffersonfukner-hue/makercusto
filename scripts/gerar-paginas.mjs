@@ -1,4 +1,4 @@
-// Gera as páginas públicas das dicas publicadas, o sitemap e o robots.txt dentro de dist/ (depois do vite build).
+// Gera as páginas públicas das dicas publicadas, a de privacidade, o sitemap e o robots.txt dentro de dist/ (depois do vite build).
 // Lê do banco só quais dicas estão publicadas (leitura aberta). Sem banco ou com erro, não gera páginas de dica e o build segue.
 // Endereço do site: VITE_SITE_URL (padrão: o domínio oficial makercusto.com.br, decisão do dono em 11/12/2026). Verificação do Google: VITE_GOOGLE_VERIFICACAO (opcional).
 import fs from 'node:fs/promises'
@@ -60,6 +60,8 @@ for (const d of lista) {
   await fs.mkdir(path.join(dist, 'dicas', d.id), { recursive: true })
   await fs.writeFile(path.join(dist, 'dicas', d.id, 'index.html'), mod.paginaDica(d, lista, o))
 }
+await fs.mkdir(path.join(dist, 'privacidade'), { recursive: true })
+await fs.writeFile(path.join(dist, 'privacidade', 'index.html'), mod.paginaPrivacidade(o))
 await fs.writeFile(path.join(dist, 'sitemap.xml'), mod.sitemap(lista, site, new Date().toISOString().slice(0, 10), sites.length > 0))
 await fs.writeFile(path.join(dist, 'robots.txt'), mod.robots(site))
 console.log(`[páginas] ${lista.length} página(s) de dica, ${sites.length} site(s) útil(eis), sitemap e robots.txt em dist/ (site: ${site}).`)

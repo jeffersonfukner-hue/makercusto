@@ -60,7 +60,7 @@ function Rodape() {
   return (
     <footer className="pp-rodape">
       <p><strong>MakerCusto</strong>: custo e preço de peças impressas em 3D, com filamento, energia, desgaste e falhas na conta.</p>
-      <p><a href="/#/calculadora">Usar a calculadora grátis</a> · <a href="/dicas/">Todas as dicas</a></p>
+      <p><a href="/#/calculadora">Usar a calculadora grátis</a> · <a href="/dicas/">Todas as dicas</a> · <a href="/privacidade/">Privacidade</a></p>
     </footer>
   )
 }
@@ -149,8 +149,47 @@ export function paginaSites(links: Link[], o: Opcoes): string {
     'Links oficiais para baixar o OrcaSlicer e outros fatiadores, consertar STL, fazer litofania, criar modelos com IA e tirar o fundo da foto do anúncio.', '/dicas/sites-uteis/', corpo)
 }
 
+/** Política de privacidade (11/12/2026). Texto simples, só com o que o app faz hoje. Mudou o app, muda aqui. */
+export function paginaPrivacidade(o: Opcoes, atualizada = '11/12/2026'): string {
+  const corpo = renderToStaticMarkup(
+    <>
+      <Topo />
+      <main className="wrap pp-main">
+        <nav className="pp-trilha" aria-label="Você está em"><a href="/">Início</a> › <span>Privacidade</span></nav>
+        <h1>Privacidade no MakerCusto</h1>
+        <p className="lead">O que guardamos, para que serve e como pedir para apagar. Atualizada em {atualizada}.</p>
+        <h2>Quem cuida dos dados</h2>
+        <p>O MakerCusto é feito e mantido por Jefferson Fuckner, em Siqueira Campos (PR). Dúvidas e pedidos sobre seus dados: WhatsApp <a href="https://wa.me/5543998650196">(43) 99865-0196</a> ou o botão de ajuda dentro do app.</p>
+        <h2>O que guardamos</h2>
+        <ul>
+          <li><strong>Calculadora sem conta:</strong> nada vai para o nosso servidor. Os valores ficam só no seu navegador.</li>
+          <li><strong>Lista de espera da página inicial:</strong> só o seu e-mail e a data em que você entrou.</li>
+          <li><strong>Conta (entrar com Google):</strong> o e-mail e o nome da sua conta Google. Não recebemos sua senha.</li>
+          <li><strong>O que você cadastra no app:</strong> cálculos, produtos, filamentos, fornecedores, clientes, pedidos e lançamentos financeiros. É seu: só você (e quem você convidar para a sua equipe) vê.</li>
+          <li><strong>Registro de uso:</strong> quais telas e ações foram usadas e quando, sem o conteúdo (nunca valores, clientes ou cálculos). Serve para saber o que melhorar.</li>
+          <li><strong>Pedidos de ajuda:</strong> o texto que você escreve, a tela, a versão do app e o tipo de aparelho.</li>
+        </ul>
+        <h2>Para que usamos</h2>
+        <ul>
+          <li>Fazer o app funcionar e guardar o que você salvou.</li>
+          <li>Avisar quem está na lista de espera quando os planos pagos abrirem. Nada de spam e nada de lista vendida.</li>
+          <li>Responder pedidos de ajuda e melhorar o app.</li>
+        </ul>
+        <p>Não vendemos nem alugamos dados para ninguém e não mostramos anúncios.</p>
+        <h2>Onde ficam</h2>
+        <p>No Supabase (banco de dados, servidores em São Paulo) e na Cloudflare (hospedagem do site). As fontes do site vêm do Google Fonts. Esses serviços só processam os dados para o site funcionar.</p>
+        <h2>Seus direitos (LGPD)</h2>
+        <p>Você pode pedir a qualquer momento para ver, corrigir ou apagar seus dados, ou para sair da lista de espera. É só mandar mensagem no WhatsApp acima ou pelo botão de ajuda do app. Respondemos em até 15 dias.</p>
+        <ConviteCalculadora href="/#/calculadora" />
+      </main>
+      <Rodape />
+    </>,
+  )
+  return casca(o, 'Privacidade | MakerCusto', 'O que o MakerCusto guarda, para que usa e como pedir para apagar seus dados ou sair da lista de espera.', '/privacidade/', corpo)
+}
+
 export function sitemap(publicadas: Dica[], site: string, hoje: string, temSites = false): string {
-  const urls = ['/', '/dicas/', ...(temSites ? ['/dicas/sites-uteis/'] : []), ...publicadas.map((d) => `/dicas/${d.id}/`)]
+  const urls = ['/', '/dicas/', ...(temSites ? ['/dicas/sites-uteis/'] : []), ...publicadas.map((d) => `/dicas/${d.id}/`), '/privacidade/']
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `  <url><loc>${esc(site + u)}</loc><lastmod>${hoje}</lastmod></url>`).join('\n')}

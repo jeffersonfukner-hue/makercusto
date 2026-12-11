@@ -26,7 +26,7 @@ function Waitlist() {
         <span className="input"><input type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@exemplo.com" /></span></label>
       <button type="submit" className="primary">Quero ser avisado</button>
       {msg && <p className={state === 'erro' ? 'errors' : 'note'} role="status">{msg}</p>}
-      <small>Usamos o e-mail só para avisar sobre os planos pagos. Nada de spam.</small>
+      <small>Usamos o e-mail só para avisar sobre os planos pagos. Nada de spam. Para sair da lista, é só pedir. <a href="/privacidade/">Privacidade</a></small>
     </form>
   )
 }

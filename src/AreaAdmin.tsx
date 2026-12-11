@@ -1,5 +1,5 @@
 // Área administrativa (plano aprovado pelo dono em 07/12/2026, docs/PLANO_ADMIN.md).
-// Resumo (painel de decisão), Usuários, Ajuda (tickets), Configurações, Tarefas e Teste guiado. Só a conta do dono vê.
+// Resumo (painel de decisão), Usuários, Lista de espera, Ajuda (tickets), Configurações, Tarefas e Teste guiado. Só a conta do dono vê.
 import { useCallback, useEffect, useState } from 'react'
 import { Abas } from './Abas'
 import { Aviso } from './Aviso'
@@ -13,15 +13,15 @@ import { baixarArquivo } from './baixarArquivo'
 import type { createCloud } from './cloud'
 import { recarregarConfig, useConfigSistema } from './configSistema'
 import {
-  diasDesde, EVENTOS_ATIVACAO, normalizarWhats, pct, ROTULO_EVENTO, ROTULO_TELA, sumiu, taxas, usuariosCsv,
-  type ResumoAdmin, type StatusTicket, type Ticket, type UsuarioAdmin,
+  diasDesde, esperaCsv, EVENTOS_ATIVACAO, juntarEspera, normalizarWhats, ondeEntrou, pct, ROTULO_EVENTO, ROTULO_TELA, sumiu, taxas, usuariosCsv,
+  type LinhaEspera, type PessoaEspera, type ResumoAdmin, type StatusTicket, type Ticket, type UsuarioAdmin,
 } from './domain/admin'
 import { versaoApp } from './domain/suporte'
 import { diaBR } from './format'
 import { salvando } from './salvamento'
 
 type ApiAdmin = ReturnType<typeof createCloud>['admin']
-type Aba = 'adm-resumo' | 'adm-usuarios' | 'adm-ajuda' | 'adm-config' | 'adm-tarefas' | 'adm-qa'
+type Aba = 'adm-resumo' | 'adm-usuarios' | 'adm-espera' | 'adm-ajuda' | 'adm-config' | 'adm-tarefas' | 'adm-qa'
 const p100 = (v: number | null) => (v === null ? '-' : `${v}%`)
 
 export function AreaAdmin({ api, qa }: { api: ApiAdmin | null; qa: ApiQA }) {
@@ -30,15 +30,16 @@ export function AreaAdmin({ api, qa }: { api: ApiAdmin | null; qa: ApiQA }) {
   return (
     <>
       <Abas rotulo="Área administrativa" ativa={aba} onChange={setAba} rolar abas={[
-        { chave: 'adm-resumo', titulo: 'Resumo' }, { chave: 'adm-usuarios', titulo: 'Usuários' },
+        { chave: 'adm-resumo', titulo: 'Resumo' }, { chave: 'adm-usuarios', titulo: 'Usuários' }, { chave: 'adm-espera', titulo: 'Lista de espera' },
         { chave: 'adm-ajuda', titulo: 'Ajuda', contagem: abertos, pendente: abertos > 0 }, { chave: 'adm-config', titulo: 'Configurações' },
         { chave: 'adm-tarefas', titulo: 'Tarefas' }, { chave: 'adm-qa', titulo: 'Teste guiado' },
       ]} />
       <div role="tabpanel" id={`painel-${aba}`} aria-labelledby={`tab-${aba}`}>
-        {!api && (aba === 'adm-resumo' || aba === 'adm-usuarios' || aba === 'adm-ajuda' || aba === 'adm-config')
+        {!api && (aba === 'adm-resumo' || aba === 'adm-usuarios' || aba === 'adm-espera' || aba === 'adm-ajuda' || aba === 'adm-config')
           ? <section className="card2"><p className="note">Entre na conta do administrador para ver estes dados.</p></section>
           : aba === 'adm-resumo' ? <Resumo api={api!} onAbertos={setAbertos} />
           : aba === 'adm-usuarios' ? <Usuarios api={api!} />
+          : aba === 'adm-espera' ? <ListaEspera api={api!} />
           : aba === 'adm-ajuda' ? <Tickets api={api!} onAbertos={setAbertos} />
           : aba === 'adm-config' ? <Configuracoes api={api!} />
           : aba === 'adm-tarefas' ? <TesteGuiado key="tarefas" api={qa} md={tarefasMd} textos={TEXTOS_TAREFAS} />
@@ -146,6 +147,50 @@ function Usuarios({ api }: { api: ApiAdmin }) {
         { titulo: 'Ações', cel: (u) => u.acoes30d, cls: () => 'num' },
       ]} />
     </section>
+  )
+}
+
+/** Lista de espera: uma pessoa por e-mail, nas duas listas (página inicial e Fundadores). Copiar, baixar e tirar da lista quem pedir. */
+function ListaEspera({ api }: { api: ApiAdmin }) {
+  const fn = useCallback(() => api.listaEspera(), [api])
+  const { dado, erro, carregar } = useCarregar<LinhaEspera[]>(fn)
+  const [nota, setNota] = useState('')
+  const [tirar, setTirar] = useState<string | null>(null)
+  if (erro) return <Aviso erro={erro} />
+  if (!dado) return <p className="note">Carregando...</p>
+  const pessoas = juntarEspera(dado)
+  const copiar = () => { void navigator.clipboard?.writeText(pessoas.map((p) => p.email).join(', ')).then(() => setNota('E-mails copiados.'), () => setNota('Não deu para copiar neste navegador.')) }
+  const remover = async (p: PessoaEspera) => {
+    setNota('')
+    try { for (const l of [p.site, p.fundador]) if (l) await api.removerEspera(l.origem, l.chave); setTirar(null); setNota(`${p.email} saiu da lista.`); carregar() }
+    catch (e) { setNota((e as Error).message) }
+  }
+  return (
+    <>
+    <Numeros itens={[
+      { rotulo: 'Pessoas na lista', valor: String(pessoas.length) },
+      { rotulo: 'Pela página inicial', valor: String(pessoas.filter((p) => p.site).length) },
+      { rotulo: 'Fundadores do Pro', valor: String(pessoas.filter((p) => p.fundador).length) },
+    ]} />
+    <section className="card2">
+      <div className="rowacts">
+        <button type="button" onClick={copiar} disabled={!pessoas.length}>Copiar e-mails</button>
+        <button type="button" onClick={() => void baixarArquivo(esperaCsv(pessoas), 'lista-de-espera-makercusto.csv', 'text/csv')} disabled={!pessoas.length}>{ICONES.arquivo}<span>Baixar planilha</span></button>
+      </div>
+      {nota && <p className="note" role="status">{nota}</p>}
+      {pessoas.length ? (
+        <Tabela chave={(p) => p.email || p.desde} linhas={pessoas} colunas={[
+          { titulo: 'E-mail', cel: (p) => <TextoLongo texto={p.email || '(sem e-mail)'} max={30} /> },
+          { titulo: 'Desde', cel: (p) => diaBR(p.desde.slice(0, 10)) },
+          { titulo: 'Onde entrou', cel: (p) => ondeEntrou(p) },
+          { titulo: 'Ações', cel: (p) => (tirar === p.email
+            ? <span className="rowacts"><button type="button" className="danger" onClick={() => void remover(p)}>Confirmar</button><button type="button" onClick={() => setTirar(null)}>Voltar</button></span>
+            : <button type="button" onClick={() => setTirar(p.email)}>Tirar da lista</button>) },
+        ]} />
+      ) : <p className="note">Ninguém na lista ainda. O formulário fica no fim da página inicial (sem conta) e em Planos (Fundadores do Pro).</p>}
+      <p className="note">Quem pedir para sair (pelo WhatsApp ou pela ajuda do app) sai por aqui. Regras em <a href="/privacidade/" target="_blank" rel="noopener">makercusto.com.br/privacidade</a>.</p>
+    </section>
+    </>
   )
 }
 

@@ -8,7 +8,7 @@ import { lerSupplier, normalizarSupplier, ordenarSuppliers, validateSupplier, ty
 import { normalizeSupply, validateSupply, type Supply, type SupplyDraft } from './domain/supply'
 import { validarResposta, type RespostaQA } from './domain/qa'
 import { registrar } from './registro'
-import type { ResumoAdmin, StatusTicket, Ticket, UsuarioAdmin } from './domain/admin'
+import type { LinhaEspera, OrigemEspera, ResumoAdmin, StatusTicket, Ticket, UsuarioAdmin } from './domain/admin'
 import type { Importacao, LinhaExtrato, MovimentoSistema, Ref, Vinculo } from './domain/conciliacao/analise'
 import { normalizarContaFin, parseContasFin, validarContaFin, type ContaFin, type ContaFinDraft } from './domain/contasFin'
 import { parseComprovantes, validarComprovante, type Comprovante, type ComprovanteDraft } from './domain/comprovante'
@@ -595,6 +595,18 @@ export function createCloud(db: Db) {
         const { data, error } = await db.rpc('admin_usuarios', {})
         if (error) throw new Error('Não foi possível carregar os usuários.')
         return (data ?? []).map((r: any) => ({ userId: r.user_id, email: r.email ?? '', criadoEm: r.criado_em, ultimoUso: r.ultimo_uso, plano: r.plano, origem: r.origem, areas: r.areas ?? [], acoes30d: Number(r.acoes_30d ?? 0) }))
+      },
+      /** As duas listas de espera (página inicial e Fundadores), só para o dono. */
+      async listaEspera(): Promise<LinhaEspera[]> {
+        if (!db.rpc) throw new Error('Sem conexão com a nuvem.')
+        const { data, error } = await db.rpc('admin_lista_espera', {})
+        if (error) throw new Error('Não foi possível carregar a lista de espera.')
+        return (data ?? []).map((r: any) => ({ origem: r.origem === 'fundador' ? 'fundador' : 'site', chave: String(r.chave), email: String(r.email ?? ''), criadoEm: String(r.criado_em), ordem: r.ordem == null ? null : Number(r.ordem) }))
+      },
+      async removerEspera(origem: OrigemEspera, chave: string): Promise<void> {
+        if (!db.rpc) throw new Error('Sem conexão com a nuvem.')
+        const { error } = await db.rpc('admin_remover_espera', { p_origem: origem, p_chave: chave })
+        if (error) throw new Error('Não foi possível tirar da lista.')
       },
       async tickets(): Promise<Ticket[]> {
         const { data, error } = await db.from('tickets').select('id, user_id, email, texto, tela, versao, aparelho, status, nota, criado_em').order('criado_em', { ascending: false }).limit(500)

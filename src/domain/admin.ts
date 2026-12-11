@@ -68,3 +68,28 @@ export function normalizarWhats(t: string): string {
   const d = t.replace(/\D/g, '')
   return d.length === 10 || d.length === 11 ? `55${d}` : d
 }
+
+/** Lista de espera (11/12/2026): "site" é o e-mail da página inicial (sem conta); "fundador" é a conta Google em Planos > Fundadores do Pro. */
+export type OrigemEspera = 'site' | 'fundador'
+export type LinhaEspera = { origem: OrigemEspera; chave: string; email: string; criadoEm: string; ordem: number | null }
+/** Uma pessoa por e-mail, mesmo que esteja nas duas listas. `desde` é a entrada mais antiga. */
+export type PessoaEspera = { email: string; desde: string; site: LinhaEspera | null; fundador: LinhaEspera | null }
+
+export function juntarEspera(linhas: LinhaEspera[]): PessoaEspera[] {
+  const m = new Map<string, PessoaEspera>()
+  for (const l of linhas) {
+    const k = l.email.trim().toLowerCase() || `sem-email:${l.chave}`
+    const p = m.get(k) ?? { email: l.email.trim().toLowerCase(), desde: l.criadoEm, site: null, fundador: null }
+    p[l.origem] = l
+    if (l.criadoEm < p.desde) p.desde = l.criadoEm
+    m.set(k, p)
+  }
+  return [...m.values()].sort((a, b) => b.desde.localeCompare(a.desde))
+}
+
+export const ondeEntrou = (p: PessoaEspera) => [p.site && 'Página inicial', p.fundador && `Fundadores${p.fundador.ordem ? ` (nº ${p.fundador.ordem})` : ''}`].filter(Boolean).join(' e ')
+
+export function esperaCsv(l: PessoaEspera[]): string {
+  const cab = ['E-mail', 'Desde', 'Onde entrou']
+  return '﻿' + [cab, ...l.map((p) => [p.email, p.desde.slice(0, 10), ondeEntrou(p)])].map((r) => r.map(csvCel).join(';')).join('\n')
+}
