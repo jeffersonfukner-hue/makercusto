@@ -1515,3 +1515,7 @@ button.fp-espiar { width: 100%; margin-top: 8px; min-height: 44px; justify-conte
 }
 @media (min-width: 600px) { .fp-resumo.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)) } }
 .fp-topo { margin-bottom: 2px }
+/* Contadores (11/12/2026): olhinho de acessos no topo e linha de cálculos na calculadora grátis. Discretos de propósito. */
+.olhovisitas { display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; font-size: .8rem; color: var(--mute); font-variant-numeric: tabular-nums }
+.contcalc { display: flex; align-items: center; gap: 6px; margin: 0 }
+

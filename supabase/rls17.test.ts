@@ -85,4 +85,25 @@ describe('área administrativa', () => {
     for (const x of l) await db.query('select public.admin_remover_espera($1, $2)', [x.origem, x.chave])
     expect(await todos('select * from public.admin_lista_espera()')).toEqual([])
   })
+  it('contadores: qualquer um conta e lê o total; ninguém lê as tabelas; detalhe só o dono', async () => {
+    await como(null)
+    await db.query('select public.registrar_visita()'); await db.query('select public.registrar_visita()'); await db.query('select public.registrar_calculo()')
+    expect(await erro(db.query('select * from public.visitas_dia'))).not.toBe('')
+    expect(await erro(db.query('insert into public.calculos_dia (dia, calculos) values (current_date, 999)'))).not.toBe('')
+    await db.exec('reset role')
+    await db.query(`insert into public.assinaturas (user_id, plano) values ($1, 'pro') on conflict (user_id) do update set plano = 'pro', valido_ate = null`, [ANA])
+    await como(ANA)
+    await db.query('select public.registrar_visita()')
+    expect(await erro(db.query('select public.admin_acessos()'))).toMatch(/administrador/)
+    expect(await erro(db.query('select * from public.admin_areas(30)'))).toMatch(/administrador/)
+    await como(DONO)
+    await db.query('select public.registrar_visita()')
+    const p = (await todos('select public.contador_publico() as p'))[0].p as { visitas: number; calculos: number }
+    expect([Number(p.visitas), Number(p.calculos)]).toEqual([3, 1]) // o dono não entra no total público
+    const a = (await todos('select public.admin_acessos() as a'))[0].a as { areas: { area: string; total: number }[]; calculos: { total: number } }
+    expect(Object.fromEntries(a.areas.map((x) => [x.area, Number(x.total)]))).toEqual({ visitante: 2, pro: 1, dono: 1 })
+    expect(Number(a.calculos.total)).toBe(1)
+    expect((await todos('select tela, pessoas from public.admin_areas(30)')).map((x) => x.tela)).toContain('pedidos')
+  })
 })
+

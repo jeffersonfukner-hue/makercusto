@@ -695,3 +695,11 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Novo tipo de dica "Filamentos": uma dica por filamento e marca, com a faixa da etiqueta, o perfil no fatiador e prints em português (público brasileiro usa o fatiador em português).
 - Primeira: Onyon3D PLA Special Marble (`onyon3d-pla-special-marble`), a testar. Valores comprovados no Anycubic Slicer Next com Kobra X e bico 0,4: bico 215/210 °C, mesa 60 °C, ventoinha 0% na 1ª camada. Prints em `public/dicas/onyon-marble-*`.
 - Depois: dica de configuração da peça decorativa com esse filamento, só quando o dono confirmar que a impressão deu certo.
+
+## Contadores de acesso e de cálculos (11/12/2026, aprovado pelo dono)
+- Acesso: 1 por navegador por dia, sem conta e com conta contados à parte, separado por tipo de conta (visitante, Grátis, Comunidade, Pro, dono). Só números por dia, sem saber quem. Banco: `visitas_dia`, `registrar_visita()`; o total público não soma o dono.
+- Cálculo: na calculadora grátis (sem conta), conta quando o resultado fica parado 4 s, 1 vez por combinação de valores, no máximo 30 por aba. Banco: `calculos_dia`, `registrar_calculo()`.
+- Público: olhinho + número no topo (`OlhoVisitas`) e "Já foram calculados X custos" na calculadora (`ContadorCalculos`), só a partir de 1.000 acessos e 100 cálculos (`domain/contadores.ts`). Abaixo disso, só o dono vê.
+- Dono: Resumo ganhou "Acessos" (hoje, 7, 30 dias e total por tipo de conta, mais cálculos) e "Uso por área" com 7 ou 30 dias (`admin_acessos`, `admin_areas`). Não conta no modo demonstração.
+- Depois (ideia do dono, daqui a ~1 ano): "vitalício por prazo": paga uma vez e fica 3 ou 4 anos sem pagar; depois paga de novo. Não agora.
+

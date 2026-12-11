@@ -8,6 +8,7 @@ import { lerSupplier, normalizarSupplier, ordenarSuppliers, validateSupplier, ty
 import { normalizeSupply, validateSupply, type Supply, type SupplyDraft } from './domain/supply'
 import { validarResposta, type RespostaQA } from './domain/qa'
 import { registrar } from './registro'
+import type { Acessos } from './domain/contadores'
 import type { LinhaEspera, OrigemEspera, ResumoAdmin, StatusTicket, Ticket, UsuarioAdmin } from './domain/admin'
 import type { Importacao, LinhaExtrato, MovimentoSistema, Ref, Vinculo } from './domain/conciliacao/analise'
 import { normalizarContaFin, parseContasFin, validarContaFin, type ContaFin, type ContaFinDraft } from './domain/contasFin'
@@ -596,6 +597,18 @@ export function createCloud(db: Db) {
         if (error) throw new Error('Não foi possível carregar os usuários.')
         return (data ?? []).map((r: any) => ({ userId: r.user_id, email: r.email ?? '', criadoEm: r.criado_em, ultimoUso: r.ultimo_uso, plano: r.plano, origem: r.origem, areas: r.areas ?? [], acoes30d: Number(r.acoes_30d ?? 0) }))
       },
+      async acessos(): Promise<Acessos> {
+        if (!db.rpc) throw new Error('Sem conexão com a nuvem.')
+        const { data, error } = await db.rpc('admin_acessos', {})
+        if (error) throw new Error('Não foi possível carregar os acessos.')
+        return { areas: data?.areas ?? [], calculos: data?.calculos ?? { hoje: 0, d7: 0, d30: 0, total: 0 } } as Acessos
+      },
+      async areas(dias: number): Promise<{ tela: string; pessoas: number; ativos: number }[]> {
+        if (!db.rpc) throw new Error('Sem conexão com a nuvem.')
+        const { data, error } = await db.rpc('admin_areas', { p_dias: dias })
+        if (error) throw new Error('Não foi possível carregar o uso por área.')
+        return (data ?? []).map((r: any) => ({ tela: String(r.tela), pessoas: Number(r.pessoas), ativos: Number(r.ativos) }))
+      },
       /** As duas listas de espera (página inicial e Fundadores), só para o dono. */
       async listaEspera(): Promise<LinhaEspera[]> {
         if (!db.rpc) throw new Error('Sem conexão com a nuvem.')
@@ -883,6 +896,17 @@ export function createCloud(db: Db) {
       },
     },
     // Dicas liberadas para o público. Ler é aberto (até sem conta); publicar e despublicar só o dono (regra no banco).
+    // Contadores (11/12/2026): acessos e cálculos por dia, sem saber de quem. Público lê só os totais.
+    contadores: {
+      async visita(): Promise<void> { if (db.rpc) await db.rpc('registrar_visita', {}) },
+      async calculo(): Promise<void> { if (db.rpc) await db.rpc('registrar_calculo', {}) },
+      async publico(): Promise<{ visitas: number; calculos: number }> {
+        if (!db.rpc) throw new Error('Sem conexão com a nuvem.')
+        const { data, error } = await db.rpc('contador_publico', {})
+        if (error) throw new Error('Não foi possível ler o contador.')
+        return { visitas: Number(data?.visitas ?? 0), calculos: Number(data?.calculos ?? 0) }
+      },
+    },
     dicas: {
       async publicadas(): Promise<string[]> {
         const { data, error } = await db.from('dicas_publicadas').select('dica_id')

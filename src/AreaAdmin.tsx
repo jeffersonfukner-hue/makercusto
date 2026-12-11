@@ -17,7 +17,8 @@ import {
   type LinhaEspera, type PessoaEspera, type ResumoAdmin, type StatusTicket, type Ticket, type UsuarioAdmin,
 } from './domain/admin'
 import { versaoApp } from './domain/suporte'
-import { diaBR } from './format'
+import { diaBR, numero } from './format'
+import { ROTULO_AREA, tabelaAcessos, type Acessos as DadosAcessos } from './domain/contadores'
 import { salvando } from './salvamento'
 
 type ApiAdmin = ReturnType<typeof createCloud>['admin']
@@ -94,14 +95,8 @@ function Resumo({ api, onAbertos }: { api: ApiAdmin; onAbertos: (n: number) => v
           <li><strong>Erros ao salvar:</strong> olhe a aba Ajuda e peça o log a quem reclamou.</li>
         </ul>
       </section>
-      <section className="card2">
-        <h2>Uso por área <span className="note">(últimos 7 dias, de {r.ativos_7d} pessoas)</span></h2>
-        {r.areas.length ? <ul className="admbarras">{r.areas.map((a) => {
-          const v = pct(a.pessoas, r.ativos_7d) ?? 0
-          return <li key={a.tela}><span>{ROTULO_TELA[a.tela] ?? a.tela}</span><span className="barra" aria-hidden="true"><i style={{ width: `${v}%` }} /></span><strong>{v}%</strong></li>
-        })}</ul> : <p className="note">Ainda sem registro. Os números aparecem conforme as pessoas usam o app (a contagem começou em 07/12/2026).</p>}
-        <p className="note">Área pouco usada: ou ninguém sabe que existe (mostre na Ajuda e nas dicas) ou não resolve um problema real (pense em tirar).</p>
-      </section>
+      <Acessos api={api} />
+      <UsoAreas api={api} />
       <div className="admduas">
         <section className="card2">
           <h2>O que fizeram <span className="note">(7 dias)</span></h2>
@@ -191,6 +186,51 @@ function ListaEspera({ api }: { api: ApiAdmin }) {
       <p className="note">Quem pedir para sair (pelo WhatsApp ou pela ajuda do app) sai por aqui. Regras em <a href="/privacidade/" target="_blank" rel="noopener">makercusto.com.br/privacidade</a>.</p>
     </section>
     </>
+  )
+}
+
+/** Acessos por tipo de conta (1 por navegador por dia) e cálculos da calculadora grátis. O público só vê o total, e só depois do mínimo. */
+function Acessos({ api }: { api: ApiAdmin }) {
+  const fn = useCallback(() => api.acessos(), [api])
+  const { dado, erro } = useCarregar<DadosAcessos>(fn)
+  if (erro) return <Aviso erro={erro} />
+  if (!dado) return null
+  const { linhas, semDono } = tabelaAcessos(dado)
+  const n = (v: number) => numero(v, 0)
+  return (
+    <section className="card2">
+      <h2>Acessos <span className="note">(1 por navegador por dia; a contagem começou em 11/12/2026)</span></h2>
+      <Tabela chave={(l) => l.area} linhas={[...linhas, { area: 'total' as const, ...semDono }]} colunas={[
+        { titulo: 'Quem', cel: (l) => (l.area === 'total' ? <strong>Total (sem você)</strong> : ROTULO_AREA[l.area]) },
+        { titulo: 'Hoje', cel: (l) => n(l.hoje), cls: () => 'num' }, { titulo: '7 dias', cel: (l) => n(l.d7), cls: () => 'num' },
+        { titulo: '30 dias', cel: (l) => n(l.d30), cls: () => 'num' }, { titulo: 'Desde o início', cel: (l) => n(l.total), cls: () => 'num' },
+      ]} />
+      <p className="note">Cálculos na calculadora grátis: <strong>{n(dado.calculos.hoje)}</strong> hoje, {n(dado.calculos.d7)} em 7 dias, {n(dado.calculos.d30)} em 30 dias, {n(dado.calculos.total)} no total.</p>
+      <p className="note">Muita visita sem conta e pouco cadastro: a página inicial não convence (melhore a chamada e o exemplo). O olhinho de acessos e a frase dos cálculos só aparecem para o público a partir de 1.000 acessos e 100 cálculos.</p>
+    </section>
+  )
+}
+
+/** Uso por área: quantas pessoas abriram cada tela no período (7 ou 30 dias). */
+function UsoAreas({ api }: { api: ApiAdmin }) {
+  const [dias, setDias] = useState(7)
+  const fn = useCallback(() => api.areas(dias), [api, dias])
+  const { dado, erro } = useCarregar<{ tela: string; pessoas: number; ativos: number }[]>(fn)
+  const ativos = dado?.[0]?.ativos ?? 0
+  return (
+    <section className="card2">
+      <div className="rowacts">
+        <h2>Uso por área <span className="note">(últimos {dias} dias{dado ? `, de ${ativos} pessoas` : ''})</span></h2>
+        <div className="filtros" role="group" aria-label="Período">
+          {[7, 30].map((d) => <button key={d} type="button" aria-pressed={dias === d} onClick={() => setDias(d)}>{d} dias</button>)}
+        </div>
+      </div>
+      {erro ? <Aviso erro={erro} /> : !dado ? <p className="note">Carregando...</p> : dado.length ? <ul className="admbarras">{dado.map((a) => {
+        const v = pct(a.pessoas, ativos) ?? 0
+        return <li key={a.tela}><span>{ROTULO_TELA[a.tela] ?? a.tela}</span><span className="barra" aria-hidden="true"><i style={{ width: `${v}%` }} /></span><strong>{v}%</strong></li>
+      })}</ul> : <p className="note">Ainda sem registro. Os números aparecem conforme as pessoas usam o app (a contagem começou em 07/12/2026).</p>}
+      <p className="note">Área pouco usada: ou ninguém sabe que existe (mostre na Ajuda e nas dicas) ou não resolve um problema real (pense em tirar).</p>
+    </section>
   )
 }
 

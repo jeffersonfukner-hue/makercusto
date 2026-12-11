@@ -23,6 +23,7 @@ import { addCompra, insumosDaCompra, lancamentosDaCompra, normalizarCompra, rolo
 import { planoEdicaoCompra } from './domain/editarCompra'
 import { AvisoConta, AvisoDemo, REABRIR, AvisoSistema } from './AvisoConta'
 import { armazem, emDemo, entrarDemo } from './armazem'
+import { ContadorCalculos, OlhoVisitas, registrarVisita, useContarCalculo } from './Contadores'
 import { Aviso } from './Aviso'
 import { EscolherFilamento, EscolherImpressora } from './Escolher'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
@@ -196,6 +197,8 @@ export default function App() {
     registrar('entrou')
   }, [user])
   useEffect(() => { if (user) registrar('tela', route) }, [user, route])
+  // Contador de acessos (11/12/2026): 1 por navegador por dia, sem conta e com conta à parte.
+  useEffect(() => { if (authPronto) registrarVisita(!!user) }, [authPronto, user])
   fundadorAtual = !semConta && !!vagaFundador?.fundador
   const fil = useList<Filament, FilamentDraft>({ nome: 'rolo de filamento', read: readFilaments, write: writeFilaments, user, api: cloud?.filaments ?? null,
     addLocal: addFilament, toDraft: ({ id: _id, ...d }) => d })
@@ -719,6 +722,7 @@ let fundadorAtual = false
 function Ferramentas({ account, abrirCalc }: { account?: Account; abrirCalc: () => void }) {
   return (
     <span className="ferr">
+      <OlhoVisitas />
       <BotaoAtualizar />
       <BotaoIcone icone={ICONES.calculadora} label="Calculadora rápida" onClick={abrirCalc} />
       <TemaSeletor />
@@ -921,6 +925,7 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
   const input = inputForMode(toInput(form, mode), mode)
   const faltas = faltasCusto(input)
   const result = faltas.length ? null : calculateCost(input)
+  useContarCalculo(semConta && result ? JSON.stringify(input) : null)
   const basic = mode === 'basico'
   const salvos = groupVersions(trabalhos).map((g) => g.latest)
   const [fil, setFil] = useState('')
@@ -991,6 +996,7 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
           {result && imposto && <SobraCanais custo={result.unit} preco={result.price} canais={canais} imposto={imposto} meta={metaCanaisPct()} />}
           {result && <Details r={result} input={input} basic={basic} work={work} setWork={setWork} onSave={(n, k) => onSave(n, input, k)}
             salvar={semConta ? carregando ? <p className="note">Carregando sua conta...</p> : <ChamadaConta titulo="Quer guardar este cálculo?" texto="Entre com a sua conta Google (grátis) para salvar, montar produtos e acompanhar a produção." onEntrar={onEntrar} /> : undefined} />}
+          {semConta && result && <ContadorCalculos />}
           {basic && <ChamadaAvancado onUsar={() => setMode('avancado')} />}
         </div>
         <form className="form" data-tab="calculadora" onSubmit={(e) => e.preventDefault()} noValidate>
