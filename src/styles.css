@@ -1437,3 +1437,37 @@ button.folha-fechar { margin-top: 4px; min-height: 44px }
 .inicio-lista small { color: var(--mute); font-size: .78rem } .inicio-lista em { font-style: normal; font-weight: 700; white-space: nowrap; font-size: .88rem } .inicio-lista em.ruim { color: var(--warn) }
 .inicio a:focus-visible { outline: 3px solid var(--main); outline-offset: 2px }
 .inicio .startpref { margin: 4px 0 0 }
+
+/* ===== Calculadora no layout novo (10/12/2026, lote 2 do quadro "navegação simplificada") =====
+   Campos em passos numerados à esquerda; resultado fixo à direita (no celular, preso no topo): preço em destaque,
+   custo, lucro e lucro por hora; para onde vai o custo (nos dois modos) e quanto sobra em cada canal. */
+.calcpainel .form { counter-reset: passo }
+.calcpainel .form section.card2 > h2 { display: flex; align-items: center; gap: 8px }
+.calcpainel .form section.card2 > h2::before { counter-increment: passo; content: counter(passo); display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 24px; height: 24px; border-radius: 999px; background: var(--soft); color: var(--main); font: 700 .8rem var(--display) }
+.hero.herocalc { display: flex; flex-direction: column; gap: 8px; background: var(--menu-acao); color: #fff; border: 0; border-radius: var(--raio); padding: 12px 14px; box-shadow: 0 6px 18px #0b8a6a33 }
+.herocalc small { color: #ffffffd9; display: block; font-size: .78rem }
+.herocalc .hc-preco strong { font-size: 2rem; color: #fff; line-height: 1.1 } .herocalc .hc-preco > span { font-size: .8rem; color: #ffffffd9 }
+.herocalc .hc-mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px }
+.herocalc .hc-mini > div { background: #ffffff24; border-radius: var(--raio); padding: 6px 8px; min-width: 0 }
+.herocalc .hc-mini strong { font-size: 1rem; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.herocalc .hc-mini .ruim { background: #7a241499 }
+:root[data-tema="oficina"] .hero.herocalc { background: #0e5c49 }
+@media (min-width: 860px) {
+  .layout.compact.calcpainel { grid-template-columns: minmax(0, 1fr) 380px; gap: var(--espaco) }
+  .herocalc .hc-preco strong { font-size: 2.4rem }
+  .calcpainel .result > * + * { margin-top: var(--espaco) }
+}
+@media (max-width: 859px) {
+  .hero.herocalc { padding: 10px 12px; gap: 6px } .herocalc .hc-preco strong { font-size: 1.7rem } .herocalc .hc-preco > span { display: none }
+  .herocalc .hc-mini small { font-size: .68rem }
+}
+.sobracanais h2 { margin-bottom: 2px } .sobracanais .note { margin: 0 0 6px }
+.sobracanais ul { list-style: none; margin: 0 0 6px; padding: 0 }
+.sobracanais li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: .9rem }
+.sobracanais li span, .sobracanais li strong { display: flex; flex-direction: column; gap: 1px } .sobracanais li strong { align-items: flex-end; white-space: nowrap }
+.sobracanais li small { color: var(--mute); font-size: .74rem; font-weight: 500 }
+.sobracanais li.bom strong { color: var(--main) } .sobracanais li.atencao strong { color: var(--amber) } .sobracanais li.ruim strong { color: var(--warn) }
+@media (max-width: 859px) { .calcpainel .sobracanais { order: 2 } }
+/* Barra de baixo: os botões (Lançar e Mais) com ícone em cima e nome embaixo, como os links. */
+@media (max-width: 899px) { .barrabaixo .navitem { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-align: center } }

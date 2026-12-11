@@ -27,6 +27,7 @@ import { EscolherFilamento, EscolherImpressora } from './Escolher'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { VagaFundador } from './domain/fundadores'
 import { Composition } from './Composition'
+import { SobraCanais } from './SobraCanais'
 import { Dicas } from './Dicas'
 import { Ajuda } from './Ajuda'
 import { VersaoApp } from './VersaoApp'
@@ -423,8 +424,8 @@ export default function App() {
     )
   }
   if (route === 'calculadora') {
-    if (semConta) return <Calculator semConta carregando={carregandoConta} onEntrar={account?.signIn} supplies={[]} savedParts={[]} form={form} setForm={setForm} onSave={async () => {}} work={work} setWork={setWork} mode={mode} setMode={setMode} account={account} filaments={[]} printers={[]} user={null} />
-    return <Calculator travado={travado} onEditar={() => setTravado(false)} trabalhos={linhas} onAbrir={abrirLinha} semGcode={!!plano && !pode(plano, 'gcode')} supplies={stock.items} onAddSupply={!plano || pode(plano, 'estoque') ? stock.add : undefined} savedParts={partes} onAddFilament={fil.add} onAddPrinter={prn.add} form={form} setForm={setForm} onSave={onSave} work={work} setWork={setWork} mode={mode} setMode={setMode} account={account} filaments={rolos} printers={prn.items} user={user} />
+    if (semConta) return <Calculator canais={canais} imposto={imposto} semConta carregando={carregandoConta} onEntrar={account?.signIn} supplies={[]} savedParts={[]} form={form} setForm={setForm} onSave={async () => {}} work={work} setWork={setWork} mode={mode} setMode={setMode} account={account} filaments={[]} printers={[]} user={null} />
+    return <Calculator canais={canais} imposto={imposto} travado={travado} onEditar={() => setTravado(false)} trabalhos={linhas} onAbrir={abrirLinha} semGcode={!!plano && !pode(plano, 'gcode')} supplies={stock.items} onAddSupply={!plano || pode(plano, 'estoque') ? stock.add : undefined} savedParts={partes} onAddFilament={fil.add} onAddPrinter={prn.add} form={form} setForm={setForm} onSave={onSave} work={work} setWork={setWork} mode={mode} setMode={setMode} account={account} filaments={rolos} printers={prn.items} user={user} />
   }
   if (route === 'filamentos') {
     return (
@@ -884,7 +885,8 @@ const flat = groups.flatMap((g) => g.fields)
 const byKey = (k: string) => flat.find((f) => f.key === k)!
 const isEssential = (k: string) => (ESSENTIAL as readonly string[]).includes(k)
 
-function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, account, filaments, printers, user, onAddFilament, onAddPrinter, supplies, onAddSupply, savedParts, semConta, carregando, onEntrar, semGcode, trabalhos = [], onAbrir, travado = false, onEditar }: {
+function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, account, filaments, printers, user, onAddFilament, onAddPrinter, supplies, onAddSupply, savedParts, semConta, carregando, onEntrar, semGcode, trabalhos = [], onAbrir, travado = false, onEditar, canais = [], imposto }: {
+  canais?: Canal[]; imposto?: Imposto
   trabalhos?: Linha[]; onAbrir?: (l: Linha) => void; travado?: boolean; onEditar?: () => void
   semConta?: boolean; carregando?: boolean; onEntrar?: () => void; semGcode?: boolean
   supplies: Supply[]; onAddSupply?: (d: SupplyDraft) => Promise<void>; savedParts: Linha[]
@@ -957,10 +959,11 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
         abas={[{ chave: 'basico', titulo: 'Básico' }, { chave: 'avancado', titulo: 'Avançado', selo: 'lucro real' }]} />
       <div className="layout compact calcpainel" role="tabpanel" id={`painel-${basic ? 'basico' : 'avancado'}`} aria-labelledby={`tab-${basic ? 'basico' : 'avancado'}`}>
         <div className="result" aria-live="polite">
-          {result ? <Hero r={result} margin={input.marginPct} horas={input.hours} /> : (
+          {result ? <Hero r={result} margin={input.marginPct} horas={input.hours} quantidade={input.quantity} /> : (
             <div className="hero errors"><strong>Corrija para ver o resultado:</strong>
               <ListaFaltas faltas={faltas} prefixo="calc" titulo="" /></div>
           )}
+          {result && imposto && <SobraCanais custo={result.unit} preco={result.price} canais={canais} imposto={imposto} meta={metaCanaisPct()} />}
           {result && <Details r={result} input={input} basic={basic} work={work} setWork={setWork} onSave={(n, k) => onSave(n, input, k)}
             salvar={semConta ? carregando ? <p className="note">Carregando sua conta...</p> : <ChamadaConta titulo="Quer guardar este cálculo?" texto="Entre com a sua conta Google (grátis) para salvar, montar produtos e acompanhar a produção." onEntrar={onEntrar} /> : undefined} />}
           {basic && <ChamadaAvancado onUsar={() => setMode('avancado')} />}
@@ -974,7 +977,7 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
               <p className="travado">Importar o G-code do fatiador, salvar os cálculos e usar seus rolos e impressoras cadastrados ficam na conta. <button type="button" className="linkish" onClick={onEntrar}>Entrar com Google</button></p>
             </section>
           ) : (
-            <section className="card2 start">
+            <section className="card2 start"><h2>O que vai imprimir</h2>
               {travado && (
                 <div className="consulta" role="status">
                   <p><strong>Só consulta:</strong> este é o cálculo salvo de {work.name || 'um produto'}. Para mudar algum número, toque em Editar cálculo.</p>
@@ -1066,13 +1069,22 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
   )
 }
 
-function Hero({ r, margin, horas }: { r: CostResult; margin: number; horas?: number }) {
+// Resultado da calculadora (10/12/2026, quadro "navegação simplificada"): o preço em destaque e, embaixo, custo, lucro e lucro por hora.
+function Hero({ r, margin, horas, quantidade }: { r: CostResult; margin: number; horas?: number; quantidade?: number }) {
   const h = horas === undefined ? '' : ` · ${horas >= 1 ? `${numero(horas, horas % 1 ? 1 : 0)} h` : `${Math.round(horas * 60)} min`} de impressão`
+  const lote = quantidade && quantidade > 1 ? ` · lote de ${quantidade} peças` : ''
   return (
-    <div className="hero">
-      <div><small>Custo por peça</small><strong>{money(r.unit)}</strong></div>
-      <div className="sug"><small>Preço sugerido · margem {pct(margin / 100)}</small><strong>{money(r.suggestedPrice)}</strong></div>
-      <p className="herolinha">{r.profitPerUnit >= 0 ? `Lucro de ${money(r.profitPerUnit)} por peça` : `Prejuízo de ${money(-r.profitPerUnit)} por peça`}{h}</p>
+    <div className="hero herocalc">
+      <div className="hc-preco">
+        <small>{r.priceIsSuggested ? 'Preço sugerido por peça' : 'Você cobra por peça'}</small>
+        <strong>{money(r.price)}</strong>
+        <span>{r.priceIsSuggested ? `Com ${pct(margin / 100)} de margem${lote}` : `Margem real de ${pct(r.margin)}${lote}`}{h}</span>
+      </div>
+      <div className="hc-mini">
+        <div><small>Custo por peça</small><strong>{money(r.unit)}</strong></div>
+        <div className={r.profitPerUnit < 0 ? 'ruim' : undefined}><small>{r.profitPerUnit >= 0 ? 'Lucro por peça' : 'Prejuízo por peça'}</small><strong>{money(Math.abs(r.profitPerUnit))}</strong></div>
+        <div><small>Por hora de máquina</small><strong>{money(r.profitPerHour)}</strong></div>
+      </div>
     </div>
   )
 }
@@ -1080,10 +1092,10 @@ function Hero({ r, margin, horas }: { r: CostResult; margin: number; horas?: num
 function Details({ r, basic, onSave, work, setWork, salvar, input }: { r: CostResult; input?: CostInput; basic: boolean; work: Work; setWork: (w: Work) => void; onSave: (name: string, kind: Kind) => Promise<void>; salvar?: ReactNode }) {
   return (
     <div className="details">
+      <h2>Para onde vai o custo do lote</h2>
+      <Composition r={r} totalLabel="Total do lote" />
       {!basic && (
         <>
-          <h2>Para onde vai o custo <span className="tag mais">Avançado</span></h2>
-          <Composition r={r} totalLabel="Total do lote" />
           {r.grams && r.grams.waste > 0 && <p className="note"><strong>{pct(r.wastePct ?? 0)} do filamento vira purga e torre</strong> ({String(Math.round(r.grams.waste * 10) / 10).replace('.', ',')} g de {String(Math.round((r.grams.model + r.grams.waste) * 10) / 10).replace('.', ',')} g no lote).</p>}
           <div className="price">
             {r.priceIsSuggested ? <p className="note">Informe o preço que você cobra para ver o lucro real.</p> : (
