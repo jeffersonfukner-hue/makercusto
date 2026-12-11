@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { addCliente, faltasCliente, linkWhatsApp, parseClientes, clienteVazio } from './clientes'
 import { addPronto, baixo, comQtd, valorCusto, valorVenda, faltasPronto, type Pronto } from './prontos'
-import { resumoPorCanal, addPedido, aplicarBaixa, atrasado, devolverBaixa, diasParaEntrega, faltasPedido, historicoCliente, ordenarPedidos, parsePedidos, previaBaixa, proximoNumero, proximoStatus, resumoPedidos, totais, type Pedido, type PedidoDraft } from './pedidos'
+import { resumoPorCanal, addPedido, aplicarBaixa, atrasado, devolverBaixa, diasParaEntrega, faltasPedido, historicoCliente, pedidosDoCliente, ordenarPedidos, parsePedidos, previaBaixa, proximoNumero, proximoStatus, resumoPedidos, totais, type Pedido, type PedidoDraft } from './pedidos'
 import { previaInsumos, type Supply } from './supply'
 
 const rascunho = (o: Partial<PedidoDraft> = {}): PedidoDraft => ({
@@ -71,7 +71,8 @@ describe('pedidos', () => {
     ]
     const r = resumoPedidos(l, '2026-11-29')
     expect(r).toMatchObject({ abertos: 2, atrasados: 1, semana: 1, aReceber: 17000 * 2, vendidoMes: 20000, lucroMes: 13500 })
-    expect(historicoCliente(l, 'c1', 'Ana')).toEqual({ pedidos: 3, comprado: 44000, ultimo: '2026-11-20' })
+    expect(historicoCliente(l, 'c1', 'Ana')).toEqual({ pedidos: 3, comprado: 44000, ultimo: '2026-11-20', aReceber: 17000 }) // falta receber: sem cancelados nem orçamentos
+    expect(pedidosDoCliente(l, 'c2', 'Bia').map((x) => x.id)).toEqual(['d'])
   })
   it('baixa do estoque de prontos: tira o que tem, avisa o que falta e devolve', () => {
     const prontos: Pronto[] = [{ id: 'p1', nome: 'Chaveiro', qtd: 6, minimo: 0, custoCents: 400, precoCents: 1500 }]

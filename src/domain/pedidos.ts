@@ -154,10 +154,16 @@ export function resumoPedidos(l: Pedido[], hoje = hojeISO()) {
 }
 
 /** Histórico de um cliente: quantos pedidos, quanto comprou (sem cancelados) e a data do último. */
+/** Pedidos de um cliente (pelo id, ou pelo nome nos pedidos sem cliente ligado), do mais novo para o mais antigo. */
+export function pedidosDoCliente(l: Pedido[], clienteId: string, clienteNome: string) {
+  return l.filter((p) => (clienteId && p.clienteId === clienteId) || (!p.clienteId && p.clienteNome === clienteNome)).sort((a, b) => b.data.localeCompare(a.data))
+}
+
 export function historicoCliente(l: Pedido[], clienteId: string, clienteNome: string) {
-  const meus = l.filter((p) => (clienteId && p.clienteId === clienteId) || (!p.clienteId && p.clienteNome === clienteNome))
+  const meus = pedidosDoCliente(l, clienteId, clienteNome)
   const validos = meus.filter((p) => p.status !== 'cancelado')
-  return { pedidos: meus.length, comprado: validos.reduce((t, p) => t + totais(p).total, 0), ultimo: meus.map((p) => p.data).sort().at(-1) ?? '' }
+  return { pedidos: meus.length, comprado: validos.reduce((t, p) => t + totais(p).total, 0), ultimo: meus.map((p) => p.data).sort().at(-1) ?? '',
+    aReceber: validos.filter((p) => p.status !== 'orcamento').reduce((t, p) => t + totais(p).aReceber, 0) }
 }
 
 // Saída do estoque de produtos prontos: cada item sai do produto pronto de mesmo nome, até onde houver.

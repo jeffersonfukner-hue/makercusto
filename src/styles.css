@@ -1481,9 +1481,9 @@ button.folha-fechar { margin-top: 4px; min-height: 44px }
 .fp-resumo > div { display: flex; flex-direction: column; gap: 3px; border: 1px solid var(--line); border-radius: var(--raio); padding: 10px 12px; min-width: 0 }
 .fp-resumo span { display: inline-flex; align-items: center; gap: 6px; font-size: .82rem; color: var(--label) }
 .fp-resumo strong { font-family: var(--display); font-size: 1.45rem; font-variant-numeric: tabular-nums; color: var(--ink) } .fp-resumo small { color: var(--mute); font-size: .76rem }
-.fp-lucro.bom { background: var(--soft) } .fp-lucro.bom strong { color: var(--main) }
-.fp-lucro.atencao { background: var(--amber-soft) } .fp-lucro.atencao strong { color: var(--amber-ink) }
-.fp-lucro.ruim { background: color-mix(in srgb, var(--warn) 14%, transparent) } .fp-lucro.ruim strong { color: var(--warn) }
+.fp-sinal.bom { background: var(--soft) } .fp-sinal.bom strong { color: var(--main) }
+.fp-sinal.atencao { background: var(--amber-soft) } .fp-sinal.atencao strong { color: var(--amber-ink) }
+.fp-sinal.ruim { background: color-mix(in srgb, var(--warn) 14%, transparent) } .fp-sinal.ruim strong { color: var(--warn) }
 .fp-alerta { margin: 0; font-size: .88rem; background: var(--amber-soft); color: var(--amber-ink); border-radius: var(--raio); padding: 8px 12px }
 .fichaprod .sobracanais { border: 1px solid var(--line); border-radius: var(--raio); padding: 10px 12px; margin: 0 }
 .fp-colunas { display: flex; flex-wrap: wrap; gap: var(--espaco) } .fp-bloco { flex: 1 1 300px; min-width: 0; border: 1px solid var(--line); border-radius: var(--raio); padding: 10px 12px }
@@ -1510,6 +1510,8 @@ button.fp-espiar { width: 100%; margin-top: 8px; min-height: 44px; justify-conte
   .modal.espiar { width: 100%; max-height: 86vh; border-radius: 12px 12px 0 0; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)) }
 }
 @media (max-width: 599px) {
-  .fp-resumo { grid-template-columns: repeat(3, minmax(0, 1fr)) } .fp-resumo > div { padding: 8px } .fp-resumo strong { font-size: 1.05rem }
+  .fp-resumo.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)) } .fp-resumo.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)) } .fp-resumo > div { padding: 8px } .fp-resumo strong { font-size: 1.05rem }
   .fp-resumo small { display: none } .fp-resumo span { font-size: .72rem; line-height: 1.15 }
 }
+@media (min-width: 600px) { .fp-resumo.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)) } }
+.fp-topo { margin-bottom: 2px }

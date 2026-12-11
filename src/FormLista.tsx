@@ -2,6 +2,7 @@
 // com a lista do tamanho do formulário e rolagem própria (nada de lista infinita embaixo). No celular, um embaixo do outro.
 // Clicar num item abre a ficha em modo leitura; "Editar" passa para o formulário. Mexeu e não salvou? Pergunta antes de trocar.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { CartoesResumo, FichaTopo, type Cartao } from './FichaBase'
 import { BotaoConfirmar, Modal } from './Janela'
 import { ICONES } from './Icones'
 import { useConferir } from './Pendencias'
@@ -35,12 +36,19 @@ export function ListaLateral({ itens, ativo, destaque, onAbrir, rotulo }: {
 }
 
 /** Ficha em modo leitura: rótulo e valor; linhas vazias somem. As ações (Editar, Excluir, Novo) ficam embaixo. */
-export function Ficha({ titulo, linhas, acoes, children, id = 'ficha-topo' }: { titulo: string; linhas: { rotulo: string; valor: ReactNode }[]; acoes?: ReactNode; children?: ReactNode; id?: string }) {
+/** Ficha de um cadastro. Layout novo (10/12/2026): topo com subtítulo e selo, cartões de resumo opcionais (`FichaBase`), dados e ações. */
+export function Ficha({ titulo, linhas, acoes, children, id = 'ficha-topo', sub, selo, resumo, antes }: {
+  titulo: string; linhas: { rotulo: string; valor: ReactNode }[]; acoes?: ReactNode; children?: ReactNode; id?: string
+  sub?: ReactNode; selo?: ReactNode; resumo?: Cartao[]; antes?: ReactNode
+}) {
+  const dados = linhas.filter((l) => l.valor !== '' && l.valor !== null && l.valor !== undefined)
   return (
     <section className="card2 ficha" id={id} tabIndex={-1}>
-      <h2>{titulo}</h2>
-      <dl className="ficha-dados">{linhas.filter((l) => l.valor !== '' && l.valor !== null && l.valor !== undefined).map((l) => (
-        <div key={l.rotulo}><dt>{l.rotulo}</dt><dd>{l.valor}</dd></div>))}</dl>
+      <FichaTopo titulo={titulo} sub={sub} selo={selo} />
+      {resumo && resumo.length > 0 && <CartoesResumo itens={resumo} />}
+      {antes}
+      {dados.length > 0 && <dl className="ficha-dados">{dados.map((l) => (
+        <div key={l.rotulo}><dt>{l.rotulo}</dt><dd>{l.valor}</dd></div>))}</dl>}
       {children}
       {acoes && <p className="rowacts">{acoes}</p>}
     </section>

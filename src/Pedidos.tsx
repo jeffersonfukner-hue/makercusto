@@ -1,4 +1,5 @@
 import { Acao, ICONES } from './Icones'
+import type { Sinal } from './FichaBase'
 import { AcoesFicha, Ficha, FormComLista, ListaLateral, TituloLista, useFormLista } from './FormLista'
 import { Adicionar, Bloco } from './Repetir'
 import { nomeContaFin, type ContaFin } from './domain/contasFin'
@@ -172,8 +173,16 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, co
     const msgWa = p.status === 'pronto' ? `Olá ${p.clienteNome.split(' ')[0]}! Seu pedido #${p.numero} está pronto.` : `Olá ${p.clienteNome.split(' ')[0]}! Sobre o seu pedido #${p.numero}:`
     const podeBaixar = !p.baixas.length && p.status !== 'cancelado' && previaBaixa(p, prontos).sai.length > 0
     return (
-      <Ficha id={fl.fichaId} titulo={`Pedido #${p.numero} · ${p.clienteNome}`} linhas={[
-        { rotulo: 'Situação', valor: <span className={`pill st-${atrasado(p, hoje) ? 'atrasado' : p.status}`}>{atrasado(p, hoje) ? 'Atrasado' : rotuloStatus(p.status)}</span> },
+      <Ficha id={fl.fichaId} titulo={`Pedido #${p.numero} · ${p.clienteNome}`}
+        sub={[p.canalNome, p.origem, `pedido em ${diaBR(p.data)}`].filter(Boolean).join(' · ')}
+        selo={<span className={`pill st-${atrasado(p, hoje) ? 'atrasado' : p.status}`}>{atrasado(p, hoje) ? 'Atrasado' : rotuloStatus(p.status)}</span>}
+        resumo={[
+          { rotulo: 'Total', valor: money(tt.total), sub: `${tt.pecas} ${tt.pecas === 1 ? 'peça' : 'peças'}` },
+          ...(p.status === 'cancelado' ? [] : [{ rotulo: 'Recebido', valor: money(p.recebidoCents), sub: tt.aReceber > 0 ? `falta ${money(tt.aReceber)}` : 'pago', sinal: (tt.aReceber > 0 ? 'atencao' : 'bom') as Sinal }]),
+          { rotulo: 'Lucro', valor: money(tt.lucro), sub: `margem de ${pct(tt.margem)}, sem taxas e imposto`, info: 'Total menos custo das peças, taxas do canal, imposto e frete que a oficina paga.', sinal: (tt.lucro < 0 ? 'ruim' : '') as Sinal },
+          { rotulo: 'Entrega', valor: p.entrega ? diaBR(p.entrega) : 'sem data', sub: p.entrega ? textoEntrega(p, hoje) : undefined, sinal: (atrasado(p, hoje) ? 'ruim' : '') as Sinal },
+        ]}
+        linhas={[
         { rotulo: 'Itens', valor: <ul className="fichaitens">{p.itens.map((i, n) => {
           const prox = i.personalizacao ? proximaEtapa(i.etapa) : null
           return (
@@ -187,10 +196,6 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, co
             </li>
           )
         })}</ul> },
-        { rotulo: 'Canal', valor: [p.canalNome, p.origem].filter(Boolean).join(' · ') }, { rotulo: 'Pedido em', valor: diaBR(p.data) },
-        { rotulo: 'Entrega', valor: textoEntrega(p, hoje) }, { rotulo: 'Total', valor: <strong>{money(tt.total)}</strong> },
-        { rotulo: 'Recebido', valor: p.status === 'cancelado' ? '' : tt.aReceber > 0 ? <span className="loss">{money(p.recebidoCents)} (falta {money(tt.aReceber)})</span> : 'pago' },
-        { rotulo: 'Lucro', valor: `${money(tt.lucro)} (margem de ${pct(tt.margem)}, já sem taxas e imposto)` },
         { rotulo: 'Estoque de prontos', valor: p.baixas.length ? `saiu: ${p.baixas.map((b) => `${b.qtd} ${b.nome}`).join(', ')}` : '' },
         { rotulo: 'Observações', valor: p.obs },
       ]} acoes={<>

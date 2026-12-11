@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { CampoDocumento, CamposContato, CamposEndereco } from './CamposCadastro'
 import { linkMapa, resumoEndereco } from './domain/endereco'
 import { Aviso } from './Aviso'
@@ -6,7 +7,9 @@ import { AcoesFicha, Ficha, FormComLista, ListaLateral, TituloLista, useFormList
 import { ListaFaltas } from './Pendencias'
 import { AJUDA } from './ajuda'
 import { clienteVazio, faltasCliente, linkWhatsApp, type Cliente, type ClienteDraft } from './domain/clientes'
-import { historicoCliente, type Pedido } from './domain/pedidos'
+import { historicoCliente, pedidosDoCliente, rotuloStatus, totais, type Pedido } from './domain/pedidos'
+import { ABRIR_PEDIDO } from './domain/avisos'
+import { BlocoFicha, PainelEspiar } from './FichaBase'
 import { diaBR, money } from './format'
 import { fornecedorDe, fornecedorDoCliente } from './domain/contatos'
 import type { Supplier, SupplierDraft } from './domain/supplier'
@@ -19,6 +22,7 @@ export function Clientes({ list, pedidos, fornecedores = [], onAddFornecedor, on
   const fl = useFormLista<ClienteDraft, Cliente>({ itens: list, vazio: clienteVazio, paraForm: ({ id: _id, ...d }) => d, faltas: faltasCliente, prefixo: 'cli',
     gravar: (f, id) => (id ? onUpdate({ id, ...f }) : onAdd(f)) })
   const { f, setF, c } = fl
+  const [espiar, setEspiar] = useState('')
   useAbrirCadastro('cliente', list, (x) => x.nome, fl.abrir)
   const criarFornecedor = async (x: Cliente) => { if (!onAddFornecedor) return; try { await onAddFornecedor(fornecedorDe(x)); fl.setNota(`${x.nome} também está em Fornecedores, com os mesmos dados.`) } catch (e) { fl.setNota((e as Error).message) } }
   const fld = (k: 'nome' | 'obs', label: string, info: string, placeholder?: string) => (
@@ -26,15 +30,33 @@ export function Clientes({ list, pedidos, fornecedores = [], onAddFornecedor, on
   )
   const ficha = (x: Cliente) => {
     const h = historicoCliente(pedidos, x.id, x.nome); const par = fornecedorDoCliente(x, fornecedores); const wa = linkWhatsApp(x.telefone); const mapa = linkMapa(x.endereco)
+    const meus = pedidosDoCliente(pedidos, x.id, x.nome)
+    const linhaPedido = (p: Pedido) => (
+      <li key={p.id}><a href="#/pedidos" onClick={() => { try { sessionStorage.setItem(ABRIR_PEDIDO, p.id) } catch { /* sem armazenamento */ } }}>
+        <span>#{p.numero} · {p.itens.map((i) => i.nome).join(', ') || 'sem itens'}<small>{rotuloStatus(p.status)} · {diaBR(p.data)}</small></span><strong>{money(totais(p).total)}</strong></a></li>
+    )
     return (
-      <Ficha id={fl.fichaId} titulo={x.nome} linhas={[
-        { rotulo: 'Telefone', valor: x.telefone && <>{x.telefone}{wa && <> · <a href={wa} target="_blank" rel="noopener noreferrer">WhatsApp</a></>}</> },
-        { rotulo: 'E-mail', valor: x.email }, { rotulo: 'CPF ou CNPJ', valor: x.documento },
-        { rotulo: 'Endereço', valor: resumoEndereco(x.endereco) && <>{resumoEndereco(x.endereco)}{mapa && <> · <a href={mapa} target="_blank" rel="noopener noreferrer">mapa</a></>}</> },
-        { rotulo: 'Observações', valor: x.obs },
-        linhaTambem('fornecedor', par && { nome: par.name }),
-        { rotulo: 'Pedidos', valor: h.pedidos > 0 ? `${h.pedidos}, ${money(h.comprado)} comprados, último em ${diaBR(h.ultimo)}` : 'nenhum ainda' },
-      ]} acoes={<>{!par && onAddFornecedor && <BotaoTambem papel="fornecedor" onCriar={() => void criarFornecedor(x)} />}<AcoesFicha nome={x.nome} onEditar={() => fl.editar(x)} onExcluir={() => { onRemove(x.id); fl.fechar() }} onNovo={fl.novo} novoLabel="Novo cliente" /></>} />
+      <Ficha id={fl.fichaId} titulo={x.nome} sub={[x.telefone, x.endereco.cidade].filter(Boolean).join(' · ') || undefined} selo={par ? 'Também fornecedor' : 'Cliente'}
+        resumo={[
+          { rotulo: 'Pedidos', valor: h.pedidos, sub: h.ultimo ? `último em ${diaBR(h.ultimo)}` : 'nenhum ainda' },
+          { rotulo: 'Já comprou', valor: money(h.comprado), sub: 'sem os cancelados' },
+          { rotulo: 'Falta receber', valor: money(h.aReceber), sub: h.aReceber > 0 ? 'de pedidos em aberto' : 'tudo pago', sinal: h.aReceber > 0 ? 'atencao' : 'bom' },
+        ]}
+        linhas={[
+          { rotulo: 'Telefone', valor: x.telefone && <>{x.telefone}{wa && <> · <a href={wa} target="_blank" rel="noopener noreferrer">WhatsApp</a></>}</> },
+          { rotulo: 'E-mail', valor: x.email }, { rotulo: 'CPF ou CNPJ', valor: x.documento },
+          { rotulo: 'Endereço', valor: resumoEndereco(x.endereco) && <>{resumoEndereco(x.endereco)}{mapa && <> · <a href={mapa} target="_blank" rel="noopener noreferrer">mapa</a></>}</> },
+          { rotulo: 'Observações', valor: x.obs },
+          linhaTambem('fornecedor', par && { nome: par.name }),
+        ]} acoes={<>{!par && onAddFornecedor && <BotaoTambem papel="fornecedor" onCriar={() => void criarFornecedor(x)} />}<AcoesFicha nome={x.nome} onEditar={() => fl.editar(x)} onExcluir={() => { onRemove(x.id); fl.fechar() }} onNovo={fl.novo} novoLabel="Novo cliente" /></>}>
+        {meus.length > 0 && (
+          <BlocoFicha titulo="Pedidos deste cliente" nota={meus.length > 5 ? `Os 5 mais recentes de ${meus.length}` : undefined}>
+            <ul className="espiar-lista">{meus.slice(0, 5).map(linhaPedido)}</ul>
+            {meus.length > 5 && <button type="button" className="fp-espiar" onClick={() => setEspiar(x.id)}>Espiar todos os pedidos</button>}
+          </BlocoFicha>
+        )}
+        {espiar === x.id && <PainelEspiar titulo="Pedidos deste cliente" sub={x.nome} onFechar={() => setEspiar('')}><ul className="espiar-lista">{meus.map(linhaPedido)}</ul></PainelEspiar>}
+      </Ficha>
     )
   }
   return (
