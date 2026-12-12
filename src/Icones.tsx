@@ -12,6 +12,8 @@ export const ICONES = {
   check: <svg {...P} width={16} height={16}><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>,
   // Menu principal (barra de baixo no celular, lateral no computador).
   calculadora: <svg {...P} width={22} height={22}><rect x="5" y="3" width="14" height="18" rx="2.5" /><path d="M8.5 7h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5v3M8.5 17.5h.01M12 17.5h.01" /></svg>,
+  // Bloquinho de notas (11/12/2026): folha com espiral em cima e linhas.
+  notas: <svg {...P} width={22} height={22}><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 2.5v3M12 2.5v3M15 2.5v3M8.5 10h7M8.5 13.5h7M8.5 17h4" /></svg>,
   // Impressora 3D: moldura, mesa e bico.
   impressora: <svg {...P} width={22} height={22}><path d="M4 3h16v18H4z" /><path d="M4 7h16" /><path d="M10 7v4l2 2 2-2V7" /><path d="M7 18h10" /></svg>,
   produtos: <svg {...P} width={22} height={22}><path d="M3.5 8L12 4l8.5 4L12 12 3.5 8z" /><path d="M3.5 8v8L12 20l8.5-4V8" /><path d="M12 12v8" /></svg>,

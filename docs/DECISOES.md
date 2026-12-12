@@ -723,3 +723,7 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Conferir extrato > Lançar: formulário com categoria, como pagou/recebeu, quem, CPF/CNPJ, descrição e, quando não acha o cadastro, "Cadastrar como cliente/fornecedor" já com nome e documento. "Aprovar tudo" também grava forma, quem e documento.
 - Novo movimento e Editar: campos opcionais Como pagou/recebeu, Quem e CPF/CNPJ (editar não apaga mais o que veio do extrato). Ficha do movimento mostra esses dados.
 - Próximo (lote B): relatórios por quem pagou/recebeu, por forma e por categoria, DRE gerencial e exportar planilha. Lançamentos antigos do extrato podem ser reclassificados lendo a descrição guardada (80 letras: o CNPJ pode ter sido cortado).
+
+## Notas rápidas e espaço do menu (11/12/2026, pedidos do dono)
+- Bloquinho "Notas rápidas" no topo, ao lado da calculadora rápida, em todas as telas (`NotasRapidas.tsx`, ícone `notas`). Mesmo painel flutuante da calculadora; abrir um fecha o outro. Uma folha só, até 5.000 caracteres, salva sozinha neste aparelho; Copiar e Limpar (pede confirmação). Depois (se o dono quiser): guardar na conta para ver no Mac e no iPad (precisa de coluna nova em `preferencias`, migração com autorização).
+- Computador: espaço entre o menu lateral e o conteúdo passou de 40 px para `--espaco` (o mesmo entre as seções), no app e na barra de resumo fixa.

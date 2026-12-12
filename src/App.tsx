@@ -9,6 +9,7 @@ import { addComprovante, ligadoACompra, type Comprovante, type ComprovanteDraft 
 import { Equipe } from './Equipe'
 import { PaginaPerfil } from './Perfil'
 import { CalcRapida } from './CalcRapida'
+import { NotasRapidas } from './NotasRapidas'
 import { definirLista, definirListaDoUso } from './CampoLista'
 import { MaterialAvancado, corVazia, linhasDoForm, matDoInput, type CorF, type MatModo } from './MaterialCalc'
 import { Abas } from './Abas'
@@ -720,12 +721,13 @@ let carregandoAtual = false
 let fundadorAtual = false
 
 /** Ferramentas do topo: calculadora rápida, tema claro/escuro e a bolinha do perfil. */
-function Ferramentas({ account, abrirCalc }: { account?: Account; abrirCalc: () => void }) {
+function Ferramentas({ account, abrirCalc, abrirNotas }: { account?: Account; abrirCalc: () => void; abrirNotas: () => void }) {
   return (
     <span className="ferr">
       <OlhoVisitas />
       <BotaoAtualizar />
       <BotaoIcone icone={ICONES.calculadora} label="Calculadora rápida" onClick={abrirCalc} />
+      <BotaoIcone icone={ICONES.notas} label="Notas rápidas" onClick={abrirNotas} />
       <TemaSeletor />
       {account && (account.user
         ? <a className="perfilbtn" href="#/perfil" aria-label={`Meu perfil: ${account.perfil?.nome || account.user}`} title="Meu perfil">
@@ -765,7 +767,10 @@ function Nav({ route, account }: { route: string; account?: Account }) {
     document.addEventListener('focusin', foco)
     return () => document.removeEventListener('focusin', foco)
   }, [])
-  const abrirCalc = () => { setCampoCalc(ultimoCampo.current?.isConnected ? ultimoCampo.current : null); setCalc((v) => !v) }
+  // Notas rápidas (11/12): uma janela por vez, para não ficar uma por cima da outra.
+  const [notas, setNotas] = useState(false)
+  const abrirCalc = () => { setCampoCalc(ultimoCampo.current?.isConnected ? ultimoCampo.current : null); setNotas(false); setCalc((v) => !v) }
+  const abrirNotas = () => { setCalc(false); setNotas((v) => !v) }
   const cur = (r: string) => (route === r ? 'page' : undefined)
   return (
     <>
@@ -778,13 +783,14 @@ function Nav({ route, account }: { route: string; account?: Account }) {
       </div>
       {/* Celular: as ferramentas ficam na barra de cima. Computador: elas vão para o cabeçalho do topo e aqui fica só o Sair. */}
       <span className="navtools">
-        <span className="ferr-celular"><Ferramentas account={account} abrirCalc={abrirCalc} /></span>
+        <span className="ferr-celular"><Ferramentas account={account} abrirCalc={abrirCalc} abrirNotas={abrirNotas} /></span>
         {account?.user && <button type="button" className="navitem sair" onClick={account.signOut}>{ICONES.sair}<span>Sair</span></button>}
         <VersaoApp email={account?.user} className="sodesktopv" />
       </span>
     </nav>
-    <header className="topo" aria-label="Ferramentas"><Ferramentas account={account} abrirCalc={abrirCalc} /></header>
+    <header className="topo" aria-label="Ferramentas"><Ferramentas account={account} abrirCalc={abrirCalc} abrirNotas={abrirNotas} /></header>
     {calc && <CalcRapida campo={campoCalc} onFechar={() => { setCalc(false); campoCalc?.focus() }} />}
+    {notas && <NotasRapidas onFechar={() => setNotas(false)} />}
     <AvisoSistema />
     {emDemo() && <AvisoDemo />}
     {account && !account.user && !carregandoAtual && <AvisoConta onEntrar={account.signIn} />}
