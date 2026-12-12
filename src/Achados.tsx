@@ -10,6 +10,7 @@ import { money, numero } from './format'
 import type { Canal, Imposto } from './domain/canais'
 import type { CostInput } from './domain/cost'
 import type { Linha } from './domain/trabalhos'
+import { codigoAtalho, lerAtalho } from './domain/atalhoML'
 import { analisarAchado, canalDoAchado, centavosDoTexto, type AnaliseAchado, tituloDoStl, SITUACOES_ACHADO, colunasAchados, moverSituacao, aplicarLeitura, codigoML, podeLerAnuncio, type AnuncioLido, faltasAchado, filtrarAchados, normalizarLink, repetido, siteDoLink, tituloAchado, type Achado, type AchadoDraft, type SituacaoAchado } from './domain/achados'
 
 // Números como texto no formulário (vírgula); viram número em paraDraft.
@@ -53,6 +54,29 @@ function LinkAberto({ href }: { href: string }) {
   return <a href={href} target="_blank" rel="noopener noreferrer">{siteDoLink(href)}{codigoML(href) ? ` ${codigoML(href)}` : ''}</a>
 }
 
+/** Atalho do navegador (11/12/2026): favorito que lê o anúncio aberto no navegador do dono e abre o app com o achado preenchido. */
+function AtalhoNavegador({ onFechar }: { onFechar: () => void }) {
+  const ref = useRef<HTMLAnchorElement>(null)
+  const codigo = codigoAtalho(location.origin)
+  const [copiado, setCopiado] = useState('')
+  // O React bloqueia href "javascript:" no JSX; o endereço do favorito entra direto no elemento.
+  useEffect(() => { ref.current?.setAttribute('href', codigo) }, [codigo])
+  const copiar = async () => { try { await navigator.clipboard.writeText(codigo); setCopiado('Código copiado.') } catch { setCopiado('Não deu para copiar. Segure o botão "+ MakerCusto" e copie o link.') } }
+  return (
+    <section className="card2 atalho-ml" aria-label="Atalho do navegador">
+      <h2>Atalho do navegador</h2>
+      <p className="note">Com um anúncio do Mercado Livre aberto, um toque no atalho guarda nome, preço, foto e vendidos aqui nos Achados. Quem lê é o seu navegador, na página que você já está vendo.</p>
+      <p className="rowacts"><a ref={ref} className="atalho-botao" onClick={(e) => e.preventDefault()} draggable>+ MakerCusto</a><button type="button" onClick={() => void copiar()}>Copiar código</button><button type="button" onClick={onFechar}>Fechar</button></p>
+      <Aviso info={copiado} />
+      <ol className="atalho-passos">
+        <li><b>No computador (Chrome):</b> mostre a barra de favoritos (Cmd+Shift+B no Mac, Ctrl+Shift+B no Windows) e arraste o botão verde "+ MakerCusto" para ela.</li>
+        <li><b>No iPad ou celular:</b> salve qualquer página nos favoritos, edite esse favorito, troque o nome por "MakerCusto" e cole o código no endereço. Para usar, com o anúncio aberto, digite "MakerCusto" na barra de endereço e toque no favorito. Em alguns navegadores de celular isso não funciona; aí use pelo computador.</li>
+        <li>Abra um anúncio e toque no atalho: o app abre numa aba nova com o achado pronto para guardar.</li>
+      </ol>
+    </section>
+  )
+}
+
 export function Achados({ list, onAdd, onUpdate, onRemove, msg, ler, canais, imposto, produtos, oficina, meta }: { list: Achado[]; onAdd: (d: AchadoDraft) => Promise<void>; onUpdate: (a: Achado) => Promise<void>; onRemove: (id: string) => void; msg: string; ler: ((url: string) => Promise<AnuncioLido>) | null
   canais: Canal[]; imposto: Imposto; produtos: Linha[]; oficina: { base: CostInput; exemplo: boolean }; meta: number }) {
   const analisar = (d: AchadoDraft) => {
@@ -70,6 +94,7 @@ export function Achados({ list, onAdd, onUpdate, onRemove, msg, ler, canais, imp
   const [coluna, setColuna] = useState<SituacaoAchado>('nova')
   const [arrastando, setArrastando] = useState<string | null>(null)
   const [sobre, setSobre] = useState<SituacaoAchado | null>(null)
+  const [atalho, setAtalho] = useState(false)
   const fl = useFormLista<Form, Achado>({ itens: list, vazio, paraForm, faltas: (f) => faltasAchado(paraDraft(f)), prefixo: 'achado',
     gravar: (f, id) => {
       const d = paraDraft(f)
@@ -94,6 +119,21 @@ export function Achados({ list, onAdd, onUpdate, onRemove, msg, ler, canais, imp
     const t = setTimeout(() => { void buscar(f, (d) => setF(d)) }, 600)
     return () => clearTimeout(t)
   }, [f.linkAnuncio, fl.aberto]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Veio do atalho do navegador (#/achados?novo=...): abre o formulário de novo achado já preenchido e limpa o endereço.
+  useEffect(() => {
+    const receber = () => {
+      const v = lerAtalho(location.hash)
+      if (!v) return
+      history.replaceState(null, '', location.pathname + location.search + '#/achados')
+      const base = { ...vazio(), linkAnuncio: v.link }
+      lidoDe.current = normalizarLink(v.link)
+      setF(comLeitura(base, v)); setTela('ficha')
+      setAviso(v.preco ? '' : 'O atalho não achou o preço nesta página. Preencha à mão.')
+    }
+    receber()
+    addEventListener('hashchange', receber)
+    return () => removeEventListener('hashchange', receber)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const visiveis = filtrarAchados(list, busca, 'todas')
   const mudarSituacao = (a: Achado, s: SituacaoAchado) => onUpdate({ ...a, situacao: s })
   const ficha = (a: Achado) => (
@@ -178,8 +218,10 @@ export function Achados({ list, onAdd, onUpdate, onRemove, msg, ler, canais, imp
       {fl.troca.janela}
       <div className="kanban-topo">
         <input type="search" className="pendsearch" placeholder="Buscar: nome, site, MLB..." value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar achado" />
+        <button type="button" onClick={() => setAtalho((x) => !x)} aria-expanded={atalho}>Atalho do navegador</button>
         <button type="button" className="primary" onClick={() => { fl.novo(); setTela('ficha') }}>+ Novo achado</button>
       </div>
+      {atalho && <AtalhoNavegador onFechar={() => setAtalho(false)} />}
       <Aviso erro={msg} info={fl.nota} />
       {!list.length ? <p className="note">Nenhum achado ainda. Toque em Novo achado e cole o link do anúncio, o do STL ou os dois.</p> : <>
         <div className="kanban-colbtns" role="group" aria-label="Coluna do quadro">

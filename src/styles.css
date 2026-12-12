@@ -1312,7 +1312,7 @@ td .linkish .canal-selo, td .linkish { vertical-align: middle } td .linkish .can
 .faixaspreco li .note { display: block } .faixaspreco li.ruim > strong { color: var(--warn) } .faixaspreco li.atencao > strong { color: var(--amber) }
 
 /* Achados em quadro (Kanban, src/Achados.tsx, 10/12/2026). Celular: escolhe a coluna em cima e vê só ela. Computador: colunas lado a lado. */
-.kanban-topo { display: flex; gap: 8px; align-items: center; margin-bottom: 10px } .kanban-topo .pendsearch { flex: 1; min-width: 0; margin: 0 }
+.kanban-topo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px } .kanban-topo .pendsearch { flex: 1; min-width: 0; margin: 0 }
 .kanban-colbtns { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 8px }
 .kanban-colbtns button { flex: none; display: inline-flex; gap: 6px; align-items: center; min-height: 40px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); font-weight: 600 }
 .kanban-colbtns button[aria-pressed="true"] { border-color: var(--main); box-shadow: inset 0 0 0 1px var(--main); background: var(--chip) }
@@ -1522,4 +1522,7 @@ button.fp-espiar { width: 100%; margin-top: 8px; min-height: 44px; justify-conte
 /* Contadores (11/12/2026): olhinho de acessos no topo e linha de cálculos na calculadora grátis. Discretos de propósito. */
 .olhovisitas { display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; font-size: .8rem; color: var(--mute); font-variant-numeric: tabular-nums }
 .contcalc { display: flex; align-items: center; gap: 6px; margin: 0 }
-
+/* Atalho do navegador nos Achados (11/12/2026): botão que vira favorito. */
+.atalho-ml .atalho-botao { display: inline-flex; align-items: center; padding: 8px 14px; border-radius: var(--raio); background: var(--main); color: #fff; font-weight: 600; text-decoration: none; cursor: grab }
+.atalho-ml .atalho-passos { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; font-size: .92rem }
+@media (max-width: 599px) { .kanban-topo .pendsearch { flex-basis: 100% } }
