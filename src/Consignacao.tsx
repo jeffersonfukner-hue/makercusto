@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Adicionar, Bloco } from './Repetir'
 import { Ficha, FormComLista, irParaTopo, ListaLateral, TituloLista, useDestaque } from './FormLista'
+import type { Sinal } from './FichaBase'
 import { ICONES } from './Icones'
 import { Aviso } from './Aviso'
 import { DateParts, Fld, Label, QuickForm } from './Campos'
@@ -89,11 +90,13 @@ export function ConsignacaoTela({ list, lojas, prontos, pedidos, imposto, onAdd,
   const ficha = (x: Consignacao) => {
     const s = situacao(x)
     return (
-      <Ficha id="cons-ficha" titulo={`Remessa #${x.numero} · ${x.canalNome}`} linhas={[
-        { rotulo: 'Situação', valor: x.status === 'aberta' ? `${s.pecasNaLoja} peças na loja` : 'Encerrada' },
-        { rotulo: 'Deixado em', valor: diaBR(x.data) },
-        { rotulo: x.status === 'aberta' ? 'Acerto em' : 'Encerrada em', valor: <span className={acertoVencido(x, hoje) ? 'loss' : undefined}>{diaBR(x.acertoEm)}{acertoVencido(x, hoje) ? ' (vencido)' : ''}</span> },
-        { rotulo: 'Na loja', valor: `${money(s.valorNaLoja)} a preço de venda` }, { rotulo: 'Recebido', valor: money(s.recebido) },
+      <Ficha id="cons-ficha" titulo={`Remessa #${x.numero} · ${x.canalNome}`} sub={`Deixado em ${diaBR(x.data)}`} selo={x.status === 'aberta' ? 'Aberta' : 'Encerrada'}
+        resumo={[
+          { rotulo: 'Na loja', valor: `${s.pecasNaLoja} ${s.pecasNaLoja === 1 ? 'peça' : 'peças'}`, sub: `${money(s.valorNaLoja)} a preço de venda` },
+          { rotulo: 'Recebido', valor: money(s.recebido), sinal: (s.recebido > 0 ? 'bom' : '') as Sinal },
+          { rotulo: x.status === 'aberta' ? 'Acerto em' : 'Encerrada em', valor: diaBR(x.acertoEm), sub: acertoVencido(x, hoje) ? 'vencido' : undefined, sinal: (acertoVencido(x, hoje) ? 'ruim' : '') as Sinal },
+        ]}
+        linhas={[
         { rotulo: 'Observações', valor: x.obs },
       ]} acoes={<>
         {x.status === 'aberta' && <button type="button" className="primary" onClick={() => setAcerto(x)}>Fazer acerto</button>}

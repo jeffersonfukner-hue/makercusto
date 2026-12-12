@@ -472,7 +472,7 @@ export default function App() {
         <Nav route="fornecedores" account={account} />
         <Cabecalho titulo="Fornecedores" ajuda="De onde vêm seus filamentos e insumos. Marcas e lojas diferentes têm preços e condições diferentes." />
         <ImportBar count={sup.localCount} what="fornecedores" onImport={sup.importLocal} />
-        <Fornecedores list={sup.items} clientes={!plano || pode(plano, 'pedidos') ? cli.items : []} onAddCliente={!plano || pode(plano, 'pedidos') ? cli.add : undefined} onAdd={sup.add} onUpdate={(s) => sup.update({ id: s.id, ...normalizarSupplier(s) })} onRemove={sup.remove} msg={sup.msg} />
+        <Fornecedores compras={com.items} list={sup.items} clientes={!plano || pode(plano, 'pedidos') ? cli.items : []} onAddCliente={!plano || pode(plano, 'pedidos') ? cli.add : undefined} onAdd={sup.add} onUpdate={(s) => sup.update({ id: s.id, ...normalizarSupplier(s) })} onRemove={sup.remove} msg={sup.msg} />
       </main>
     )
   }

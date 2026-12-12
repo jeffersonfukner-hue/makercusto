@@ -2,6 +2,7 @@ import { ICONES } from './Icones'
 import { CampoLista } from './CampoLista'
 import { Aviso } from './Aviso'
 import { AcoesFicha, Ficha, FormComLista, irParaTopo, ListaLateral, TituloLista, useFormLista } from './FormLista'
+import type { Sinal } from './FichaBase'
 import { useMemo, useState } from 'react'
 import { DateParts, Fld, Info } from './Campos'
 import { AJUDA } from './ajuda'
@@ -90,12 +91,17 @@ export function Filamentos({ list, suppliers = [], brands = [], colors = [], onA
   const ficha = (r: Filament) => {
     const v = vig.get(r.id) ?? 'fila'
     return (
-      <Ficha id={fl.fichaId} titulo={r.name} linhas={[
-        { rotulo: 'Marca e material', valor: [r.brand, r.material, r.color].filter(Boolean).join(' ') }, { rotulo: 'Fornecedor', valor: r.supplier },
-        { rotulo: 'Rolo', valor: `${money(r.priceCents)} · ${r.weightG} g` }, { rotulo: 'Preço por kg', valor: <strong>{reais(pricePerKg(r))}</strong> },
-        { rotulo: 'Preço vale', valor: <span className={`vig vig-${v}`}>{VIGENCIA_LABEL[v]}</span> },
-        { rotulo: 'Temp. bico/mesa', valor: r.nozzleC === undefined && r.bedC === undefined ? '' : `${r.nozzleC ?? '?'} / ${r.bedC ?? '?'} °C` },
-        { rotulo: 'Compra', valor: diaBR(r.boughtAt) }, { rotulo: 'Status', valor: statusSel(r) }, { rotulo: 'Restante', valor: restante(r) },
+      <Ficha id={fl.fichaId} titulo={r.name} sub={[r.brand, r.material, r.color].filter(Boolean).join(' ')} selo={STATUS_ROLO.find((o) => o.value === statusDe(r))?.label ?? 'Novo'}
+        resumo={[
+          { rotulo: 'Restante', valor: `${numero(restanteG(r), 0)} g`, sub: r.weightG ? `${Math.round((restanteG(r) / r.weightG) * 100)}% do rolo de ${r.weightG} g` : undefined,
+            sinal: (r.weightG && restanteG(r) / r.weightG < 0.2 ? 'atencao' : '') as Sinal },
+          { rotulo: 'Preço por kg', valor: reais(pricePerKg(r)), sub: VIGENCIA_LABEL[v].toLowerCase(), info: AJUDA.vigenciaPreco },
+          { rotulo: 'Rolo', valor: money(r.priceCents), sub: r.boughtAt ? `comprado em ${diaBR(r.boughtAt)}` : undefined },
+        ]}
+        linhas={[
+        { rotulo: 'Fornecedor', valor: r.supplier },
+                { rotulo: 'Temp. bico/mesa', valor: r.nozzleC === undefined && r.bedC === undefined ? '' : `${r.nozzleC ?? '?'} / ${r.bedC ?? '?'} °C` },
+        { rotulo: 'Status', valor: statusSel(r) }, { rotulo: 'Mudar o restante', valor: restante(r) },
       ]} acoes={<>
         <button type="button" className="primary" onClick={() => repeat(r)}>{ICONES.duplicar}<span>Novo rolo igual</span></button>
         <AcoesFicha nome={r.name} onExcluir={() => { onRemove(r.id); fl.fechar() }} onNovo={fl.novo} novoLabel="Novo rolo" />

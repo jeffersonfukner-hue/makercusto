@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Aviso } from './Aviso'
 import { DateParts, Fld } from './Campos'
 import { AcoesFicha, Ficha, FormComLista, irParaTopo, ListaLateral, TituloLista, useFormLista } from './FormLista'
+import type { Sinal } from './FichaBase'
 import { ICONES } from './Icones'
 import { Numeros } from './Numeros'
 import { ListaFaltas } from './Pendencias'
@@ -87,13 +88,16 @@ export function Fila({ list, onAdd, onUpdate, onRemove, msg, printers, rolos, on
     const g = x.cores.reduce((t, k) => t + k.g, 0) * x.impressoes
     const av = avisos.filter((a) => a.dia === x.dia && x.cores.some((k) => k.cor.toLowerCase() === a.cor.toLowerCase()))
     return (
-      <Ficha id={fl.fichaId} titulo={nomeItem(x.produto, x.parte)} linhas={[
-        { rotulo: 'Situação', valor: <span className={`pill st-${x.status === 'feito' ? 'entregue' : x.status === 'imprimindo' ? 'producao' : 'confirmado'}`}>{ROTULO[x.status]}</span> },
-        { rotulo: 'Impressora', valor: x.impressora }, { rotulo: 'Dia', valor: diaBR(x.dia) },
-        { rotulo: 'Impressões', valor: `${x.impressoes} × ${x.pecasPorImpressao} = ${x.impressoes * x.pecasPorImpressao} ${x.impressoes * x.pecasPorImpressao === 1 ? 'peça' : 'peças'}` },
-        { rotulo: 'Tempo de máquina', valor: horasTexto(horasDoItem(x)) },
-        { rotulo: 'Filamento', valor: x.cores.length ? `${x.cores.map((k) => `${k.cor || 'sem cor'} ${numero(k.g * x.impressoes, 0)} g`).join(' · ')} (${numero(g, 0)} g com purga e torre)` : 'parte sem peso' },
-        { rotulo: 'Energia e desgaste', valor: custo ? `${money(custo.energia + custo.desgaste)} nesta impressora (energia ${money(custo.energia)}, desgaste ${money(custo.desgaste)})` : '' },
+      <Ficha id={fl.fichaId} titulo={nomeItem(x.produto, x.parte)} sub={`${x.impressora} · ${diaBR(x.dia)}`}
+        selo={<span className={`pill st-${x.status === 'feito' ? 'entregue' : x.status === 'imprimindo' ? 'producao' : 'confirmado'}`}>{ROTULO[x.status]}</span>}
+        resumo={[
+          { rotulo: 'Peças', valor: x.impressoes * x.pecasPorImpressao, sub: `${x.impressoes} ${x.impressoes === 1 ? 'impressão' : 'impressões'} de ${x.pecasPorImpressao}` },
+          { rotulo: 'Tempo de máquina', valor: horasTexto(horasDoItem(x)) },
+          { rotulo: 'Filamento', valor: `${numero(g, 0)} g`, sub: 'com purga e torre' },
+          ...(custo ? [{ rotulo: 'Energia e desgaste', valor: money(custo.energia + custo.desgaste), sub: `energia ${money(custo.energia)}` }] : []),
+        ]}
+        linhas={[
+        { rotulo: 'Cores', valor: x.cores.length ? x.cores.map((k) => `${k.cor || 'sem cor'} ${numero(k.g * x.impressoes, 0)} g`).join(' · ') : 'parte sem peso' },
         { rotulo: 'Pedido', valor: x.pedido ? `#${x.pedido}${pedidos.find((p) => p.numero === x.pedido) ? ` · ${pedidos.find((p) => p.numero === x.pedido)!.clienteNome}` : ''}` : 'para estoque' },
         { rotulo: 'Saiu dos rolos', valor: x.descontos.length ? x.descontos.map((d) => `${d.nome} −${numero(d.g, 0)} g`).join(', ') : '' },
       ]} acoes={<>

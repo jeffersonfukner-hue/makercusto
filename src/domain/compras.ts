@@ -196,3 +196,10 @@ export function ultimaCompra(compras: Compra[], i: Pick<ItemCompra, 'marca' | 'm
   }
   return null
 }
+
+/** Compras feitas com um fornecedor (o nome bate com a loja ou com o local, sem acento e sem maiúscula), da mais nova para a mais antiga. */
+export function comprasDoFornecedor(compras: Compra[], nome: string) {
+  const alvo = foldText(nome.trim())
+  if (!alvo) return []
+  return compras.filter((c) => foldText(c.loja.trim()) === alvo || foldText(c.local.trim()) === alvo).sort((a, b) => b.data.localeCompare(a.data))
+}

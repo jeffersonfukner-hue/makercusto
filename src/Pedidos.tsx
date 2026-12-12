@@ -57,6 +57,12 @@ const paraDraft = (f: Form, numero: number, baixas: Pedido['baixas'], canal: Can
 }
 /** Botão da próxima etapa, como verbo curto (quadro aprovado: "Entregar", "Marcar pronto"). */
 const VERBO: Record<StatusPedido, string> = { orcamento: 'Orçamento', confirmado: 'Confirmar', producao: 'Começar a produzir', pronto: 'Marcar pronto', entregue: 'Entregar', cancelado: 'Cancelar' }
+/** Só o quanto falta ("em 2 dias", "hoje", "atrasado 3 dias"): para o cartão, que já mostra a data. */
+const entregaCurta = (p: Pedido, hoje: string) => {
+  const d = diasParaEntrega(p, hoje)
+  if (d === null || !aberto(p.status)) return undefined
+  return d < 0 ? `atrasado ${-d} ${d === -1 ? 'dia' : 'dias'}` : d === 0 ? 'hoje' : d === 1 ? 'amanhã' : `em ${d} dias`
+}
 const textoEntrega = (p: Pedido, hoje: string) => {
   const d = diasParaEntrega(p, hoje)
   if (d === null) return 'Sem data de entrega'
@@ -180,7 +186,7 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, co
           { rotulo: 'Total', valor: money(tt.total), sub: `${tt.pecas} ${tt.pecas === 1 ? 'peça' : 'peças'}` },
           ...(p.status === 'cancelado' ? [] : [{ rotulo: 'Recebido', valor: money(p.recebidoCents), sub: tt.aReceber > 0 ? `falta ${money(tt.aReceber)}` : 'pago', sinal: (tt.aReceber > 0 ? 'atencao' : 'bom') as Sinal }]),
           { rotulo: 'Lucro', valor: money(tt.lucro), sub: `margem de ${pct(tt.margem)}, sem taxas e imposto`, info: 'Total menos custo das peças, taxas do canal, imposto e frete que a oficina paga.', sinal: (tt.lucro < 0 ? 'ruim' : '') as Sinal },
-          { rotulo: 'Entrega', valor: p.entrega ? diaBR(p.entrega) : 'sem data', sub: p.entrega ? textoEntrega(p, hoje) : undefined, sinal: (atrasado(p, hoje) ? 'ruim' : '') as Sinal },
+          { rotulo: 'Entrega', valor: p.entrega ? diaBR(p.entrega) : 'sem data', sub: p.entrega ? entregaCurta(p, hoje) : undefined, sinal: (atrasado(p, hoje) ? 'ruim' : '') as Sinal },
         ]}
         linhas={[
         { rotulo: 'Itens', valor: <ul className="fichaitens">{p.itens.map((i, n) => {

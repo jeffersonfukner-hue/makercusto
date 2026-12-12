@@ -2,6 +2,8 @@ import { Aviso } from './Aviso'
 import { AJUDA } from './ajuda'
 import { Fld } from './Campos'
 import { CamposEmpresa } from './CamposCadastro'
+import { comprasDoFornecedor, totalCompra, type Compra } from './domain/compras'
+import { diaBR, money } from './format'
 import { AcoesFicha, Ficha, FormComLista, ListaLateral, TituloLista, useFormLista } from './FormLista'
 import { faltasSupplier, supplierVazio, type Supplier, type SupplierDraft } from './domain/supplier'
 import { linkWhatsApp } from './domain/clientes'
@@ -14,7 +16,8 @@ import { BotaoTambem, linhaTambem, useAbrirCadastro } from './TambemE'
 const link = (s: string) => (/^https?:\/\//i.test(s) ? s : `https://${s}`)
 
 /** Fornecedores: cadastro completo (CPF ou CNPJ, responsável, contato e endereço). No "+" das outras telas, só o nome. */
-export function Fornecedores({ list, clientes = [], onAddCliente, onAdd, onUpdate, onRemove, msg }: {
+export function Fornecedores({ list, clientes = [], onAddCliente, onAdd, onUpdate, onRemove, msg, compras = [] }: {
+  compras?: Compra[]
   list: Supplier[]; clientes?: Cliente[]; onAddCliente?: (d: ClienteDraft) => Promise<void>; onAdd: (d: SupplierDraft) => Promise<void>; onUpdate: (s: Supplier) => Promise<void>; onRemove: (id: string) => void; msg: string
 }) {
   const fl = useFormLista<SupplierDraft, Supplier>({ itens: list, vazio: supplierVazio, paraForm: ({ id: _id, ...d }) => d, faltas: faltasSupplier, prefixo: 'forn',
@@ -26,7 +29,12 @@ export function Fornecedores({ list, clientes = [], onAddCliente, onAdd, onUpdat
     const par = clienteDoFornecedor(x, clientes)
     const d = x.dados; const wa = linkWhatsApp(d.telefone); const mapa = linkMapa(d.endereco)
     return (
-      <Ficha id={fl.fichaId} titulo={x.name} linhas={[
+      <Ficha id={fl.fichaId} titulo={x.name} sub={[d.responsavel, d.telefone, d.endereco.cidade].filter(Boolean).join(' · ') || undefined} selo={par ? 'Também cliente' : 'Fornecedor'}
+        resumo={(() => { const cs = comprasDoFornecedor(compras, x.name); return cs.length ? [
+          { rotulo: 'Compras', valor: cs.length, sub: `última em ${diaBR(cs[0].data)}` },
+          { rotulo: 'Total comprado', valor: money(cs.reduce((t, k) => t + totalCompra(k), 0)), sub: 'itens e frete' },
+        ] : [{ rotulo: 'Compras', valor: 0, sub: 'nenhuma compra com este nome ainda', info: 'Conta as compras do Financeiro em que a loja ou o local tem o mesmo nome deste fornecedor.' }] })()}
+        linhas={[
         { rotulo: 'CPF ou CNPJ', valor: d.documento }, { rotulo: 'Responsável', valor: d.responsavel },
         { rotulo: 'Telefone', valor: d.telefone && <>{d.telefone}{wa && <> · <a href={wa} target="_blank" rel="noopener noreferrer">WhatsApp</a></>}</> },
         { rotulo: 'E-mail', valor: d.email }, { rotulo: 'Endereço', valor: resumoEndereco(d.endereco) && <>{resumoEndereco(d.endereco)}{mapa && <> · <a href={mapa} target="_blank" rel="noopener noreferrer">mapa</a></>}</> },
