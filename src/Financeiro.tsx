@@ -27,6 +27,10 @@ import {
   type ContaDoMes, type ContaFixa, type ContaFixaDraft, type Lancamento, type LancamentoDraft, type TipoLancamento, resumoContasMes,
 } from './domain/financeiro'
 import { hojeISO, resumoPedidos, type Pedido } from './domain/pedidos'
+import type { Cliente, ClienteDraft } from './domain/clientes'
+import { FORMAS, rotuloForma, type FormaMov } from './domain/conciliacao/lerDescricao'
+import { formatarDocumento, soDigitos } from './domain/documento'
+import type { Supplier, SupplierDraft } from './domain/supplier'
 import { CartoesResumo, type Sinal } from './FichaBase'
 import type { Filament } from './domain/filament'
 import type { Registro } from './domain/consumo'
@@ -41,12 +45,15 @@ type Sub = { ver: 'lanc'; tipo?: TipoLancamento; n: number } | { ver: 'compra'; 
 type Opcao = { value: string; label: string }
 /** Campo "Pago com" das janelas de pagamento (só aparece se houver conta cadastrada). */
 const campoConta = (opcoes: Opcao[], label = 'Pago com a conta'): QuickField[] => opcoes.length ? [{ key: 'conta', label, kind: 'select', info: AJUDA.pagoComConta, initial: opcoes.length === 1 ? opcoes[0].value : '', options: [{ value: '', label: 'Não informar' }, ...opcoes] }] : []
-type FormLanc = { tipo: TipoLancamento; data: string; valor: string; categoria: string; descricao: string; contaId: string; referente: string; socioId: string; devolver: boolean; vence: string; contaFinId: string }
+type FormLanc = { tipo: TipoLancamento; data: string; valor: string; categoria: string; descricao: string; contaId: string; referente: string; socioId: string; devolver: boolean; vence: string; contaFinId: string
+  forma: string; contraparte: string; documento: string; clienteId: string; fornecedorId: string }
 type FormConta = { nome: string; categoria: string; valor: string; dia: string; ativa: boolean; desde: string; diaUtil: boolean }
-const lancVazio = (data: string): FormLanc => ({ tipo: 'despesa', data, valor: '', categoria: '', descricao: '', contaId: '', referente: '', socioId: '', devolver: true, vence: '', contaFinId: '' })
+const lancVazio = (data: string): FormLanc => ({ tipo: 'despesa', data, valor: '', categoria: '', descricao: '', contaId: '', referente: '', socioId: '', devolver: true, vence: '', contaFinId: '',
+  forma: '', contraparte: '', documento: '', clienteId: '', fornecedorId: '' })
 const contaVazia = (mes: string): FormConta => ({ nome: '', categoria: '', valor: '', dia: '', ativa: true, desde: mes, diaUtil: true })
 const paraLanc = (f: FormLanc): LancamentoDraft => ({ tipo: f.tipo, data: f.data, valorCents: paraCentavos(f.valor), categoria: f.categoria, descricao: f.descricao, contaId: f.contaId, referente: f.referente,
-  socioId: f.socioId, devolver: f.devolver, vence: f.vence, aPagar: false, compraId: '', contaFinId: f.contaFinId, pagoComId: '' })
+  socioId: f.socioId, devolver: f.devolver, vence: f.vence, aPagar: false, compraId: '', contaFinId: f.contaFinId, pagoComId: '',
+  forma: f.forma as FormaMov, contraparte: f.contraparte, documento: soDigitos(f.documento), clienteId: f.clienteId, fornecedorId: f.fornecedorId })
 type FormSocio = { nome: string; participacao: string; ativo: boolean }
 const socioVazio = (): FormSocio => ({ nome: '', participacao: '', ativo: true })
 const paraSocio = (f: FormSocio): SocioDraft => ({ nome: f.nome, participacao: f.participacao.trim() === '' ? NaN : Number(f.participacao), ativo: f.ativo })
@@ -56,11 +63,12 @@ const TIPO_ROTULO: Record<TipoLancamento, string> = { despesa: 'Despesa do negó
 const paraConta = (f: FormConta): ContaFixaDraft => ({ nome: f.nome, categoria: f.categoria, valorCents: paraCentavos(f.valor, 0), dia: f.dia.trim() === '' ? NaN : Number(f.dia), ativa: f.ativa, desde: f.desde, diaUtil: f.diaUtil })
 const sinal = (c: number) => (c < 0 ? `- ${money(-c)}` : money(c))
 
-export function Financeiro({ pedidos, filamentos, lancs, contas, onAddLanc, onUpdateLanc, onRemoveLanc, onAddConta, onUpdateConta, onRemoveConta,
+export function Financeiro({ clientes = [], fornecedores = [], onAddCliente, onAddFornecedor, pedidos, filamentos, lancs, contas, onAddLanc, onUpdateLanc, onRemoveLanc, onAddConta, onUpdateConta, onRemoveConta,
   socios = [], onAddSocio = async () => {}, onUpdateSocio = async () => {}, onRemoveSocio = () => {},
   producoes = null, insumos = [], reserva = 10, onReserva = () => {},
   compras = [], listas = { marcas: [], cores: [], fornecedores: [] }, onCompra = async () => {}, onEditarCompra, onPreverEdicao, onExcluirCompra = async () => {}, onPagarParcela = async () => {}, contasFin = [], onAddContaFin = async () => {}, onUpdateContaFin = async () => {}, onRemoveContaFin = () => {}, comprovantes = [], onAddComp = async () => {}, onUpdateComp = async () => {}, onRemoveComp = () => {}, extrato = null, msg, hoje = hojeISO() }: {
   pedidos: Pedido[]; filamentos: Filament[]; lancs: Lancamento[]; contas: ContaFixa[]
+  clientes?: Cliente[]; fornecedores?: Supplier[]; onAddCliente?: (d: ClienteDraft) => Promise<void>; onAddFornecedor?: (d: SupplierDraft) => Promise<void>
   onAddLanc: (d: LancamentoDraft) => Promise<void>; onUpdateLanc: (l: Lancamento) => Promise<void>; onRemoveLanc: (id: string) => void
   onAddConta: (d: ContaFixaDraft) => Promise<void>; onUpdateConta: (c: ContaFixa) => Promise<void>; onRemoveConta: (id: string) => void
   socios?: Socio[]; onAddSocio?: (d: SocioDraft) => Promise<void>; onUpdateSocio?: (x: Socio) => Promise<void>; onRemoveSocio?: (id: string) => void
@@ -153,7 +161,8 @@ export function Financeiro({ pedidos, filamentos, lancs, contas, onAddLanc, onUp
         <ContasFin hoje={hoje} lista={contasFin} socios={socios} lancs={lancs} pedidos={pedidos} compras={compras} faturas={parcelas}
           onAdd={onAddContaFin} onUpdate={onUpdateContaFin} onRemove={onRemoveContaFin} />
         {/* Conferir extrato fica dentro de Bancos e cartões (07/12/2026, desenho aprovado). */}
-        {aba === 'bancos' && extrato && contasFin.some((x) => x.tipo === 'conta') && <div id="extrato"><ConferirExtrato api={extrato} contas={contasFin} hoje={hoje} categorias={categorias} onAddLanc={onAddLanc} /></div>}
+        {aba === 'bancos' && extrato && contasFin.some((x) => x.tipo === 'conta') && <div id="extrato"><ConferirExtrato api={extrato} contas={contasFin} hoje={hoje} categorias={categorias} onAddLanc={onAddLanc}
+          lancs={lancs} clientes={clientes} fornecedores={fornecedores} onAddCliente={onAddCliente} onAddFornecedor={onAddFornecedor} /></div>}
       </div>
       <div role="tabpanel" id="painel-socios" aria-labelledby="tab-socios" hidden={aba !== 'socios'}>
         <Socios hoje={hoje} mes={mes} socios={socios} contasEmpresa={contasEmpresa} resumo={resumo} sobrou={r.sobrou} lancs={lancs} onDevolver={onAddLanc}
@@ -223,7 +232,8 @@ function Lancamentos({ mes, hoje, lancs, contas, contasFin, filamentos, socios, 
   }
   const troca = useTrocaSegura(modo.tipo !== 'ver' && JSON.stringify(f) !== JSON.stringify(base), salvar)
   const paraForm = (l: Lancamento): FormLanc => ({ tipo: l.tipo, data: l.data, valor: centavosTexto(l.valorCents), categoria: l.categoria, descricao: l.descricao, contaId: l.contaId, referente: l.referente,
-    socioId: l.socioId, devolver: l.devolver || !l.socioId, vence: l.vence, contaFinId: l.contaFinId })
+    socioId: l.socioId, devolver: l.devolver || !l.socioId, vence: l.vence, contaFinId: l.contaFinId,
+    forma: l.forma ?? '', contraparte: l.contraparte ?? '', documento: l.documento ? formatarDocumento(l.documento) : '', clienteId: l.clienteId ?? '', fornecedorId: l.fornecedorId ?? '' })
   const abrir = (id: string) => troca.pedir(() => { setModo({ tipo: 'ver', id }); setNota(''); c.limpar(); irParaTopo('ficha-topo') })
   const editar = (l: Lancamento) => { carregar(paraForm(l)); setModo({ tipo: 'editar', id: l.id }); irParaTopo('lanc-form') }
   const novo = () => troca.pedir(() => { carregar(lancVazio(dataPadrao)); setModo({ tipo: 'novo' }); irParaTopo('lanc-form') })
@@ -262,6 +272,8 @@ function Lancamentos({ mes, hoje, lancs, contas, contasFin, filamentos, socios, 
         ]}
         linhas={[
         { rotulo: 'Descrição', valor: l ? l.descricao : x.descricao },
+        { rotulo: l?.tipo === 'despesa' ? 'Como pagou' : 'Como recebeu', valor: l?.forma ? rotuloForma(l.forma) : '' },
+        { rotulo: l?.tipo === 'despesa' ? 'Quem recebeu' : 'Quem pagou', valor: l?.contraparte ? `${l.contraparte}${l.documento ? ` · ${formatarDocumento(l.documento)}` : ''}` : '' },
         { rotulo: 'Conta fixa', valor: l?.contaId ? nomeConta(l.contaId) ?? 'conta fixa' : '' },
         { rotulo: l?.tipo === 'despesa' ? 'Pago por' : 'Sócio', valor: l?.socioId ? nomeSocio(l.socioId) : l?.tipo === 'despesa' ? 'Caixa da empresa' : '' },
         { rotulo: l?.tipo === 'aporte' || l?.tipo === 'receita' ? 'Entrou na conta' : 'Pago com', valor: l && fin(l.contaFinId) ? nomeContaFin(fin(l.contaFinId)!) : '' },
@@ -348,6 +360,16 @@ function Lancamentos({ mes, hoje, lancs, contas, contasFin, filamentos, socios, 
             {f.tipo === 'despesa' && (
               <CampoLista tipo="categoriaDespesa" id={c.id('categoria')} missing={c.falta('categoria')} info={AJUDA.categoriaDespesa} value={f.categoria} onChange={(v) => setF({ ...f, categoria: v })} placeholder="Ex.: Embalagem" />
             )}
+            {(f.tipo === 'despesa' || f.tipo === 'receita') && <>
+              <Fld label={f.tipo === 'despesa' ? 'Como pagou (opcional)' : 'Como recebeu (opcional)'}>
+                <select value={f.forma} onChange={(e) => setF({ ...f, forma: e.target.value })}>
+                  <option value="">Não informar</option>{FORMAS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </select>
+              </Fld>
+              <Fld id={c.id('contraparte')} missing={c.falta('contraparte')} label={f.tipo === 'despesa' ? 'Quem recebeu (opcional)' : 'Quem pagou (opcional)'} mode="text" value={f.contraparte}
+                onChange={(v) => setF({ ...f, contraparte: v, clienteId: '', fornecedorId: '' })} placeholder="Ex.: Loja do Filamento" maxLength={120} />
+              <Fld id={c.id('documento')} missing={c.falta('documento')} label="CPF ou CNPJ (opcional)" mode="text" value={f.documento} onChange={(v) => setF({ ...f, documento: v })} placeholder="00.000.000/0000-00" />
+            </>}
             <Fld id={c.id('descricao')} missing={c.falta('descricao')} label="Descrição (opcional)" info={AJUDA.descricaoLancamento} mode="text" value={f.descricao} onChange={(v) => setF({ ...f, descricao: v })}
               placeholder={f.tipo === 'despesa' ? 'Ex.: caixas para envio' : f.tipo === 'receita' ? 'Ex.: venda na feira' : f.tipo === 'aporte' ? 'Ex.: impressora Bambu A1' : f.tipo === 'devolucao' ? 'Ex.: filamentos do cartão' : 'Ex.: pró-labore de dezembro'} maxLength={80} />
           </div>

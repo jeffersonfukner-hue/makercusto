@@ -523,7 +523,8 @@ export default function App() {
         <Nav route="financeiro" account={account} />
         <Cabecalho titulo="Financeiro" ajuda="O dinheiro real do mês: o que entrou dos pedidos, o que saiu (compras, contas e despesas) e quanto sobrou. Compras de filamento entram sozinhas; contas fixas aparecem todo mês para marcar como pagas." />
         <ImportBar count={lan.localCount + cfx.localCount} what="lançamentos e contas" onImport={async () => { await cfx.importLocal(); await lan.importLocal() }} />
-        <Financeiro pedidos={ped.items} filamentos={fil.items} lancs={lan.items} contas={cfx.items}
+        <Financeiro clientes={!plano || pode(plano, 'pedidos') ? cli.items : []} fornecedores={sup.items} onAddCliente={!plano || pode(plano, 'pedidos') ? cli.add : undefined} onAddFornecedor={sup.add}
+          pedidos={ped.items} filamentos={fil.items} lancs={lan.items} contas={cfx.items}
           onAddLanc={lan.add} onUpdateLanc={(l) => lan.update({ id: l.id, ...normalizarLancamento(l) })} onRemoveLanc={lan.remove}
           onAddConta={cfx.add} onUpdateConta={(c) => cfx.update({ id: c.id, ...normalizarConta(c) })} onRemoveConta={cfx.remove}
           producoes={user && cloud ? cloud.producoes : null} insumos={stock.items} reserva={reserva} onReserva={setReserva}

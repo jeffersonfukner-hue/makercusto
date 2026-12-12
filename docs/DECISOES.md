@@ -706,3 +706,11 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Dono: Resumo ganhou "Acessos" (hoje, 7, 30 dias e total por tipo de conta, mais cálculos) e "Uso por área" com 7 ou 30 dias (`admin_acessos`, `admin_areas`). Não conta no modo demonstração.
 - Depois (ideia do dono, daqui a ~1 ano): "vitalício por prazo": paga uma vez e fica 3 ou 4 anos sem pagar; depois paga de novo. Não agora.
 
+
+## Lançamento detalhado e extrato classificado (12/12/2026, autorizado pelo dono, inclusive a mudança no banco)
+- Banco (migração `20261212010000_lancamento_detalhe`, aplicada no makercusto-novo): `lancamentos` ganhou `forma` (pix, ted, doc, boleto, cartão de crédito/débito, dinheiro, depósito, transferência, tarifa, rendimento, outro), `contraparte` (quem pagou ou recebeu), `documento` (CPF 11 ou CNPJ 14 dígitos), `cliente_id` e `fornecedor_id` (só do próprio usuário, conferido por gatilho). Teste em `supabase/rls18.test.ts`.
+- Leitura do texto do banco (`domain/conciliacao/lerDescricao.ts`, com testes de Bradesco, Nubank, Itaú, Inter e outros): forma, nome e CPF/CNPJ inteiro (mascarado é ignorado).
+- Classificação (`domain/conciliacao/classificar.ts`, com teste): liga ao cliente (entrada) ou fornecedor (saída) pelo CPF/CNPJ ou pelo nome e repete a categoria da última vez com a mesma pessoa. Regra escolhida pelo dono: "preencher e eu confirmo".
+- Conferir extrato > Lançar: formulário com categoria, como pagou/recebeu, quem, CPF/CNPJ, descrição e, quando não acha o cadastro, "Cadastrar como cliente/fornecedor" já com nome e documento. "Aprovar tudo" também grava forma, quem e documento.
+- Novo movimento e Editar: campos opcionais Como pagou/recebeu, Quem e CPF/CNPJ (editar não apaga mais o que veio do extrato). Ficha do movimento mostra esses dados.
+- Próximo (lote B): relatórios por quem pagou/recebeu, por forma e por categoria, DRE gerencial e exportar planilha. Lançamentos antigos do extrato podem ser reclassificados lendo a descrição guardada (80 letras: o CNPJ pode ter sido cortado).

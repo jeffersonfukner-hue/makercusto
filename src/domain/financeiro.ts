@@ -16,6 +16,7 @@ import type { Filament } from './filament'
 import { proximoDiaUtil } from './feriados'
 
 export type TipoLancamento = 'despesa' | 'retirada' | 'aporte' | 'devolucao' | 'receita' // receita: dinheiro que entrou sem pedido (07/12/2026)
+import { ehForma, type FormaMov } from './conciliacao/lerDescricao'
 export interface Lancamento {
   id: string; data: string; descricao: string; categoria: string; valorCents: number; tipo: TipoLancamento
   contaId: string; referente: string // pagamento de conta fixa: id da conta e mês a que se refere (AAAA-MM); avulsa: vazios
@@ -25,6 +26,9 @@ export interface Lancamento {
   compraId: string // lançamento gerado por uma "Nova compra" (ref da compra)
   contaFinId: string // conta ou cartão por onde o dinheiro passou ('' = não informado); ver contasFin.ts
   pagoComId: string // parcela de cartão (ou boleto) paga: a conta que pagou
+  // Detalhe (12/12/2026): lido do extrato ou informado; vazio = não informado. Base dos relatórios por forma e por quem pagou/recebeu.
+  forma?: FormaMov; contraparte?: string; documento?: string // CPF (11) ou CNPJ (14), só dígitos
+  clienteId?: string; fornecedorId?: string
 }
 export type LancamentoDraft = Omit<Lancamento, 'id'>
 export interface ContaFixa { id: string; nome: string; categoria: string; valorCents: number; dia: number; ativa: boolean; desde: string
@@ -66,6 +70,9 @@ export function faltasLancamento(d: LancamentoDraft): Falta[] {
   e('categoria', (d.tipo === 'despesa' || d.tipo === 'receita') && !d.categoria.trim(), 'Escolha a categoria.')
   e('categoria', d.categoria.trim().length > 40, 'Categoria com até 40 letras.')
   e('referente', !!d.referente && !ehMes(d.referente), 'Mês da conta inválido.')
+  e('forma', !ehForma(d.forma ?? ''), 'Forma de pagamento inválida.')
+  e('contraparte', (d.contraparte ?? '').trim().length > 120, 'Nome de quem pagou ou recebeu com até 120 letras.')
+  e('documento', !/^(\d{11}|\d{14})?$/.test(d.documento ?? ''), 'CPF ou CNPJ incompleto.')
   return l
 }
 export const validarLancamento = (d: LancamentoDraft) => mensagens(faltasLancamento(d))
@@ -77,7 +84,8 @@ export const normalizarLancamento = (d: LancamentoDraft): LancamentoDraft => {
   if (d.tipo === 'receita') d = { ...d, socioId: '' }
   const devolver = credito && !!d.devolver
   const aPagar = d.tipo === 'despesa' && !d.socioId && !!d.aPagar
-  return { ...d, descricao: d.descricao.trim(), categoria: categoriaDe(d), devolver, vence: devolver || aPagar || (d.tipo === 'despesa' && !!d.compraId) ? d.vence : '', aPagar }
+  return { ...d, forma: d.forma ?? '', contraparte: (d.contraparte ?? '').trim(), documento: (d.documento ?? '').replace(/\D/g, ''), clienteId: d.clienteId ?? '', fornecedorId: d.fornecedorId ?? '',
+    descricao: d.descricao.trim(), categoria: categoriaDe(d), devolver, vence: devolver || aPagar || (d.tipo === 'despesa' && !!d.compraId) ? d.vence : '', aPagar }
 }
 export const ordenarLancamentos = (l: Lancamento[]) => [...l].sort((a, b) => b.data.localeCompare(a.data) || a.descricao.localeCompare(b.descricao, 'pt-BR'))
 export function addLancamento(l: Lancamento[], d: LancamentoDraft, id: string): Lancamento[] {
@@ -89,7 +97,7 @@ export function addLancamento(l: Lancamento[], d: LancamentoDraft, id: string): 
 const ehLancamento = (x: any): x is Lancamento => !!x && typeof x.id === 'string' && ['data', 'descricao', 'categoria', 'tipo', 'contaId', 'referente', 'socioId', 'vence', 'compraId', 'contaFinId', 'pagoComId'].every((k) => typeof x[k] === 'string') &&
   typeof x.valorCents === 'number' && typeof x.devolver === 'boolean' && typeof x.aPagar === 'boolean' && validarLancamento(x).length === 0
 /** Lançamentos de antes dos sócios não têm os campos novos: entram como pagos pelo caixa da empresa. */
-const comPadroes = (x: any) => (x && typeof x === 'object' ? { socioId: '', devolver: false, vence: '', aPagar: false, compraId: '', contaFinId: '', pagoComId: '', ...x } : x)
+const comPadroes = (x: any) => (x && typeof x === 'object' ? { socioId: '', devolver: false, vence: '', aPagar: false, compraId: '', contaFinId: '', pagoComId: '', forma: '', contraparte: '', documento: '', clienteId: '', fornecedorId: '', ...x } : x)
 export function parseLancamentos(raw: string | null): Lancamento[] {
   try { const d = JSON.parse(raw ?? '[]'); return Array.isArray(d) ? ordenarLancamentos(d.map(comPadroes).filter(ehLancamento)).slice(0, MAX_LANCAMENTOS) : [] } catch { return [] }
 }

@@ -65,7 +65,8 @@ export const filamentoParaLinha = (d: FilamentDraft) => {
 const comprovanteParaLinha = (c: ComprovanteDraft) => ({ valor_centavos: c.valorCents, data: c.data, hora: c.hora, tipo: c.tipo, destino: c.destino, origem: c.origem,
   instituicao_origem: c.instituicaoOrigem, doc_origem: c.docOrigem, id_transacao: c.idTransacao, conta_fin_id: c.contaFinId, lancamento_id: c.lancamentoId })
 export const lancParaLinha = (l: LancamentoDraft) => ({ data: l.data, tipo: l.tipo, descricao: l.descricao, categoria: l.categoria, valor_centavos: l.valorCents, conta_id: l.contaId, referente: l.referente,
-  socio_id: l.socioId, devolver: l.devolver, vence: l.vence, a_pagar: l.aPagar, compra_id: l.compraId, conta_fin_id: l.contaFinId, pago_com_id: l.pagoComId })
+  socio_id: l.socioId, devolver: l.devolver, vence: l.vence, a_pagar: l.aPagar, compra_id: l.compraId, conta_fin_id: l.contaFinId, pago_com_id: l.pagoComId,
+  forma: l.forma ?? '', contraparte: l.contraparte ?? '', documento: l.documento ?? '', cliente_id: l.clienteId || null, fornecedor_id: l.fornecedorId || null })
 const contaFinParaLinha = (c: ContaFinDraft) => ({ tipo: c.tipo, nome: c.nome, banco: c.banco, dono: c.dono, bandeira: c.bandeira, final: c.final, fechamento: c.fechamento,
   vencimento: c.vencimento, saldo_inicial_centavos: c.saldoInicialCents, saldo_desde: c.saldoDesde || null, banco_codigo: c.bancoCodigo, agencia: c.agencia, numero: c.numero, ativa: c.ativa })
 export const compraParaLinha = (c: CompraDraft) => ({ ref: c.ref, data: c.data, tipo_local: c.tipoLocal, local: c.local, link: c.link, conta_fin_id: c.contaFinId, chave_nf: c.chaveNf ?? '', loja: c.loja, forma: c.forma, parcelas: c.parcelas, primeiro_venc: c.primeiroVenc,
@@ -429,10 +430,11 @@ export function createCloud(db: Db) {
     // Controle financeiro: despesas e retiradas lançadas, e contas fixas do mês.
     lancamentos: {
       async list(): Promise<Lancamento[]> {
-        const { data, error } = await db.from('lancamentos').select('id, data, tipo, descricao, categoria, valor_centavos, conta_id, referente, socio_id, devolver, vence, a_pagar, compra_id, conta_fin_id, pago_com_id')
+        const { data, error } = await db.from('lancamentos').select('id, data, tipo, descricao, categoria, valor_centavos, conta_id, referente, socio_id, devolver, vence, a_pagar, compra_id, conta_fin_id, pago_com_id, forma, contraparte, documento, cliente_id, fornecedor_id')
         if (error) throw new Error('Não foi possível carregar os lançamentos da nuvem.')
         return parseLancamentos(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, data: r.data, tipo: r.tipo, descricao: r.descricao, categoria: r.categoria,
-          valorCents: r.valor_centavos, contaId: r.conta_id, referente: r.referente, socioId: r.socio_id, devolver: r.devolver, vence: r.vence, aPagar: r.a_pagar, compraId: r.compra_id, contaFinId: r.conta_fin_id ?? '', pagoComId: r.pago_com_id ?? '' }))))
+          valorCents: r.valor_centavos, contaId: r.conta_id, referente: r.referente, socioId: r.socio_id, devolver: r.devolver, vence: r.vence, aPagar: r.a_pagar, compraId: r.compra_id, contaFinId: r.conta_fin_id ?? '', pagoComId: r.pago_com_id ?? '',
+          forma: r.forma ?? '', contraparte: r.contraparte ?? '', documento: r.documento ?? '', clienteId: r.cliente_id ?? '', fornecedorId: r.fornecedor_id ?? '' }))))
       },
       async save(d: LancamentoDraft): Promise<void> {
         const e = validarLancamento(d)

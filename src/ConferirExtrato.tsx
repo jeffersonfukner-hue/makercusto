@@ -18,7 +18,12 @@ import { identifyAccount } from './domain/conciliacao/identifyAccount'
 import { dayDiff } from './domain/conciliacao/matching'
 import { decodeOfxBytes, parseOfx } from './domain/conciliacao/ofxParser'
 import { nomeContaFin, type ContaFin } from './domain/contasFin'
-import { ENTRADAS, type LancamentoDraft } from './domain/financeiro'
+import { ENTRADAS, type Lancamento, type LancamentoDraft } from './domain/financeiro'
+import { classificarLinha } from './domain/conciliacao/classificar'
+import { FORMAS, type FormaMov } from './domain/conciliacao/lerDescricao'
+import { clienteVazio, type Cliente, type ClienteDraft } from './domain/clientes'
+import { supplierVazio, type Supplier, type SupplierDraft } from './domain/supplier'
+import { formatarDocumento, soDigitos } from './domain/documento'
 import { foldText } from './domain/texto'
 import { diaBR, money } from './format'
 import { salvando } from './salvamento'
@@ -39,9 +44,11 @@ export const A_CLASSIFICAR = 'A classificar'
 const SAIDAS_COMUNS = ['Tarifa do banco', 'Frete', 'Embalagem', 'Assinatura', 'Ferramenta', 'Manutenção', 'Energia', 'Internet']
 const somaDias = (iso: string, n: number) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10) }
 
-export function ConferirExtrato({ api, contas, hoje, categorias = [], onAddLanc }: {
+export function ConferirExtrato({ api, contas, hoje, categorias = [], onAddLanc, lancs = [], clientes = [], fornecedores = [], onAddCliente, onAddFornecedor }: {
   api: ApiExtrato | null; contas: ContaFin[]; hoje: string; categorias?: string[]; onAddLanc?: (d: LancamentoDraft) => Promise<void>
+  lancs?: Lancamento[]; clientes?: Cliente[]; fornecedores?: Supplier[]; onAddCliente?: (d: ClienteDraft) => Promise<void>; onAddFornecedor?: (d: SupplierDraft) => Promise<void>
 }) {
+  const classificar = (l: LinhaExtrato) => classificarLinha(l.descricao, l.valorCents > 0, lancs, clientes, fornecedores)
   const bancarias = contas.filter((c) => c.tipo === 'conta')
   const [contaId, setContaId] = useState(() => bancarias.find((c) => c.ativa)?.id ?? bancarias[0]?.id ?? '')
   const [aba, setAba] = useState<Aba>('ext-pendentes')
@@ -137,8 +144,10 @@ export function ConferirExtrato({ api, contas, hoje, categorias = [], onAddLanc 
       for (const l of comSug) { try { await api.vincular(l.id, l.sugestoes) } catch { sem.push(l) } }
       for (const l of sem) {
         const saida = l.valorCents < 0
-        await onAddLanc({ tipo: saida ? 'despesa' : 'receita', data: l.data, valorCents: Math.abs(l.valorCents), categoria: lembrada(l.descricao) || A_CLASSIFICAR, descricao: l.descricao.slice(0, 80),
-          contaId: '', referente: '', socioId: '', devolver: false, vence: '', aPagar: false, compraId: '', contaFinId: contaId, pagoComId: '' })
+        const k = classificar(l)
+        await onAddLanc({ tipo: saida ? 'despesa' : 'receita', data: l.data, valorCents: Math.abs(l.valorCents), categoria: k.categoria || lembrada(l.descricao) || A_CLASSIFICAR, descricao: l.descricao.slice(0, 80),
+          contaId: '', referente: '', socioId: '', devolver: false, vence: '', aPagar: false, compraId: '', contaFinId: contaId, pagoComId: '',
+          forma: k.forma, contraparte: k.contraparte, documento: k.documento, clienteId: k.clienteId, fornecedorId: k.fornecedorId })
       }
       if (sem.length) {
         const datas = sem.map((l) => l.data).sort()
@@ -301,19 +310,39 @@ export function ConferirExtrato({ api, contas, hoje, categorias = [], onAddLanc 
       {lancarLinha && onAddLanc && (() => {
         const saida = lancarLinha.valorCents < 0
         const opcoes = saida ? [...new Set([...categorias, ...SAIDAS_COMUNS])].sort((a, b) => a.localeCompare(b, 'pt-BR')) : ENTRADAS
-        const memo = lembrada(lancarLinha.descricao)
+        const k = classificar(lancarLinha)
+        const memo = k.categoria || lembrada(lancarLinha.descricao)
+        const ligado = saida ? fornecedores.find((x) => x.id === k.fornecedorId)?.name : clientes.find((x) => x.id === k.clienteId)?.nome
+        const podeCadastrar = !ligado && (saida ? !!onAddFornecedor : !!onAddCliente)
+        const nota = [`${diaBR(lancarLinha.data)} · ${lancarLinha.descricao} · ${sinal(lancarLinha.valorCents)}.`,
+          ligado ? `Ligado ao ${saida ? 'fornecedor' : 'cliente'} ${ligado}.` : '', k.deOnde ? `Categoria ${k.deOnde}.` : '', 'Entra em Movimentos já conferida.'].filter(Boolean).join(' ')
         return (
-          <QuickForm title={saida ? 'Lançar despesa' : 'Lançar entrada'} note={`${diaBR(lancarLinha.data)} · ${lancarLinha.descricao} · ${sinal(lancarLinha.valorCents)}. Entra em Movimentos já conferida.`}
+          <QuickForm title={saida ? 'Lançar despesa' : 'Lançar entrada'} note={nota}
             fields={[
               { key: 'categoria', label: saida ? 'Categoria' : 'De onde veio', kind: 'select', options: [...new Set([memo, ...opcoes].filter(Boolean))], initial: memo || opcoes[0] },
+              { key: 'forma', label: saida ? 'Como pagou' : 'Como recebeu', kind: 'select', options: [{ value: '', label: 'Não sei' }, ...FORMAS], initial: k.forma },
+              { key: 'contraparte', label: saida ? 'Quem recebeu' : 'Quem pagou', initial: k.contraparte, info: 'Lido do texto do banco. Serve para os relatórios por cliente e por fornecedor.' },
+              { key: 'documento', label: 'CPF ou CNPJ', initial: k.documento ? formatarDocumento(k.documento) : '' },
+              ...(podeCadastrar ? [{ key: 'cadastrar', label: saida ? 'Cadastrar como fornecedor?' : 'Cadastrar como cliente?', kind: 'select' as const,
+                options: [{ value: '', label: 'Não' }, { value: 'sim', label: 'Sim, com este nome e documento' }], initial: '' }] : []),
               { key: 'descricao', label: 'Descrição', initial: lancarLinha.descricao.slice(0, 80) },
             ]}
-            validar={(v) => (v.categoria?.trim() ? [] : [{ campo: 'categoria', msg: 'Escolha a categoria.' }])}
+            validar={(v) => [
+              ...(v.categoria?.trim() ? [] : [{ campo: 'categoria', msg: 'Escolha a categoria.' }]),
+              ...(/^(\d{11}|\d{14})?$/.test(soDigitos(v.documento ?? '')) ? [] : [{ campo: 'documento', msg: 'CPF com 11 números ou CNPJ com 14.' }]),
+              ...(v.cadastrar === 'sim' && !(v.contraparte ?? '').trim() ? [{ campo: 'contraparte', msg: 'Informe o nome para cadastrar.' }] : []),
+            ]}
             onSave={async (v) => {
               const l = lancarLinha
+              const nome = (v.contraparte ?? '').trim().slice(0, 120); const doc = soDigitos(v.documento ?? '')
               await acao('Lançando a linha do extrato', async () => {
+                if (v.cadastrar === 'sim') {
+                  if (saida && onAddFornecedor) await onAddFornecedor({ ...supplierVazio(), name: nome.slice(0, 60), dados: { ...supplierVazio().dados, documento: formatarDocumento(doc) } })
+                  if (!saida && onAddCliente) await onAddCliente({ ...clienteVazio(), nome: nome.slice(0, 60), documento: formatarDocumento(doc) })
+                }
                 await onAddLanc({ tipo: saida ? 'despesa' : 'receita', data: l.data, valorCents: Math.abs(l.valorCents), categoria: v.categoria, descricao: (v.descricao ?? '').trim().slice(0, 80),
-                  contaId: '', referente: '', socioId: '', devolver: false, vence: '', aPagar: false, compraId: '', contaFinId: contaId, pagoComId: '' })
+                  contaId: '', referente: '', socioId: '', devolver: false, vence: '', aPagar: false, compraId: '', contaFinId: contaId, pagoComId: '',
+                  forma: (v.forma ?? '') as FormaMov, contraparte: nome, documento: doc, clienteId: k.clienteId, fornecedorId: k.fornecedorId })
                 lembrar(l.descricao, v.categoria)
                 // Confere com o movimento que acabou de nascer (mesma conta, data e valor, ainda livre).
                 const [m, vs] = await Promise.all([api.movimentos(contaId, l.data, l.data), api.vinculos(linhas.map((x) => x.id))])
