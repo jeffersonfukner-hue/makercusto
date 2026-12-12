@@ -572,7 +572,7 @@ export function createCloud(db: Db) {
       },
       async mlConectar(): Promise<string> {
         if (!db.functions) throw new Error('Sem conexão com a nuvem.')
-        const { data, error } = await db.functions.invoke('ml-conectar', { body: {} })
+        const { data, error } = await db.functions.invoke('ml-conectar', { body: { volta: location.origin } })
         if (data?.url) return String(data.url)
         let msg = data?.erro as string | undefined
         if (!msg && error) msg = await (error as any).context?.json?.().then((x: any) => x?.erro).catch(() => undefined)

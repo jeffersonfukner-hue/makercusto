@@ -26,7 +26,8 @@ type Aba = 'adm-resumo' | 'adm-usuarios' | 'adm-espera' | 'adm-ajuda' | 'adm-con
 const p100 = (v: number | null) => (v === null ? '-' : `${v}%`)
 
 export function AreaAdmin({ api, qa }: { api: ApiAdmin | null; qa: ApiQA }) {
-  const [aba, setAba] = useState<Aba>('adm-resumo')
+  // Volta do login do Mercado Livre (11/12): o endereço traz ?ml=..., então abre direto em Configurações.
+  const [aba, setAba] = useState<Aba>(() => (resultadoML() ? 'adm-config' : 'adm-resumo'))
   const [abertos, setAbertos] = useState(0)
   return (
     <>
@@ -329,10 +330,27 @@ function Configuracoes({ api }: { api: ApiAdmin }) {
   )
 }
 
+const MOTIVO_ML: Record<string, string> = {
+  expirou: 'O pedido de conexão venceu (vale 10 minutos). Toque em Conectar de novo.',
+  recusado: 'O Mercado Livre recusou a autorização. Confira o endereço de retorno no DevCenter e tente de novo.',
+  'nao-gravou': 'A autorização veio, mas não deu para guardar. Tente de novo; se repetir, avise o suporte.',
+  'sem-autorizacao': 'O Mercado Livre não devolveu a autorização. Tente de novo.',
+}
+/** Resultado que o ml-retorno deixa no endereço (?ml=conectado&conta=... ou ?ml=erro&motivo=...). */
+function resultadoML(): { ok: boolean; texto: string } | null {
+  const q = new URLSearchParams(location.search)
+  const ml = q.get('ml')
+  if (ml === 'conectado') return { ok: true, texto: `Mercado Livre conectado${q.get('conta') ? ` com a conta ${q.get('conta')}` : ''}.` }
+  if (ml === 'erro') return { ok: false, texto: MOTIVO_ML[q.get('motivo') ?? ''] ?? 'Não deu para conectar. Tente de novo.' }
+  return null
+}
+
 /** Mercado Livre pela API oficial: os Achados leem título, preço e foto sem esbarrar na verificação de robôs do site. */
 function ConexaoML({ api }: { api: ApiAdmin }) {
   const st = useCarregar(api.mlStatus)
-  const [erro, setErro] = useState('')
+  const [volta] = useState(resultadoML)
+  const [erro, setErro] = useState(volta && !volta.ok ? volta.texto : '')
+  useEffect(() => { if (volta) history.replaceState(null, '', location.pathname + location.hash) }, [volta])
   const conectar = async () => { setErro(''); try { window.location.href = await api.mlConectar() } catch (e) { setErro((e as Error).message) } }
   return (
     <>
@@ -341,7 +359,7 @@ function ConexaoML({ api }: { api: ApiAdmin }) {
         ? <p className="note">Conectado{st.dado.conta ? ` com a conta ${st.dado.conta}` : ''}{st.dado.atualizadoEm ? ` (token renovado em ${diaBR(st.dado.atualizadoEm.slice(0, 10))})` : ''}. Os Achados buscam título, preço e foto pela API oficial.</p>
         : <p className="note">Desligado. O Mercado Livre bloqueia a leitura da página dos anúncios; conectando a sua conta, os Achados passam a usar a API oficial (gratuita).</p>}
       <p className="rowacts"><button type="button" onClick={() => void conectar()}>{st.dado?.conectado ? 'Conectar de novo' : 'Conectar Mercado Livre'}</button></p>
-      <Aviso erro={erro} />
+      <Aviso erro={erro} info={volta?.ok ? volta.texto : undefined} />
     </>
   )
 }
