@@ -27,6 +27,7 @@ import { normalizarPronto, ordenarProntos, validarPronto, type Pronto, type Pron
 import { MAX_REGISTROS, parseRegistros, type Registro } from './domain/consumo'
 import { SEM_TABELA } from './useRegistros'
 import { parseAnuncios, type Anuncio, type AnuncioDraft } from './domain/anuncios'
+import type { Nota } from './domain/notas'
 import { normalizarAchado, parseAchados, validarAchado, type Achado, type AchadoDraft, type AnuncioLido } from './domain/achados'
 import { addSavedProduct, productsFromRows, type ProductInput, type SavedProduct } from './domain/product'
 
@@ -319,16 +320,20 @@ export function createCloud(db: Db) {
         if (error) throw new Error('Não foi possível excluir o tipo na nuvem.')
       },
     },
-    // Notas rápidas (11/12/2026): uma folha por pessoa (auth.uid(), não a oficina: o sócio não vê).
+    // Notas rápidas (11/12/2026): até 20 por pessoa (auth.uid(), não a oficina: o sócio não vê).
     notas: {
-      async ler(): Promise<{ texto: string; atualizadoEm: string } | null> {
-        const { data, error } = await db.from('notas_rapidas').select('texto, atualizado_em').maybeSingle()
+      async listar(): Promise<Nota[]> {
+        const { data, error } = await db.from('notas').select('id, texto, criada_em, atualizado_em').order('atualizado_em', { ascending: false }).limit(20)
         if (error) throw new Error('Não foi possível ler as notas da conta.')
-        return data ? { texto: String(data.texto ?? ''), atualizadoEm: String(data.atualizado_em) } : null
+        return (data ?? []).map((r: any) => ({ id: String(r.id), texto: String(r.texto ?? ''), criadaEm: String(r.criada_em), em: String(r.atualizado_em) }))
       },
-      async gravar(texto: string): Promise<void> {
-        const { error } = await db.from('notas_rapidas').upsert({ texto, atualizado_em: new Date().toISOString() })
-        if (error) throw new Error('Não foi possível guardar as notas na conta.')
+      async salvar(n: Nota): Promise<void> {
+        const { error } = await db.from('notas').upsert({ id: n.id, texto: n.texto, criada_em: n.criadaEm || n.em, atualizado_em: n.em })
+        if (error) throw new Error('Não foi possível guardar a nota na conta.')
+      },
+      async apagar(id: string): Promise<void> {
+        const { error } = await db.from('notas').delete().eq('id', id)
+        if (error) throw new Error('Não foi possível apagar a nota da conta.')
       },
     },
     // Preferências da conta (hoje só o tema). Melhor esforço: sem a tabela, o tema fica só no aparelho.

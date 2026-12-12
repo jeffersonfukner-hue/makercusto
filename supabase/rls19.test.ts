@@ -1,4 +1,4 @@
-// Notas rápidas: cada pessoa vê e muda só as suas (nem o sócio da equipe vê). Postgres local (PGlite).
+// Notas rápidas: cada pessoa vê e muda só as suas (nem o sócio da equipe vê), no máximo 20. Postgres local (PGlite).
 import { readFileSync, readdirSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
 import { beforeAll, describe, expect, it } from 'vitest'
@@ -26,16 +26,24 @@ beforeAll(async () => {
 describe('notas rápidas no banco', () => {
   it('cada um vê e muda só as suas', async () => {
     await como(A)
-    await db.exec(`insert into public.notas_rapidas (texto) values ('ligar para o Jean') on conflict (user_id) do update set texto = excluded.texto`)
+    await db.exec(`insert into public.notas (id, texto) values ('11111111-1111-1111-1111-111111111111', 'ligar para o Jean')`)
     await como(B)
-    expect((await db.query('select * from public.notas_rapidas')).rows).toHaveLength(0)
-    await db.exec(`update public.notas_rapidas set texto = 'invadi'`)
-    expect(await rejects(db.exec(`insert into public.notas_rapidas (user_id, texto) values ('${A}', 'x')`))).toBe(true)
+    expect((await db.query('select * from public.notas')).rows).toHaveLength(0)
+    await db.exec(`update public.notas set texto = 'invadi'`)
+    await db.exec(`delete from public.notas`)
+    expect(await rejects(db.exec(`insert into public.notas (user_id, texto) values ('${A}', 'x')`))).toBe(true)
     await como(A)
-    expect((await db.query('select texto from public.notas_rapidas')).rows).toEqual([{ texto: 'ligar para o Jean' }])
+    expect((await db.query('select texto from public.notas')).rows).toEqual([{ texto: 'ligar para o Jean' }])
   })
   it('recusa texto acima de 5.000 caracteres', async () => {
     await como(A)
-    expect(await rejects(db.exec(`update public.notas_rapidas set texto = repeat('a', 5001)`))).toBe(true)
+    expect(await rejects(db.exec(`update public.notas set texto = repeat('a', 5001)`))).toBe(true)
+  })
+  it('no máximo 20 por pessoa', async () => {
+    await como(A)
+    for (let i = 0; i < 19; i++) await db.exec(`insert into public.notas (texto) values ('nota ${i}')`)
+    expect(await rejects(db.exec(`insert into public.notas (texto) values ('21ª')`))).toBe(true)
+    await como(B)
+    await db.exec(`insert into public.notas (texto) values ('do B')`)
   })
 })

@@ -996,6 +996,9 @@ button.caixa-addlargo svg { width: 20px; height: 20px }
 @media (min-width: 900px) { .notasrapidas { width: 340px } }
 .notasrapidas-texto { width: 100%; min-height: 200px; resize: vertical; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: var(--raio-campo); background: var(--field); color: var(--ink); font: inherit; line-height: 1.45 }
 .notasrapidas-texto:focus-visible { outline: 2px solid var(--main); outline-offset: 1px }
+.notasrapidas-topoacoes { display: flex; align-items: center; gap: 6px } .notasrapidas-topoacoes > button:not(.iconbtn) { min-height: 36px; margin: 0; padding: 0 10px; font-size: .88rem }
+.notasrapidas-confirma { margin: 0 0 8px; padding: 8px 10px; border: 1px solid var(--warn); border-radius: var(--raio-campo); font-size: .9rem } .notasrapidas-confirma p { margin: 0 0 6px }
+.notasrapidas-hist li button strong, .notasrapidas .calcrapida-hist li button strong { font-weight: 500; font-size: .8rem; color: var(--mute) }
 .notasrapidas-info { display: flex; justify-content: space-between; margin: 4px 2px 0; font-size: .8rem; color: var(--mute) }
 .calcrapida-acoes button.perigo { color: var(--warn); border-color: var(--warn) }
 
