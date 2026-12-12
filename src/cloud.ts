@@ -229,7 +229,7 @@ export function createCloud(db: Db) {
         if (data?.erro === 'sem-codigo') throw new Error('Este link não mostra o código do anúncio. Abra o anúncio e copie o link do produto (o que tem MLB no endereço).')
         if (data?.erro === 'api') throw new Error('O Mercado Livre não devolveu este anúncio. Confira o link ou preencha à mão.')
         if (error || !data?.titulo) throw new Error('Não deu para ler este anúncio. Preencha o nome e o preço à mão.')
-        return { titulo: String(data.titulo), preco: String(data.preco ?? ''), vendidos: String(data.vendidos ?? ''), foto: String(data.foto ?? '') }
+        return { titulo: String(data.titulo), preco: String(data.preco ?? ''), vendidos: String(data.vendidos ?? ''), foto: String(data.foto ?? ''), ...(data.via === 'link' ? { parcial: true } : {}) }
       },
     },
     brands: {

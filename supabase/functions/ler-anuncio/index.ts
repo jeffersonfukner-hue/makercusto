@@ -5,7 +5,11 @@
 //   1. acha o código do anúncio (MLB...) no link; link curto (meli.la) é seguido só pelos redirecionamentos, sem abrir a página;
 //   2. /items/{MLB} (anúncio) ou /products/{MLB} (página de catálogo /p/MLB...);
 //   3. sem conexão ou sem código: tenta a página como antes e, se cair na verificação, responde { erro: 'bloqueado' }.
+// 11/12/2026 (v6): /items/{MLB} de outro vendedor responde 403 mesmo com token. Tenta, nesta ordem: /items, /items?ids=,
+//   /user-products/{MLBU} (links /up/), /products/{catálogo}. Se nada vier, devolve pelo menos o nome tirado do link (via 'link').
+//   Cada recusa vai para o log com o status e a mensagem do ML, para decidir o próximo passo.
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { codigos, tituloDoLink } from '../_shared/mlLink.ts'
 const HOSTS = /(^|\.)(meli\.la|mercadolivre\.com|mercadolivre\.com\.br|mercadolibre\.com)$/i
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' }
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
@@ -18,18 +22,11 @@ const ent = (s: string) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').repl
 const reais = (v: unknown) => (typeof v === 'number' && v > 0 ? v.toFixed(2).replace('.', ',') : '')
 const vendidosTxt = (n: unknown) => (typeof n === 'number' && n > 0 ? (n >= 1000 ? `+${Math.floor(n / 1000)} mil` : `+${n}`) : '')
 
-/** Código do anúncio no link: catálogo (/p/MLB123) ou anúncio (MLB-123, MLB123, item_id=MLB123). */
-function codigos(href: string): { item: string; produto: string } {
-  let t = href; try { t = decodeURIComponent(href) } catch { /* fica como veio */ }
-  const produto = t.match(/\/p\/(MLB\d{6,})/i)?.[1]?.toUpperCase() ?? ''
-  const item = (t.match(/(?:item_id[=:]|wid[=:])(MLB\d{6,})/i)?.[1] ?? t.match(/\bMLB-?(\d{6,})(?!\d)/i)?.[0] ?? '').toUpperCase().replace('-', '')
-  return { item: item && item !== produto ? item : '', produto }
-}
 /** Segue só os redirecionamentos (sem abrir a página final) para achar o código num link curto. */
 async function resolver(u: URL): Promise<string[]> {
   const vistos = [u.href]; let atual = u
   for (let i = 0; i < 5; i++) {
-    if (codigos(atual.href).item || codigos(atual.href).produto) break
+    { const c = codigos(atual.href); if (c.item || c.produto || c.up) break }
     const r = await fetch(atual, { redirect: 'manual', headers: UA, signal: AbortSignal.timeout(6000) }).catch(() => null)
     const loc = r?.headers.get('location'); await r?.body?.cancel()
     if (!loc) break
@@ -55,17 +52,36 @@ async function token(): Promise<string | null> {
   return t.access_token
 }
 
-async function pelaApi(tk: string, item: string, produto: string) {
-  const get = (p: string) => fetch(`https://api.mercadolibre.com${p}`, { headers: { Authorization: `Bearer ${tk}` }, signal: AbortSignal.timeout(8000) }).then(async (r) => ({ ok: r.ok, status: r.status, d: await r.json().catch(() => ({})) }))
-  if (item) {
-    const r = await get(`/items/${item}`)
-    if (r.ok && r.d.title) return { titulo: String(r.d.title).slice(0, 120), preco: reais(r.d.price), vendidos: vendidosTxt(r.d.sold_quantity), foto: String(r.d.pictures?.[0]?.secure_url ?? r.d.secure_thumbnail ?? ''), codigo: item, via: 'api' }
-    if (!produto && r.d.catalog_product_id) produto = String(r.d.catalog_product_id)
-    if (!produto) return { erro: 'api', status: r.status }
+type Lido = { titulo: string; preco: string; vendidos: string; foto: string; codigo: string; via: string }
+async function pelaApi(tk: string, c: { item: string; produto: string; up: string }): Promise<Lido | { erro: 'api'; status: number }> {
+  const get = (p: string) => fetch(`https://api.mercadolibre.com${p}`, { headers: { Authorization: `Bearer ${tk}` }, signal: AbortSignal.timeout(8000) })
+    .then(async (r) => ({ ok: r.ok, status: r.status, d: await r.json().catch(() => ({})) as any }))
+  const recusa = (onde: string, r: { status: number; d: any }) => console.log('recusa', onde, r.status, String(r.d?.message ?? r.d?.error ?? '').slice(0, 160))
+  let produto = c.produto, ultimo = 0
+  const doItem = (d: any, cod: string): Lido => ({ titulo: String(d.title).slice(0, 120), preco: reais(d.price), vendidos: vendidosTxt(d.sold_quantity), foto: String(d.pictures?.[0]?.secure_url ?? d.secure_thumbnail ?? d.thumbnail ?? '').replace(/^http:/, 'https:'), codigo: cod, via: 'api' })
+  if (c.item) {
+    const r = await get(`/items/${c.item}`)
+    if (r.ok && r.d.title) return doItem(r.d, c.item)
+    recusa('items', r); ultimo = r.status
+    if (!produto && r.d?.catalog_product_id) produto = String(r.d.catalog_product_id)
+    const m = await get(`/items?ids=${c.item}`)
+    const b = Array.isArray(m.d) ? m.d[0] : null
+    if (m.ok && b?.code === 200 && b.body?.title) return doItem(b.body, c.item)
+    recusa('items-ids', { status: b?.code ?? m.status, d: b?.body ?? m.d }); ultimo = b?.code ?? m.status
   }
-  const r = await get(`/products/${produto}`)
-  if (r.ok && r.d.name) return { titulo: String(r.d.name).slice(0, 120), preco: reais(r.d.buy_box_winner?.price), vendidos: '', foto: String(r.d.pictures?.[0]?.url ?? '').replace(/^http:/, 'https:'), codigo: produto, via: 'api' }
-  return { erro: 'api', status: r.status }
+  if (c.up) {
+    const r = await get(`/user-products/${c.up}`)
+    if (r.ok && r.d.name) {
+      if (!produto && r.d.catalog_product_id) produto = String(r.d.catalog_product_id)
+      if (!produto) return { titulo: String(r.d.name).slice(0, 120), preco: '', vendidos: '', foto: String(r.d.pictures?.[0]?.secure_url ?? r.d.pictures?.[0]?.url ?? '').replace(/^http:/, 'https:'), codigo: c.up, via: 'api' }
+    } else { recusa('user-products', r); ultimo = r.status }
+  }
+  if (produto) {
+    const r = await get(`/products/${produto}`)
+    if (r.ok && r.d.name) return { titulo: String(r.d.name).slice(0, 120), preco: reais(r.d.buy_box_winner?.price), vendidos: '', foto: String(r.d.pictures?.[0]?.url ?? '').replace(/^http:/, 'https:'), codigo: produto, via: 'api' }
+    recusa('products', r); ultimo = r.status
+  }
+  return { erro: 'api', status: ultimo }
 }
 
 Deno.serve(async (req) => {
@@ -79,12 +95,13 @@ Deno.serve(async (req) => {
     const tk = await token()
     if (tk) {
       const links = await resolver(u)
-      const c = links.map(codigos).find((x) => x.item || x.produto)
-      if (!c) return json({ erro: 'sem-codigo' })
-      const r = await pelaApi(tk, c.item, c.produto)
-      if ('titulo' in r) return json({ ...r, foto: r.foto.startsWith('https://') ? r.foto : '' })
+      const nome = links.map(tituloDoLink).find(Boolean) ?? ''
+      const c = links.map(codigos).find((x) => x.item || x.produto || x.up)
+      const r = c ? await pelaApi(tk, c) : null
+      if (r && 'titulo' in r) return json({ ...r, foto: r.foto.startsWith('https://') ? r.foto : '' })
       console.log('api falhou', c, r)
-      return json({ erro: 'api', status: r.status })
+      if (nome) return json({ titulo: nome, preco: '', vendidos: '', foto: '', codigo: c?.item || c?.produto || c?.up || '', via: 'link' })
+      return json(c ? { erro: 'api', status: r?.status ?? 0 } : { erro: 'sem-codigo' })
     }
     // Sem conexão com a API: tenta a página (o ML costuma bloquear servidores desde 10/12/2026).
     const r = await fetch(u, { redirect: 'follow', signal: AbortSignal.timeout(8000), headers: UA })

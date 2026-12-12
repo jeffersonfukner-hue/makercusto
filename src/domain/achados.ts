@@ -148,7 +148,8 @@ export function centavosDoTexto(s: string): number | null {
   const m = s.trim().match(/^(\d{1,3}(?:\.\d{3})*|\d+),(\d{2})$/)
   return m ? Number(m[1].replace(/\./g, '')) * 100 + Number(m[2]) : null
 }
-export interface AnuncioLido { titulo: string; preco: string; vendidos: string; foto: string }
+/** parcial: só o nome, tirado do próprio link (o ML não liberou o anúncio pela API). */
+export interface AnuncioLido { titulo: string; preco: string; vendidos: string; foto: string; parcial?: boolean }
 /** Junta o que a leitura do anúncio trouxe no rascunho, sem apagar o nome que a pessoa já escreveu. */
 export function aplicarLeitura(d: AchadoDraft, l: AnuncioLido): AchadoDraft {
   return { ...d, nome: d.nome.trim() ? d.nome : l.titulo.slice(0, 80), precoCentavos: centavosDoTexto(l.preco), vendidos: l.vendidos.slice(0, 20),

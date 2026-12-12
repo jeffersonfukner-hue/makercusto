@@ -86,7 +86,7 @@ export function Achados({ list, onAdd, onUpdate, onRemove, msg, ler, canais, imp
     if (!ler) return
     const url = normalizarLink(alvo.linkAnuncio)
     lidoDe.current = url; setLendo(true); setAviso('')
-    try { await aplicar(comLeitura(alvo, await ler(url))) } catch (e) { setAviso((e as Error).message) } finally { setLendo(false) }
+    try { const l = await ler(url); await aplicar(comLeitura(alvo, l)); if (l.parcial) setAviso('Peguei só o nome pelo link: o Mercado Livre não libera os dados deste anúncio. Preencha o preço à mão.') } catch (e) { setAviso((e as Error).message) } finally { setLendo(false) }
   }
   useEffect(() => {
     const url = normalizarLink(f.linkAnuncio)
