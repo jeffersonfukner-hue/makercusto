@@ -1193,6 +1193,10 @@ button.versao:hover { color: var(--main); background: transparent }
 .iconbtn.atualizar { position: relative }
 .iconbtn.atualizar.nova { color: var(--main) }
 .iconbtn.atualizar .pontonovo { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--amber) }
+/* 11/12 (dono): a bolinha pisca para chamar atenção; quem pede menos movimento vê ela parada. */
+.iconbtn.atualizar .pontonovo { animation: pontonovo-pisca 1.2s ease-in-out infinite }
+@keyframes pontonovo-pisca { 0%, 100% { opacity: 1; transform: scale(1) } 50% { opacity: .25; transform: scale(.75) } }
+@media (prefers-reduced-motion: reduce) { .iconbtn.atualizar .pontonovo { animation: none } }
 
 /* Pedido: personalização do item (texto na peça) com as etapas a montar, montado, impresso (07/12/2026). */
 .fichaitens .personaliz { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 6px }

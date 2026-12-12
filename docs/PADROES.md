@@ -106,3 +106,4 @@ Modelo: calculadora de preço de MDF que o dono aprovou. Valer para o app todo, 
 4. **Só aparece o que vale para a escolha atual** (ex.: coluna Frete só se o canal cobra frete).
 5. **Destaque só no que importa agora** (ex.: a faixa de taxa em que o preço cai fica marcada; o resto é referência).
 Peças prontas: `.cascata` (preço menos cada parte, chip de %, lucro no fim), `.faixaspreco` (piso, alvo, mercado), `.faixastab` (tabela com a linha atual marcada).
+- Aviso de versão nova (11/12/2026): a bolinha do botão de atualizar no topo pisca (`pontonovo-pisca`); com "reduzir movimento" ligado no aparelho, fica parada.
