@@ -5,6 +5,7 @@ import { CardDica, CardLink, ConviteCalculadora } from '../Dicas'
 import { DICAS, TIPOS_DICA, type Dica } from '../dicas'
 import { LINKS, TIPOS_LINK, type Link } from '../links'
 import { Logo } from '../Logo'
+import { REDIRECIONA } from './redireciona'
 
 export { DICAS, LINKS }
 export type Opcoes = { site: string; css: string[]; verificacaoGoogle?: string }
@@ -20,6 +21,7 @@ function casca(o: Opcoes, titulo: string, descricao: string, caminho: string, co
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
+<script>${REDIRECIONA}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>${esc(titulo)}</title>
 <meta name="description" content="${esc(descricao)}" />
