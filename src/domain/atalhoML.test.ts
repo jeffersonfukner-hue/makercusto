@@ -10,6 +10,8 @@ describe('atalho do navegador para os Achados', () => {
     const js = decodeURIComponent(c.slice('javascript:'.length))
     expect(js).toContain("var A='https://makercusto.com.br'")
     expect(js).not.toContain('\n')
+    expect(js).toContain("'makercusto-achados'")
+    expect(js).not.toContain('_blank')
     expect(() => new Function(js)).not.toThrow()
   })
   it('converte o preço da página', () => {

@@ -1,6 +1,7 @@
 // Atalho do navegador para os Achados (11/12/2026). A API do Mercado Livre não entrega anúncio de outro vendedor,
 // então quem lê é o navegador do dono, na página que ele já está vendo: um favorito com código (bookmarklet)
 // pega nome, preço, foto e vendidos e abre o app em #/achados?novo=... Nada passa por servidor nosso.
+// 11/12: abre sempre na aba de nome "makercusto-achados": o próximo clique reaproveita a mesma aba em vez de criar outra.
 import { MAX_LINK, type AnuncioLido } from './achados'
 
 /** Código que roda na página do anúncio. "__APP__" vira o endereço do app de onde o atalho foi instalado. */
@@ -11,7 +12,7 @@ if(!p){document.querySelectorAll('script[type="application/ld+json"]').forEach(f
 if(!p){var f=document.querySelector('.ui-pdp-price__second-line .andes-money-amount__fraction');if(f){var c=document.querySelector('.ui-pdp-price__second-line .andes-money-amount__cents');p=f.textContent.replace(/\\./g,'')+(c?'.'+c.textContent.trim():'')}}
 var v=(document.body.innerText.match(/\\+\\s?(\\d[\\d.]*)\\s*(mil\\s*)?vendidos/i)||[]);
 var d={l:location.origin+location.pathname,t:t.slice(0,120),p:p,f:q('meta[property="og:image"]'),v:v[1]?'+'+v[1]+(v[2]?' mil':''):''};
-window.open(A+'/#/achados?novo='+encodeURIComponent(JSON.stringify(d)),'_blank')})()`
+var w=window.open(A+'/#/achados?novo='+encodeURIComponent(JSON.stringify(d)),'makercusto-achados');if(w)w.focus()})()`
 
 /** Endereço do favorito (javascript:...) para o app instalado neste endereço. */
 export function codigoAtalho(app: string): string {

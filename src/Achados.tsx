@@ -71,7 +71,8 @@ function AtalhoNavegador({ onFechar }: { onFechar: () => void }) {
       <ol className="atalho-passos">
         <li><b>No computador (Chrome):</b> mostre a barra de favoritos (Cmd+Shift+B no Mac, Ctrl+Shift+B no Windows) e arraste o botão verde "+ MakerCusto" para ela.</li>
         <li><b>No iPad ou celular:</b> salve qualquer página nos favoritos, edite esse favorito, troque o nome por "MakerCusto" e cole o código no endereço. Para usar, com o anúncio aberto, digite "MakerCusto" na barra de endereço e toque no favorito. Em alguns navegadores de celular isso não funciona; aí use pelo computador.</li>
-        <li>Abra um anúncio e toque no atalho: o app abre numa aba nova com o achado pronto para guardar.</li>
+        <li>Abra um anúncio e toque no atalho: o app abre numa aba do MakerCusto com o achado pronto para guardar. Nos próximos anúncios, o atalho usa essa mesma aba.</li>
+        <li>Instalou antes de 12/12? Apague o atalho antigo dos favoritos e arraste o novo.</li>
       </ol>
     </section>
   )
