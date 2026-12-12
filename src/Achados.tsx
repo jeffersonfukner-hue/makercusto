@@ -4,6 +4,7 @@ import { Aviso } from './Aviso'
 import { AJUDA } from './ajuda'
 import { Fld } from './Campos'
 import { AcoesFicha, Ficha, useFormLista } from './FormLista'
+import type { Sinal as SinalFicha } from './FichaBase'
 import { ListaFaltas } from './Pendencias'
 import { money, numero } from './format'
 import type { Canal, Imposto } from './domain/canais'
@@ -96,13 +97,16 @@ export function Achados({ list, onAdd, onUpdate, onRemove, msg, ler, canais, imp
   const visiveis = filtrarAchados(list, busca, 'todas')
   const mudarSituacao = (a: Achado, s: SituacaoAchado) => onUpdate({ ...a, situacao: s })
   const ficha = (a: Achado) => (
-    <Ficha id={fl.fichaId} titulo={tituloAchado(a)} linhas={[
+    <Ficha id={fl.fichaId} titulo={tituloAchado(a)} sub={`Guardado em ${dataCurta(a.criadoEm)}`} selo="Achado"
+      resumo={[
+        { rotulo: 'Preço no anúncio', valor: a.precoCentavos !== null ? money(a.precoCentavos) : 'não informado' },
+        { rotulo: 'Vendidos', valor: a.vendidos || 'não informado' },
+        { rotulo: 'STL', valor: a.linkStl ? 'tem' : 'falta', sinal: (a.linkStl ? 'bom' : 'atencao') as SinalFicha, sub: a.linkStl ? tituloDoStl(a.linkStl) || undefined : 'sem o modelo para imprimir' },
+      ]}
+      linhas={[
       { rotulo: 'Foto', valor: a.foto ? <img className="achado-foto" src={a.foto} alt={`Foto do anúncio ${tituloAchado(a)}`} loading="lazy" referrerPolicy="no-referrer" /> : '' },
       { rotulo: 'Anúncio', valor: <LinkAberto href={a.linkAnuncio} /> },
-      { rotulo: 'Preço no anúncio', valor: a.precoCentavos !== null ? money(a.precoCentavos) : '' },
-      { rotulo: 'Vendidos', valor: a.vendidos },
       { rotulo: 'STL', valor: a.linkStl ? <><LinkAberto href={a.linkStl} />{tituloDoStl(a.linkStl) && <><br />{tituloDoStl(a.linkStl)}</>}</> : '—' },
-      { rotulo: 'Guardado em', valor: dataCurta(a.criadoEm) },
       { rotulo: 'Observação', valor: a.obs || '—' },
     ]} acoes={<AcoesFicha nome={tituloAchado(a)} onEditar={() => fl.editar(a)} onExcluir={() => { onRemove(a.id); fl.fechar(); setTela('quadro') }} onNovo={fl.novo} novoLabel="Novo achado" />}>
       <h3 className="analise-tit">Vale produzir?</h3>

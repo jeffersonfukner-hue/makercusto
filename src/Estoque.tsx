@@ -5,6 +5,7 @@ import { AJUDA } from './ajuda'
 import { useMemo } from 'react'
 import { Fld } from './Campos'
 import { AcoesFicha, Ficha, FormComLista, ListaLateral, TituloLista, useFormLista } from './FormLista'
+import type { Sinal as SinalFicha } from './FichaBase'
 import { canonical } from './domain/catalogo'
 import type { Supplier, SupplierDraft } from './domain/supplier'
 import { faltasSupply, isLow, stockValueCents, withQty, type Supply, type SupplyDraft } from './domain/supply'
@@ -34,10 +35,14 @@ export function Estoque({ list, suppliers, onAdd, onUpdate, onRemove, msg }: {
     <button type="button" className="acao txt" aria-label={`Colocar 10 em ${s.name}`} title="Colocar 10" onClick={() => void onUpdate(withQty(s, s.qty + 10))}>+10</button>
   </>
   const ficha = (s: Supply) => (
-    <Ficha id={fl.fichaId} titulo={s.name} linhas={[
-      { rotulo: 'Estoque', valor: <span className={isLow(s) ? 'loss' : undefined}><strong>{s.qty}</strong>{isLow(s) ? ' (baixo)' : ''} <span className="rowacts inline">{botoesQtd(s)}</span></span> },
-      { rotulo: 'Avisar em', valor: String(s.min) }, { rotulo: 'Custo de cada', valor: money(s.costCents) }, { rotulo: 'Valor parado', valor: money(s.qty * s.costCents) },
-      { rotulo: 'Categoria', valor: s.category }, { rotulo: 'Fornecedor', valor: s.supplier },
+    <Ficha id={fl.fichaId} titulo={s.name} sub={[s.category, s.supplier].filter(Boolean).join(' · ') || undefined} selo={isLow(s) ? 'Estoque baixo' : 'Em estoque'}
+      resumo={[
+        { rotulo: 'Em estoque', valor: s.qty, sub: `avisa com ${s.min}`, sinal: (isLow(s) ? 'ruim' : 'bom') as SinalFicha },
+        { rotulo: 'Custo de cada', valor: money(s.costCents) },
+        { rotulo: 'Valor parado', valor: money(s.qty * s.costCents), sub: 'quantidade × custo' },
+      ]}
+      linhas={[
+      { rotulo: 'Mudar a quantidade', valor: <span className="rowacts inline">{botoesQtd(s)}</span> },
     ]} acoes={<AcoesFicha nome={s.name} onEditar={() => fl.editar(s)} onExcluir={() => { onRemove(s.id); fl.fechar() }} onNovo={fl.novo} novoLabel="Novo item" />}>
       <p className="note">A baixa automática acontece ao registrar uma produção no Painel: os itens comprados do produto saem daqui (pelo mesmo nome).</p>
     </Ficha>

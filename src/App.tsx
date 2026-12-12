@@ -772,10 +772,8 @@ function Nav({ route, account }: { route: string; account?: Account }) {
       <a className="brand" href="#/" aria-label="MakerCusto, início"><span className="brandcompleto"><Logo largura={150} /></span><span className="brandicone"><IconeMarca tamanho={48} /></span></a>
       {/* Menu novo (10/12/2026): itens em src/Menu.tsx. Lateral no computador; barra de baixo com Lançar e Mais no celular. */}
       <div className="navlinks">
-        <MenuPrincipal route={route} extraMais={<>
-          {donoAtual && <a href="#/qa" aria-current={cur('qa')}>Área administrativa</a>}
-          <VersaoApp email={account?.user} className="somobilev" />
-        </>} />
+        <MenuPrincipal route={route} extraMais={donoAtual ? <a href="#/qa" aria-current={cur('qa')}>Área administrativa</a> : null}
+          rodapeFolha={<VersaoApp email={account?.user} className="somobilev" />} />
       </div>
       {/* Celular: as ferramentas ficam na barra de cima. Computador: elas vão para o cabeçalho do topo e aqui fica só o Sair. */}
       <span className="navtools">

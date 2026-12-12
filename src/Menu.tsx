@@ -119,7 +119,8 @@ export function FolhaMais({ route, onFechar, extra }: { route: string; onFechar:
 }
 
 /** Menu lateral (computador) e barra de baixo (celular). As duas existem; o CSS mostra a certa. */
-export function MenuPrincipal({ route, extraMais }: { route: string; extraMais?: ReactNode }) {
+/** `extraMais`: links a mais (no lateral e na folha). `rodapeFolha`: só na folha Mais do celular (a versão, que no computador já fica no rodapé do menu). */
+export function MenuPrincipal({ route, extraMais, rodapeFolha }: { route: string; extraMais?: ReactNode; rodapeFolha?: ReactNode }) {
   const [folha, setFolha] = useState<'' | 'lancar' | 'mais'>('')
   const fechar = () => setFolha('')
   const maisAtual = MENU_MAIS.some((g) => g.itens.some((i) => i.rota === route)) ? 'page' : undefined
@@ -150,7 +151,7 @@ export function MenuPrincipal({ route, extraMais }: { route: string; extraMais?:
         <button type="button" className="navitem" aria-current={maisAtual} aria-haspopup="dialog" onClick={() => setFolha('mais')}>{ICONES.cadastros}<span>Mais</span></button>
       </div>
       {folha === 'lancar' && <FolhaLancar onFechar={fechar} />}
-      {folha === 'mais' && <FolhaMais route={route} onFechar={fechar} extra={extraMais} />}
+      {folha === 'mais' && <FolhaMais route={route} onFechar={fechar} extra={<>{extraMais}{rodapeFolha}</>} />}
     </>
   )
 }

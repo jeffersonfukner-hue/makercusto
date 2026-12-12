@@ -1,3 +1,4 @@
+import type { Sinal as SinalFicha } from './FichaBase'
 import { AcoesFicha, Ficha, FormComLista, ListaLateral, TituloLista, useFormLista } from './FormLista'
 import { Adicionar, Bloco } from './Repetir'
 import { useEffect, useMemo, useState } from 'react'
@@ -70,17 +71,18 @@ export function Canais({ list, sugeridos, produtos, imposto, onImposto, onAdd, o
   const faltamSugeridos = CANAIS_SUGERIDOS.filter((s) => !list.some((x) => foldText(x.nome) === foldText(s.nome)))
   const setFx = (i: number, p: Partial<FaixaF>) => setF({ ...f, faixas: f.faixas.map((x, k) => (k === i ? { ...x, ...p } : x)) })
   const ficha = (x: Canal) => (
-    <Ficha id={fl.fichaId} titulo={x.nome} linhas={[
-      { rotulo: 'Tipo', valor: TIPOS_CANAL.find((y) => y.value === x.tipo)?.label },
-      { rotulo: 'Regra', valor: resumoRegra(x) },
-      { rotulo: 'Taxas conferidas', valor: <span className={taxaVelha(x) ? 'loss' : undefined}>{diaBR(x.conferidoEm)}{taxaVelha(x) ? ': confira de novo' : ''}</span> },
-      { rotulo: 'Evite estes preços', valor: zonasMortas(x, imposto).length ? zonasMortas(x, imposto).map(([a, b]) => `${money(a)} a ${money(b)}`).join(', ') : '' },
+    <Ficha id={fl.fichaId} titulo={x.nome} sub={resumoRegra(x)} selo={TIPOS_CANAL.find((y) => y.value === x.tipo)?.label}
+      resumo={[
+        { rotulo: 'Taxas conferidas', valor: diaBR(x.conferidoEm), sub: taxaVelha(x) ? 'confira de novo' : 'em dia', sinal: (taxaVelha(x) ? 'atencao' : 'bom') as SinalFicha },
+        { rotulo: 'Preços a evitar', valor: zonasMortas(x, imposto).length, sub: zonasMortas(x, imposto).length ? zonasMortas(x, imposto).map(([a, b]) => `${money(a)} a ${money(b)}`).join(', ') : 'nenhuma zona morta',
+          info: 'Zona morta: faixa de preço em que você recebe menos do que cobrando um pouco abaixo.', sinal: (zonasMortas(x, imposto).length ? 'atencao' : '') as SinalFicha },
+      ]}
+      linhas={[
       { rotulo: 'Contato', valor: x.dados && temDados(x.dados) ? <>{[x.dados.documento, x.dados.responsavel, x.dados.telefone, x.dados.email, resumoEndereco(x.dados.endereco)].filter(Boolean).join(' · ')}
         {linkWhatsApp(x.dados.telefone) && <> · <a href={linkWhatsApp(x.dados.telefone)!} target="_blank" rel="noopener noreferrer">WhatsApp</a></>}
         {linkMapa(x.dados.endereco) && <> · <a href={linkMapa(x.dados.endereco)!} target="_blank" rel="noopener noreferrer">mapa</a></>}</> : '' },
       { rotulo: 'Observações', valor: x.obs },
     ]} acoes={<AcoesFicha nome={x.nome} onEditar={() => fl.editar(x)} onExcluir={() => { onRemove(x.id); fl.fechar() }} onNovo={fl.novo} novoLabel="Novo canal" />}>
-      <p className="note">Zona morta: faixa de preço em que você recebe menos do que cobrando um pouco abaixo.</p>
     </Ficha>
   )
 

@@ -28,10 +28,12 @@ export function Impressoras({ list, onAdd, onUpdate, onRemove, msg }: {
     irParaTopo(fl.formId)
   }
   const ficha = (p: UserPrinter) => (
-    <Ficha id={fl.fichaId} titulo={p.name} linhas={[
-      { rotulo: 'Consumo médio', valor: `${p.watts} W` }, { rotulo: 'Preço pago', valor: money(p.priceCents) }, { rotulo: 'Vida útil', valor: `${p.lifetimeHours} h` },
-      { rotulo: 'Desgaste por hora', valor: p.lifetimeHours > 0 ? money(Math.round(p.priceCents / p.lifetimeHours)) : '' },
-    ]} acoes={<AcoesFicha nome={p.name} onEditar={onUpdate ? () => fl.editar(p) : undefined} onExcluir={() => { onRemove(p.id); fl.fechar() }} onNovo={fl.novo} novoLabel="Nova impressora" />} />
+    <Ficha id={fl.fichaId} titulo={p.name} sub={`Paga ${money(p.priceCents)} · vida útil de ${p.lifetimeHours} h`} selo="Impressora"
+      resumo={[
+        { rotulo: 'Consumo médio', valor: `${p.watts} W` },
+        { rotulo: 'Desgaste por hora', valor: p.lifetimeHours > 0 ? money(Math.round(p.priceCents / p.lifetimeHours)) : 'falta a vida útil', sub: 'preço ÷ vida útil', info: 'Quanto da impressora se gasta em cada hora imprimindo. Entra no custo de toda peça.' },
+      ]}
+      linhas={[]} acoes={<AcoesFicha nome={p.name} onEditar={onUpdate ? () => fl.editar(p) : undefined} onExcluir={() => { onRemove(p.id); fl.fechar() }} onNovo={fl.novo} novoLabel="Nova impressora" />} />
   )
   return (
     <>
