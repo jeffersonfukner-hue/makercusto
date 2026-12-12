@@ -790,7 +790,7 @@ function Nav({ route, account }: { route: string; account?: Account }) {
     </nav>
     <header className="topo" aria-label="Ferramentas"><Ferramentas account={account} abrirCalc={abrirCalc} abrirNotas={abrirNotas} /></header>
     {calc && <CalcRapida campo={campoCalc} onFechar={() => { setCalc(false); campoCalc?.focus() }} />}
-    {notas && <NotasRapidas onFechar={() => setNotas(false)} />}
+    {notas && <NotasRapidas onFechar={() => setNotas(false)} api={account?.user && cloud && !emDemo() ? cloud.notas : null} />}
     <AvisoSistema />
     {emDemo() && <AvisoDemo />}
     {account && !account.user && !carregandoAtual && <AvisoConta onEntrar={account.signIn} />}

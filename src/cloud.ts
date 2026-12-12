@@ -319,6 +319,18 @@ export function createCloud(db: Db) {
         if (error) throw new Error('Não foi possível excluir o tipo na nuvem.')
       },
     },
+    // Notas rápidas (11/12/2026): uma folha por pessoa (auth.uid(), não a oficina: o sócio não vê).
+    notas: {
+      async ler(): Promise<{ texto: string; atualizadoEm: string } | null> {
+        const { data, error } = await db.from('notas_rapidas').select('texto, atualizado_em').maybeSingle()
+        if (error) throw new Error('Não foi possível ler as notas da conta.')
+        return data ? { texto: String(data.texto ?? ''), atualizadoEm: String(data.atualizado_em) } : null
+      },
+      async gravar(texto: string): Promise<void> {
+        const { error } = await db.from('notas_rapidas').upsert({ texto, atualizado_em: new Date().toISOString() })
+        if (error) throw new Error('Não foi possível guardar as notas na conta.')
+      },
+    },
     // Preferências da conta (hoje só o tema). Melhor esforço: sem a tabela, o tema fica só no aparelho.
     preferences: {
       async getTheme(): Promise<string | null> {
