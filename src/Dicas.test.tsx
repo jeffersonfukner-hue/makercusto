@@ -55,6 +55,12 @@ describe('Dicas', () => {
     for (const t of ['Onyon3D', '190 a 220 °C', '215 °C', '210 °C', 'Placa PEI Texturizada', 'dicas/onyon-marble-temperaturas.png']) expect(html).toContain(t)
     expect(renderToString(<Dicas dono inicial={[]} />)).toContain('Filamentos')
   })
+  it('seção Filamentos: GTMax3D PLA Speed+ e PLA+ Silk dourado, com faixas da etiqueta', () => {
+    const g = renderToString(<CardDica d={DICAS.find((x) => x.id === 'gtmax3d-pla-speed-plus')!} />)
+    for (const t of ['190 a 220 °C', '18 mm³/s', '1,6 mm', 'estimativa']) expect(g).toContain(t)
+    const s = renderToString(<CardDica d={DICAS.find((x) => x.id === 'pla-plus-silk-dourado')!} />)
+    for (const t of ['200 a 230 °C', '0,6 mm a 30 mm/s', 'dicas/pla-silk-dourado-etiqueta.jpg']) expect(s).toContain(t)
+  })
   it('sites úteis: botão de modo, card com link seguro e aviso de afiliado só para o dono', () => {
     expect(renderToString(<Dicas />)).toContain('Sites úteis (')
     const meshy = LINKS.find((l) => l.id === 'link-meshy')!

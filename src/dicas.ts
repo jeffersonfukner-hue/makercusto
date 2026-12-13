@@ -963,6 +963,74 @@ export const DICAS: Dica[] = [
     convite: 'Filamento especial custa mais que o PLA comum. Coloque o preço do seu rolo na calculadora e veja quanto custa cada peça.',
   },
 
+  {
+    id: 'gtmax3d-pla-speed-plus',
+    titulo: 'GTMax3D PLA Speed+: como configurar no fatiador',
+    tipo: 'Filamentos',
+    sintoma: 'Filamento que escorre e faz fios, principalmente quando a impressora imprime rápido.',
+    quando: 'Ao colocar um rolo de PLA Speed+ da GTMax3D na impressora pela primeira vez. Crie o perfil uma vez e depois ajuste pelos testes do menu Calibração.',
+    variacoes: [{
+      fatiador: ORCA,
+      ajustes: [
+        { campo: 'Perfil próprio do filamento', onde: 'Filamento › botão ⋯ do slot › Editar. Parta do PLA da sua impressora e salve com o nome GTMax PLA Speed+', valor: 'perfil novo' },
+        { campo: 'Temperatura recomendada do bico', onde: 'Filamento › Informações básicas: Mín e Máx da etiqueta', valor: '190 a 220 °C' },
+        { campo: 'Preço', onde: 'Filamento › Informações básicas › Preço: quanto você pagou no rolo', valor: 'o seu preço' },
+        { campo: 'Bico na primeira camada', onde: 'Filamento › Temperatura de impressão › Bico › Primeira camada (ponto de partida)', valor: '215 °C' },
+        { campo: 'Bico nas outras camadas', onde: 'Filamento › Temperatura de impressão › Bico › Outras camadas (ponto de partida; a torre de temperatura decide)', valor: '205 °C' },
+        { campo: 'Mesa (Placa PEI Texturizada)', onde: 'Filamento › Temperatura da mesa. A etiqueta pede 0 a 60 °C; suba para 60 se a peça soltar', valor: '55 °C' },
+        { campo: 'Fluxo volumétrico máximo', onde: 'Filamento › Limitação de fluxo volumétrico. Ponto de partida; o teste Fluxo máximo mostra o real', valor: '18 mm³/s' },
+        { campo: 'Ventoinha na primeira camada', onde: 'Resfriamento › Resfriamento para camada específica › Special layers (First layer)', valor: '0%' },
+        { campo: 'Ventoinha mínima e máxima', onde: 'Resfriamento › Limiar de velocidade mínima e máxima do ventilador', valor: '80% e 100%' },
+        { campo: 'Comprimento da retração', onde: 'Sobrescrever configurações › Retração › Comprimento (marque a caixa ao lado para liberar)', valor: '1,6 mm' },
+        { campo: 'Velocidade de retração', onde: 'Sobrescrever configurações › Retração › Velocidade de retração (marque a caixa ao lado)', valor: '40 mm/s' },
+        { campo: 'Calibrar na ordem', onde: 'Menu Calibração: Temperatura, Fluxo (Passo 1 e Passo 2), Teste de retração e Fluxo máximo', valor: '4 testes' },
+      ],
+    }],
+    porque: 'PLA de alta velocidade foi feito para derreter mais rápido e aguentar mais plástico por segundo, mas pede temperatura na parte de cima da faixa e ventoinha forte. Quem limita a velocidade real é o Fluxo volumétrico máximo: velocidade = fluxo ÷ (altura da camada × largura da linha). Com 18 mm³/s, camada de 0,2 mm e linha de 0,42 mm, a velocidade fica em uns 214 mm/s.',
+    duvidas: [
+      { pergunta: 'O que diz a etiqueta do rolo?', resposta: 'GTMax3D PLA Speed+, 1,75 mm, bico de 190 a 220 °C e mesa de 0 a 60 °C.' },
+      { pergunta: 'Até que velocidade posso imprimir na Kobra X?', resposta: 'A Anycubic indica 300 mm/s como velocidade recomendada e 600 mm/s como máxima. Fique nos 300 mm/s, desde que o fluxo volumétrico calibrado aguente: para 300 mm/s com camada de 0,2 mm e linha de 0,42 mm são precisos uns 25 mm³/s.' },
+      { pergunta: 'Como escolher a temperatura na torre?', resposta: 'Imprima a torre de 220 a 190 °C e escolha o andar mais baixo que ainda tem boa ponte, boa saliência e quase nenhum fio. Use esse valor nas outras camadas e 5 a 10 °C a mais na primeira.' },
+      { pergunta: 'Como escolher o fluxo volumétrico máximo?', resposta: 'O teste Fluxo máximo aumenta o fluxo até o plástico falhar. Anote onde a superfície começou a falhar e use 10 a 20% abaixo desse valor.' },
+      { pergunta: 'Continua fazendo fios. O que ajustar?', resposta: 'Primeiro baixe o bico de 5 em 5 °C, sem passar de 190 °C. Depois suba a retração de 0,2 em 0,2 mm, até o melhor valor do Teste de retração. E seque o rolo: PLA úmido escorre muito mais.' },
+      { pergunta: 'Cai fio de filamento na peça na troca de cor do ACE. O que fazer?', resposta: 'Ligue a torre de purga em Processo › Multimaterial e a saia em Processo › Outros › Voltas da saia (1 ou 2). Se a cor sair misturada, aumente os Volumes de Purga. Mantenha a vassourinha limpa.' },
+    ],
+    aviso: 'Temperaturas, fluxo e ventoinha acima são ponto de partida (estimativa), ainda não validados com este rolo. A etiqueta só informa bico de 190 a 220 °C e mesa de 0 a 60 °C. Retração de 1,6 mm a 40 mm/s veio de um perfil de PLA que funcionou na mesma impressora.',
+    convite: 'Imprimir rápido economiza hora de máquina. Coloque o tempo e o preço do rolo na calculadora e veja quanto cada peça custa de verdade.',
+  },
+  {
+    id: 'pla-plus-silk-dourado',
+    titulo: 'PLA+ Silk dourado: como configurar no fatiador',
+    tipo: 'Filamentos',
+    quando: 'Ao colocar um rolo de PLA+ Silk (seda) na impressora pela primeira vez. O perfil parte do PLA Silk da Anycubic, que já vem com ajustes de seda.',
+    variacoes: [{
+      fatiador: ORCA,
+      ajustes: [
+        { campo: 'Perfil próprio do filamento', onde: 'Filamento › botão ⋯ do slot › Editar. Parta do Anycubic PLA Silk e salve com o nome PLA+ Silk Dourado', valor: 'perfil novo' },
+        { campo: 'Temperatura recomendada do bico', onde: 'Filamento › Informações básicas: Mín e Máx da etiqueta', valor: '200 a 230 °C' },
+        { campo: 'Preço', onde: 'Filamento › Informações básicas › Preço: quanto você pagou no rolo', valor: 'o seu preço' },
+        { campo: 'Bico na primeira camada', onde: 'Filamento › Temperatura de impressão › Bico › Primeira camada (ponto de partida)', valor: '225 °C' },
+        { campo: 'Bico nas outras camadas', onde: 'Filamento › Temperatura de impressão › Bico › Outras camadas (ponto de partida; a torre de temperatura decide)', valor: '215 °C' },
+        { campo: 'Mesa (Placa PEI Texturizada)', onde: 'Filamento › Temperatura da mesa. A etiqueta pede 45 a 65 °C', valor: '55 °C' },
+        { campo: 'Fluxo volumétrico máximo', onde: 'Filamento › Limitação de fluxo volumétrico (já vem assim no perfil Silk)', valor: '12 mm³/s' },
+        { campo: 'Ventoinha', onde: 'Resfriamento: 0% na primeira camada e o resto como no perfil Silk', valor: '0% / 60 a 90%' },
+        { campo: 'Retração', onde: 'Sobrescrever configurações › Retração › Comprimento e Velocidade de retração (como no perfil Silk da Anycubic)', valor: '0,6 mm a 30 mm/s' },
+        { campo: 'Torre de temperatura', onde: 'Menu Calibração › Temperatura, de 230 a 200 °C', valor: '1 teste' },
+      ],
+    }],
+    porque: 'O brilho do silk depende de temperatura alta e velocidade moderada: impresso rápido demais, ele fica fosco. Por isso o fluxo volumétrico é mais baixo que o de um PLA comum. A retração curta do perfil Silk da Anycubic evita travar o bico, porque a seda é mais mole.',
+    duvidas: [
+      { pergunta: 'O que diz a etiqueta do rolo?', resposta: 'PLA+, cor Silk Bright Gold, diâmetro 1,75 mm ± 0,02, bico de 200 a 230 °C, mesa de 45 a 65 °C e 1 kg. A marca não aparece na parte da etiqueta que foi fotografada.' },
+      { pergunta: 'Por que não usar a mesma retração do PLA comum?', resposta: 'A Anycubic deixa o perfil Silk da Kobra X com 0,6 mm a 30 mm/s. Retração longa em seda pode travar o bico. Se aparecerem fios, use o Teste de retração antes de subir.' },
+      { pergunta: 'A peça saiu fosca. O que ajustar?', resposta: 'Baixe a velocidade das paredes externas ou o fluxo volumétrico, e confira se o bico está na parte de cima da faixa (215 a 225 °C).' },
+    ],
+    prints: [
+      { imagem: 'dicas/pla-silk-dourado-etiqueta.jpg', legenda: 'Etiqueta do rolo: PLA+ Silk Bright Gold, bico 200 a 230 °C, mesa 45 a 65 °C, 1,75 mm, 1 kg' },
+    ],
+    aviso: 'Temperaturas e mesa acima são ponto de partida (estimativa), ainda não validados com este rolo. Fluxo, ventoinha e retração são os do perfil Anycubic PLA Silk para a Kobra X.',
+    convite: 'Filamento silk costuma custar mais que o PLA comum. Coloque o preço do rolo na calculadora e veja quanto custa cada peça.',
+  },
+
   // ===== Criar e vender com IA =====
   // Sequência de 7 passos numa mesma conversa com o Claude: da ideia ao anúncio. Prompts escritos para o MakerCusto
   // (inspirados num guia que o dono recebeu em 10/12/2026), ligando cada passo ao que o app já faz: Achados, calculadora e Canais de venda.
