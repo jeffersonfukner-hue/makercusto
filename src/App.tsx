@@ -86,6 +86,8 @@ import { BotaoConfirmar } from './Janela'
 import { salvando } from './salvamento'
 import { groupVersions } from './domain/versions'
 import { ImportGcode } from './ImportGcode'
+import { FichaImpressaoView } from './FichaImpressaoView'
+import type { FichaImpressao } from './domain/fichaImpressao'
 import { QuickFilament, QuickPrinter } from './Rapido'
 import { Estoque } from './Estoque'
 import { Cores, TiposFilamento } from './Cores'
@@ -125,6 +127,7 @@ const toForm = (i: CostInput): Form => {
     soldPrice: i.soldPrice === undefined ? '' : t(i.soldPrice), bought: itensDoInput(i.bought),
     // Só os campos de material do padrão (antes espalhava o initial inteiro e apagava peso e tempo do cálculo aberto: bug achado em 05/12).
     matModo: initial.matModo, matNome: initial.matNome, modelG: initial.modelG, flushedG: initial.flushedG, towerG: initial.towerG, cores: initial.cores, ...matDoInput(i.lines),
+    ficha: i.ficha ?? null,
   }
 }
 
@@ -870,12 +873,13 @@ const initial = {
   bought: [] as ItemF[],
   // Avançado > Material (src/MaterialCalc.tsx): total com peça, purga e torre, ou por cor.
   matModo: 'total' as MatModo, matNome: '', modelG: '', flushedG: '', towerG: '', cores: [] as CorF[],
+  ficha: null as FichaImpressao | null, // 13/12: como imprimir, do G-code importado
 }
 type Form = typeof initial
 // Resetar cálculo (dono, 05/12): zera o que é do trabalho (peso, tempo, quantidade, mão de obra, preço cobrado, itens, cores)
 // e mantém o que é da oficina (impressora, energia, preço do filamento, valor da hora, falhas e margem).
 const resetado = (f: Form): Form => ({ ...f, grams: '', timeH: '', timeM: '', timeS: '', quantity: '1', laborMinutes: '', soldPrice: '', bought: [],
-  matModo: 'total', matNome: '', modelG: '', flushedG: '', towerG: '', cores: [] })
+  matModo: 'total', matNome: '', modelG: '', flushedG: '', towerG: '', cores: [], ficha: null })
 const RASCUNHO = 'makercusto:rascunho-calculadora'
 function lerRascunho(): { form: Form; work: Work } | null {
   try {
@@ -883,6 +887,7 @@ function lerRascunho(): { form: Form; work: Work } | null {
     if (!r || typeof r.form !== 'object') return null
     const form = { ...initial } as Form
     for (const k of Object.keys(initial) as (keyof Form)[]) {
+      if (k === 'ficha') { if (r.form.ficha && typeof r.form.ficha === 'object' && r.form.ficha.dados) form.ficha = r.form.ficha; continue }
       if (k === 'bought' || k === 'cores') { if (Array.isArray(r.form[k])) (form as Record<string, unknown>)[k] = r.form[k] } else if (typeof r.form[k] === 'string') (form as Record<string, unknown>)[k] = r.form[k]
       if (form.matModo !== 'total' && form.matModo !== 'cor') form.matModo = 'total'
     }
@@ -891,7 +896,7 @@ function lerRascunho(): { form: Form; work: Work } | null {
   } catch { return null }
 }
 const gravarRascunho = (form: Form, work: Work) => { try { armazem.setItem(RASCUNHO, JSON.stringify({ form, work })) } catch { /* sem armazenamento */ } }
-type Field = { key: Exclude<keyof Form, 'bought' | 'cores' | 'matModo'> | 'hours'; label: string; unit: string; help: string }
+type Field = { key: Exclude<keyof Form, 'bought' | 'cores' | 'matModo' | 'ficha'> | 'hours'; label: string; unit: string; help: string }
 
 const groups: { title: string; fields: Field[] }[] = [
   { title: 'Material', fields: [
@@ -922,6 +927,7 @@ function toInput(f: Form, mode: Mode = 'avancado'): CostInput {
     laborMinutes: num(f.laborMinutes), laborRate: num(f.laborRate), failurePct: num(f.failurePct),
     quantity: num(f.quantity), marginPct: num(f.marginPct), soldPrice: f.soldPrice.trim() === '' ? undefined : sold,
     bought: itensParaInput(f.bought),
+    ...(f.ficha ? { ficha: f.ficha } : {}),
     ...(mode === 'avancado' ? comLinhas(f) : {}),
   }
 }
@@ -1057,11 +1063,12 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
                 const g = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',')
                 const cores = r.tools.map((x) => ({ ...corVazia(form.pricePerKg), color: x.name, model: g(x.modelG), flushed: x.purgeG ? g(x.purgeG) : '', tower: x.towerG ? g(x.towerG) : '' }))
                 const um = cores.length === 1 ? { matNome: cores[0].color, modelG: cores[0].model, flushedG: cores[0].flushed, towerG: cores[0].tower } : { matNome: '', modelG: '', flushedG: '', towerG: '' }
-                setForm({ ...form, grams: g(r.totalG), timeH: String(h), timeM: String(m), timeS: String(sec), ...(r.pieces ? { quantity: String(r.pieces) } : {}),
+                setForm({ ...form, grams: g(r.totalG), timeH: String(h), timeM: String(m), timeS: String(sec), ...(r.pieces ? { quantity: String(r.pieces) } : {}), ficha: r.ficha ?? null,
                   ...(cores.length ? { matModo: cores.length > 1 ? 'cor' : 'total', cores, ...um } : {}) })
                 setFil('')
                 if (!work.name.trim()) setWork({ ...work, name: r.name })
               }} />}
+              {form.ficha && <FichaImpressaoView ficha={form.ficha} />}
               </fieldset>
             </section>
           )}

@@ -1,4 +1,5 @@
 import { calculateProduct, lineGrams, type ColorLine, type ProductInput } from './product'
+import type { FichaImpressao } from './fichaImpressao'
 import { checar, mensagens, type Falta } from './faltas'
 // Cálculo puro. Valores monetários em centavos inteiros; arredonda cada componente uma vez.
 // Item comprado pronto (argola, corrente, copo): custo por peça, fora da taxa de falhas. Usado pela Calculadora e pelo Produto.
@@ -26,6 +27,7 @@ export interface CostInput {
   bought?: Bought[]; // itens comprados por peça (opcional)
   // Avançado: material do lote por cor, com peça, purga e torre separadas (como o fatiador mostra). Sem isso, vale grams × pricePerKg.
   lines?: ColorLine[]
+  ficha?: FichaImpressao // 13/12: como imprimir (do G-code importado); não entra no custo
 }
 /** Total e preço médio do material quando ele vem por cor (para o modo Básico e os totais da tela). */
 export function resumoLinhas(l: ColorLine[]): { grams: number; pricePerKg: number; model: number; waste: number } {

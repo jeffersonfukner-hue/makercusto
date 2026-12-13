@@ -744,3 +744,9 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Nome: provisório "Personalizador" (uma constante, `NOME_PERSONALIZADOR`); o dono escolhe o nome final.
 - Limite conhecido: a página do gerador fica acessível pelo endereço direto (a trava do Pro é na tela do app). Aceito enquanto é protótipo.
 - Depois: passar o gerador para os componentes do app quando sair dos testes; modo chaveiro (texto em cima de peça plana, com o mesmo lote por mesa); cores gravadas no .3mf, se o fatiador ler.
+
+## Ficha de impressão do G-code (13/12/2026, aprovada pelo dono)
+- O importador lê também a configuração que o fatiador grava no fim do G-code (bloco CONFIG_BLOCK do Orca, Anycubic Slicer Next e Bambu; `prusaslicer_config` no PrusaSlicer): perfis (impressão, filamento, impressora, bico, mesa), qualidade, resistência, velocidade, temperaturas e ventoinha, suporte, brim, retração e Z-hop, o tempo nos 3 modos e a lista do que foi ajustado em relação ao perfil do fatiador. Valores por slot vêm do filamento usado. `domain/fichaImpressao.ts`, com teste num trecho de G-code real do dono (`domain/__fixtures__/anycubic-kobra-x-petg.gcode`: só cabeçalho e configuração, sem movimentos).
+- Aparece como "Como imprimir (do G-code)", fechado com um resumo (camada · paredes · preenchimento · bico), na Calculadora depois de importar, em cada parte do Produto e na ficha de leitura do produto ("Como imprimir", por parte). Guardada dentro do cálculo/parte (`produtos.entrada`, jsonb): sem coluna nova nem migração. Não entra no custo.
+- Corrigido: o tempo que o fatiador põe no nome do arquivo ("_3h29m57s") saía no nome da parte.
+- Pronto e testado, falta tela: `diferencasFicha` (o que mudou entre duas fichas), para comparar versões do produto. Depois.

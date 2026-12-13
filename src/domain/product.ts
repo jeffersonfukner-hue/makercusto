@@ -1,4 +1,5 @@
 import { titleCase } from './texto'
+import type { FichaImpressao } from './fichaImpressao'
 // Produto com partes. Cada parte é uma impressão (uma placa do fatiador) com uma ou mais cores.
 // O fatiador separa o peso de cada cor em peça (model), purga (flushed) e torre (tower): tudo isso é filamento gasto.
 // Itens comprados (ex.: copo de alumínio) entram só como custo, fora da taxa de falhas.
@@ -21,6 +22,7 @@ export interface Part {
   lines: ColorLine[]
   finishMinutes?: number // acabamento de cada peça desta parte (tirar da mesa, limpar suporte, lixar), em minutos
   printer?: PartPrinter // impressora desta parte; sem ela, vale a do produto
+  ficha?: FichaImpressao // 13/12: como imprimir (do G-code importado); não entra no custo
 }
 /** Impressora de uma parte (cada parte pode ir para uma máquina). Preço em R$. */
 export interface PartPrinter { name: string; watts: number; price: number; lifetimeHours: number }

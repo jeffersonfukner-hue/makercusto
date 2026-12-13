@@ -2,6 +2,7 @@
 // Elegoo Slicer), Bambu Studio, PrusaSlicer e Cura (e o Creality Print 4, baseado no Cura).
 // Roda no navegador, sem enviar o arquivo a servidor. Função pura, com testes.
 import { titleCase } from './texto'
+import { lerFicha, type FichaImpressao } from './fichaImpressao'
 
 export interface GcodeTool { index: number; hex: string; name: string; modelG: number; purgeG: number; towerG: number }
 export interface GcodeResult {
@@ -14,6 +15,7 @@ export interface GcodeResult {
   objects: GcodeObject[] // objetos da placa, quando o fatiador marca cada um no gcode (vazio se não marca)
   pieces?: number // peças desta parte na placa (vem da divisão da placa por objeto)
   splitIsEstimate?: boolean // tempo, torre e purga divididos pelo peso de cada objeto
+  ficha?: FichaImpressao // 13/12: configuração do fatiador (qualidade, resistência, velocidade...), quando o arquivo traz
 }
 // Um objeto da placa e o filamento de peça (sem torre e purga) que ele puxou de cada cor, em mm de filamento.
 export interface GcodeObject { name: string; mm: Record<number, number>; s?: number } // s: segundos de movimento dentro do objeto (estimado)
@@ -45,6 +47,7 @@ export function parseDuration(s: string): number {
 // vira produto "Caneca Flamengo" e parte "Base". Sem " - ", o nome inteiro é a parte.
 export const namesFromFile = (file: string): { product: string; part: string } => {
   let base = file.replace(/\.(gcode|txt)$/i, '').replace(/^[0-9a-f]{8}-\d{4}-\d{4}-/i, '').replace(/^\d{4}-\d{4}-/, '').replace(/^(?=[0-9a-f]*\d)[0-9a-f]{8}-/i, '')
+  base = base.replace(/[ _]+(\d+d)?(\d+h)?(\d+m)?(\d+s)?$/i, (m) => (/\d/.test(m) ? '' : m)) // 13/12: tempo no fim do nome ("_3h29m57s")
   base = base.replace(/[ _](PLA|PETG|ABS|ASA|TPU|PA|PC|PVA|HIPS)\b.*$/i, '').replace(/[ _]*plate[ _]*\d*.*$/i, '').replace(/\(\d+\)/g, '').replace(/_+/g, ' ').trim()
   const i = base.lastIndexOf(' - ')
   if (i > 0) return { product: titleCase(base.slice(0, i).trim()), part: titleCase(base.slice(i + 3).trim()) }
@@ -184,7 +187,8 @@ export function parseGcode(text: string, fileName = ''): GcodeResult | null {
   })
   const objects = [...objs.values()].filter((o) => Object.values(o.mm).some((v) => v > 0))
   const totalExato = exato ? used.reduce((s, t) => s + usedGPorCor[t], 0) : 0
-  return { hours, totalG: r2(exato ? totalExato : Math.max(totalFromHeader, activeG)), tools, purgeIsEstimate: !exato && purgeTotal > 0, name: nameFromFile(fileName), product: namesFromFile(fileName).product, objects }
+  const ficha = lerFicha(text, tools[0]?.index ?? 0)
+  return { hours, totalG: r2(exato ? totalExato : Math.max(totalFromHeader, activeG)), tools, purgeIsEstimate: !exato && purgeTotal > 0, name: nameFromFile(fileName), product: namesFromFile(fileName).product, objects, ...(ficha ? { ficha } : {}) }
 }
 
 // Nome do objeto sem extensão e sem marca de cópia: "Escudo.stl id:0 copy 1", "Escudo.stl_id_1_copy_0", "Escudo (2)" viram "Escudo".

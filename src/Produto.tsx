@@ -35,11 +35,13 @@ import type { FilamentDraft } from './domain/filament'
 import type { UserPrinterDraft } from './domain/printers'
 import type { SupplyDraft } from './domain/supply'
 import { ImportGcode } from './ImportGcode'
+import { FichaImpressaoView } from './FichaImpressaoView'
+import type { FichaImpressao } from './domain/fichaImpressao'
 import type { GcodeResult } from './domain/gcode'
 
 type LineF = { color: string; fil: string; price: string; model: string; flushed: string; tower: string }
 type PrnF = { name: string; watts: string; price: string; life: string }
-type PartF = { name: string; h: string; m: string; s: string; pieces: string; per: string; finish?: string; printer?: PrnF; lines: LineF[] }
+type PartF = { name: string; h: string; m: string; s: string; pieces: string; per: string; finish?: string; printer?: PrnF; lines: LineF[]; ficha?: FichaImpressao }
 type BoughtF = ItemF
 type ShopF = { watts: string; tariff: string; printerPrice: string; life: string; laborMin: string; laborRate: string; fail: string; margin: string; sold: string }
 type State = { parts: PartF[]; bought: BoughtF[]; shop: ShopF; printer: string }
@@ -66,6 +68,7 @@ export function toInput(s: State): ProductInput {
     parts: s.parts.map((p) => ({
       name: p.name, hours: fromHMS(p.h, p.m, p.s), piecesPerPrint: num(p.pieces), perProduct: num(p.per), finishMinutes: (p.finish ?? '').trim() === '' ? 0 : num(p.finish!),
       ...(p.printer ? { printer: { name: p.printer.name, watts: num(p.printer.watts), price: num(p.printer.price), lifetimeHours: num(p.printer.life) } } : {}),
+      ...(p.ficha ? { ficha: p.ficha } : {}),
       lines: p.lines.map((l) => ({ color: l.color, pricePerKg: num(l.price), modelG: grams(l.model), flushedG: grams(l.flushed), towerG: grams(l.tower) })),
     })),
     bought: s.bought.map((b) => ({ name: b.name, price: num(b.price), qty: num(b.qty) })),
@@ -82,6 +85,7 @@ export function fromInput(i: ProductInput): State {
       const { h, m, s } = toHMS(p.hours)
       return { name: p.name, h: String(h), m: String(m), s: String(s), pieces: String(p.piecesPerPrint), per: String(p.perProduct), finish: t(p.finishMinutes ?? 0),
         printer: p.printer ? { name: p.printer.name, watts: t(p.printer.watts), price: t(p.printer.price), life: t(p.printer.lifetimeHours) } : undefined,
+        ...(p.ficha ? { ficha: p.ficha } : {}),
         lines: p.lines.map((l) => ({ color: l.color, fil: '', price: t(l.pricePerKg), model: t(l.modelG), flushed: t(l.flushedG), tower: t(l.towerG) })) }
     }),
     bought: i.bought.map((b) => ({ name: b.name, price: t(b.price), qty: String(b.qty) })),
@@ -218,6 +222,7 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
   const deGcode = (r: GcodeResult, nome: string, base?: PartF): PartF => {
     const { h, m, s: sec } = toHMS(r.hours)
     return { ...(base ?? newPart()), name: nome || r.name, h: String(h), m: String(m), s: String(sec), pieces: String(r.pieces ?? (base ? base.pieces : 1)),
+      ficha: r.ficha ?? base?.ficha,
       lines: r.tools.map((tl) => {
         const f = roloVigente(filaments, tl.name)
         return { color: tl.name, fil: f?.id ?? '', price: f ? t(kgPrice(f)) : '', model: t(tl.modelG), flushed: t(tl.purgeG), tower: t(tl.towerG) }
@@ -396,7 +401,7 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
         partes={partes.map((p) => {
           const falta = !(p.hours > 0) && p.lines.every((x) => !(x.modelG + x.flushedG + x.towerG > 0))
           const c = res?.parts.find((x) => x.name === p.name.trim())
-          return { nome: p.name, sub: falta ? 'falta calcular' : `${fmtTempo(p.hours)}${p.perProduct > 1 ? ` · ${p.perProduct} por produto` : ''}`, custo: falta || !c ? null : c.subtotal }
+          return { nome: p.name, sub: falta ? 'falta calcular' : `${fmtTempo(p.hours)}${p.perProduct > 1 ? ` · ${p.perProduct} por produto` : ''}`, custo: falta || !c ? null : c.subtotal, ficha: p.ficha }
         })}
         acoes={<>
         {l.kind !== 'parte' && sp && <button type="button" onClick={() => setVarDe(sp)}>{ICONES.duplicar}<span>Criar variação</span></button>}
@@ -464,6 +469,7 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
           onConfirm={() => { setS({ ...s, parts: s.parts.filter((_, i) => i !== n) }); setSec('resumo') }} />}
       </div>
       {semGcode ? null : <ImportGcode uma label="Importar o G-code desta parte" onResults={(rs) => importNaParte(n, rs)} />}
+      {p.ficha && <FichaImpressaoView ficha={p.ficha} />}
       <div className="partgrid">
         {field('Nome da parte', p.name, (v) => setPart(n, { name: v }), undefined, 'nomeParte', 'text')}
         <Fld label="Impressora desta parte" info={AJUDA.impressoraParte} plus={onAddPrinter ? { label: 'Cadastrar nova impressora', onClick: () => setQuick({ kind: 'prn', n }) } : undefined}>

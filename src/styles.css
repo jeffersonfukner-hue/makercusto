@@ -1566,3 +1566,14 @@ button.fp-espiar { width: 100%; margin-top: 8px; min-height: 44px; justify-conte
 .personalizador-moldura { display: block; width: 100%; min-height: 640px; border: 0; background: transparent }
 @media (min-width: 900px) { .personalizador-moldura { height: calc(100dvh - 190px) } }
 #ajuda-texto { width: 100%; box-sizing: border-box }
+/* Ficha de impressão (13/12/2026): "Como imprimir", do G-code. Fechada mostra um resumo; aberta, grupos em colunas. */
+.fichaimp { margin: 8px 0; border: 1px solid var(--line); border-radius: var(--raio-campo); background: var(--panel) }
+.fichaimp > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 10px 12px; cursor: pointer; list-style: none }
+.fichaimp > summary::-webkit-details-marker { display: none }
+.fichaimp > summary::before { content: '▸'; color: var(--main); transition: transform .15s } .fichaimp[open] > summary::before { transform: rotate(90deg) }
+.fichaimp-titulo { font-weight: 600; color: var(--ink) } .fichaimp-resumo { font-size: .85rem; color: var(--mute) }
+.fichaimp-grupos { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--espaco); padding: 0 12px 10px }
+.fichaimp-grupo h4 { margin: 6px 0 4px; font: 700 .78rem var(--display); text-transform: uppercase; letter-spacing: .04em; color: var(--main) }
+.fichaimp-grupo dl { margin: 0 } .fichaimp-grupo dl > div { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: .88rem }
+.fichaimp-grupo dt { color: var(--label) } .fichaimp-grupo dd { margin: 0; font-weight: 600; text-align: right; color: var(--ink) }
+.fichaimp-ajustes { margin: 0; padding: 0 12px 12px; font-size: .85rem; color: var(--label) }
