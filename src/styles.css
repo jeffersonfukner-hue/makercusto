@@ -1577,3 +1577,24 @@ button.fp-espiar { width: 100%; margin-top: 8px; min-height: 44px; justify-conte
 .fichaimp-grupo dl { margin: 0 } .fichaimp-grupo dl > div { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: .88rem }
 .fichaimp-grupo dt { color: var(--label) } .fichaimp-grupo dd { margin: 0; font-weight: 600; text-align: right; color: var(--ink) }
 .fichaimp-ajustes { margin: 0; padding: 0 12px 12px; font-size: .85rem; color: var(--label) }
+
+/* ===== Financeiro > Relatórios: DRE e rankings (13/12/2026) ===== */
+.relatorios { display: flex; flex-direction: column; gap: var(--espaco) }
+.rel-barra { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px }
+.rel-campo { display: flex; flex-direction: column; gap: 3px; font-size: .8rem; color: var(--label) } .rel-campo select { min-height: 44px }
+.rel-regime { display: inline-flex; align-items: center; gap: 4px; background: var(--chip); border-radius: var(--raio); padding: 3px }
+.rel-regime button { min-height: 38px; border: 0; background: transparent; padding: 0 14px; border-radius: calc(var(--raio) - 2px); font-weight: 600; color: var(--mute) }
+.rel-regime button.on { background: var(--panel); color: var(--ink); box-shadow: 0 1px 3px #0000001f }
+.rel-barra .primary { margin-left: auto }
+.rel-periodo { margin: 0 }
+.dre table { width: 100%; border-collapse: collapse; font-size: .92rem }
+.dre td, .dre th { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--line) } .dre .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums }
+.dre .dre-grupo th { padding-top: 12px; font-weight: 700; color: var(--label); font-size: .82rem; text-transform: uppercase; letter-spacing: .03em; border-bottom: 0 }
+.dre .dre-item { padding-left: 20px }
+.dre .dre-total th, .dre .dre-total td { font-weight: 700; background: var(--chip) }
+.dre .dre-total.forte th, .dre .dre-total.forte td { background: var(--soft); color: var(--main); font-size: 1rem }
+.dre .dre-total.loss th, .dre .dre-total.loss td { color: var(--warn) }
+.rel-colunas { display: flex; flex-wrap: wrap; gap: var(--espaco) } .rel-colunas > * { flex: 1 1 280px }
+.rel-ranking h3 { display: flex; align-items: center; gap: 6px }
+.rel-valores { display: flex; flex-direction: column; align-items: flex-end; gap: 1px } .rel-valores .gain { color: var(--main) } .rel-valores .loss { color: var(--warn) }
+.espiar-lista.plano li select { max-width: 55%; min-height: 40px }

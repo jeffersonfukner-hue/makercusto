@@ -28,6 +28,8 @@ import {
 } from './domain/financeiro'
 import { hojeISO, resumoPedidos, type Pedido } from './domain/pedidos'
 import type { Cliente, ClienteDraft } from './domain/clientes'
+import { Relatorios } from './Relatorios'
+import type { PlanoContas } from './domain/dre'
 import { FORMAS, rotuloForma, type FormaMov } from './domain/conciliacao/lerDescricao'
 import { formatarDocumento, soDigitos } from './domain/documento'
 import type { Supplier, SupplierDraft } from './domain/supplier'
@@ -39,7 +41,7 @@ import type { ApiRegistros } from './useRegistros'
 import { dividir, divisaoDoMes, faltasSocio, materialDoMes, reservaValida, resumoSocios, somaParticipacao, type Pendente, type ResumoSocio, type Socio, type SocioDraft } from './domain/socios'
 import { centavosTexto, diaBR, money, paraCentavos } from './format'
 
-type Aba = 'resultado' | 'movimentos' | 'contas' | 'bancos' | 'socios'
+type Aba = 'resultado' | 'movimentos' | 'contas' | 'bancos' | 'socios' | 'relatorios'
 // Movimentos (07/12/2026, desenho aprovado pelo dono): uma lista só; "Comprei material" abre a tela de compra (que alimenta o estoque).
 type Sub = { ver: 'lanc'; tipo?: TipoLancamento; n: number } | { ver: 'compra'; abrir?: string; editar?: boolean; n: number }
 type Opcao = { value: string; label: string }
@@ -63,11 +65,12 @@ const TIPO_ROTULO: Record<TipoLancamento, string> = { despesa: 'Despesa do negó
 const paraConta = (f: FormConta): ContaFixaDraft => ({ nome: f.nome, categoria: f.categoria, valorCents: paraCentavos(f.valor, 0), dia: f.dia.trim() === '' ? NaN : Number(f.dia), ativa: f.ativa, desde: f.desde, diaUtil: f.diaUtil })
 const sinal = (c: number) => (c < 0 ? `- ${money(-c)}` : money(c))
 
-export function Financeiro({ clientes = [], fornecedores = [], onAddCliente, onAddFornecedor, pedidos, filamentos, lancs, contas, onAddLanc, onUpdateLanc, onRemoveLanc, onAddConta, onUpdateConta, onRemoveConta,
+export function Financeiro({ plano = {}, onPlano = () => {}, clientes = [], fornecedores = [], onAddCliente, onAddFornecedor, pedidos, filamentos, lancs, contas, onAddLanc, onUpdateLanc, onRemoveLanc, onAddConta, onUpdateConta, onRemoveConta,
   socios = [], onAddSocio = async () => {}, onUpdateSocio = async () => {}, onRemoveSocio = () => {},
   producoes = null, insumos = [], reserva = 10, onReserva = () => {},
   compras = [], listas = { marcas: [], cores: [], fornecedores: [] }, onCompra = async () => {}, onEditarCompra, onPreverEdicao, onExcluirCompra = async () => {}, onPagarParcela = async () => {}, contasFin = [], onAddContaFin = async () => {}, onUpdateContaFin = async () => {}, onRemoveContaFin = () => {}, comprovantes = [], onAddComp = async () => {}, onUpdateComp = async () => {}, onRemoveComp = () => {}, extrato = null, msg, hoje = hojeISO() }: {
   pedidos: Pedido[]; filamentos: Filament[]; lancs: Lancamento[]; contas: ContaFixa[]
+  plano?: PlanoContas; onPlano?: (p: PlanoContas) => void
   clientes?: Cliente[]; fornecedores?: Supplier[]; onAddCliente?: (d: ClienteDraft) => Promise<void>; onAddFornecedor?: (d: SupplierDraft) => Promise<void>
   onAddLanc: (d: LancamentoDraft) => Promise<void>; onUpdateLanc: (l: Lancamento) => Promise<void>; onRemoveLanc: (id: string) => void
   onAddConta: (d: ContaFixaDraft) => Promise<void>; onUpdateConta: (c: ContaFixa) => Promise<void>; onRemoveConta: (id: string) => void
@@ -81,7 +84,7 @@ export function Financeiro({ clientes = [], fornecedores = [], onAddCliente, onA
   // Aviso do Painel pode abrir direto uma aba (ex.: Contas ou Sócios).
   const [inicio] = useState(() => { try { const a = sessionStorage.getItem(ABRIR_ABA_FIN); sessionStorage.removeItem(ABRIR_ABA_FIN); return a } catch { return null } })
   const [sub, setSub] = useState<Sub>(() => (inicio === 'compras' ? { ver: 'compra', n: 1 } : { ver: 'lanc', n: 0 }))
-  const [aba, setAba] = useState<Aba>(() => (inicio === 'compras' ? 'movimentos' : inicio === 'contas' || inicio === 'socios' || inicio === 'movimentos' || inicio === 'bancos' ? inicio : 'resultado'))
+  const [aba, setAba] = useState<Aba>(() => (inicio === 'compras' ? 'movimentos' : inicio === 'contas' || inicio === 'socios' || inicio === 'movimentos' || inicio === 'bancos' || inicio === 'relatorios' ? inicio : 'resultado'))
   const lancar = (tipo: TipoLancamento) => setSub((x) => ({ ver: 'lanc', tipo, n: x.n + 1 }))
   const abrirCompra = (abrir?: string, editar = false) => setSub((x) => ({ ver: 'compra', abrir, editar, n: x.n + 1 }))
   const [mes, setMes] = useState(mesDe(hoje))
@@ -128,7 +131,11 @@ export function Financeiro({ clientes = [], fornecedores = [], onAddCliente, onA
         { chave: 'contas', titulo: 'A pagar', contagem: atrasadas, pendente: atrasadas > 0 },
         { chave: 'bancos', titulo: 'Bancos e cartões' },
         { chave: 'socios', titulo: 'Sócios', contagem: devAtrasadas, pendente: devAtrasadas > 0 },
+        { chave: 'relatorios', titulo: 'Relatórios' },
       ]} />
+      <div role="tabpanel" id="painel-relatorios" aria-labelledby="tab-relatorios" hidden={aba !== 'relatorios'}>
+        {aba === 'relatorios' && <Relatorios mes={mes} pedidos={pedidos} filamentos={filamentos} lancs={lancs} plano={plano} onPlano={onPlano} />}
+      </div>
       <div role="tabpanel" id="painel-resultado" aria-labelledby="tab-resultado" hidden={aba !== 'resultado'}>
         <Resultado r={r} antes={antes.sobrou} mesAntes={nomeMes(somarMes(mes, -1))} aportes={aportesDoMes(lancs, mes)} aDevolver={aDevolver} />
       </div>

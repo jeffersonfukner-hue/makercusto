@@ -1,3 +1,4 @@
+import { parsePlano, type PlanoContas } from './domain/dre'
 import { armazem } from './armazem'
 import { parseSaved, type SavedCalc } from './domain/saved'
 
@@ -98,6 +99,9 @@ export const writeCanais = (l: Canal[]) => wr('makercusto:canais', l)
 import { RESERVA_PADRAO, reservaValida } from './domain/socios'
 export const readReserva = (): number => { try { const n = Number(armazem.getItem('makercusto:reserva') ?? RESERVA_PADRAO); return reservaValida(n) ? n : RESERVA_PADRAO } catch { return RESERVA_PADRAO } }
 export const writeReserva = (n: number) => { try { armazem.setItem('makercusto:reserva', String(n)) } catch { /* vale só nesta visita */ } }
+/** Plano de contas da DRE (categoria → grupo), no aparelho; com conta, também nas preferências da nuvem. */
+export const readPlanoContas = (): PlanoContas => { try { return parsePlano(JSON.parse(armazem.getItem('makercusto:plano-contas') ?? '{}')) } catch { return {} } }
+export const writePlanoContas = (p: PlanoContas) => { try { armazem.setItem('makercusto:plano-contas', JSON.stringify(p)) } catch { /* vale só nesta visita */ } }
 export const readImposto = (): Imposto => { try { return parseImposto(armazem.getItem('makercusto:imposto')) } catch { return parseImposto(null) } }
 export const writeImposto = (i: Imposto) => { try { armazem.setItem('makercusto:imposto', JSON.stringify(i)) } catch { /* vale só nesta visita */ } }
 

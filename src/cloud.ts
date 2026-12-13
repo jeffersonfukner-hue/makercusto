@@ -1,5 +1,6 @@
 import type { CostInput } from './domain/cost'
 import { addSaved, fromCloudRows, type Kind, type SavedCalc } from './domain/saved'
+import { parsePlano, type PlanoContas } from './domain/dre'
 import { normalizeFilament, parseFilaments, validateFilament, type Filament, type FilamentDraft } from './domain/filament'
 import { normalizeBrand, parseBrands, parseColors, parseMaterials, validateBrand, validateColor, validateMaterial, type Brand, type BrandDraft, type Color, type ColorDraft, type Material, type MaterialDraft } from './domain/marca'
 import { titleCase } from './domain/texto'
@@ -352,6 +353,15 @@ export function createCloud(db: Db) {
         const { data, error } = await db.from('preferencias').select('reserva_pct').maybeSingle()
         if (error || !data) return null
         return typeof data.reserva_pct === 'number' ? data.reserva_pct : null
+      },
+      async getPlanoContas(): Promise<PlanoContas | null> {
+        const { data, error } = await db.from('preferencias').select('plano_contas').maybeSingle()
+        if (error || !data) return null
+        return parsePlano(data.plano_contas)
+      },
+      async setPlanoContas(p: PlanoContas): Promise<void> {
+        const { error } = await db.from('preferencias').upsert({ plano_contas: p, atualizado_em: new Date().toISOString() })
+        if (error) throw new Error('Não foi possível guardar o plano de contas na conta.')
       },
       async setReserva(pct: number): Promise<void> {
         const { error } = await db.from('preferencias').upsert({ reserva_pct: pct, atualizado_em: new Date().toISOString() })

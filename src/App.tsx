@@ -47,6 +47,7 @@ import { BuscaCampo, Cabecalho } from './BuscaCampo'
 import { idCampo, ListaFaltas } from './Pendencias'
 import { useTabEntreCampos } from './Teclado'
 import { MenuPrincipal } from './Menu'
+import type { PlanoContas } from './domain/dre'
 import { Inicio } from './Inicio'
 import { ChamadaConta, ROTAS_LIVRES, simulandoAssinatura, simulandoFundador, simulandoPlano, simulandoSemConta, TelaBloqueada } from './SemConta'
 import { AvisoPlano, Planos } from './Planos'
@@ -102,7 +103,7 @@ import { SecaoItens, itensDoInput, itensParaInput, type ItemF } from './Itens'
 import { useList } from './useList'
 import { ESSENTIAL, inputForMode, type Mode } from './modes'
 import { cloud, onUser, signInWithGoogle, signOut, supabase, type Perfil } from './supabase'
-import { readBrands, readColors, writeBrands, writeColors, readFilaments, readMode, readPrinters, readProducts, readSaved, readStartPage, readSuppliers, readSupplies, readClientes, writeClientes, readPedidos, writePedidos, readProntos, writeProntos, readCanais, writeCanais, readAchados, writeAchados, readAnuncios, writeAnuncios, metaCanaisPct, readImposto, writeImposto, readReserva, writeReserva, readConsig, writeConsig, readLancamentos, writeLancamentos, readContas, writeContas, readSocios, writeSocios, readFila, writeFila, readCompras, writeCompras, readMateriais, writeMateriais, readComprovantes, writeComprovantes, readContasFin, writeContasFin, writeFilaments, writeMode, writePrinters, writeProducts, writeSaved, writeStartPage, writeSuppliers, writeSupplies } from './storage'
+import { readBrands, readColors, writeBrands, writeColors, readFilaments, readMode, readPrinters, readProducts, readSaved, readStartPage, readSuppliers, readSupplies, readClientes, writeClientes, readPedidos, writePedidos, readProntos, writeProntos, readCanais, writeCanais, readAchados, writeAchados, readAnuncios, writeAnuncios, metaCanaisPct, readImposto, writeImposto, readReserva, readPlanoContas, writePlanoContas, writeReserva, readConsig, writeConsig, readLancamentos, writeLancamentos, readContas, writeContas, readSocios, writeSocios, readFila, writeFila, readCompras, writeCompras, readMateriais, writeMateriais, readComprovantes, writeComprovantes, readContasFin, writeContasFin, writeFilaments, writeMode, writePrinters, writeProducts, writeSaved, writeStartPage, writeSuppliers, writeSupplies } from './storage'
 
 const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(',', '.')))
 
@@ -327,6 +328,10 @@ export default function App() {
   const addCanalMantendo = async (d: CanalDraft) => { if (!can.items.length) for (const s of CANAIS_SUGERIDOS) if (s.nome !== d.nome) await can.add(s); await can.add(d) }
   const [imposto, setImpostoLocal] = useState<Imposto>(readImposto)
   const setImposto = (i: Imposto) => { setImpostoLocal(i); writeImposto(i); if (user && cloud) void cloud.preferences.setImposto(i).catch(() => {}) }
+  // Plano de contas da DRE (13/12/2026): no aparelho e, com conta, nas preferências da nuvem.
+  const [planoContas, setPlanoLocal] = useState<PlanoContas>(readPlanoContas)
+  const setPlanoContas = (p: PlanoContas) => { setPlanoLocal(p); writePlanoContas(p); if (user && cloud) void cloud.preferences.setPlanoContas(p).catch(() => {}) }
+  useEffect(() => { if (user && cloud) void cloud.preferences.getPlanoContas().then((p) => { if (p) { setPlanoLocal(p); writePlanoContas(p) } }) }, [user])
   const [reserva, setReservaLocal] = useState<number>(readReserva)
   const setReserva = (n: number) => { setReservaLocal(n); writeReserva(n); if (user && cloud) void cloud.preferences.setReserva(n).catch(() => {}) }
   useEffect(() => { if (user && cloud) void cloud.preferences.getReserva().then((n) => { if (n !== null) { setReservaLocal(n); writeReserva(n) } }) }, [user])
@@ -533,7 +538,7 @@ export default function App() {
           pedidos={ped.items} filamentos={fil.items} lancs={lan.items} contas={cfx.items}
           onAddLanc={lan.add} onUpdateLanc={(l) => lan.update({ id: l.id, ...normalizarLancamento(l) })} onRemoveLanc={lan.remove}
           onAddConta={cfx.add} onUpdateConta={(c) => cfx.update({ id: c.id, ...normalizarConta(c) })} onRemoveConta={cfx.remove}
-          producoes={user && cloud ? cloud.producoes : null} insumos={stock.items} reserva={reserva} onReserva={setReserva}
+          producoes={user && cloud ? cloud.producoes : null} insumos={stock.items} reserva={reserva} onReserva={setReserva} plano={planoContas} onPlano={setPlanoContas}
           compras={com.items} listas={{ marcas: brd.items.map((b) => b.name), cores: col.items.map((x) => x.name), fornecedores: sup.items.map((x) => x.name) }} onCompra={registrarCompra} onEditarCompra={editarCompra} onPreverEdicao={preverEdicao} onExcluirCompra={excluirCompra} onPagarParcela={pagarParcela}
           socios={soc.items} onAddSocio={soc.add} onUpdateSocio={(x) => soc.update({ id: x.id, ...normalizarSocio(x) })} onRemoveSocio={soc.remove}
           comprovantes={cmp.items} onAddComp={cmp.add} onUpdateComp={(x) => cmp.update(x)} onRemoveComp={cmp.remove}

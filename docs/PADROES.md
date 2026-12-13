@@ -27,6 +27,7 @@ Regra do projeto: **cada coisa existe em um lugar só.** Mudou ali, muda em tudo
 | Quanto sobra em cada canal (um preço, todos os canais) | `SobraCanais.tsx` sobre `matrizProdutos` (`domain/canais.ts`) | Calculadora |
 | Peças da ficha (topo, cartões de resumo, blocos, painel "Espiar") | `FichaBase.tsx`; a `Ficha` de `FormLista.tsx` usa o topo e os cartões; estilo no bloco "Ficha do produto" de `styles.css` | todas as fichas (cartões: Produto, Pedido, Cliente) |
 | Ler o texto do banco (forma, quem, CPF/CNPJ) e classificar a linha | `domain/conciliacao/lerDescricao.ts` e `classificar.ts` | Conferir extrato (lançar e aprovar tudo) |
+| DRE, plano de contas e relatórios por quem, forma e categoria | `domain/dre.ts` (contas e planilha) e `Relatorios.tsx` (tela) | Financeiro > Relatórios |
 | Alertas do dia | `App.tsx` (`alertasDoDia`) + `AlertasPainel.tsx` | Painel e Início |
 | Acabamento (cantos e espaço) | variáveis `--raio`, `--raio-campo` e `--espaco` no `:root` (bloco "Navegação simplificada" de `styles.css`) | todas as telas |
 | Cadastro completo: documento (CPF ou CNPJ), contato, endereço com CEP automático | `CamposCadastro.tsx` (`CampoDocumento`, `CamposContato`, `CamposEndereco`, `CamposEmpresa`); regras em `domain/endereco.ts`, `domain/documento.ts`, `domain/cadastro.ts` | Clientes, Fornecedores, Canais (loja física) |
