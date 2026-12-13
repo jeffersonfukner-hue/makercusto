@@ -293,8 +293,9 @@ function Configuracoes({ api }: { api: ApiAdmin }) {
   const [aviso, setAviso] = useState(cfg.aviso.texto)
   const [ate, setAte] = useState(cfg.aviso.ate ?? '')
   const [ativ, setAtiv] = useState(cfg.ativacao)
+  const [lanc, setLanc] = useState(cfg.lancamentoAte ?? '')
   const [msg, setMsg] = useState({ erro: '', info: '' })
-  useEffect(() => { setZap(cfg.whatsappSuporte); setAviso(cfg.aviso.texto); setAte(cfg.aviso.ate ?? ''); setAtiv(cfg.ativacao) }, [cfg])
+  useEffect(() => { setZap(cfg.whatsappSuporte); setAviso(cfg.aviso.texto); setAte(cfg.aviso.ate ?? ''); setAtiv(cfg.ativacao); setLanc(cfg.lancamentoAte ?? '') }, [cfg])
   const salvar = async () => {
     setMsg({ erro: '', info: '' })
     const z = normalizarWhats(zap)
@@ -304,6 +305,7 @@ function Configuracoes({ api }: { api: ApiAdmin }) {
         await api.salvarConfig('whatsapp_suporte', z)
         await api.salvarConfig('aviso', { texto: aviso.trim().slice(0, 300), ate: ate || null })
         await api.salvarConfig('ativacao', ativ)
+        await api.salvarConfig('periodo_lancamento', { ate: lanc || null })
         await recarregarConfig()
       })
       setMsg({ erro: '', info: 'Configurações salvas. Já valem para todo mundo.' })
@@ -319,6 +321,9 @@ function Configuracoes({ api }: { api: ApiAdmin }) {
       <label className="lab" htmlFor="cfg-aviso">Texto da faixa no topo do app (vazio = sem aviso)</label>
       <textarea id="cfg-aviso" rows={2} maxLength={300} value={aviso} onChange={(e) => setAviso(e.target.value)} placeholder="Ex.: Manutenção hoje às 22h. O app pode ficar fora do ar por 10 minutos." />
       <DateParts legend="Mostrar até o dia (vazio = até apagar)" opcional value={ate} onChange={setAte} />
+      <h2>Período de lançamento</h2>
+      <p className="note">Até este dia, toda conta usa o MakerCusto como Pro, sem limites. Depois, cada conta volta ao plano dela (quem não assina fica no Grátis, sem perder nada do que guardou). Vazio = sem lançamento.</p>
+      <DateParts legend="Tudo liberado até o dia" opcional value={lanc} onChange={setLanc} />
       <h2>Painel de decisão</h2>
       <label className="lab" htmlFor="cfg-ativ">O que conta como "ativou" (o primeiro resultado da pessoa)</label>
       <select id="cfg-ativ" value={ativ} onChange={(e) => setAtiv(e.target.value)}>

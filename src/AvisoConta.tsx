@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { entrarDemo, sairDemo } from './armazem'
 import { useConfigSistema } from './configSistema'
-import { avisoAtivo } from './domain/admin'
+import { avisoAtivo, emLancamento } from './domain/admin'
 
 const KEY = 'makercusto.avisoConta'
 export const REABRIR = 'makercusto:avisoconta-reabrir'
@@ -17,6 +17,23 @@ export function AvisoSistema() {
   return (
     <div className="avisoconta sistema" role="status">
       <span>{cfg.aviso.texto}</span>
+      <button type="button" className="linkish" onClick={() => { try { localStorage.setItem(chave, '1') } catch { /* sem armazenamento */ } setFechado(true) }}>Fechar</button>
+    </div>
+  )
+}
+
+/** Período de lançamento (13/12/2026): todos os recursos liberados até a data que o dono define. Fecha por aparelho. */
+export function FaixaLancamento() {
+  const cfg = useConfigSistema()
+  const chave = `makercusto.lancamento:${cfg.lancamentoAte}`
+  const [fechado, setFechado] = useState(false)
+  useEffect(() => { try { setFechado(localStorage.getItem(chave) === '1') } catch { setFechado(false) } }, [chave])
+  if (fechado || !cfg.lancamentoAte || !emLancamento(cfg, new Date().toLocaleDateString('sv-SE'))) return null
+  const [a, m, d] = cfg.lancamentoAte.split('-')
+  return (
+    <div className="avisoconta sistema lancamento" role="status">
+      <span><b>Lançamento:</b> todos os recursos do MakerCusto estão liberados para você até {d}/{m}/{a}. Aproveite para testar tudo.</span>
+      <a href="#/planos">Ver planos</a>
       <button type="button" className="linkish" onClick={() => { try { localStorage.setItem(chave, '1') } catch { /* sem armazenamento */ } setFechado(true) }}>Fechar</button>
     </div>
   )

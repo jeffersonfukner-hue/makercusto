@@ -890,7 +890,19 @@ function nomeArquivo(base, ext) {
 // Aberto direto no navegador, baixa o arquivo normal.
 let downloads = null;
 if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then((d) => { downloads = d; }).catch(() => {});
-async function baixar(dados, nome, tipo) {
+// Limite por dia (13/12/2026): dentro do MakerCusto, cada arquivo pede licença ao app (Grátis 3 e Comunidade 10 por dia; Pro sem limite).
+// O lote conta um por nome. O anel de teste não conta. Aberto fora do app (ou sem conta), não limita.
+async function podeBaixar(qtd) {
+  let f = null;
+  try { if (window.parent !== window && typeof window.parent.__makercustoUso === 'function') f = window.parent.__makercustoUso; } catch (e) { f = null; }
+  if (!f || !qtd) return true;
+  const r = await f('personalizador', qtd);
+  if (!r.ok) { mostrar([r.texto]); return false; }
+  if (r.texto) mostrar([r.texto]);
+  return true;
+}
+async function baixar(dados, nome, tipo, usos = 1) {
+  if (!(await podeBaixar(usos))) return;
   if (downloads) {
     let arquivo = nome, conteudo = dados;
     if (nome.endsWith('.3mf')) { arquivo = nome.replace(/\.3mf$/, '.zip'); conteudo = zipSync({ [nome]: dados }, { level: 0 }); }
@@ -957,10 +969,11 @@ for (const id of ['loteFixo', 'loteLista', 'loteSepOutro', 'lotePorArq']) $(id).
 $('baixarLote').addEventListener('click', async () => {
   const btn = $('baixarLote'); btn.disabled = true;
   try {
+    if (!(await podeBaixar(listaNomes().length))) return; // um uso por nome, conferido antes de gerar
     const r = await gerarLote();
     if (!r) return;
     const fixo = limparNome($('loteFixo').value) || 'nomes';
-    await baixar(r.zip, `lote-${fixo}.zip`, 'application/zip');
+    await baixar(r.zip, `lote-${fixo}.zip`, 'application/zip', 0);
     mostrar(r.problemas.length ? ['Alguns nomes precisam de conferência (detalhes no arquivo nomes-por-mesa.txt):', ...r.problemas] : []);
     info.textContent = `Lote pronto: ${r.nArq} arquivo${r.nArq > 1 ? 's' : ''}.`;
   } catch (e) { console.error(e); mostrar(['Não consegui gerar o lote. Tente de novo.']); }
@@ -994,7 +1007,7 @@ $('baixarTeste').addEventListener('click', () => {
   const a = lerAjustavel();
   if (validarAjustavel(a).length) return;
   const nome = `anel-teste-boca-${String(a.boca).replace('.', '-')}mm`;
-  baixar(gerar3MF([[anelTeste(a), 'Anel de teste']], 'Anel de teste'), nome + '.3mf', 'model/3mf');
+  baixar(gerar3MF([[anelTeste(a), 'Anel de teste']], 'Anel de teste'), nome + '.3mf', 'model/3mf', 0); // anel de teste não conta no limite
 });
 window.anelTeste3MF = () => gerar3MF([[anelTeste(lerAjustavel()), 'Anel de teste']], 'Anel de teste');
 $('baseArq').addEventListener('change', async (e) => {

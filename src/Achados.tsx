@@ -11,6 +11,7 @@ import type { Canal, Imposto } from './domain/canais'
 import type { CostInput } from './domain/cost'
 import type { Linha } from './domain/trabalhos'
 import { codigoAtalho, lerAtalho } from './domain/atalhoML'
+import { consumirUso } from './usoDiario'
 import { analisarAchado, canalDoAchado, centavosDoTexto, type AnaliseAchado, tituloDoStl, SITUACOES_ACHADO, colunasAchados, moverSituacao, aplicarLeitura, codigoML, podeLerAnuncio, type AnuncioLido, faltasAchado, filtrarAchados, normalizarLink, repetido, siteDoLink, tituloAchado, type Achado, type AchadoDraft, type SituacaoAchado } from './domain/achados'
 
 // Números como texto no formulário (vírgula); viram número em paraDraft.
@@ -112,6 +113,8 @@ export function Achados({ list, onAdd, onUpdate, onRemove, msg, ler, canais, imp
     if (!ler) return
     const url = normalizarLink(alvo.linkAnuncio)
     lidoDe.current = url; setLendo(true); setAviso('')
+    const uso = await consumirUso('anuncio') // limite por dia (13/12)
+    if (!uso.ok) { setLendo(false); setAviso(uso.texto); return }
     try { const l = await ler(url); await aplicar(comLeitura(alvo, l)); if (l.parcial) setAviso('Peguei só o nome pelo link: o Mercado Livre não libera os dados deste anúncio. Preencha o preço à mão.') } catch (e) { setAviso((e as Error).message) } finally { setLendo(false) }
   }
   useEffect(() => {
@@ -122,18 +125,22 @@ export function Achados({ list, onAdd, onUpdate, onRemove, msg, ler, canais, imp
   }, [f.linkAnuncio, fl.aberto]) // eslint-disable-line react-hooks/exhaustive-deps
   // Veio do atalho do navegador (#/achados?novo=...): abre o formulário de novo achado já preenchido e limpa o endereço.
   useEffect(() => {
-    const receber = () => {
+    const receber = async () => {
       const v = lerAtalho(location.hash)
       if (!v) return
       history.replaceState(null, '', location.pathname + location.search + '#/achados')
       const base = { ...vazio(), linkAnuncio: v.link }
       lidoDe.current = normalizarLink(v.link)
+      // Limite por dia (13/12): passou do limite, fica só o link.
+      const uso = await consumirUso('anuncio')
+      if (!uso.ok) { setF(base); setTela('ficha'); setAviso(uso.texto); return }
       setF(comLeitura(base, v)); setTela('ficha')
       setAviso(v.preco ? '' : 'O atalho não achou o preço nesta página. Preencha à mão.')
     }
-    receber()
-    addEventListener('hashchange', receber)
-    return () => removeEventListener('hashchange', receber)
+    void receber()
+    const ouvir = () => { void receber() }
+    addEventListener('hashchange', ouvir)
+    return () => removeEventListener('hashchange', ouvir)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const visiveis = filtrarAchados(list, busca, 'todas')
   const mudarSituacao = (a: Achado, s: SituacaoAchado) => onUpdate({ ...a, situacao: s })

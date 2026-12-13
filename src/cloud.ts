@@ -22,7 +22,7 @@ import { lerCliente, normalizarCliente, ordenarClientes, validarCliente, type Cl
 import { normalizarPedido, ordenarPedidos, parsePedidos, validarPedido, type Pedido, type PedidoDraft } from './domain/pedidos'
 import { normalizarCanal, parseCanais, parseImposto, validarCanal, type Canal, type CanalDraft, type Imposto } from './domain/canais'
 import type { VagaFundador } from './domain/fundadores'
-import { SEM_ASSINATURA, type Assinatura, type Forma, type Plano, type Situacao } from './domain/planos'
+import { SEM_ASSINATURA, type Assinatura, type Forma, type Plano, type RecursoDiario, type Situacao } from './domain/planos'
 import { normalizarConsig, parseConsig, validarConsig, type Consignacao, type ConsignacaoDraft } from './domain/consignacao'
 import { normalizarPronto, ordenarProntos, validarPronto, type Pronto, type ProntoDraft } from './domain/prontos'
 import { MAX_REGISTROS, parseRegistros, type Registro } from './domain/consumo'
@@ -876,6 +876,17 @@ export function createCloud(db: Db) {
         const sit: Situacao = r?.situacao === 'atrasada' || r?.situacao === 'cancelada' ? r.situacao : 'ativa'
         const forma: Forma | null = ['cartao', 'pix_automatico', 'pix'].includes(r?.forma) ? r.forma : null
         return { plano: ok(r?.plano) ? r.plano : 'gratis', efetivo: ok(r?.efetivo) ? r.efetivo : 'gratis', testeAte: r?.teste_ate ?? null, validoAte: r?.valido_ate ?? null, situacao: sit, forma }
+      },
+    },
+    // Limites por dia (13/12/2026): o banco conta e decide (usar_recurso); a tela só mostra.
+    uso: {
+      async usar(recurso: RecursoDiario, qtd = 1): Promise<{ permitido: boolean; usados: number; limite: number | null; plano: Plano }> {
+        if (!db.rpc) return { permitido: true, usados: 0, limite: null, plano: 'pro' }
+        const { data, error } = await db.rpc('usar_recurso', { p_recurso: recurso, p_qtd: qtd })
+        if (error) throw new Error('Não foi possível conferir o limite de hoje.')
+        const r = Array.isArray(data) ? data[0] : data
+        const pl: Plano = r?.plano === 'gratis' || r?.plano === 'comunidade' ? r.plano : 'pro'
+        return { permitido: r?.permitido !== false, usados: Number(r?.usados ?? 0), limite: r?.limite ?? null, plano: pl }
       },
     },
     // Teste guiado (QA): uma linha por item, gravada por upsert. Lida também pelo agente, para saber o que corrigir.

@@ -8,9 +8,9 @@ export interface ResumoAdmin {
 export interface UsuarioAdmin { userId: string; email: string; criadoEm: string; ultimoUso: string | null; plano: string; origem: string; areas: string[]; acoes30d: number }
 export type StatusTicket = 'aberto' | 'respondendo' | 'resolvido'
 export interface Ticket { id: string; userId: string; email: string; texto: string; tela: string; versao: string; aparelho: string; status: StatusTicket; nota: string; criadoEm: string }
-export interface ConfigSistema { whatsappSuporte: string; aviso: { texto: string; ate: string | null }; ativacao: string }
+export interface ConfigSistema { whatsappSuporte: string; aviso: { texto: string; ate: string | null }; ativacao: string; lancamentoAte: string | null }
 
-export const CONFIG_PADRAO: ConfigSistema = { whatsappSuporte: '5543998650196', aviso: { texto: '', ate: null }, ativacao: 'produto_salvo' }
+export const CONFIG_PADRAO: ConfigSistema = { whatsappSuporte: '5543998650196', aviso: { texto: '', ate: null }, ativacao: 'produto_salvo', lancamentoAte: null }
 
 export const ROTULO_EVENTO: Record<string, string> = {
   produto_salvo: 'Salvou produto', pedido_criado: 'Criou pedido', producao_registrada: 'Registrou produção', extrato_importado: 'Importou extrato',
@@ -58,6 +58,7 @@ export function configDe(linhas: { chave: string; valor: unknown }[]): ConfigSis
     whatsappSuporte: zap || CONFIG_PADRAO.whatsappSuporte,
     aviso: { texto: typeof av.texto === 'string' ? av.texto.slice(0, 300) : '', ate: typeof av.ate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(av.ate) ? av.ate : null },
     ativacao: typeof v.ativacao === 'string' && (EVENTOS_ATIVACAO as readonly string[]).includes(v.ativacao) ? v.ativacao : CONFIG_PADRAO.ativacao,
+    lancamentoAte: lancamentoDe(v.periodo_lancamento),
   }
 }
 /** O aviso aparece se tem texto e ainda não passou do dia final. */
@@ -93,3 +94,9 @@ export function esperaCsv(l: PessoaEspera[]): string {
   const cab = ['E-mail', 'Desde', 'Onde entrou']
   return '﻿' + [cab, ...l.map((p) => [p.email, p.desde.slice(0, 10), ondeEntrou(p)])].map((r) => r.map(csvCel).join(';')).join('\n')
 }
+/** Período de lançamento (13/12/2026): último dia em que toda conta usa como Pro (config "periodo_lancamento"). */
+function lancamentoDe(v: unknown): string | null {
+  const ate = v && typeof v === 'object' ? (v as { ate?: unknown }).ate : null
+  return typeof ate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(ate) ? ate : null
+}
+export const emLancamento = (c: ConfigSistema, hojeIso: string) => !!c.lancamentoAte && c.lancamentoAte >= hojeIso

@@ -3,16 +3,17 @@
 // A mesma regra vale no banco (gatilhos em supabase/migrations/20261130100000_planos.sql): a tela só explica.
 export type Plano = 'gratis' | 'comunidade' | 'pro'
 export const PLANOS: { id: Plano; nome: string; resumo: string }[] = [
-  { id: 'gratis', nome: 'Grátis', resumo: 'Calculadora completa e até 10 produtos guardados.' },
+  { id: 'gratis', nome: 'Grátis', resumo: 'Calculadora completa, até 10 produtos guardados e um gostinho do resto, com limite por dia.' },
   { id: 'comunidade', nome: 'Comunidade', resumo: 'Tudo para produzir: G-code, produtos com partes, estoque, painel e onde vender. Seus produtos entram na biblioteca de fichas técnicas.' },
-  { id: 'pro', nome: 'Pro', resumo: 'Tudo, mais pedidos, clientes, consignação, lucro por canal e controle financeiro. Seus produtos ficam privados.' },
+  { id: 'pro', nome: 'Pro', resumo: 'Tudo, sem limite por dia, mais pedidos, clientes, consignação, lucro por canal e controle financeiro. Seus produtos ficam privados.' },
 ]
 export const nomePlano = (p: Plano) => PLANOS.find((x) => x.id === p)!.nome
 const ORDEM: Record<Plano, number> = { gratis: 0, comunidade: 1, pro: 2 }
 
 export type Recurso = 'gcode' | 'estoque' | 'canais' | 'painel' | 'pedidos' | 'financeiro' | 'personalizador'
 /** Plano mínimo de cada recurso. */
-export const PLANO_MINIMO: Record<Recurso, Plano> = { gcode: 'comunidade', estoque: 'comunidade', canais: 'comunidade', painel: 'comunidade', pedidos: 'pro', financeiro: 'pro', personalizador: 'pro' }
+// 13/12/2026: G-code e Personalizador entram em todos os planos, com limite por dia abaixo do Pro (LIMITE_DIARIO).
+export const PLANO_MINIMO: Record<Recurso, Plano> = { gcode: 'gratis', estoque: 'comunidade', canais: 'comunidade', painel: 'comunidade', pedidos: 'pro', financeiro: 'pro', personalizador: 'gratis' }
 export const pode = (p: Plano, r: Recurso) => ORDEM[p] >= ORDEM[PLANO_MINIMO[r]]
 
 export type Limite = 'produtos' | 'rolos' | 'impressoras' | 'produtosComPartes' | 'anuncios'
@@ -25,9 +26,27 @@ export const limite = (p: Plano, l: Limite) => LIMITES[p][l]
 
 /** Tela de cada rota e o recurso que ela exige (sem recurso: qualquer conta). */
 export const RECURSO_DA_ROTA: Record<string, Recurso | undefined> = {
-  pedidos: 'pedidos', producao: 'pedidos', clientes: 'pedidos', consignacao: 'pedidos', estoque: 'estoque', prontos: 'estoque', canais: 'canais', achados: 'canais', financeiro: 'financeiro',
+  pedidos: 'pedidos', producao: 'pedidos', clientes: 'pedidos', consignacao: 'pedidos', estoque: 'estoque', prontos: 'estoque', canais: 'canais', financeiro: 'financeiro', // Achados: todas as contas, com limite de leitura por dia
   personalizador: 'personalizador',
 }
+
+/** Ações com limite por dia (13/12/2026, aprovado pelo dono). null: sem limite. Igual à função limite_diario do banco. */
+export type RecursoDiario = 'personalizador' | 'gcode' | 'anuncio'
+export const LIMITE_DIARIO: Record<Plano, Record<RecursoDiario, number | null>> = {
+  gratis: { personalizador: 3, gcode: 3, anuncio: 5 },
+  comunidade: { personalizador: 10, gcode: null, anuncio: 20 },
+  pro: { personalizador: null, gcode: null, anuncio: null },
+}
+export const NOME_USO: Record<RecursoDiario, { acao: string; plural: string; artigo: 'os' | 'as' }> = {
+  personalizador: { acao: 'gerar no Personalizador', plural: 'arquivos do Personalizador', artigo: 'os' },
+  gcode: { acao: 'importar G-code', plural: 'importações de G-code', artigo: 'as' },
+  anuncio: { acao: 'ler anúncio', plural: 'leituras de anúncio', artigo: 'as' },
+}
+/** Texto quando passa do limite do dia. */
+export const textoLimite = (r: RecursoDiario, limite: number, plano: Plano) =>
+  `Você já usou ${NOME_USO[r].artigo} ${limite} ${NOME_USO[r].plural} de hoje no plano ${nomePlano(plano)}. Amanhã libera de novo, ou veja o Pro, que não tem limite.`
+/** Contagem depois de usar (só quando tem limite). */
+export const textoUsado = (r: RecursoDiario, usados: number, limite: number) => `${NOME_USO[r].plural[0].toUpperCase()}${NOME_USO[r].plural.slice(1)} hoje: ${usados} de ${limite}.`
 
 /** Situação da cobrança (vem do aviso do provedor de pagamento). */
 export type Situacao = 'ativa' | 'atrasada' | 'cancelada'
@@ -111,13 +130,14 @@ export const TABELA_PLANOS: { recurso: string; gratis: string; comunidade: strin
   { recurso: 'Produtos guardados', gratis: 'Até 10', comunidade: 'Sem limite', pro: 'Sem limite' },
   { recurso: 'Rolos e impressoras cadastrados', gratis: '5 rolos, 1 impressora', comunidade: 'Sem limite', pro: 'Sem limite' },
   { recurso: 'Produto com várias partes', gratis: '1 produto', comunidade: 'Sem limite', pro: 'Sem limite' },
-  { recurso: 'Importar G-code do fatiador', gratis: 'Não', comunidade: 'Sim', pro: 'Sim' },
+  { recurso: 'Importar G-code do fatiador (com a ficha de impressão)', gratis: '3 por dia', comunidade: 'Sem limite', pro: 'Sem limite' },
   { recurso: 'Painel: respostas de produção e margens', gratis: 'Só o resumo', comunidade: 'Sim', pro: 'Sim' },
   { recurso: 'Estoque de insumos e produtos prontos', gratis: 'Não', comunidade: 'Sim', pro: 'Sim' },
   { recurso: 'Anúncios para Mercado Livre e Shopee (prompt pronto para IA)', gratis: '1 produto, para testar', comunidade: 'Sem limite', pro: 'Sem limite' },
   { recurso: 'Canais de venda e onde vender', gratis: 'Não', comunidade: 'Sim', pro: 'Sim' },
   { recurso: 'Pedidos, clientes e consignação', gratis: 'Não', comunidade: 'Não', pro: 'Sim' },
   { recurso: 'Controle financeiro: despesas, contas fixas e resultado do mês', gratis: 'Não', comunidade: 'Não', pro: 'Sim' },
-  { recurso: 'Personalizador: nome em relevo em aros, troféus e peças redondas, em lote (em testes)', gratis: 'Não', comunidade: 'Não', pro: 'Sim' },
+  { recurso: 'Personalizador: nome em relevo em aros, troféus e peças redondas, em lote (em testes)', gratis: '3 arquivos por dia', comunidade: '10 arquivos por dia', pro: 'Sem limite' },
+  { recurso: 'Achados: ler anúncio do Mercado Livre (link ou atalho do navegador)', gratis: '5 por dia', comunidade: '20 por dia', pro: 'Sem limite' },
   { recurso: 'Seus produtos na biblioteca de fichas técnicas (em breve)', gratis: '-', comunidade: 'Sim, só a parte técnica (3 privados)', pro: 'Só os que você publicar' },
 ]

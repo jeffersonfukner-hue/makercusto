@@ -21,7 +21,7 @@ export function Planos({ assinatura, logado, onEntrar, fundador = null, listaApi
           <h2>Seu plano: {nomePlano(assinatura.efetivo)}{teste ? ' (teste)' : ''}{fundador?.fundador && <span className="tag selo">Fundador</span>}</h2>
           {teste && <p>Você está testando o Comunidade: G-code, produtos com partes, estoque, painel completo e canais. Pedidos, clientes e consignação são do Pro, só na assinatura. Faltam {diasRestantes(assinatura.testeAte)} dias (até {diaBR(assinatura.testeAte!.slice(0, 10))}). Depois a conta segue no Grátis, sem perder nada: o que passar do limite fica guardado e você continua vendo.</p>}
           {!teste && assinatura.efetivo !== 'gratis' && <MinhaAssinatura a={assinatura} />}
-          {!teste && assinatura.efetivo === 'gratis' && <p>Calculadora completa e até 10 produtos guardados. Para importar G-code, ter estoque, painel completo e vender em vários canais, o Comunidade. Para pedidos e clientes, o Pro.</p>}
+          {!teste && assinatura.efetivo === 'gratis' && <p>Calculadora completa, até 10 produtos guardados e, por dia, 3 importações de G-code, 3 arquivos do Personalizador e 5 leituras de anúncio. Para estoque, painel completo e vários canais, o Comunidade. Para tudo sem limite, pedidos e clientes, o Pro.</p>}
         </section>
       )}
       <div className="plans tresplanos">

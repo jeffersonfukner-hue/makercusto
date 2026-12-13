@@ -24,6 +24,8 @@ beforeAll(async () => {
   `)
   const dir = new URL('./migrations/', import.meta.url)
   for (const f of readdirSync(dir).filter((x) => x.endsWith('.sql')).sort()) await db.exec(readFileSync(new URL(f, dir), 'utf8'))
+  // Estes testes são das regras depois do período de lançamento (13/12/2026): sem a data, vale a regra de sempre.
+  await db.exec(`delete from public.config_sistema where chave = 'periodo_lancamento'`)
 })
 
 const evento = (id: string, acao: string, u: string, plano: string | null, valido: string | null, forma: string | null = 'pix') =>

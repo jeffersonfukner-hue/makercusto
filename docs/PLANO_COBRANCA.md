@@ -112,6 +112,25 @@ Fundadores do Pro: aprovados e implementados (ver `docs/DECISOES.md`). Ao fazer 
 
 Em aberto: conta no Asaas (quando o dono puder) e a data de lançamento (para `reabrir_ate` = lançamento + 1 ano).
 
+## 10. Período de lançamento e limites por dia (13/12/2026, aprovado pelo dono)
+- **Lançamento:** até 31/01/2027 (o dono muda em Área do dono > Configurações), toda conta usa como **Pro**, sem limites. Plano pago em dia vale primeiro. Depois, cada conta volta à regra de sempre (teste de 7 dias do Comunidade, depois Grátis), sem perder dados. Faixa no app avisa a data.
+- **Custo de cada recurso (levantado em 13/12):** Personalizador, importar G-code e ficha de impressão, atalho dos Achados rodam no aparelho da pessoa (custo zero). O resto é texto no banco: em 13/12 o banco inteiro tinha 15 MB, e os dados do app uns 2 MB com 5 contas. O Supabase grátis dá 500 MB, 50 mil usuários ativos e 500 mil chamadas de função por mês; o pago começa em US$ 25/mês (8 GB, 100 mil usuários). Com o Pro a R$ 29,90, uns 5 ou 6 assinantes pagam o Supabase pago. Conclusão: o limite do Grátis é para dar motivo de assinar, não para economizar servidor; o Pro pode ser ilimitado.
+- **Limites por dia** (contados no banco, função `usar_recurso`; dia no fuso de São Paulo):
+
+| Ação | Grátis | Comunidade | Pro |
+|---|---|---|---|
+| Personalizador (cada arquivo; lote conta um por nome; anel de teste não conta) | 3 | 10 | sem limite |
+| Importar G-code (cada vez que escolhe arquivos) | 3 | sem limite | sem limite |
+| Ler anúncio nos Achados (link ou atalho) | 5 | 20 | sem limite |
+
+- Cadastros continuam com os limites de antes (Grátis: 10 produtos, 5 rolos, 1 impressora). Pedidos, clientes, consignação e financeiro: só Pro.
+- **Comunidade (o dono quer manter; estudar mais limites que levem ao Pro):** ideias para decidir depois, sem nada aplicado:
+  - Personalizador: 10 por dia (aplicado) e lote de até 20 nomes por vez.
+  - Comparar versões do produto pela ficha de impressão: só no Pro.
+  - Achados: 20 leituras por dia (aplicado); quadro Kanban completo no Pro, lista simples no Comunidade.
+  - Notas rápidas: 5 notas no Comunidade, 20 no Pro.
+  - Relatórios e exportação (CSV/planilha do período): Pro.
+
 ## Fontes
 - Freemium e teste reverso: resources.rework.com/pt/libraries/saas-growth/free-to-paid-conversion, payproglobal.com/pt_br/respostas/o-que-e-o-preco-freemium-do-saas, amplitude.com/blog/reverse-trial, userpilot.com/blog/freemium-saas, techcrunch.com/2023/02/02/optimizing-freemium-products-challenges-and-opportunities
 - Asaas: quasa.io/pt/media/asaas-ou-iugu-tarifa-publicada-vence-ate-o-volume-pedir-proposta (tabela consultada em 16/10/2026), blog.asaas.com/?p=281905 (Pix em 64% das transações), docs.asaas.com/reference/assinaturas-1.md

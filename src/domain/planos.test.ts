@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { avisoAssinatura, cabeProduto, contarProdutos, diasRestantes, emTeste, limite, pode, planoEfetivo, PLANO_MINIMO, RECURSO_DA_ROTA, TESTE_DIAS, TOLERANCIA_DIAS, precoAnual, PRECO_MENSAL, type Assinatura } from './planos'
+import { avisoAssinatura, cabeProduto, contarProdutos, diasRestantes, emTeste, limite, pode, planoEfetivo, PLANO_MINIMO, RECURSO_DA_ROTA, TESTE_DIAS, TOLERANCIA_DIAS, precoAnual, PRECO_MENSAL, LIMITE_DIARIO, textoLimite, textoUsado, type Assinatura } from './planos'
 
 const agora = new Date('2026-11-30T12:00:00Z')
 describe('planos', () => {
   it('recursos por plano (tabela aprovada)', () => {
-    expect(pode('gratis', 'gcode')).toBe(false); expect(pode('comunidade', 'gcode')).toBe(true)
+    expect(pode('gratis', 'gcode')).toBe(true) // 13/12: com limite por dia
     expect(pode('comunidade', 'pedidos')).toBe(false); expect(pode('pro', 'pedidos')).toBe(true)
     expect(pode('gratis', 'painel')).toBe(false); expect(pode('comunidade', 'estoque')).toBe(true)
     expect(RECURSO_DA_ROTA.clientes).toBe('pedidos'); expect(RECURSO_DA_ROTA.calculadora).toBeUndefined()
@@ -65,11 +65,15 @@ describe('cobrança', () => {
   })
 })
 
-describe('Personalizador (13/12/2026, em testes)', () => {
-  it('é do Pro e a rota pede o recurso', () => {
-    expect(PLANO_MINIMO.personalizador).toBe('pro')
+describe('Personalizador e limites por dia (13/12/2026)', () => {
+  it('entra em todos os planos; abaixo do Pro tem limite por dia', () => {
+    expect(pode('gratis', 'personalizador')).toBe(true)
     expect(RECURSO_DA_ROTA.personalizador).toBe('personalizador')
-    expect(pode('comunidade', 'personalizador')).toBe(false)
-    expect(pode('pro', 'personalizador')).toBe(true)
+    expect(RECURSO_DA_ROTA.achados).toBeUndefined()
+    expect(LIMITE_DIARIO.gratis).toEqual({ personalizador: 3, gcode: 3, anuncio: 5 })
+    expect(LIMITE_DIARIO.comunidade).toEqual({ personalizador: 10, gcode: null, anuncio: 20 })
+    expect(Object.values(LIMITE_DIARIO.pro).every((x) => x === null)).toBe(true)
+    expect(textoLimite('personalizador', 3, 'gratis')).toBe('Você já usou os 3 arquivos do Personalizador de hoje no plano Grátis. Amanhã libera de novo, ou veja o Pro, que não tem limite.')
+    expect(textoUsado('gcode', 2, 3)).toBe('Importações de G-code hoje: 2 de 3.')
   })
 })

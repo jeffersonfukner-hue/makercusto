@@ -755,3 +755,9 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Corrigido: o tempo que o fatiador põe no nome do arquivo ("_3h29m57s") saía no nome da parte.
 - Pronto e testado, falta tela: `diferencasFicha` (o que mudou entre duas fichas), para comparar versões do produto. Depois.
 - Filamentos (13/12): dicas "GTMax3D PLA Speed+" (`gtmax3d-pla-speed-plus`) e "PLA+ Silk dourado" (`pla-plus-silk-dourado`), a testar. Perfis criados no Anycubic Slicer Next da Kobra X; temperaturas e mesa são ponto de partida (estimativa) até a torre de temperatura. Silk mantém fluxo, ventoinha e retração do perfil Anycubic PLA Silk.
+
+## Período de lançamento e limites por dia (13/12/2026, aprovado pelo dono)
+- Regras, custos e tabela em `docs/PLANO_COBRANCA.md` (seção 10). Lançamento até 31/01/2027: todos como Pro (`plano_efetivo` olha `config_sistema.periodo_lancamento`; o dono muda a data em Área do dono > Configurações). Faixa "Lançamento" no app (fecha por aparelho).
+- Limites por dia: Grátis 3 Personalizador, 3 G-code, 5 anúncios; Comunidade 10 Personalizador, 20 anúncios; Pro sem limite. Conta no banco (`uso_diario` + `usar_recurso`, ninguém escreve direto); o app pergunta antes da ação (`usoDiario.ts`) e mostra "2 de 3 hoje" ou o aviso do limite. Sem conta, na demonstração ou se a nuvem falhar: não limita.
+- G-code e Personalizador passam a existir em todos os planos (com limite); Achados abre para todas as contas.
+- Migração `20261213020000_lancamento_e_uso_diario.sql` com teste (`supabase/rls20.test.ts`); os testes das regras de depois do lançamento apagam a data no começo (rls9, rls10). Aplicar no banco: só com autorização do dono.

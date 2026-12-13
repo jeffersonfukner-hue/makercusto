@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from 'react'
+import { consumirUso } from './usoDiario'
 import { dividirPlaca, parseGcode, projectFromFile, type GcodeResult, type GrupoObjeto } from './domain/gcode'
 import { Modal } from './Janela'
 import { Info } from './Campos'
@@ -34,6 +35,9 @@ export function ImportGcode({ multiple, onResults, label, uma }: { multiple?: bo
   const run = async (files: FileList | null) => {
     if (!files?.length) return
     setBusy(true); setMsg('')
+    // Limite por dia (13/12): uma importação por vez de escolher arquivos, não por arquivo.
+    const uso = await consumirUso('gcode')
+    if (!uso.ok) { setBusy(false); setMsg(uso.texto); if (input.current) input.current.value = ''; return }
     const ok: GcodeResult[] = []; const bad: string[] = []; const pend: Pendente[] = []; let projectName: string | undefined
     for (const f of [...files].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { numeric: true }))) {
       const ler = (texto: string, nome: string) => {
@@ -61,7 +65,7 @@ export function ImportGcode({ multiple, onResults, label, uma }: { multiple?: bo
     }
     if (input.current) input.current.value = ''
     setBusy(false)
-    const base = [projectName && !ok.length ? 'O .3mf é o projeto sem fatiamento: usei só o nome. Exporte já fatiado (.gcode.3mf) ou importe os .gcode para trazer tempo e gramas.' : '', ok.length ? `${ok.length} ${ok.length === 1 ? 'arquivo importado' : 'arquivos importados'}.` : '', bad.length ? `Não consegui ler: ${bad.join(', ')}. Use o .gcode fatiado.` : ''].filter(Boolean).join(' ')
+    const base = [projectName && !ok.length ? 'O .3mf é o projeto sem fatiamento: usei só o nome. Exporte já fatiado (.gcode.3mf) ou importe os .gcode para trazer tempo e gramas.' : '', ok.length ? `${ok.length} ${ok.length === 1 ? 'arquivo importado' : 'arquivos importados'}.` : '', bad.length ? `Não consegui ler: ${bad.join(', ')}. Use o .gcode fatiado.` : '', uso.texto].filter(Boolean).join(' ')
     if (pend.length) setFila({ ok, pend, projectName, base }); else entregar(ok, projectName, base)
   }
 

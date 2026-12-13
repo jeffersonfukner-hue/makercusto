@@ -10,6 +10,7 @@ import { Equipe } from './Equipe'
 import { PaginaPerfil } from './Perfil'
 import { CalcRapida } from './CalcRapida'
 import { NotasRapidas } from './NotasRapidas'
+import { ligarUsoDiario } from './usoDiario'
 import { BotaoInstalar } from './InstalarApp'
 import { definirLista, definirListaDoUso } from './CampoLista'
 import { MaterialAvancado, corVazia, linhasDoForm, matDoInput, type CorF, type MatModo } from './MaterialCalc'
@@ -23,7 +24,7 @@ import { supplierVazio } from './domain/supplier'
 import { BRANDS, COLORS, ehMarketplace } from './domain/catalogo'
 import { addCompra, insumosDaCompra, lancamentosDaCompra, normalizarCompra, rolosDaCompra, type Compra, type CompraDraft } from './domain/compras'
 import { planoEdicaoCompra } from './domain/editarCompra'
-import { AvisoConta, AvisoDemo, REABRIR, AvisoSistema } from './AvisoConta'
+import { AvisoConta, AvisoDemo, REABRIR, AvisoSistema, FaixaLancamento } from './AvisoConta'
 import { armazem, emDemo, entrarDemo } from './armazem'
 import { ContadorCalculos, OlhoVisitas, registrarVisita, useContarCalculo } from './Contadores'
 import { Aviso } from './Aviso'
@@ -204,6 +205,8 @@ export default function App() {
     registrar('entrou')
   }, [user])
   useEffect(() => { if (user) registrar('tela', route) }, [user, route])
+  // Limites por dia (13/12): só com conta e fora da demonstração; o banco conta.
+  useEffect(() => { const c = cloud; ligarUsoDiario(user && c && !emDemo() ? (r, q) => c.uso.usar(r, q) : null) }, [user])
   // Contador de acessos (11/12/2026): 1 por navegador por dia, sem conta e com conta à parte.
   useEffect(() => { if (authPronto) registrarVisita(!!user) }, [authPronto, user])
   fundadorAtual = !semConta && !!vagaFundador?.fundador
@@ -813,6 +816,7 @@ function Nav({ route, account }: { route: string; account?: Account }) {
     {calc && <CalcRapida campo={campoCalc} onFechar={() => { setCalc(false); campoCalc?.focus() }} />}
     {notas && <NotasRapidas onFechar={() => setNotas(false)} api={account?.user && cloud && !emDemo() ? cloud.notas : null} />}
     <AvisoSistema />
+    {account?.user && !emDemo() && <FaixaLancamento />}
     {emDemo() && <AvisoDemo />}
     {account && !account.user && !carregandoAtual && <AvisoConta onEntrar={account.signIn} />}
     {(!account || account.user) && <AvisoPlano assinatura={assinatura} />}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { avisoAtivo, configDe, esperaCsv, juntarEspera, normalizarWhats, ondeEntrou, sumiu, taxas, usuariosCsv, type UsuarioAdmin } from './admin'
+import { avisoAtivo, configDe, emLancamento, esperaCsv, juntarEspera, normalizarWhats, ondeEntrou, sumiu, taxas, usuariosCsv, type UsuarioAdmin } from './admin'
 
 const S = (ini: string, cadastros: number, ativaram: number, v2: number, v4 = 0) => ({ ini, cadastros, ativos: 0, ativaram, voltaram_s2: v2, voltaram_s4: v4, erros: 0 })
 describe('área administrativa', () => {
@@ -10,9 +10,15 @@ describe('área administrativa', () => {
   })
   it('config: padrões, WhatsApp só números, ativação válida', () => {
     const c = configDe([{ chave: 'whatsapp_suporte', valor: '+55 (43) 99865-0196' }, { chave: 'aviso', valor: { texto: 'Oi', ate: '2026-12-10' } }, { chave: 'ativacao', valor: 'xxx' }])
-    expect(c).toEqual({ whatsappSuporte: '5543998650196', aviso: { texto: 'Oi', ate: '2026-12-10' }, ativacao: 'produto_salvo' })
+    expect(c).toEqual({ whatsappSuporte: '5543998650196', aviso: { texto: 'Oi', ate: '2026-12-10' }, ativacao: 'produto_salvo', lancamentoAte: null })
     expect([avisoAtivo(c, '2026-12-10'), avisoAtivo(c, '2026-12-11')]).toEqual([true, false])
     expect([normalizarWhats('43 99865-0196'), normalizarWhats('5543998650196')]).toEqual(['5543998650196', '5543998650196'])
+  })
+  it('período de lançamento (13/12/2026): vale até o último dia, inclusive', () => {
+    const c = configDe([{ chave: 'periodo_lancamento', valor: { ate: '2027-01-31' } }])
+    expect(c.lancamentoAte).toBe('2027-01-31')
+    expect([emLancamento(c, '2027-01-31'), emLancamento(c, '2027-02-01')]).toEqual([true, false])
+    expect(configDe([{ chave: 'periodo_lancamento', valor: { ate: 'amanhã' } }]).lancamentoAte).toBeNull()
   })
   it('sumiu e planilha', () => {
     const u: UsuarioAdmin = { userId: 'u', email: 'a@b.com', criadoEm: '2026-11-01T10:00:00Z', ultimoUso: '2026-11-20T10:00:00Z', plano: 'pro', origem: '', areas: ['pedidos', 'calculadora'], acoes30d: 3 }
