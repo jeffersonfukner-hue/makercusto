@@ -58,3 +58,4 @@ Lista viva para usar depois em landing page, tutorial e vídeo. Sempre que entra
 - Editar compra (11/12/2026): errou o fornecedor ou o tamanho da embalagem? Edite a compra e o app ajusta filamentos, estoque e financeiro juntos, sem mexer no que já foi usado.
 - Domínio próprio (11/12/2026): makercusto.com.br com a calculadora grátis na página inicial e as últimas dicas logo abaixo; as dicas em makercusto.com.br/dicas/ somam força no Google para o mesmo endereço.
 - Achados com atalho do navegador (11/12/2026): viu um anúncio no Mercado Livre, um toque e ele vai para o quadro com nome, preço e foto, pronto para a conta "vale produzir?".
+- Instala como app em qualquer aparelho (13/12/2026): botão "Instalar app" com o passo a passo do iPhone, Android, Windows ou Mac, sem loja de apps.

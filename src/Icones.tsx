@@ -12,6 +12,8 @@ export const ICONES = {
   check: <svg {...P} width={16} height={16}><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>,
   // Menu principal (barra de baixo no celular, lateral no computador).
   calculadora: <svg {...P} width={22} height={22}><rect x="5" y="3" width="14" height="18" rx="2.5" /><path d="M8.5 7h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5v3M8.5 17.5h.01M12 17.5h.01" /></svg>,
+  // Instalar o app (13/12/2026): celular com uma seta para baixo.
+  instalar: <svg {...P} width={22} height={22}><rect x="6" y="2.5" width="12" height="19" rx="2.5" /><path d="M12 7v7M9 11.5l3 3 3-3M10.5 18.5h3" /></svg>,
   // Bloquinho de notas (11/12/2026): folha com espiral em cima e linhas.
   notas: <svg {...P} width={22} height={22}><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 2.5v3M12 2.5v3M15 2.5v3M8.5 10h7M8.5 13.5h7M8.5 17h4" /></svg>,
   // Impressora 3D: moldura, mesa e bico.

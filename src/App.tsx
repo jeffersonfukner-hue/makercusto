@@ -10,6 +10,7 @@ import { Equipe } from './Equipe'
 import { PaginaPerfil } from './Perfil'
 import { CalcRapida } from './CalcRapida'
 import { NotasRapidas } from './NotasRapidas'
+import { BotaoInstalar } from './InstalarApp'
 import { definirLista, definirListaDoUso } from './CampoLista'
 import { MaterialAvancado, corVazia, linhasDoForm, matDoInput, type CorF, type MatModo } from './MaterialCalc'
 import { Abas } from './Abas'
@@ -724,6 +725,8 @@ let fundadorAtual = false
 function Ferramentas({ account, abrirCalc, abrirNotas }: { account?: Account; abrirCalc: () => void; abrirNotas: () => void }) {
   return (
     <span className="ferr">
+      {/* 13/12: Instalar app fica primeiro (some depois de instalado), antes das ferramentas fixas. */}
+      <BotaoInstalar />
       <OlhoVisitas />
       <BotaoAtualizar />
       <BotaoIcone icone={ICONES.calculadora} label="Calculadora rápida" onClick={abrirCalc} />

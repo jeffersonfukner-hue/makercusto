@@ -109,3 +109,4 @@ Peças prontas: `.cascata` (preço menos cada parte, chip de %, lucro no fim), `
 - Aviso de versão nova (11/12/2026): a bolinha do botão de atualizar no topo pisca (`pontonovo-pisca`); com "reduzir movimento" ligado no aparelho, fica parada.
 - Painéis flutuantes do topo (calculadora e notas rápidas) usam a mesma classe `calcrapida`; só um aberto por vez.
 - Espaço entre o menu lateral e o conteúdo = `--espaco`, o mesmo entre as seções.
+- Topo, da esquerda para a direita: Instalar app (só no navegador), atualizar, calculadora, notas, tema, foto. Botão que aparece e some fica na ponta esquerda, para não mudar a posição dos fixos.

@@ -1536,3 +1536,9 @@ button.fp-espiar { width: 100%; margin-top: 8px; min-height: 44px; justify-conte
 .atalho-ml .atalho-botao { display: inline-flex; align-items: center; padding: 8px 14px; border-radius: var(--raio); background: var(--main); color: #fff; font-weight: 600; text-decoration: none; cursor: grab }
 .atalho-ml .atalho-passos { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; font-size: .92rem }
 @media (max-width: 599px) { .kanban-topo .pendsearch { flex-basis: 100% } }
+/* Instalar app (13/12/2026): no computador, ícone + texto, em destaque suave; no celular, só o ícone. */
+.iconbtn.instalarbtn { width: auto; gap: 6px; padding: 0 10px; color: var(--main); background: var(--soft); border-radius: var(--raio-campo) }
+.instalarbtn-txt { font-size: .85rem; font-weight: 600; white-space: nowrap }
+@media (max-width: 599px) { .iconbtn.instalarbtn { padding: 0; width: 40px } .instalarbtn-txt { display: none } }
+.janela-instalar .modes { flex-wrap: wrap; margin: 10px 0 }
+.instalar-passos { margin: 6px 0 0; padding-left: 22px; display: grid; gap: 8px; line-height: 1.45 }

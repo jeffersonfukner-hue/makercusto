@@ -1,5 +1,6 @@
 // Versão do app ao lado do Sair (07/12/2026). Um toque abre "Pedir ajuda": a pessoa escreve o problema e envia
 // pelo app (vira um ticket na área administrativa) ou pelo WhatsApp do suporte. Versão, tela e aparelho vão junto.
+import { appInstalado } from './atualizar'
 import { useState } from 'react'
 import { ICONES } from './Icones'
 import { Modal } from './Janela'
@@ -26,7 +27,7 @@ function PedirAjuda({ email, onClose }: { email: string | null; onClose: () => v
   const [texto, setTexto] = useState('')
   const [estado, setEstado] = useState<'' | 'enviando' | 'ok'>('')
   const [erro, setErro] = useState('')
-  const instalado = typeof matchMedia !== 'undefined' && matchMedia('(display-mode: standalone)').matches
+  const instalado = appInstalado()
   const tela = location.hash.replace(/^#\/?/, '') || 'início'
   const aparelho = aparelhoCurto(navigator.userAgent, instalado)
   const msg = mensagemSuporte({ versao, commit, tela, aparelho, email }).replace('O que aconteceu: ', `O que aconteceu: ${texto.trim()}`)
