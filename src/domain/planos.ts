@@ -10,9 +10,9 @@ export const PLANOS: { id: Plano; nome: string; resumo: string }[] = [
 export const nomePlano = (p: Plano) => PLANOS.find((x) => x.id === p)!.nome
 const ORDEM: Record<Plano, number> = { gratis: 0, comunidade: 1, pro: 2 }
 
-export type Recurso = 'gcode' | 'estoque' | 'canais' | 'painel' | 'pedidos' | 'financeiro'
+export type Recurso = 'gcode' | 'estoque' | 'canais' | 'painel' | 'pedidos' | 'financeiro' | 'personalizador'
 /** Plano mínimo de cada recurso. */
-export const PLANO_MINIMO: Record<Recurso, Plano> = { gcode: 'comunidade', estoque: 'comunidade', canais: 'comunidade', painel: 'comunidade', pedidos: 'pro', financeiro: 'pro' }
+export const PLANO_MINIMO: Record<Recurso, Plano> = { gcode: 'comunidade', estoque: 'comunidade', canais: 'comunidade', painel: 'comunidade', pedidos: 'pro', financeiro: 'pro', personalizador: 'pro' }
 export const pode = (p: Plano, r: Recurso) => ORDEM[p] >= ORDEM[PLANO_MINIMO[r]]
 
 export type Limite = 'produtos' | 'rolos' | 'impressoras' | 'produtosComPartes' | 'anuncios'
@@ -26,6 +26,7 @@ export const limite = (p: Plano, l: Limite) => LIMITES[p][l]
 /** Tela de cada rota e o recurso que ela exige (sem recurso: qualquer conta). */
 export const RECURSO_DA_ROTA: Record<string, Recurso | undefined> = {
   pedidos: 'pedidos', producao: 'pedidos', clientes: 'pedidos', consignacao: 'pedidos', estoque: 'estoque', prontos: 'estoque', canais: 'canais', achados: 'canais', financeiro: 'financeiro',
+  personalizador: 'personalizador',
 }
 
 /** Situação da cobrança (vem do aviso do provedor de pagamento). */
@@ -117,5 +118,6 @@ export const TABELA_PLANOS: { recurso: string; gratis: string; comunidade: strin
   { recurso: 'Canais de venda e onde vender', gratis: 'Não', comunidade: 'Sim', pro: 'Sim' },
   { recurso: 'Pedidos, clientes e consignação', gratis: 'Não', comunidade: 'Não', pro: 'Sim' },
   { recurso: 'Controle financeiro: despesas, contas fixas e resultado do mês', gratis: 'Não', comunidade: 'Não', pro: 'Sim' },
+  { recurso: 'Personalizador: nome em relevo em aros, troféus e peças redondas, em lote (em testes)', gratis: 'Não', comunidade: 'Não', pro: 'Sim' },
   { recurso: 'Seus produtos na biblioteca de fichas técnicas (em breve)', gratis: '-', comunidade: 'Sim, só a parte técnica (3 privados)', pro: 'Só os que você publicar' },
 ]

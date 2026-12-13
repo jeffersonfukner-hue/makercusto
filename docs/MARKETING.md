@@ -59,3 +59,4 @@ Lista viva para usar depois em landing page, tutorial e vídeo. Sempre que entra
 - Domínio próprio (11/12/2026): makercusto.com.br com a calculadora grátis na página inicial e as últimas dicas logo abaixo; as dicas em makercusto.com.br/dicas/ somam força no Google para o mesmo endereço.
 - Achados com atalho do navegador (11/12/2026): viu um anúncio no Mercado Livre, um toque e ele vai para o quadro com nome, preço e foto, pronto para a conta "vale produzir?".
 - Instala como app em qualquer aparelho (13/12/2026): botão "Instalar app" com o passo a passo do iPhone, Android, Windows ou Mac, sem loja de apps.
+- Personalizador, em testes (13/12/2026): nome em relevo em aros de caneca e bases de troféu direto no navegador; lista de nomes vira um .3mf por mesa de impressão, pronto para o fatiador, com peça e nome em cores separadas.

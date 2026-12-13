@@ -1556,3 +1556,13 @@ button.fp-espiar { width: 100%; margin-top: 8px; min-height: 44px; justify-conte
 .instalar-passos li::before { content: counter(passo); display: inline-flex; align-items: center; justify-content: center; flex: none; width: 26px; height: 26px; border-radius: 999px; background: var(--soft); color: var(--main); font: 700 .82rem var(--display) }
 .instalar-passos b { color: var(--ink) }
 .instalar-aviso { margin: 8px 0 0; padding: 10px 12px; border-radius: var(--raio-campo); background: var(--amber-soft); color: var(--amber-ink); font-size: .9rem; line-height: 1.4 }
+.janela-instalar .modes { flex-wrap: wrap; margin: 10px 0 }
+.instalar-passos { margin: 6px 0 0; padding-left: 22px; display: grid; gap: 8px; line-height: 1.45 }
+
+/* ===== Personalizador (13/12/2026, em testes): aviso de protótipo e moldura do gerador. ===== */
+.personalizador-aviso { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; padding: 10px 12px; margin: 0 0 10px; border: 1px solid var(--line); border-left: 3px solid var(--amber); border-radius: 6px; background: var(--amber-soft); color: var(--amber-ink) }
+.personalizador-aviso p { margin: 0; flex: 1 1 260px } .personalizador-aviso .tag.selo { margin-left: 0 }
+.personalizador-aviso button { display: inline-flex; align-items: center; gap: 6px }
+.personalizador-moldura { display: block; width: 100%; min-height: 640px; border: 0; background: transparent }
+@media (min-width: 900px) { .personalizador-moldura { height: calc(100dvh - 190px) } }
+#ajuda-texto { width: 100%; box-sizing: border-box }

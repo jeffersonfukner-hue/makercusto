@@ -80,6 +80,8 @@ const CADASTROS: Conteudo = {
   itens: ['O custo muda quando o preço do rolo muda', 'Desconto automático do filamento e dos insumos ao produzir', 'Aviso de estoque baixo'],
 }
 const CONTEUDO: Record<string, Conteudo> = {
+  personalizador: { titulo: 'Personalizador (em testes)', resumo: 'Coloque nomes em relevo em aros de caneca, bases de troféu e outras peças redondas e baixe o .3mf pronto para o fatiador.',
+    itens: ['Aro reto, cônico ou o seu próprio modelo (.3mf ou .stl)', 'Vários nomes de uma vez, separados por mesa de impressão', 'Peça e nome como partes separadas, para escolher uma cor para cada'] },
   produto: { titulo: 'Produto com partes', resumo: 'Caneca com 4 impressões, várias cores e itens comprados: o custo fecha de ponta a ponta.',
     itens: ['Importe o G-code do fatiador e as partes se preenchem sozinhas', 'Placa com objetos diferentes vira uma parte para cada um', 'Purga e torre de cada cor separadas'],
     exemplo: <Tabela chave={(x) => x.n} linhas={produtosExemplo} colunas={[{ titulo: 'Produto salvo', cel: (x) => x.n }, { titulo: 'Partes', cel: (x) => x.partes },

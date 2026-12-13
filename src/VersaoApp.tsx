@@ -21,14 +21,18 @@ export function VersaoApp({ email, className = '' }: { email?: string | null; cl
   )
 }
 
-function PedirAjuda({ email, onClose }: { email: string | null; onClose: () => void }) {
+/** Assunto da janela: o padrão é "Pedir ajuda"; outras telas (ex.: Personalizador) usam a mesma janela para sugestões e problemas. */
+export interface AssuntoAjuda { titulo: string; pergunta: string; exemplo: string; origem: string; tipos?: string[]; recebido?: string }
+
+export function PedirAjuda({ email, onClose, assunto }: { email: string | null; onClose: () => void; assunto?: AssuntoAjuda }) {
   const cfg = useConfigSistema()
+  const [tipo, setTipo] = useState(assunto?.tipos?.[0] ?? '')
   const { versao, commit } = versaoApp()
   const [texto, setTexto] = useState('')
   const [estado, setEstado] = useState<'' | 'enviando' | 'ok'>('')
   const [erro, setErro] = useState('')
   const instalado = appInstalado()
-  const tela = location.hash.replace(/^#\/?/, '') || 'início'
+  const tela = assunto ? [assunto.origem, tipo].filter(Boolean).join(' · ') : location.hash.replace(/^#\/?/, '') || 'início'
   const aparelho = aparelhoCurto(navigator.userAgent, instalado)
   const msg = mensagemSuporte({ versao, commit, tela, aparelho, email }).replace('O que aconteceu: ', `O que aconteceu: ${texto.trim()}`)
   const enviar = async () => {
@@ -37,16 +41,21 @@ function PedirAjuda({ email, onClose }: { email: string | null; onClose: () => v
     try { await cloud.admin.pedirAjuda({ texto, tela, versao: `${versao} (${commit})`, aparelho, email }); setEstado('ok') } catch (e) { setErro((e as Error).message); setEstado('') }
   }
   return (
-    <Modal titulo="Pedir ajuda" onClose={onClose}>
+    <Modal titulo={assunto?.titulo ?? 'Pedir ajuda'} onClose={onClose}>
       {estado === 'ok' ? (
         <>
-          <p>Recebido! Vamos olhar e responder pelo seu e-mail ou WhatsApp.</p>
+          <p>{assunto?.recebido ?? 'Recebido! Vamos olhar e responder pelo seu e-mail ou WhatsApp.'}</p>
           <div className="rowacts modalacts"><button type="button" className="primary" onClick={onClose}>Fechar</button></div>
         </>
       ) : (
         <>
-          <label className="lab" htmlFor="ajuda-texto">O que aconteceu?</label>
-          <textarea id="ajuda-texto" rows={4} maxLength={2000} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Ex.: ao salvar o pedido apareceu um erro" />
+          {assunto?.tipos && (
+            <div className="kindopts" role="group" aria-label="Tipo">
+              {assunto.tipos.map((t) => <button key={t} type="button" aria-pressed={tipo === t} onClick={() => setTipo(t)}>{t}</button>)}
+            </div>
+          )}
+          <label className="lab" htmlFor="ajuda-texto">{assunto?.pergunta ?? 'O que aconteceu?'}</label>
+          <textarea id="ajuda-texto" rows={4} maxLength={2000} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={assunto?.exemplo ?? 'Ex.: ao salvar o pedido apareceu um erro'} />
           <p className="note">Vai junto: versão {versao}, tela "{tela}" e aparelho ({aparelho}).</p>
           {erro && <p className="loss" role="alert">{erro}</p>}
           <div className="rowacts modalacts">

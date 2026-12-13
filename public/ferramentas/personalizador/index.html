@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Personalizador (em testes) | MakerCusto</title>
+<meta name="robots" content="noindex">
+<meta name="x-descricao" content="Ferramenta para gerar um aro (anel de caneca) com um nome em relevo curvado em volta, com prévia 3D girável. A pessoa digita o nome, escolhe a fonte e ajusta altura da letra, relevo, quanto a letra afunda e a altura do nome; o nome acompanha a forma e a textura do aro base. Baixa um arquivo .3mf com o aro e o nome como peças separadas para impressão 3D em duas cores, ou os STLs.">
+
+<style>
+  :root {
+    --bg: #f6f5f2; --card: #ffffff; --ink: #1d1d1b; --muted: #5d5b55;
+    --line: #dddad3; --accent: #c8102e; --accent-ink: #ffffff; --warn: #8a5a00; --warn-bg: #fff4dc;
+    --focus: #1a5fd0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161615; --card: #202020; --ink: #f1efe9; --muted: #b3b0a8; --line: #3a3936;
+      --warn: #ffd58a; --warn-bg: #3b2f17; --focus: #7aa8ff; }
+  }
+  :root[data-theme=light] { --bg: #f6f5f2; --card: #ffffff; --ink: #1d1d1b; --muted: #5d5b55; --line: #dddad3; --warn: #8a5a00; --warn-bg: #fff4dc; --focus: #1a5fd0; }
+  :root[data-theme=dark] { --bg: #161615; --card: #202020; --ink: #f1efe9; --muted: #b3b0a8; --line: #3a3936; --warn: #ffd58a; --warn-bg: #3b2f17; --focus: #7aa8ff; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.45 var(--fonte, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif); }
+  .embed header { display: none; }
+  .embed main { padding: 0 0 24px; max-width: none; }
+  .embed .card { border-radius: 6px; }
+  header { padding: 16px 16px 4px; max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 1.3rem; margin: 0 0 4px; }
+  header p { margin: 0; color: var(--muted); font-size: .95rem; }
+  main { max-width: 1100px; margin: 0 auto; padding: 12px 16px 32px; display: grid; gap: 16px; }
+  @media (min-width: 860px) { main { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; }
+    .preview { position: sticky; top: 12px; order: 2; } }
+  .slider { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+  .slider input[type=range] { flex: 1; min-width: 0; height: 44px; accent-color: var(--accent); }
+  .slider button { width: 44px; flex: none; padding: 0; font-size: 1.3rem; font-weight: 700; }
+  .slider input[type=number] { width: 76px; flex: none; margin-top: 0; padding: 10px 6px; text-align: center; }
+  label.campo { grid-column: 1 / -1; }
+  .valor { font-weight: 700; color: var(--ink); }
+  .aj { border: 1px dashed var(--line); border-radius: 10px; padding: 12px; margin-top: 10px; }
+  .aj .botoes { margin-bottom: 10px; }
+  .selo { display: inline-block; font-size: .75rem; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--warn-bg); color: var(--warn); margin-left: 6px; }
+  label.check { display: flex; align-items: center; gap: 8px; min-height: 44px; color: var(--ink); }
+  label.check input { width: 22px; height: 22px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .preview { padding: 0; overflow: hidden; }
+  #view { width: 100%; aspect-ratio: 1 / 1; max-height: 70vh; display: block; touch-action: none; }
+  .info { padding: 10px 14px; font-size: .9rem; color: var(--muted); border-top: 1px solid var(--line); }
+  fieldset { border: 0; padding: 0; margin: 0 0 14px; }
+  legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  .card, form, fieldset { min-width: 0; }
+  @media (max-width: 380px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+  label { display: block; font-size: .9rem; color: var(--muted); }
+  label span.u { font-size: .8rem; }
+  input, select, button { font: inherit; color: var(--ink); }
+  input[type=text], input[type=number], select, textarea {
+    width: 100%; margin-top: 4px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); min-height: 44px; }
+  input[type=file] { margin-top: 6px; max-width: 100%; font-size: .85rem; }
+  .full { grid-column: 1 / -1; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .botoes { display: flex; flex-wrap: wrap; gap: 10px; }
+  button { min-height: 44px; padding: 10px 16px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); cursor: pointer; }
+  button.principal { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; flex: 1 1 200px; }
+  button:disabled { opacity: .55; cursor: wait; }
+  #avisos { margin: 0 0 12px; padding: 0; list-style: none; }
+  #avisos li { background: var(--warn-bg); color: var(--warn); padding: 8px 10px; border-radius: 8px; margin-bottom: 6px; font-size: .9rem; }
+  .dica { font-size: .85rem; color: var(--muted); margin: 6px 0 0; }
+  details { margin-top: 14px; font-size: .9rem; }
+  .cores { padding: 10px 14px 14px; border-top: 1px solid var(--line); display: grid; gap: 10px; }
+  .cor-linha { display: grid; gap: 6px; }
+  .cor-linha > span { font-size: .9rem; color: var(--muted); }
+  .amostras { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .amostras button { width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 50%; border: 2px solid var(--line); }
+  .amostras button[aria-pressed=true] { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .amostras input[type=color] { width: 44px; height: 36px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; }
+  .amostra { margin: 0; padding: 8px 12px; font-size: 2rem; line-height: 1.2; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; }
+  summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "./lib/three.module.js",
+  "three/addons/": "./lib/addons/",
+  "fflate": "./lib/fflate.js"
+} }
+</script>
+<script>
+// Dentro do MakerCusto (iframe da tela Personalizador): copia as cores e a fonte do app e acompanha a troca de tema.
+(function () {
+  var pai = null;
+  try { if (window.parent !== window && window.parent.document) pai = window.parent; } catch (e) { pai = null; }
+  if (!pai) return;
+  document.documentElement.classList.add('embed');
+  var mapa = { '--bg': '--page', '--card': '--panel', '--ink': '--ink', '--muted': '--mute', '--line': '--line', '--accent': '--main', '--accent-ink': '--on-main', '--warn': '--amber-ink', '--warn-bg': '--amber-soft', '--focus': '--main', '--palco': '--chip' };
+  function aplicar() {
+    var cs = pai.getComputedStyle(pai.document.documentElement), r = document.documentElement;
+    for (var k in mapa) { var v = cs.getPropertyValue(mapa[k]).trim(); if (v) r.style.setProperty(k, v); }
+    r.style.colorScheme = cs.colorScheme || '';
+    if (pai.document.body) r.style.setProperty('--fonte', pai.getComputedStyle(pai.document.body).fontFamily);
+    window.dispatchEvent(new Event('tema-pai'));
+  }
+  aplicar();
+  new MutationObserver(aplicar).observe(pai.document.documentElement, { attributes: true, attributeFilter: ['data-tema'] });
+})();
+</script>
+</head>
+<body>
+<header>
+  <h1>Personalizador</h1>
+  <p>Digite o nome, ajuste as medidas e baixe o .3mf pronto para o fatiador. O aro e o nome saem como peças separadas, para você escolher uma cor para cada.</p>
+</header>
+<main>
+  <section class="card preview" aria-label="Prévia 3D">
+    <canvas id="view" aria-label="Prévia do aro. Arraste para girar, use dois dedos ou a roda do mouse para zoom."></canvas>
+    <div class="info" id="info" role="status" aria-live="polite">Carregando…</div>
+    <div class="cores">
+      <div class="cor-linha"><span>Cor do aro</span><div class="amostras" data-alvo="aro"></div></div>
+      <div class="cor-linha"><span>Cor do nome</span><div class="amostras" data-alvo="nome"></div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <ul id="avisos" aria-live="polite"></ul>
+    <form id="form" autocomplete="off">
+      <fieldset>
+        <legend>Nome</legend>
+        <div class="grid">
+          <label class="full">Quantidade
+            <select id="modo">
+              <option value="um">Um nome</option>
+              <option value="lote">Vários nomes (lote)</option>
+            </select>
+          </label>
+          <label class="full" id="nomeWrap">Texto
+            <input type="text" id="nome" value="MAKER" maxlength="60">
+          </label>
+          <div class="full aj" id="loteWrap" hidden>
+            <div class="grid">
+              <label class="full">Texto fixo <span class="u">(igual em todas as peças, pode ficar vazio)</span>
+                <input type="text" id="loteFixo" value="" maxlength="40" placeholder="Ex.: One Voice 10 Anos">
+              </label>
+              <label>Separador
+                <select id="loteSep">
+                  <option value=" - ">Traço ( - )</option>
+                  <option value=" – ">Travessão ( – )</option>
+                  <option value=" | ">Barra em pé ( | )</option>
+                  <option value=" • ">Ponto ( • )</option>
+                  <option value=" ">Só um espaço</option>
+                  <option value="">Nada</option>
+                  <option value="outro">Outro…</option>
+                </select>
+              </label>
+              <label>Ordem
+                <select id="loteOrdem">
+                  <option value="fixo-nome">Fixo, depois o nome</option>
+                  <option value="nome-fixo">Nome, depois o fixo</option>
+                </select>
+              </label>
+              <label class="full" id="loteSepOutroWrap" hidden>Seu separador <span class="u">(o que digitar aqui vai entre o fixo e o nome)</span>
+                <input type="text" id="loteSepOutro" value=" ★ " maxlength="6">
+              </label>
+              <label class="full">Lista de nomes <span class="u">(um por linha)</span>
+                <textarea id="loteLista" rows="7" placeholder="Jefferson&#10;Maria&#10;João"></textarea>
+              </label>
+              <p class="full dica" id="loteInfo" style="margin:0"></p>
+              <label>Peças por arquivo <span class="u">(quantas cabem por mesa)</span>
+                <input type="number" id="lotePorArq" value="4" min="1" max="30" step="1">
+              </label>
+            </div>
+            <div class="botoes" style="margin-top:10px">
+              <button type="button" class="principal" id="baixarLote" disabled>Baixar lote (.zip)</button>
+            </div>
+            <p class="dica">A prévia mostra o nome mais comprido da lista. O .zip traz um .3mf por mesa e uma lista de quais nomes estão em cada arquivo. No fatiador, aperte "Arrumar" (tecla A) se as peças não couberem na placa.</p>
+          </div>
+          <label class="full">Fonte
+            <select id="fonte"></select>
+          </label>
+          <p class="full amostra" id="amostra" aria-hidden="true">DUDU82</p>
+          
+          <label class="full" id="arquivoWrap" hidden>Arquivo da fonte
+            <input type="file" id="arquivoFonte" accept=".ttf,.otf,.woff">
+          </label>
+          <label>Altura da letra <span class="u">(mm)</span>
+            <input type="number" id="alturaLetra" value="10" min="4" max="24" step="0.5">
+          </label>
+          <label>Espaço entre letras <span class="u">(mm)</span>
+            <input type="number" id="espaco" value="0" min="-3" max="10" step="0.1">
+          </label>
+          <label>Relevo para fora <span class="u">(mm)</span>
+            <input type="number" id="relevo" value="1" min="0.2" max="3" step="0.1">
+          </label>
+          <label>Afundar no aro <span class="u">(mm)</span>
+            <input type="number" id="afundar" value="1" min="0" max="3" step="0.1">
+          </label>
+          <label class="full">Centro do nome, medido da base <span class="u">(mm)</span>
+            <input type="number" id="centroZ" value="11" min="3" max="30" step="0.5">
+          </label>
+        </div>
+        <p class="dica">"Relevo" é medido a partir das pontas da textura. "Afundar" é medido a partir do fundo da textura, para a letra nunca imprimir no ar.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Aro base</legend>
+        <label>Modelo
+          <select id="base">
+            <option value="modelos/aro-reto-v1.txt">Aro reto de caneca (94,5 mm)</option>
+            <option value="modelos/aro-conico-v1.txt">Aro cônico de caneca (94,5 mm)</option>
+            <option value="ajustavel">Aro ajustável (em teste)</option>
+            <option value="arquivo">Usar outro modelo meu (.3mf ou .stl), como base de troféu</option>
+          </select>
+        </label>
+        <label id="baseArqWrap" hidden>Arquivo do modelo <span class="u">(o nome vai na parte redonda, de frente)</span>
+          <input type="file" id="baseArq" accept=".3mf,.stl">
+        </label>
+        <div class="aj" id="ajWrap" hidden>
+          <p class="dica" style="margin:0 0 10px">A base é fixa e encaixa nas canecas já impressas (externo 94,5 mm, furo 82,6 mm, mesmo rebaixo). Ajuste só o topo. <span class="selo">em teste</span></p>
+          <div class="botoes">
+            <button type="button" id="preReto">Predefinição: Reto</button>
+            <button type="button" id="preConico">Predefinição: Cônico</button>
+          </div>
+          <div class="grid">
+            <label>Altura total <span class="u">(mm)</span>
+              <input type="number" id="ajAltura" value="22" min="12" max="40" step="0.5">
+            </label>
+            <label>Diâmetro da boca <span class="u">(mm)</span>
+              <input type="number" id="ajBoca" value="82.6" min="70" max="86" step="0.1">
+            </label>
+            <label>Externo do topo <span class="u">(mm, 3 mm abaixo do topo)</span>
+              <input type="number" id="ajExtTopo" value="93.9" min="80" max="94.5" step="0.1">
+            </label>
+            <label>Começo do afinamento <span class="u">(mm da base)</span>
+              <input type="number" id="ajTransicao" value="6" min="3.5" max="30" step="0.5">
+            </label>
+            <label id="ajBordaInfRot">Altura das bordas <span class="u">(mm, inferior e superior)</span>
+              <input type="number" id="ajBordaInf" value="4" min="3.5" max="12" step="0.5">
+            </label>
+            <label class="check full"><input type="checkbox" id="ajBordasDif"> Bordas com medidas diferentes</label>
+            <label id="ajBordaSupWrap" hidden>Altura da borda superior <span class="u">(mm)</span>
+              <input type="number" id="ajBordaSup" value="4" min="3.5" max="12" step="0.5">
+            </label>
+            <label class="check full"><input type="checkbox" id="ajTextura" checked> Textura de losangos no centro</label>
+            <label class="check full"><input type="checkbox" id="ajCav"> Cavadinha no topo da borda</label>
+            <label>Largura da cavadinha <span class="u">(% da borda)</span>
+              <input type="number" id="ajCavLarg" value="70" min="20" max="90" step="5">
+            </label>
+            <label>Fundo da cavadinha <span class="u">(mm)</span>
+              <input type="number" id="ajCavFundo" value="0.7" min="0.2" max="2" step="0.1">
+            </label>
+          </div>
+          <p class="dica" id="ajInfo"></p>
+          <div class="botoes">
+            <button type="button" id="baixarTeste" disabled>Baixar anel de teste (3 mm do topo)</button>
+          </div>
+          <p class="dica">Imprima o anel de teste (uns 5 g) e confira o encaixe no copo antes de imprimir o aro inteiro.</p>
+        </div>
+        <p class="dica">O nome segue a forma do aro (inclusive a inclinação) e fica na frente. No fatiador, deixe a costura em "Atrás".</p>
+      </fieldset>
+
+      <div class="botoes">
+        <button type="button" class="principal" id="baixar3mf" disabled>Baixar .3mf</button>
+        <button type="button" id="baixarStl" disabled>Baixar STLs</button>
+      </div>
+      <p class="dica">No fatiador, o arquivo abre como um objeto só com duas peças: "Aro" e "Nome". Clique em cada peça para trocar o filamento.</p>
+
+      <details>
+        <summary>Como as medidas funcionam</summary>
+        <ul>
+          <li><b>Altura da letra</b> é a altura de uma maiúscula (o "H"). Letras com perninha, como g e y, descem um pouco mais.</li>
+          <li><b>Relevo</b> é quanto a letra fica para fora da superfície do aro.</li>
+          <li><b>Afundar</b> é quanto a letra entra no aro, abaixo do fundo da textura.</li>
+          <li><b>Centro do nome</b> é a altura do meio da letra, medida a partir da base do aro.</li>
+        </ul>
+      </details>
+    </form>
+  </section>
+</main>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { TTFLoader } from 'three/addons/loaders/TTFLoader.js';
+import { Font } from 'three/addons/loaders/FontLoader.js';
+import { TessellateModifier } from 'three/addons/modifiers/TessellateModifier.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { STLExporter } from 'three/addons/exporters/STLExporter.js';
+import { zipSync, unzipSync, gunzipSync, strToU8, strFromU8 } from 'fflate';
+import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+
+// Fontes gratuitas (Google Fonts, via Fontsource). Para incluir outra: [pacote, peso, nome, grupo].
+const LISTA_FONTES = [
+  ['anton', 400, 'Anton', 'Altas e fortes'],
+  ['bebas-neue', 400, 'Bebas Neue', 'Altas e fortes'],
+  ['oswald', 700, 'Oswald Bold', 'Altas e fortes'],
+  ['teko', 600, 'Teko', 'Altas e fortes'],
+  ['staatliches', 400, 'Staatliches', 'Altas e fortes'],
+  ['passion-one', 700, 'Passion One', 'Altas e fortes'],
+  ['montserrat', 900, 'Montserrat Black', 'Grossas e redondas'],
+  ['roboto', 900, 'Roboto Black', 'Grossas e redondas'],
+  ['poppins', 800, 'Poppins Extra Bold', 'Grossas e redondas'],
+  ['rubik', 800, 'Rubik Extra Bold', 'Grossas e redondas'],
+  ['archivo-black', 400, 'Archivo Black', 'Grossas e redondas'],
+  ['fredoka', 700, 'Fredoka Bold', 'Grossas e redondas'],
+  ['lilita-one', 400, 'Lilita One', 'Grossas e redondas'],
+  ['russo-one', 400, 'Russo One', 'Esportivas e diferentes'],
+  ['black-ops-one', 400, 'Black Ops One', 'Esportivas e diferentes'],
+  ['alfa-slab-one', 400, 'Alfa Slab One', 'Esportivas e diferentes'],
+  ['righteous', 400, 'Righteous', 'Esportivas e diferentes'],
+  ['bowlby-one-sc', 400, 'Bowlby One SC', 'Esportivas e diferentes'],
+  ['bangers', 400, 'Bangers', 'Divertidas'],
+  ['luckiest-guy', 400, 'Luckiest Guy', 'Divertidas'],
+  ['permanent-marker', 400, 'Permanent Marker', 'Divertidas'],
+  ['lobster', 400, 'Lobster', 'Cursivas'],
+  ['pacifico', 400, 'Pacifico', 'Cursivas'],
+  ['kaushan-script', 400, 'Kaushan Script', 'Cursivas'],
+  ['dancing-script', 700, 'Dancing Script Bold', 'Cursivas'],
+  ['satisfy', 400, 'Satisfy', 'Cursivas'],
+];
+const FONTES = {};
+for (const [pac, peso] of LISTA_FONTES)
+  FONTES[`${pac}-${peso}`] = `fontes/${pac}-${peso}.woff`; // arquivos da própria página (o Claude bloqueia download de outros sites)
+{
+  const sel = document.getElementById('fonte');
+  const grupos = {};
+  for (const [pac, peso, nome, grupo] of LISTA_FONTES) {
+    if (!grupos[grupo]) { grupos[grupo] = document.createElement('optgroup'); grupos[grupo].label = grupo; sel.appendChild(grupos[grupo]); }
+    grupos[grupo].appendChild(new Option(nome, `${pac}-${peso}`));
+  }
+  const outro = document.createElement('optgroup'); outro.label = 'Outra';
+  outro.appendChild(new Option('Usar um arquivo meu (.ttf, .otf, .woff)', 'arquivo'));
+  sel.appendChild(outro);
+}
+// amostra do nome escrita na fonte escolhida
+const amostrasCarregadas = {};
+async function atualizarAmostra() {
+  const el = document.getElementById('amostra'), chave = document.getElementById('fonte').value;
+  el.textContent = textoPrevia() || 'Nome';
+  if (!FONTES[chave]) { el.style.fontFamily = ''; return; }
+  const fam = 'amostra-' + chave;
+  try {
+    if (!amostrasCarregadas[chave]) { const f = new FontFace(fam, `url(${FONTES[chave]})`); document.fonts.add(f); amostrasCarregadas[chave] = f.load(); }
+    await amostrasCarregadas[chave];
+    el.style.fontFamily = `"${fam}", sans-serif`;
+  } catch { el.style.fontFamily = ''; }
+}
+
+const $ = (id) => document.getElementById(id);
+const info = $('info'), avisosEl = $('avisos');
+const btn3mf = $('baixar3mf'), btnStl = $('baixarStl');
+
+/* ---------- cena ---------- */
+const canvas = $('view');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+const scene = new THREE.Scene();
+const escuro = matchMedia('(prefers-color-scheme: dark)').matches;
+scene.background = new THREE.Color(escuro ? 0x262624 : 0xeeece7);
+const corPalco = () => { const v = getComputedStyle(document.documentElement).getPropertyValue('--palco').trim(); if (v) scene.background = new THREE.Color(v); };
+corPalco(); window.addEventListener('tema-pai', corPalco);
+const camera = new THREE.PerspectiveCamera(35, 1, 1, 5000);
+camera.up.set(0, 0, 1);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x555555, 1.6));
+const sol = new THREE.DirectionalLight(0xffffff, 1.6); sol.position.set(-1, -2, 2.5); scene.add(sol);
+const sol2 = new THREE.DirectionalLight(0xffffff, 0.5); sol2.position.set(2, 1, -1); scene.add(sol2);
+const matAro = new THREE.MeshStandardMaterial({ color: 0x2b2b2b, roughness: .6 });
+const matNome = new THREE.MeshStandardMaterial({ color: 0xc8102e, roughness: .45 });
+// Cores da prévia (só para ver como fica; no fatiador cada peça recebe o filamento escolhido lá)
+const CORES = [['Preto', '#2b2b2b'], ['Branco', '#f2f2ee'], ['Vermelho', '#c8102e'], ['Dourado', '#c9a227'], ['Prata', '#a7abb0'],
+  ['Azul', '#1f4fa3'], ['Verde', '#1e7b3a'], ['Amarelo', '#f2c200'], ['Laranja', '#e8681a'], ['Rosa', '#e85a9b'], ['Roxo', '#6a3d9a']];
+{
+  const guardadas = (() => { try { return JSON.parse(localStorage.getItem('gerador-aro-cores') || '{}'); } catch { return {}; } })();
+  const atual = { aro: guardadas.aro || '#2b2b2b', nome: guardadas.nome || '#c8102e' };
+  const mats = { aro: matAro, nome: matNome };
+  for (const caixa of document.querySelectorAll('.amostras')) {
+    const alvo = caixa.dataset.alvo;
+    const escolher = (hex) => {
+      atual[alvo] = hex; mats[alvo].color.set(hex);
+      for (const b of caixa.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.cor === hex));
+      livre.value = hex;
+      try { localStorage.setItem('gerador-aro-cores', JSON.stringify(atual)); } catch {}
+    };
+    for (const [nome, hex] of CORES) {
+      const b = document.createElement('button'); b.type = 'button'; b.style.background = hex; b.dataset.cor = hex;
+      b.title = nome; b.setAttribute('aria-label', `${alvo === 'aro' ? 'Aro' : 'Nome'}: ${nome}`);
+      b.addEventListener('click', () => escolher(hex)); caixa.appendChild(b);
+    }
+    const livre = document.createElement('input'); livre.type = 'color'; livre.setAttribute('aria-label', `Outra cor para ${alvo === 'aro' ? 'o aro' : 'o nome'}`);
+    livre.addEventListener('input', () => escolher(livre.value)); caixa.appendChild(livre);
+    escolher(atual[alvo]);
+  }
+}
+let meshAro = null, meshNome = null, primeiraVez = true;
+
+function redimensionar() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (canvas.width !== Math.floor(w * renderer.getPixelRatio()) || canvas.height !== Math.floor(h * renderer.getPixelRatio())) {
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  }
+}
+function loop() { redimensionar(); controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+
+/* ---------- fontes ---------- */
+const cacheFontes = {};
+let fonteArquivo = null;
+async function carregarFonte(chave) {
+  if (chave === 'arquivo') return fonteArquivo;
+  if (!cacheFontes[chave]) {
+    cacheFontes[chave] = (async () => {
+      const r = await fetch(FONTES[chave]);
+      if (!r.ok) throw new Error('não consegui baixar a fonte');
+      return new Font(new TTFLoader().parse(await r.arrayBuffer()));
+    })();
+    cacheFontes[chave].catch(() => delete cacheFontes[chave]);
+  }
+  return cacheFontes[chave];
+}
+
+/* ---------- aro base ---------- */
+// Lê o aro base (malha real, com textura) e mede o perfil da superfície externa por altura.
+const cacheBase = {};
+let baseArquivo = null;
+function lerBin(buf) {
+  const u8 = new Uint8Array(buf);
+  const raw = (u8[0] === 0x1f && u8[1] === 0x8b) ? gunzipSync(u8) : u8;
+  const h = new Uint32Array(raw.buffer, raw.byteOffset, 2);
+  const nv = h[0], nt = h[1];
+  const pos = new Float32Array(raw.buffer.slice(raw.byteOffset + 8, raw.byteOffset + 8 + nv * 12));
+  const idx = new Uint32Array(raw.buffer.slice(raw.byteOffset + 8 + nv * 12, raw.byteOffset + 8 + nv * 12 + nt * 12));
+  return montarBase(pos, idx);
+}
+function ler3MF(buf) {
+  const arquivos = unzipSync(new Uint8Array(buf));
+  const nomeModelo = Object.keys(arquivos).find((k) => /\.model$/i.test(k) && /3D\//i.test(k) && !/Objects\//i.test(k)) || Object.keys(arquivos).find((k) => /\.model$/i.test(k));
+  const partes = Object.keys(arquivos).filter((k) => /\.model$/i.test(k)).sort((a, b) => (a === nomeModelo ? -1 : b === nomeModelo ? 1 : 0));
+  const pos = [], idx = [];
+  for (const k of partes) {
+    const xml = strFromU8(arquivos[k]);
+    for (const malha of xml.split(/<mesh[\s>]/).slice(1)) {
+      const base = pos.length / 3;
+      for (const m of malha.matchAll(/<vertex\b[^>]*>/g)) {
+        const t = m[0];
+        pos.push(+/\bx="([^"]+)"/.exec(t)[1], +/\by="([^"]+)"/.exec(t)[1], +/\bz="([^"]+)"/.exec(t)[1]);
+      }
+      for (const m of malha.matchAll(/<triangle\b[^>]*>/g)) {
+        const t = m[0];
+        idx.push(base + +/\bv1="(\d+)"/.exec(t)[1], base + +/\bv2="(\d+)"/.exec(t)[1], base + +/\bv3="(\d+)"/.exec(t)[1]);
+      }
+    }
+  }
+  if (!idx.length) throw new Error('sem malha');
+  return montarBase(new Float32Array(pos), new Uint32Array(idx));
+}
+function lerSTL(buf) {
+  let g = new STLLoader().parse(buf);
+  g.deleteAttribute('normal');
+  g = mergeVertices(g, 1e-4);
+  return montarBase(new Float32Array(g.attributes.position.array), new Uint32Array(g.index.array));
+}
+function montarBase(pos, idx) {
+  // centraliza em X/Y e apoia em Z = 0
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (let i = 0; i < pos.length; i += 3) {
+    minX = Math.min(minX, pos[i]); maxX = Math.max(maxX, pos[i]);
+    minY = Math.min(minY, pos[i + 1]); maxY = Math.max(maxY, pos[i + 1]);
+    minZ = Math.min(minZ, pos[i + 2]); maxZ = Math.max(maxZ, pos[i + 2]);
+  }
+  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+  for (let i = 0; i < pos.length; i += 3) { pos[i] -= cx; pos[i + 1] -= cy; pos[i + 2] -= minZ; }
+  const altura = maxZ - minZ;
+  // perfil da frente (-Y, ±75°): pontas e fundo da textura em cada faixa de 0,2 mm
+  const passo = 0.2, n = Math.ceil(altura / passo) + 1;
+  // mede cortes horizontais de verdade a cada 0,2 mm (cruzando os triângulos), só na frente (±75°)
+  const pico = new Float32Array(n).fill(NaN), rs = Array.from({ length: n }, () => []);
+  let rMax = 0;
+  for (let i = 0; i < pos.length; i += 3) rMax = Math.max(rMax, Math.hypot(pos[i], pos[i + 1]));
+  const ponto = (b, x, y) => {
+    if (Math.abs(Math.atan2(x, -y)) > 1.31) return;
+    const r = Math.hypot(x, y); rs[b].push(r); if (!(pico[b] >= r)) pico[b] = r;
+  };
+  for (let t = 0; t < idx.length; t += 3) {
+    const a = idx[t] * 3, b2 = idx[t + 1] * 3, c = idx[t + 2] * 3;
+    const za = pos[a + 2], zb = pos[b2 + 2], zc = pos[c + 2];
+    const b0 = Math.max(0, Math.ceil(Math.min(za, zb, zc) / passo - 1e-6)), b1 = Math.min(n - 1, Math.floor(Math.max(za, zb, zc) / passo + 1e-6));
+    for (let b = b0; b <= b1; b++) {
+      const z0 = b * passo;
+      for (const [p, q] of [[a, b2], [b2, c], [c, a]]) {
+        const zp = pos[p + 2], zq = pos[q + 2];
+        if (Math.abs(zp - zq) < 1e-9) { if (Math.abs(zp - z0) < 1e-6) { ponto(b, pos[p], pos[p + 1]); ponto(b, pos[q], pos[q + 1]); } continue; }
+        const f = (z0 - zp) / (zq - zp);
+        if (f < 0 || f > 1) continue;
+        ponto(b, pos[p] + (pos[q] - pos[p]) * f, pos[p + 1] + (pos[q + 1] - pos[p + 1]) * f);
+      }
+    }
+  }
+  const fundo = new Float32Array(n).fill(NaN);
+  for (let b = 0; b < n; b++) {
+    if (!rs[b].length) continue;
+    const ext = rs[b].filter((r) => r > pico[b] - 1.2).sort((a, c) => a - c);
+    fundo[b] = ext[Math.floor(ext.length * 0.03)];
+  }
+  preencher(pico); preencher(fundo);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  g.computeVertexNormals();
+  return { g, altura, rMax, passo, pico: suavizar(pico), fundo: suavizar(fundo) };
+}
+function preencher(a) {
+  let ult = NaN;
+  for (let i = 0; i < a.length; i++) { if (isNaN(a[i])) a[i] = ult; else ult = a[i]; }
+  for (let i = a.length - 1; i >= 0; i--) { if (isNaN(a[i])) a[i] = ult; else ult = a[i]; }
+}
+function suavizar(a) {
+  const o = new Float32Array(a.length);
+  for (let i = 0; i < a.length; i++) { let s = 0, c = 0; for (let k = -3; k <= 3; k++) if (a[i + k] !== undefined) { s += a[i + k]; c++; } o[i] = s / c; }
+  return o;
+}
+function perfil(base, arr, z) {
+  const f = Math.max(0, Math.min(arr.length - 1, z / base.passo)), i = Math.floor(f), t = f - i;
+  return arr[i] * (1 - t) + arr[Math.min(arr.length - 1, i + 1)] * t;
+}
+async function carregarBase(chave) {
+  if (chave === 'arquivo') return baseArquivo;
+  if (chave === 'ajustavel') return baseAjustavel(lerAjustavel());
+  if (!cacheBase[chave]) {
+    cacheBase[chave] = (async () => {
+      const r = await fetch(chave);
+      if (!r.ok) throw new Error('sem base');
+      // o arquivo é o aro compactado (gzip) em base64, porque a hospedagem só serve texto
+      const b64 = (await r.text()).trim(), bin = atob(b64), u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      return lerBin(u8.buffer);
+    })();
+    cacheBase[chave].catch(() => delete cacheBase[chave]);
+  }
+  return cacheBase[chave];
+}
+
+/* ---------- aro ajustável (em teste) ---------- */
+// Perfil girado em volta do eixo. Base copiada do corte dos aros aprovados; topo vem das medidas.
+const BASE_EXT = [[0, 47.10], [0.18, 47.25], [0.4, 47.25], [1.0, 47.23], [1.45, 47.19], [2.05, 47.10], [2.55, 46.97], [2.9, 46.93], [3.3, 46.95]]; // [z, raio]
+const R_FURO = 41.3, R_REBAIXO = 42.6, H_REBAIXO = 0.85, R_FAIXA = 46.95;
+const TEX = { n: 200, amp: 0.32, z0: 3.6, lados: 800 }; // 200 losangos na volta, 0,32 mm de altura
+const PRESETS = {
+  reto: { altura: 22, boca: 82.6, extTopo: 93.9, transicao: 6, bordaInf: 4, bordasDif: false, bordaSup: 4, textura: true, cav: false, cavLarg: 70, cavFundo: 0.7 },
+  conico: { altura: 26, boca: 80.1, extTopo: 90.5, transicao: 5, bordaInf: 4, bordasDif: false, bordaSup: 4, textura: true, cav: true, cavLarg: 70, cavFundo: 0.7 },
+};
+function lerAjustavel() {
+  const n = (id) => parseFloat($(id).value.replace(',', '.'));
+  const bordaInf = n('ajBordaInf'), bordasDif = $('ajBordasDif').checked;
+  return { altura: n('ajAltura'), boca: n('ajBoca'), extTopo: n('ajExtTopo'), transicao: n('ajTransicao'),
+    bordaInf, bordaSup: bordasDif ? n('ajBordaSup') : bordaInf,
+    textura: $('ajTextura').checked, cav: $('ajCav').checked, cavLarg: n('ajCavLarg'), cavFundo: n('ajCavFundo') };
+}
+function validarAjustavel(a) {
+  const erros = [];
+  if (!(a.altura >= 12 && a.altura <= 40)) erros.push('Altura total entre 12 e 40 mm.');
+  if (!(a.boca >= 70 && a.boca <= 86)) erros.push('Diâmetro da boca entre 70 e 86 mm.');
+  if (!(a.extTopo >= 80 && a.extTopo <= 94.5)) erros.push('Externo do topo entre 80 e 94,5 mm.');
+  if (a.extTopo - a.boca < 4) erros.push('A borda do topo ficou fina demais: o externo do topo precisa ser pelo menos 4 mm maior que a boca.');
+  if (!(a.transicao >= 3.5)) erros.push('O afinamento começa a partir de 3,5 mm da base.');
+  if (!(a.bordaInf >= 3.5 && a.bordaSup >= 3.5)) erros.push('Cada borda precisa ter pelo menos 3,5 mm.');
+  else if (a.altura - a.bordaInf - a.bordaSup < 4) erros.push('As bordas ocupam quase todo o aro: o centro texturizado precisa de pelo menos 4 mm.');
+  return erros;
+}
+// Devolve o polígono do perfil [raio, z, peso da textura], no sentido anti-horário.
+function perfilAjustavel(a) {
+  const H = a.altura, rBoca = a.boca / 2, rTopo = a.extTopo / 2, zLip = H - 3;
+  const zt = Math.min(Math.max(a.transicao, 3.5), zLip - 0.5);
+  // três partes: borda inferior lisa, centro texturizado, borda superior lisa
+  const texIni = a.bordaInf, texFim = H - a.bordaSup;
+  const peso = (z) => !a.textura ? 0 : Math.max(0, Math.min(1, (z - texIni) / 0.4, (texFim - z) / 0.4));
+  const ro = (z) => z <= zt ? R_FAIXA : R_FAIXA + (rTopo - R_FAIXA) * (z - zt) / (zLip - zt);
+  const ri = (z) => z <= zt ? R_FURO : R_FURO + (rBoca - R_FURO) * (z - zt) / (H - zt);
+  const pts = [[R_REBAIXO, 0, 0]];
+  for (const [z, r] of BASE_EXT) pts.push([r, z, 0]);
+  for (let z = 3.5; z < zLip - 0.01; z += 0.2) pts.push([ro(z), z, peso(z)]);
+  // borda arredondada: quarto de elipse do externo do topo até o topo
+  const raio = Math.min(1.5, (rTopo - rBoca) / 2.5);
+  for (let i = 0; i <= 16; i++) { const t = (i / 16) * Math.PI / 2; pts.push([rTopo - raio + raio * Math.cos(t), zLip + 3 * Math.sin(t), 0]); }
+  // topo plano, com cavadinha opcional (canal suave no meio da borda)
+  const r1 = rTopo - raio, borda = rTopo - rBoca, centro = (rTopo + rBoca) / 2;
+  const meia = Math.min(borda * a.cavLarg / 200, centro - rBoca - 0.3, r1 - centro - 0.1);
+  const zTopo = (r) => (a.cav && meia > 0.2 && Math.abs(r - centro) < meia) ? H - a.cavFundo * 0.5 * (1 + Math.cos(Math.PI * (r - centro) / meia)) : H;
+  const passos = Math.max(4, Math.ceil((r1 - rBoca) / 0.1));
+  for (let i = 1; i <= passos; i++) { const r = r1 - (r1 - rBoca) * i / passos; pts.push([r, zTopo(r), 0]); }
+  // parede de dentro, da boca até o rebaixo
+  const passosIn = Math.ceil((H - H_REBAIXO) / 0.5);
+  for (let i = 1; i <= passosIn; i++) { const z = H - (H - H_REBAIXO) * i / passosIn; pts.push([ri(z), z, 0]); }
+  pts.push([R_REBAIXO, H_REBAIXO, 0]);
+  return pts;
+}
+// Corta o perfil e fica só com a parte de cima (z >= zCorte), para o anel de teste.
+function cortarPerfil(pts, zCorte) {
+  const out = [];
+  for (let i = 0; i < pts.length; i++) {
+    const A = pts[i], B = pts[(i + 1) % pts.length], aIn = A[1] >= zCorte, bIn = B[1] >= zCorte;
+    if (aIn) out.push(A);
+    if (aIn !== bIn) { const t = (zCorte - A[1]) / (B[1] - A[1]); out.push([A[0] + (B[0] - A[0]) * t, zCorte, 0]); }
+  }
+  return out.map(([r, z, w]) => [r, z - zCorte, w]);
+}
+// Gira o perfil e aplica a textura de losangos (pirâmides baixas) na faixa marcada.
+function girarPerfil(pts) {
+  const M = TEX.lados, P = pts.length, passoZ = 2 * Math.PI * R_FAIXA / TEX.n;
+  const pos = new Float32Array(M * P * 3), idx = new Uint32Array(M * P * 6);
+  const tri = (x) => Math.abs(2 * (x - Math.floor(x)) - 1);
+  let k = 0;
+  for (let j = 0; j < M; j++) {
+    const ang = (j / M) * Math.PI * 2, c = Math.cos(ang), s = Math.sin(ang), u = j * TEX.n / M;
+    for (let i = 0; i < P; i++) {
+      let [r, z, w] = pts[i];
+      if (w > 0) { const v = z / passoZ, h = 1 - Math.max(tri(u + v), tri(u - v)); r += TEX.amp * (h - 0.5) * w; }
+      pos[k++] = r * c; pos[k++] = r * s; pos[k++] = z;
+    }
+  }
+  k = 0;
+  for (let j = 0; j < M; j++) {
+    const j2 = (j + 1) % M;
+    for (let i = 0; i < P; i++) {
+      const i2 = (i + 1) % P, a = j * P + i, b = j * P + i2, c2 = j2 * P + i, d = j2 * P + i2;
+      idx[k++] = a; idx[k++] = c2; idx[k++] = b;
+      idx[k++] = b; idx[k++] = c2; idx[k++] = d;
+    }
+  }
+  return { pos, idx };
+}
+function chaveAjustavel(a) { return 'aj:' + JSON.stringify(a); }
+function baseAjustavel(a) {
+  const chave = chaveAjustavel(a);
+  if (!cacheBase[chave]) {
+    for (const k of Object.keys(cacheBase)) if (k.startsWith('aj:')) delete cacheBase[k]; // guarda só o último
+    const { pos, idx } = girarPerfil(perfilAjustavel(a));
+    cacheBase[chave] = Promise.resolve(montarBase(pos, idx));
+  }
+  return cacheBase[chave];
+}
+function anelTeste(a) {
+  const { pos, idx } = girarPerfil(cortarPerfil(perfilAjustavel(a), a.altura - 3));
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1));
+  return g;
+}
+function atualizarBordas() {
+  const dif = $('ajBordasDif').checked;
+  $('ajBordaSupWrap').hidden = !dif;
+  $('ajBordaInfRot').firstChild.textContent = dif ? 'Altura da borda inferior ' : 'Altura das bordas ';
+  $('ajBordaInfRot').querySelector('.u').textContent = dif ? '(mm)' : '(mm, inferior e superior)';
+  if (!dif) $('ajBordaSup').value = $('ajBordaInf').value;
+}
+function aplicarPreset(nome) {
+  const p = PRESETS[nome];
+  $('ajAltura').value = p.altura; $('ajBoca').value = p.boca; $('ajExtTopo').value = p.extTopo; $('ajTransicao').value = p.transicao;
+  $('ajBordaInf').value = p.bordaInf; $('ajBordaSup').value = p.bordaSup; $('ajBordasDif').checked = p.bordasDif; atualizarBordas();
+  $('ajTextura').checked = p.textura; $('ajCav').checked = p.cav; $('ajCavLarg').value = p.cavLarg; $('ajCavFundo').value = p.cavFundo;
+}
+window.perfilAjustavel = perfilAjustavel; window.girarPerfil = girarPerfil; window.cortarPerfil = cortarPerfil; window.PRESETS = PRESETS;
+
+/* ---------- geometria do nome ---------- */
+function alturaMaiuscula(font) {
+  const shapes = font.generateShapes('H', 100);
+  const g = new THREE.ShapeGeometry(shapes); g.computeBoundingBox();
+  const h = (g.boundingBox.max.y - g.boundingBox.min.y) / 100; g.dispose();
+  return h || 0.7;
+}
+
+function geometriaNome(font, base, p, avisos) {
+  const tamanho = p.alturaLetra / alturaMaiuscula(font);
+  const escala = tamanho / font.data.resolution;
+  const partes = [];
+  let x = 0;
+  const faltando = new Set();
+  for (const ch of p.nome) {
+    const glifo = font.data.glyphs[ch];
+    if (!glifo) { faltando.add(ch); continue; }
+    const shapes = font.generateShapes(ch, tamanho);
+    if (shapes.length) {
+      const g = new THREE.ExtrudeGeometry(shapes, { depth: 1, bevelEnabled: false, curveSegments: 8 });
+      g.translate(x, 0, 0);
+      g.deleteAttribute('uv'); g.deleteAttribute('normal');
+      partes.push(g.index ? g.toNonIndexed() : g);
+    }
+    x += glifo.ha * escala + p.espaco;
+  }
+  if (faltando.size) avisos.push(`Esta fonte não tem: ${[...faltando].join(' ')}. Esses caracteres ficaram de fora.`);
+  if (!partes.length) return null;
+  let g = mergeGeometries(partes);
+  partes.forEach((q) => q.dispose());
+  g.computeBoundingBox();
+  const bb = g.boundingBox;
+  // o meio do nome fica na altura pedida
+  g.translate(-(bb.min.x + bb.max.x) / 2, p.centroZ - (bb.min.y + bb.max.y) / 2, 0);
+  g.computeBoundingBox();
+  const larguraTexto = g.boundingBox.max.x - g.boundingBox.min.x;
+  if (g.boundingBox.min.y < 0.3 || g.boundingBox.max.y > base.altura - 0.3)
+    avisos.push(`O nome sai da peça por baixo ou por cima (altura da peça: ${fmt(base.altura)} mm). Diminua a letra ou mude o centro do nome.`);
+
+  { // o nome precisa ficar numa parte do modelo com raio parecido (não pode passar da borda de uma base, por exemplo)
+    let rMin = Infinity, rMaxF = -Infinity;
+    for (let z = Math.max(0, g.boundingBox.min.y); z <= Math.min(base.altura, g.boundingBox.max.y); z += 0.2) { const r = perfil(base, base.pico, z); rMin = Math.min(rMin, r); rMaxF = Math.max(rMaxF, r); }
+    if (rMaxF - rMin > 2) avisos.push('O nome passa da parte redonda do modelo (fica solto no ar em cima ou embaixo). Diminua a letra ou ajuste o centro do nome.');
+  }
+  g = new TessellateModifier(0.8, 12).modify(g);
+  g = mergeVertices(g, 1e-5);
+
+  // dobra o nome seguindo a forma do aro: fundo da letra abaixo do fundo da textura, frente acima das pontas
+  const Rref = perfil(base, base.pico, p.centroZ);
+  const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const tx = pos.getX(i), z = pos.getY(i), t = pos.getZ(i);
+    const rTras = perfil(base, base.fundo, z) - p.afundar, rFrente = perfil(base, base.pico, z) + p.relevo;
+    const ang = tx / Rref, r = rTras + (rFrente - rTras) * t;
+    pos.setXYZ(i, r * Math.sin(ang), -r * Math.cos(ang), z);
+  }
+  pos.needsUpdate = true;
+  g.computeVertexNormals();
+  return { g, larguraTexto, Rref };
+}
+
+/* ---------- gerar ---------- */
+/* ---------- lote de nomes ---------- */
+const ehLote = () => $('modo').value === 'lote';
+function separador() { const v = $('loteSep').value; return v === 'outro' ? $('loteSepOutro').value : v; }
+function montarTexto(nome) {
+  const fixo = $('loteFixo').value.trim(); nome = nome.trim();
+  if (!fixo) return nome;
+  if (!nome) return fixo;
+  return $('loteOrdem').value === 'nome-fixo' ? nome + separador() + fixo : fixo + separador() + nome;
+}
+function listaNomes() { return $('loteLista').value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean); }
+function textoPrevia() {
+  if (!ehLote()) return $('nome').value.trim();
+  const lista = listaNomes();
+  const maior = lista.reduce((a, b) => (b.length > a.length ? b : a), '');
+  return montarTexto(maior || 'Nome');
+}
+function atualizarLoteInfo() {
+  const lista = listaNomes(), por = Math.max(1, parseInt($('lotePorArq').value, 10) || 1);
+  const arqs = Math.ceil(lista.length / por);
+  $('loteInfo').textContent = lista.length ? `${lista.length} nome${lista.length > 1 ? 's' : ''}, ${arqs} arquivo${arqs > 1 ? 's' : ''} com até ${por} peça${por > 1 ? 's' : ''}.` : 'Nenhum nome na lista ainda.';
+}
+
+function lerParametros() {
+  const n = (id) => parseFloat($(id).value.replace(',', '.'));
+  return {
+    nome: textoPrevia(), fonte: $('fonte').value, base: $('base').value,
+    alturaLetra: n('alturaLetra'), espaco: n('espaco') || 0, relevo: n('relevo'), afundar: n('afundar') || 0,
+    centroZ: n('centroZ'),
+  };
+}
+
+let geracao = 0, atual = null, baseNaCena = null;
+async function gerar() {
+  const minha = ++geracao;
+  const p = lerParametros();
+  const avisos = [];
+  btn3mf.disabled = btnStl.disabled = true;
+  $('baixarLote').disabled = true;
+  for (const k of ['alturaLetra', 'relevo', 'centroZ']) {
+    if (!(p[k] > 0)) { mostrar([`Preencha "${rotulo(k)}" com um número maior que zero.`]); info.textContent = 'Faltam medidas.'; return; }
+  }
+  const ehAj = p.base === 'ajustavel';
+  $('baixarTeste').disabled = true;
+  if (ehAj) {
+    const a = lerAjustavel(), erros = validarAjustavel(a);
+    $('ajInfo').textContent = `Borda no topo: ${fmt((a.extTopo - a.boca) / 2)} mm de espessura.`;
+    if (erros.length) { mostrar(erros); info.textContent = 'Confira as medidas do aro.'; return; }
+  }
+  info.textContent = 'Gerando…';
+  let font, base;
+  try { [font, base] = await Promise.all([carregarFonte(p.fonte), carregarBase(p.base)]); }
+  catch (e) { mostrar(['Não consegui carregar a fonte ou o aro base. Recarregue a página e tente de novo. Se abriu este arquivo direto do computador, escolha "Usar outro modelo meu" e envie o .3mf ou .stl.']); info.textContent = 'Erro ao carregar.'; return; }
+  if (!font) { mostrar(['Escolha o arquivo da fonte.']); info.textContent = 'Aguardando a fonte.'; return; }
+  if (!base) { mostrar(['Escolha o arquivo do aro.']); info.textContent = 'Aguardando o aro.'; return; }
+  if (minha !== geracao) return;
+
+  let nome = null;
+  if (p.nome) {
+    try { nome = geometriaNome(font, base, p, avisos); }
+    catch (e) { console.error(e); avisos.push('Não consegui montar o nome com essa fonte.'); }
+  } else avisos.push('Digite um nome.');
+  if (minha !== geracao) return;
+  if (nome && nome.larguraTexto > 2 * Math.PI * nome.Rref * 0.95) avisos.push('O nome é maior que a volta do aro. Diminua a letra ou o espaço.');
+
+  if (baseNaCena !== base) {
+    if (meshAro) scene.remove(meshAro);
+    meshAro = new THREE.Mesh(base.g, matAro); scene.add(meshAro);
+    baseNaCena = base; primeiraVez = true;
+  }
+  if (meshNome) { scene.remove(meshNome); meshNome.geometry.dispose(); meshNome = null; }
+  if (nome) { meshNome = new THREE.Mesh(nome.g, matNome); scene.add(meshNome); }
+  if (primeiraVez) enquadrar(base);
+  atual = { p, gAro: base.g, gNome: nome ? nome.g : null };
+  mostrar(avisos);
+  info.textContent = `Aro Ø ${fmt(base.rMax * 2)} mm, ${fmt(base.altura)} mm de altura.` +
+    (nome ? ` Nome com ${fmt(nome.larguraTexto)} mm de comprimento, centro a ${fmt(p.centroZ)} mm da base.` : '');
+  btn3mf.disabled = btnStl.disabled = false;
+  $('baixarTeste').disabled = !ehAj;
+  $('baixarLote').disabled = !listaNomes().length;
+}
+const fmt = (v) => (Math.round(v * 10) / 10).toLocaleString('pt-BR');
+function rotulo(k) { return { alturaLetra: 'Altura da letra', relevo: 'Relevo', centroZ: 'Centro do nome' }[k]; }
+function mostrar(lista) { avisosEl.innerHTML = ''; for (const t of lista) { const li = document.createElement('li'); li.textContent = t; avisosEl.appendChild(li); } }
+function enquadrar(base) {
+  primeiraVez = false;
+  // distância para a peça inteira caber na tela (aro baixo ou troféu alto)
+  const raio = Math.hypot(base.rMax, base.altura / 2);
+  const dist = Math.max(base.rMax * 2 * 1.6, raio / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.3);
+  const dir = new THREE.Vector3(0.06, -0.96, 0.28).normalize();
+  controls.target.set(0, 0, base.altura / 2);
+  camera.position.set(dir.x * dist, dir.y * dist, base.altura / 2 + dir.z * dist);
+  controls.update();
+}
+
+/* ---------- exportar ---------- */
+function malhaXML(g, id, nome) {
+  const pos = g.attributes.position, idx = g.index;
+  const v = new Array(pos.count), t = new Array(idx.count / 3);
+  for (let i = 0; i < pos.count; i++) v[i] = `<vertex x="${pos.getX(i).toFixed(4)}" y="${pos.getY(i).toFixed(4)}" z="${pos.getZ(i).toFixed(4)}"/>`;
+  for (let i = 0, k = 0; i < idx.count; i += 3, k++) t[k] = `<triangle v1="${idx.getX(i)}" v2="${idx.getX(i + 1)}" v3="${idx.getX(i + 2)}"/>`;
+  return `<object id="${id}" name="${nome}" type="model"><mesh><vertices>${v.join('')}</vertices><triangles>${t.join('')}</triangles></mesh></object>`;
+}
+const xmlAttr = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+function malhaInterna(g) { return malhaXML(g, 0, '').replace(/^<object[^>]*>/, '').replace(/<\/object>$/, ''); }
+// Um .3mf com várias peças lado a lado; cada peça = base + nome, como um objeto só.
+function montar3MFLote(itens, aroMalha, largura) {
+  const col = Math.ceil(Math.sqrt(itens.length)), lin = Math.ceil(itens.length / col), passo = largura + 6;
+  const res = [], build = [];
+  itens.forEach((it, i) => {
+    const idA = i * 3 + 1, idN = i * 3 + 2, idG = i * 3 + 3, titulo = xmlAttr(it.titulo);
+    res.push(`<object id="${idA}" name="Aro" type="model">${aroMalha}</object>`);
+    res.push(`<object id="${idN}" name="Nome" type="model">${malhaInterna(it.g)}</object>`);
+    res.push(`<object id="${idG}" name="${titulo}" type="model"><components><component objectid="${idA}"/><component objectid="${idN}"/></components></object>`);
+    const x = ((i % col) - (col - 1) / 2) * passo, y = (((lin - 1) / 2) - Math.floor(i / col)) * passo;
+    build.push(`<item objectid="${idG}" transform="1 0 0 0 1 0 0 0 1 ${x.toFixed(3)} ${y.toFixed(3)} 0"/>`);
+  });
+  const modelo = `<?xml version="1.0" encoding="UTF-8"?>
+<model unit="millimeter" xml:lang="pt-BR" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">
+<metadata name="Application">MakerCusto Personalizador</metadata>
+<resources>${res.join('')}</resources>
+<build>${build.join('')}</build>
+</model>`;
+  const tipos = `<?xml version="1.0" encoding="UTF-8"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>`;
+  const rels = `<?xml version="1.0" encoding="UTF-8"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>`;
+  return zipSync({ '[Content_Types].xml': strToU8(tipos), '_rels/.rels': strToU8(rels), '3D/3dmodel.model': strToU8(modelo) }, { level: 6 });
+}
+const limparNome = (t) => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase();
+async function gerarLote() {
+  const p = lerParametros(), lista = listaNomes();
+  if (!lista.length) return null;
+  const por = Math.max(1, parseInt($('lotePorArq').value, 10) || 1);
+  const [font, base] = await Promise.all([carregarFonte(p.fonte), carregarBase(p.base)]);
+  const aroMalha = malhaInterna(base.g), largura = base.rMax * 2;
+  const problemas = [], arquivos = {}, mapa = [];
+  let itens = [], nArq = 0;
+  const total = Math.ceil(lista.length / por);
+  for (let i = 0; i < lista.length; i++) {
+    info.textContent = `Gerando ${i + 1} de ${lista.length}…`;
+    await new Promise((r) => setTimeout(r, 0));
+    const texto = montarTexto(lista[i]), av = [];
+    const nome = geometriaNome(font, base, { ...p, nome: texto }, av);
+    if (!nome) { problemas.push(`${lista[i]}: não deu para montar com essa fonte.`); continue; }
+    if (nome.larguraTexto > 2 * Math.PI * nome.Rref * 0.95) av.push('maior que a volta');
+    if (av.length) problemas.push(`${texto}: ${av.join(' ')}`);
+    itens.push({ g: nome.g, titulo: texto });
+    if (itens.length === por || i === lista.length - 1) {
+      nArq++;
+      const nomeArq = `mesa-${String(nArq).padStart(2, '0')}-de-${String(total).padStart(2, '0')}.3mf`;
+      arquivos[nomeArq] = montar3MFLote(itens, aroMalha, largura);
+      mapa.push(`${nomeArq}\n${itens.map((x) => '  - ' + x.titulo).join('\n')}`);
+      itens.forEach((x) => x.g.dispose());
+      itens = [];
+    }
+  }
+  arquivos['nomes-por-mesa.txt'] = strToU8(mapa.join('\n\n') + (problemas.length ? `\n\nConferir:\n${problemas.map((x) => '  - ' + x).join('\n')}` : '') + '\n');
+  return { zip: zipSync(arquivos, { level: 0 }), problemas, nArq };
+}
+window.gerarLote = gerarLote;
+
+function nomeArquivo(base, ext) {
+  const limpo = (atual.p.nome || 'aro').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'aro';
+  return `${base}-${limpo}.${ext}`;
+}
+// Dentro do claude.ai o download passa pela capacidade "downloads" (que não aceita .3mf, então o .3mf vai dentro de um .zip).
+// Aberto direto no navegador, baixa o arquivo normal.
+let downloads = null;
+if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then((d) => { downloads = d; }).catch(() => {});
+async function baixar(dados, nome, tipo) {
+  if (downloads) {
+    let arquivo = nome, conteudo = dados;
+    if (nome.endsWith('.3mf')) { arquivo = nome.replace(/\.3mf$/, '.zip'); conteudo = zipSync({ [nome]: dados }, { level: 0 }); }
+    try {
+      await downloads.save({ filename: arquivo, data: conteudo });
+      if (arquivo !== nome) mostrar([`Baixado como ${arquivo}. Dê dois cliques nele: o ${nome} está dentro.`]);
+    } catch (e) {
+      if (e && e.code !== 'declined') mostrar(['Não consegui baixar aqui. Abra o gerador direto no Chrome e tente de novo.']);
+    }
+    return;
+  }
+  const url = URL.createObjectURL(new Blob([dados], { type: tipo }));
+  const a = document.createElement('a'); a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+function gerar3MF(pecas, tituloObj) {
+  if (!pecas) { pecas = [[atual.gAro, 'Aro']]; if (atual.gNome) pecas.push([atual.gNome, 'Nome']); }
+  const objetos = [], idGrupo = pecas.length + 1;
+  let comps = '';
+  pecas.forEach(([g, nome], i) => { objetos.push(malhaXML(g, i + 1, nome)); comps += `<component objectid="${i + 1}"/>`; });
+  const titulo = (tituloObj || ('Aro ' + (atual.p.nome || ''))).replace(/[<>&"]/g, '').trim();
+  const modelo = `<?xml version="1.0" encoding="UTF-8"?>
+<model unit="millimeter" xml:lang="pt-BR" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">
+<metadata name="Title">${titulo}</metadata>
+<metadata name="Application">MakerCusto Personalizador</metadata>
+<resources>${objetos.join('')}<object id="${idGrupo}" name="${titulo}" type="model"><components>${comps}</components></object></resources>
+<build><item objectid="${idGrupo}"/></build>
+</model>`;
+  const tipos = `<?xml version="1.0" encoding="UTF-8"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>`;
+  const rels = `<?xml version="1.0" encoding="UTF-8"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>`;
+  return zipSync({ '[Content_Types].xml': strToU8(tipos), '_rels/.rels': strToU8(rels), '3D/3dmodel.model': strToU8(modelo) }, { level: 6 });
+}
+window.gerar3MF = gerar3MF;
+
+btn3mf.addEventListener('click', () => { if (atual) baixar(gerar3MF(), nomeArquivo('aro', '3mf'), 'model/3mf'); });
+btnStl.addEventListener('click', () => {
+  if (!atual) return;
+  const ex = new STLExporter();
+  const stlAro = new Uint8Array(ex.parse(new THREE.Mesh(atual.gAro), { binary: true }).buffer);
+  if (!atual.gNome) { baixar(stlAro, nomeArquivo('aro-peca-aro', 'stl'), 'model/stl'); return; }
+  const stlNome = new Uint8Array(ex.parse(new THREE.Mesh(atual.gNome), { binary: true }).buffer);
+  // os dois STLs juntos num .zip, para ser um download só
+  baixar(zipSync({ [nomeArquivo('aro-peca-aro', 'stl')]: stlAro, [nomeArquivo('aro-peca-nome', 'stl')]: stlNome }, { level: 6 }),
+    nomeArquivo('aro-stls', 'zip'), 'application/zip');
+});
+
+/* ---------- eventos ---------- */
+let t = null;
+const agendar = () => { clearTimeout(t); t = setTimeout(gerar, 250); };
+$('form').addEventListener('input', (e) => { if (e.target.id === 'nome') atualizarAmostra(); if (e.target.id !== 'arquivoFonte' && e.target.id !== 'baseArq') agendar(); });
+$('form').addEventListener('submit', (e) => e.preventDefault());
+$('base').addEventListener('change', () => { $('baseArqWrap').hidden = $('base').value !== 'arquivo'; $('ajWrap').hidden = $('base').value !== 'ajustavel'; agendar(); });
+$('ajBordasDif').addEventListener('change', () => { atualizarBordas(); sincronizarBarras(); });
+const atualizarModo = () => {
+  const lote = ehLote();
+  $('nomeWrap').hidden = lote; $('loteWrap').hidden = !lote;
+  $('loteSepOutroWrap').hidden = $('loteSep').value !== 'outro';
+  atualizarLoteInfo(); atualizarAmostra();
+};
+for (const id of ['modo', 'loteSep', 'loteOrdem']) $(id).addEventListener('change', () => { atualizarModo(); agendar(); });
+for (const id of ['loteFixo', 'loteLista', 'loteSepOutro', 'lotePorArq']) $(id).addEventListener('input', () => { atualizarLoteInfo(); atualizarAmostra(); });
+$('baixarLote').addEventListener('click', async () => {
+  const btn = $('baixarLote'); btn.disabled = true;
+  try {
+    const r = await gerarLote();
+    if (!r) return;
+    const fixo = limparNome($('loteFixo').value) || 'nomes';
+    await baixar(r.zip, `lote-${fixo}.zip`, 'application/zip');
+    mostrar(r.problemas.length ? ['Alguns nomes precisam de conferência (detalhes no arquivo nomes-por-mesa.txt):', ...r.problemas] : []);
+    info.textContent = `Lote pronto: ${r.nArq} arquivo${r.nArq > 1 ? 's' : ''}.`;
+  } catch (e) { console.error(e); mostrar(['Não consegui gerar o lote. Tente de novo.']); }
+  finally { btn.disabled = false; }
+});
+$('preReto').addEventListener('click', () => { aplicarPreset('reto'); sincronizarBarras(); agendar(); });
+$('preConico').addEventListener('click', () => { aplicarPreset('conico'); sincronizarBarras(); agendar(); });
+// Todo campo de número vira: barra + botões − e + + um campo pequeno para digitar.
+const barras = [];
+for (const num of document.querySelectorAll('#form input[type=number]')) {
+  const label = num.closest('label');
+  const nomeCampo = label ? label.childNodes[0].textContent.trim() : num.id;
+  const passo = parseFloat(num.step) || 1;
+  const caixa = document.createElement('div'); caixa.className = 'slider';
+  const menos = document.createElement('button'); menos.type = 'button'; menos.textContent = '−'; menos.setAttribute('aria-label', `Diminuir ${nomeCampo}`);
+  const mais = document.createElement('button'); mais.type = 'button'; mais.textContent = '+'; mais.setAttribute('aria-label', `Aumentar ${nomeCampo}`);
+  const barra = document.createElement('input'); barra.type = 'range'; barra.min = num.min; barra.max = num.max; barra.step = num.step; barra.value = num.value;
+  barra.setAttribute('aria-label', nomeCampo); num.setAttribute('aria-label', `${nomeCampo}, valor`);
+  num.replaceWith(caixa); caixa.append(menos, barra, mais, num);
+  if (label) label.classList.add('campo');
+  const casas = (String(num.step).split('.')[1] || '').length;
+  const definir = (v) => { v = Math.min(+num.max, Math.max(+num.min, v)); num.value = +v.toFixed(casas); barra.value = num.value; agendar(); };
+  barra.addEventListener('input', () => { num.value = barra.value; });
+  num.addEventListener('input', () => { const v = parseFloat(num.value.replace(',', '.')); if (!isNaN(v)) barra.value = v; });
+  menos.addEventListener('click', () => definir((parseFloat(num.value) || 0) - passo));
+  mais.addEventListener('click', () => definir((parseFloat(num.value) || 0) + passo));
+  barras.push([num, barra]);
+}
+const sincronizarBarras = () => { for (const [num, barra] of barras) barra.value = num.value; };
+$('baixarTeste').addEventListener('click', () => {
+  const a = lerAjustavel();
+  if (validarAjustavel(a).length) return;
+  const nome = `anel-teste-boca-${String(a.boca).replace('.', '-')}mm`;
+  baixar(gerar3MF([[anelTeste(a), 'Anel de teste']], 'Anel de teste'), nome + '.3mf', 'model/3mf');
+});
+window.anelTeste3MF = () => gerar3MF([[anelTeste(lerAjustavel()), 'Anel de teste']], 'Anel de teste');
+$('baseArq').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  info.textContent = 'Lendo o aro…';
+  try { const buf = await f.arrayBuffer(); baseArquivo = /\.stl$/i.test(f.name) ? lerSTL(buf) : ler3MF(buf); gerar(); }
+  catch (err) { console.error(err); mostrar(['Não consegui ler esse arquivo. Use um .3mf ou .stl com o aro.']); }
+});
+$('fonte').addEventListener('change', () => { atualizarAmostra(); $('arquivoWrap').hidden = $('fonte').value !== 'arquivo'; agendar(); });
+$('arquivoFonte').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try { fonteArquivo = new Font(new TTFLoader().parse(await f.arrayBuffer())); gerar(); }
+  catch { mostrar(['Não consegui ler esse arquivo de fonte. Use .ttf, .otf ou .woff (woff2 não funciona).']); }
+});
+atualizarModo();
+gerar();
+</script>
+</body>
+</html>

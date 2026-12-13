@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { avisoAssinatura, cabeProduto, contarProdutos, diasRestantes, emTeste, limite, pode, planoEfetivo, RECURSO_DA_ROTA, TESTE_DIAS, TOLERANCIA_DIAS, precoAnual, PRECO_MENSAL, type Assinatura } from './planos'
+import { avisoAssinatura, cabeProduto, contarProdutos, diasRestantes, emTeste, limite, pode, planoEfetivo, PLANO_MINIMO, RECURSO_DA_ROTA, TESTE_DIAS, TOLERANCIA_DIAS, precoAnual, PRECO_MENSAL, type Assinatura } from './planos'
 
 const agora = new Date('2026-11-30T12:00:00Z')
 describe('planos', () => {
@@ -62,5 +62,14 @@ describe('cobrança', () => {
     expect(avisoAssinatura(pago({ situacao: 'cancelada' }), agora)?.texto).toBe('Assinatura cancelada. O plano Comunidade segue até 10/12.')
     expect(avisoAssinatura(pago({ validoAte: '2026-11-01T12:00:00Z' }), agora)).toBeNull() // já no Grátis
     expect(avisoAssinatura({ plano: 'pro', efetivo: 'pro', testeAte: null, validoAte: null }, agora)).toBeNull() // conta do dono
+  })
+})
+
+describe('Personalizador (13/12/2026, em testes)', () => {
+  it('é do Pro e a rota pede o recurso', () => {
+    expect(PLANO_MINIMO.personalizador).toBe('pro')
+    expect(RECURSO_DA_ROTA.personalizador).toBe('personalizador')
+    expect(pode('comunidade', 'personalizador')).toBe(false)
+    expect(pode('pro', 'personalizador')).toBe(true)
   })
 })

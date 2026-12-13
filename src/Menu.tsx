@@ -6,7 +6,9 @@ import { ICONES } from './Icones'
 import { Modal } from './Janela'
 import { ABRIR_ABA_FIN } from './domain/avisos'
 
-export interface ItemMenu { rota: string; nome: string; icone: ReactNode; aba?: string }
+export interface ItemMenu { rota: string; nome: string; icone: ReactNode; aba?: string; selo?: string }
+/** Selo ao lado do nome do item (ex.: "Em testes"). Um lugar só para os três menus. */
+const Selo = ({ i }: { i: ItemMenu }) => (i.selo ? <span className="tag selo">{i.selo}</span> : null)
 export interface GrupoMenu { nome: string; itens: ItemMenu[] }
 
 const I = {
@@ -39,6 +41,7 @@ export const MENU_MAIS: GrupoMenu[] = [
     { rota: 'prontos', nome: 'Produtos prontos', icone: ICONES.caixa },
   ] },
   { nome: 'Produzir', itens: [
+    { rota: 'personalizador', nome: 'Personalizador', icone: ICONES.paleta, selo: 'Em testes' },
     { rota: 'estoque', nome: 'Estoque de insumos', icone: ICONES.caixa },
     { rota: 'impressoras', nome: 'Impressoras', icone: ICONES.impressora },
     { rota: 'fornecedores', nome: 'Fornecedores', icone: ICONES.cadastros },
@@ -107,7 +110,7 @@ export function FolhaMais({ route, onFechar, extra }: { route: string; onFechar:
           <h3>{g.nome}</h3>
           <div className="folha-grade">
             {g.itens.map((i) => (
-              <a key={i.nome} href={hrefDe(i)} aria-current={atualDe(i, route)} onClick={() => { irPara(i); onFechar() }}>{i.icone}<span>{i.nome}</span></a>
+              <a key={i.nome} href={hrefDe(i)} aria-current={atualDe(i, route)} onClick={() => { irPara(i); onFechar() }}>{i.icone}<span>{i.nome}</span><Selo i={i} /></a>
             ))}
           </div>
         </section>
@@ -132,14 +135,14 @@ export function MenuPrincipal({ route, extraMais, rodapeFolha }: { route: string
           <div key={n} className="menugrupo" role="group" aria-label={g.nome || 'Principal'}>
             {g.nome && <span className="menugrupo-nome" aria-hidden="true">{g.nome}</span>}
             {g.itens.map((i) => (
-              <a key={i.nome} className="navitem" href={hrefDe(i)} aria-current={atualDe(i, route)} onClick={() => irPara(i)}>{i.icone}<span>{i.nome}</span></a>
+              <a key={i.nome} className="navitem" href={hrefDe(i)} aria-current={atualDe(i, route)} onClick={() => irPara(i)}>{i.icone}<span>{i.nome}</span><Selo i={i} /></a>
             ))}
           </div>
         ))}
         <details className="more" open={maisAtual ? true : undefined}>
           <summary className="navitem" aria-current={maisAtual}>{ICONES.reticencias}<span>Mais opções</span></summary>
           <div className="menu">
-            {MENU_MAIS.map((g) => g.itens.map((i) => <a key={i.nome} href={hrefDe(i)} aria-current={atualDe(i, route)}>{i.nome}</a>))}
+            {MENU_MAIS.map((g) => g.itens.map((i) => <a key={i.nome} href={hrefDe(i)} aria-current={atualDe(i, route)}>{i.nome}<Selo i={i} /></a>))}
             {extraMais}
           </div>
         </details>

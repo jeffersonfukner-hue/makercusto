@@ -36,6 +36,7 @@ import { Dicas } from './Dicas'
 import { Ajuda } from './Ajuda'
 import { VersaoApp } from './VersaoApp'
 import { AreaAdmin } from './AreaAdmin'
+import { NOME_PERSONALIZADOR, Personalizador } from './Personalizador'
 import { configurarRegistro, registrar } from './registro'
 import { Personalizar } from './Personalizar'
 import { BotaoAtualizar } from './BotaoAtualizar'
@@ -111,7 +112,7 @@ function useRoute() {
     return () => removeEventListener('hashchange', on)
   }, [])
   const r = hash.replace(/^#\/?/, '').split('?')[0] // #/ajuda?p=... abre uma pergunta
-  return (['painel', 'filamentos', 'produto', 'impressoras', 'fornecedores', 'marcas', 'cores', 'estoque', 'inicio', 'dicas', 'qa', 'clientes', 'pedidos', 'producao', 'prontos', 'canais', 'achados', 'anuncios', 'consignacao', 'planos', 'financeiro', 'perfil', 'ajuda'] as const).find((x) => x === r) ?? 'calculadora'
+  return (['painel', 'filamentos', 'produto', 'impressoras', 'fornecedores', 'marcas', 'cores', 'estoque', 'inicio', 'dicas', 'qa', 'clientes', 'pedidos', 'producao', 'prontos', 'canais', 'achados', 'anuncios', 'personalizador', 'consignacao', 'planos', 'financeiro', 'perfil', 'ajuda'] as const).find((x) => x === r) ?? 'calculadora'
 }
 
 type Work = { name: string; kind: Kind }
@@ -570,6 +571,15 @@ export default function App() {
         <ImportBar count={ach.localCount} what="achados" onImport={ach.importLocal} />
         <Achados list={ach.items} onAdd={ach.add} onUpdate={ach.update} onRemove={ach.remove} msg={ach.msg} ler={cloud?.achados.ler ?? null}
           canais={canais} imposto={imposto} produtos={groupVersions(linhas).map((g) => g.latest)} oficina={oficinaBase(saved)} meta={metaCanaisPct()} />
+      </main>
+    )
+  }
+  if (route === 'personalizador') {
+    return (
+      <main className="wrap" data-tab="pagina">
+        <Nav route="personalizador" account={account} />
+        <Cabecalho titulo={NOME_PERSONALIZADOR} ajuda="Nome em relevo em aros de caneca, bases de troféu e outras peças redondas. Um nome ou uma lista inteira, separada por mesa de impressão. O .3mf sai com a peça e o nome como partes separadas, para escolher uma cor para cada." />
+        <Personalizador email={semConta ? null : user} />
       </main>
     )
   }
