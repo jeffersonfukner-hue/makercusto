@@ -22,7 +22,7 @@ export function situacaoFundador(v: VagaFundador): string {
 
 /** Contador público (14/12/2026): vagas e quantos e-mails diferentes já reservaram (página inicial + lista com conta). */
 export interface ContadorFundadores { vagas: number; interessados: number }
-/** Dias que cada vaga reservada tem para assinar quando a venda abrir (hipótese até o dono confirmar). */
+/** Dias que cada vaga reservada tem para assinar quando a venda abrir (confirmado pelo dono em 14/12/2026). */
 export const FUNDADOR_PRAZO_DIAS = 7
 
 export function textoContador(c: ContadorFundadores): { principal: string; detalhe: string } {
