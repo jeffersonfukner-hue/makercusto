@@ -1442,6 +1442,8 @@ button.folha-fechar { margin-top: 4px; min-height: 44px }
 .grade-atalhos a:hover { border-color: var(--line-strong) }
 .grade-atalhos a svg { width: 26px; height: 26px } .grade-atalhos a > span { display: flex; flex-direction: column; gap: 2px } .grade-atalhos strong .tag { margin-left: 6px; vertical-align: middle }
 .grade-atalhos a strong { font-size: .98rem } .grade-atalhos a small { font-size: .78rem; color: var(--mute) }
+.grade-atalhos a.largo { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; min-height: 64px; border-color: var(--main); background: var(--soft) }
+.grade-atalhos a.largo svg { flex: none }
 .grade-atalhos a.destaque { background: var(--menu-acao); border-color: var(--menu-acao); color: #fff } .grade-atalhos a.destaque small { color: #ffffffd9 }
 .inicio-colunas { display: flex; flex-wrap: wrap; gap: var(--espaco) } .inicio-colunas > * { flex: 1 1 320px }
 .inicio .alertaspainel { margin: 0 }

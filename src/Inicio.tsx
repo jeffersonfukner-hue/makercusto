@@ -19,6 +19,8 @@ const ATALHOS: Atalho[] = [
   { nome: 'Comprar material', sub: 'Filamento e insumos', icone: ICONES.rolo, href: '#/financeiro', antes: guardar(ABRIR_ABA_FIN, 'compras') },
   { nome: 'Conferir extrato', sub: 'Importar e ver alertas', icone: ICONES.banco, href: '#/financeiro', antes: guardar(ABRIR_ABA_FIN, 'bancos') },
   { nome: 'Lucro do mês', sub: 'Quanto sobrou de verdade', icone: ICONES.painel, href: '#/financeiro' },
+  // Novidade (14/12/2026, pedido do dono): linha inteira no fim da grade, para aparecer sem tirar o lugar dos outros.
+  { nome: 'Personalizador', sub: 'Nome em relevo em aros, troféus e chaveiros, um ou uma lista inteira, pronto para o fatiador', icone: ICONES.chaveiro, href: '#/personalizador', largo: true, selo: 'Novo' },
 ]
 
 const saudacao = (h: number) => (h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite')
