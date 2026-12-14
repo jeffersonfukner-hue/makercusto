@@ -9,6 +9,8 @@ import { useEffect, useRef, useState } from 'react'
 import { GradeAtalhos, type Atalho } from './GradeAtalhos'
 import { ICONES } from './Icones'
 import { PedirAjuda, type AssuntoAjuda } from './VersaoApp'
+import { cloud } from './supabase'
+import { nomeSugeridoAro } from './domain/perfisPersonalizador'
 
 export const NOME_PERSONALIZADOR = 'Personalizador'
 const ENDERECO = './ferramentas/personalizador/index.html'
@@ -42,6 +44,19 @@ export function Personalizador({ email }: { email: string | null }) {
     return () => removeEventListener('hashchange', ler)
   }, [])
   const atual = MODALIDADES.find((x) => x.chave === modalidade)
+  // Perfis na conta: o gerador (na moldura) usa por aqui. Sem conta ou sem nuvem, não aparece a opção de salvar.
+  useEffect(() => {
+    const w = window as unknown as { __makercustoPerfis?: unknown }
+    const nuvem = cloud
+    if (!nuvem || !email) { delete w.__makercustoPerfis; return }
+    w.__makercustoPerfis = {
+      listar: (tipo: string) => nuvem.perfisPersonalizador.list(tipo),
+      salvar: (tipo: string, nome: string, dados: Record<string, unknown>) => nuvem.perfisPersonalizador.save(tipo, nome, dados),
+      excluir: (id: string) => nuvem.perfisPersonalizador.remove(id),
+      sugerirNome: nomeSugeridoAro,
+    }
+    return () => { delete w.__makercustoPerfis }
+  }, [email])
   return (
     <>
       <div className="personalizador-aviso" role="note">

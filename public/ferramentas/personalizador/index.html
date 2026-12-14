@@ -324,6 +324,16 @@
             </label>
           </div>
           <p class="dica" id="ajInfo"></p>
+          <div id="perfilWrap">
+            <label>Salvar como perfil <span class="u">(fica na sua conta e aparece como botão ao lado de Reto, Cônico e Personalizado)</span>
+              <input type="text" id="perfilNome" maxlength="80" placeholder="aro-conico-boca80-1-alt26">
+            </label>
+            <div class="botoes" style="margin-top:8px">
+              <button type="button" id="perfilSalvar">Salvar perfil</button>
+              <button type="button" id="perfilExcluir" hidden>Excluir este perfil</button>
+            </div>
+          </div>
+          <p class="dica" id="perfilInfo"></p>
         </div>
         <div class="aj" id="testeWrap">
           <strong>Teste de encaixe</strong>
@@ -785,8 +795,11 @@ function atualizarBordas() {
   $('ajBordaInfRot').querySelector('.u').textContent = dif ? '(mm)' : '(mm, inferior e superior)';
   if (!dif) $('ajBordaSup').value = $('ajBordaInf').value;
 }
-function aplicarPreset(nome) {
-  const p = PRESETS[nome];
+function aplicarPreset(nome) { aplicarDados(PRESETS[nome]); }
+// Preenche as medidas do personalizado (predefinição ou perfil salvo). Campo que faltar fica como está.
+function aplicarDados(p) {
+  p = { ...lerAjustavel(), bordasDif: false, ...p };
+  if (p.bordasDif === false && p.bordaSup !== undefined && p.bordaInf !== undefined && p.bordaSup !== p.bordaInf) p.bordasDif = true;
   $('ajAltura').value = p.altura; $('ajBoca').value = p.boca; $('ajExtTopo').value = p.extTopo; $('ajTransicao').value = p.transicao;
   $('ajBordaInf').value = p.bordaInf; $('ajBordaSup').value = p.bordaSup; $('ajBordasDif').checked = p.bordasDif; atualizarBordas();
   $('ajTextura').checked = p.textura; $('ajCav').checked = p.cav; $('ajCavLarg').value = p.cavLarg; $('ajCavFundo').value = p.cavFundo;
@@ -1112,6 +1125,7 @@ async function gerar() {
   if (ehAj) {
     const a = lerAjustavel(), erros = validarAjustavel(a);
     $('ajInfo').textContent = `Borda no topo: ${fmt((a.extTopo - a.boca) / 2)} mm de espessura.`;
+    atualizarNomeSugerido();
     if (erros.length) { mostrar(erros); info.textContent = 'Confira as medidas do aro.'; return; }
   }
   info.textContent = 'Gerando…';
@@ -1367,12 +1381,66 @@ let tipoAroAtual = 'reto';
 }
 function escolherAro(k) {
   tipoAroAtual = k;
+  if (typeof perfilAtual !== 'undefined' && perfilAtual) { perfilAtual = null; nomeEditado = false; $('perfilExcluir').hidden = true; $('perfilInfo').textContent = ''; }
   for (const b of $('aros').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.aro === k));
   $('base').value = k === 'arquivo' ? 'arquivo' : TIPOS_ARO[k].base;
   $('base').dispatchEvent(new Event('change'));
 }
 $('usarArquivo').addEventListener('click', () => escolherAro('arquivo'));
+/* Perfis salvos na conta (pelo MakerCusto: window.parent.__makercustoPerfis). Fora do app ou sem conta, só aparece o aviso. */
+const pontePerfis = () => { try { return window.parent !== window ? window.parent.__makercustoPerfis || null : null; } catch (e) { return null; } };
+let perfis = [], perfilAtual = null, nomeEditado = false;
+const sugerirNome = (a) => { const p = pontePerfis(); if (p && p.sugerirNome) return p.sugerirNome(a); const mm = (v) => String(Math.round(v * 10) / 10).replace('.', '-'); return `aro-${a.extTopo >= 93.8 ? 'reto' : 'conico'}-boca${mm(a.boca)}-alt${mm(a.altura)}`; };
+function atualizarNomeSugerido() { if (!nomeEditado) $('perfilNome').value = sugerirNome(lerAjustavel()); }
+async function carregarPerfis() {
+  const p = pontePerfis();
+  $('perfilWrap').hidden = !p;
+  if (!p) { $('perfilInfo').textContent = 'Para salvar perfis, use o Personalizador dentro do MakerCusto, com a sua conta.'; return; }
+  try { perfis = await p.listar('aro'); } catch (e) { perfis = []; $('perfilInfo').textContent = e.message || 'Não consegui carregar os perfis.'; }
+  for (const b of $('aros').querySelectorAll('button[data-perfil]')) b.remove();
+  for (const pf of perfis) {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.perfil = pf.id; b.title = pf.nome;
+    b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">${TIPOS_ARO.personalizado.icone}</svg><span></span>`;
+    b.querySelector('span').textContent = pf.nome.replace(/^aro-/, '');
+    b.setAttribute('aria-pressed', String(perfilAtual === pf.id));
+    b.addEventListener('click', () => escolherPerfil(pf));
+    $('aros').appendChild(b);
+  }
+}
+function escolherPerfil(pf) {
+  aplicarDados(pf.dados); sincronizarBarras();
+  escolherAro('personalizado');
+  perfilAtual = pf.id; nomeEditado = true; $('perfilNome').value = pf.nome;
+  for (const b of $('aros').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.perfil === pf.id));
+  $('perfilExcluir').hidden = false; $('perfilExcluir').textContent = 'Excluir este perfil';
+  $('perfilInfo').textContent = `Perfil "${pf.nome}".`;
+}
+$('perfilNome').addEventListener('input', () => { nomeEditado = $('perfilNome').value.trim() !== ''; });
+$('perfilSalvar').addEventListener('click', async () => {
+  const p = pontePerfis(); if (!p) return;
+  const a = lerAjustavel(), erros = validarAjustavel(a);
+  if (erros.length) { mostrar(erros); return; }
+  const nome = $('perfilNome').value.trim() || sugerirNome(a);
+  $('perfilSalvar').disabled = true;
+  try {
+    await p.salvar('aro', nome, { ...a, bordasDif: $('ajBordasDif').checked });
+    await carregarPerfis();
+    const salvo = perfis.find((x) => x.nome === nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''));
+    if (salvo) escolherPerfil(salvo);
+    $('perfilInfo').textContent = 'Perfil salvo na sua conta.';
+  } catch (e) { $('perfilInfo').textContent = e.message || 'Não consegui salvar o perfil.'; }
+  finally { $('perfilSalvar').disabled = false; }
+});
+// Excluir pede um segundo toque no mesmo botão (sem janela do navegador).
+$('perfilExcluir').addEventListener('click', async () => {
+  const p = pontePerfis(), b = $('perfilExcluir'); if (!p || !perfilAtual) return;
+  if (b.dataset.confirmar !== '1') { b.dataset.confirmar = '1'; b.textContent = 'Toque de novo para excluir'; setTimeout(() => { b.dataset.confirmar = ''; b.textContent = 'Excluir este perfil'; }, 4000); return; }
+  b.dataset.confirmar = '';
+  try { await p.excluir(perfilAtual); perfilAtual = null; nomeEditado = false; b.hidden = true; $('perfilInfo').textContent = 'Perfil excluído.'; await carregarPerfis(); escolherAro('personalizado'); }
+  catch (e) { $('perfilInfo').textContent = e.message || 'Não consegui excluir o perfil.'; }
+});
 escolherAro('reto');
+carregarPerfis();
 /* Chaveiro: botões das formas, imagem SVG e campos do furo. */
 {
   const caixa = $('formas');

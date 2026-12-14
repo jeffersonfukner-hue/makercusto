@@ -31,6 +31,7 @@ import { parseAnuncios, type Anuncio, type AnuncioDraft } from './domain/anuncio
 import type { Nota } from './domain/notas'
 import { normalizarAchado, parseAchados, validarAchado, type Achado, type AchadoDraft, type AnuncioLido } from './domain/achados'
 import { addSavedProduct, productsFromRows, type ProductInput, type SavedProduct } from './domain/product'
+import { limparNomePerfil, validarPerfil, type PerfilPersonalizador } from './domain/perfisPersonalizador'
 
 // Só o que usamos do cliente do Supabase, para poder testar sem rede.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -887,6 +888,24 @@ export function createCloud(db: Db) {
         const r = Array.isArray(data) ? data[0] : data
         const pl: Plano = r?.plano === 'gratis' || r?.plano === 'comunidade' ? r.plano : 'pro'
         return { permitido: r?.permitido !== false, usados: Number(r?.usados ?? 0), limite: r?.limite ?? null, plano: pl }
+      },
+    },
+    // Perfis do Personalizador (14/12/2026): medidas salvas na conta da oficina. Salvar com o mesmo nome substitui.
+    perfisPersonalizador: {
+      async list(tipo: string): Promise<PerfilPersonalizador[]> {
+        const { data, error } = await db.from('perfis_personalizador').select('id, tipo, nome, dados, criado_em').eq('tipo', tipo).order('criado_em', { ascending: false })
+        if (error) throw new Error('Não foi possível carregar os perfis da nuvem.')
+        return (data ?? []).map((r: any) => ({ id: r.id, tipo: r.tipo, nome: r.nome, dados: r.dados ?? {}, criadoEm: r.criado_em }))
+      },
+      async save(tipo: string, nome: string, dados: Record<string, unknown>): Promise<void> {
+        const e = validarPerfil(tipo, nome, dados)
+        if (e.length) throw new Error(e[0])
+        const { error } = await db.from('perfis_personalizador').upsert({ tipo, nome: limparNomePerfil(nome), dados }, { onConflict: 'user_id,tipo,nome' })
+        if (error) throw new Error(limitMsg('perfis', 100, error, 'Não foi possível salvar o perfil na nuvem.'))
+      },
+      async remove(id: string): Promise<void> {
+        const { error } = await db.from('perfis_personalizador').delete().eq('id', id)
+        if (error) throw new Error('Não foi possível excluir o perfil na nuvem.')
       },
     },
     // Teste guiado (QA): uma linha por item, gravada por upsert. Lida também pelo agente, para saber o que corrigir.
