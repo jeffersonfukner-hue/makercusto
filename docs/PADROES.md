@@ -78,6 +78,7 @@ Campo novo nunca nasce solto. Para cada campo, usar o componente da lista abaixo
 | Avisos do Painel | `avisosDoPainel` (`domain/avisos.ts`), `AvisosPainel.tsx` | Contas, faturas e sócios vencendo em 7 dias; clique abre o Financeiro na aba certa |
 | Janela | `Modal` (`Janela.tsx`) | Abre no `<body>`: pode ter formulário dentro de formulário sem recarregar a página |
 | Janela com chamada | `Modal` + topo `.janela-topo` (ícone ou marca, `.janela-chamada`, `.janela-vantagens`), escolhas em `Abas`, campos com `Fld`, ações no rodapé `.rowacts.modalacts` (Fechar, depois as outras) | Instalar app, Pedir ajuda e Sugestões do Personalizador (`PedirAjuda` com `assunto`) |
+| Botões grandes de escolha ("o que você quer fazer?") | `GradeAtalhos` (`GradeAtalhos.tsx`) | Início e entrada do Personalizador |
 | Link com cara de botão | `a.botao` | Mesmo visual do `button` em qualquer lugar (WhatsApp, e-mail) |
 | Explicação | "i" (`Info`) ao lado da etiqueta ou do título | Nada de texto de apoio repetindo o "i" |
 | Botão de salvar no fim | `button.primary.salvarfim` | Largura toda, com ícone |

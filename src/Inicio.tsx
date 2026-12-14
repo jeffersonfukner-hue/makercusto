@@ -7,9 +7,10 @@ import { ABRIR_ABA_FIN, ABRIR_PEDIDO } from './domain/avisos'
 import { aberto, atrasado, rotuloStatus, type Pedido } from './domain/pedidos'
 import type { ItemFila } from './domain/fila'
 import { readStartPage, writeStartPage } from './storage'
+import { GradeAtalhos, type Atalho } from './GradeAtalhos'
 
 const guardar = (chave: string, valor: string) => () => { try { sessionStorage.setItem(chave, valor) } catch { /* sem armazenamento */ } }
-const ATALHOS: { nome: string; sub: string; icone: ReactNode; href: string; antes?: () => void; destaque?: boolean }[] = [
+const ATALHOS: Atalho[] = [
   { nome: 'Calcular um preço', sub: 'Peso, tempo e margem', icone: ICONES.calculadora, href: '#/calculadora', destaque: true },
   { nome: 'Novo pedido', sub: 'Cliente, itens e prazo', icone: ICONES.mais, href: '#/pedidos', antes: guardar('makercusto:novo-pedido', '1') },
   { nome: 'Ver um produto', sub: 'Custo, preço e lucro', icone: ICONES.produtos, href: '#/produto' },
@@ -55,13 +56,7 @@ export function Inicio({ nome, pedidos, fila, hoje, alertas, sobrouMes = null }:
       )}
       <section className="inicio-bloco" aria-labelledby="inicio-fazer">
         <h2 id="inicio-fazer">O que você quer fazer?</h2>
-        <div className="inicio-atalhos">
-          {ATALHOS.map((a) => (
-            <a key={a.nome} href={a.href} className={a.destaque ? 'destaque' : undefined} onClick={a.antes}>
-              {a.icone}<span><strong>{a.nome}</strong><small>{a.sub}</small></span>
-            </a>
-          ))}
-        </div>
+        <GradeAtalhos itens={ATALHOS} />
       </section>
       <div className="inicio-colunas">
         <section className="inicio-bloco" aria-labelledby="inicio-atencao">

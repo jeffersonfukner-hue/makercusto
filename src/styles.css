@@ -1435,14 +1435,14 @@ button.folha-fechar { margin-top: 4px; min-height: 44px }
 :root[data-tema="oficina"] .inicio-numeros a.ruim { background: #3a1a14; border-color: #3a1a14; color: #ffb4a3 }
 .inicio-bloco { background: var(--panel); border: 1px solid var(--line); border-radius: var(--raio); padding: 10px 12px; min-width: 0 }
 .inicio-bloco h2 { margin: 0 0 8px; font-family: var(--display); font-size: 1.02rem; color: var(--ink); font-weight: 700 }
-.inicio-atalhos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px }
-@media (min-width: 700px) { .inicio-atalhos { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) } }
-.inicio-atalhos a { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; min-height: 92px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--raio);
+.grade-atalhos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px }
+@media (min-width: 700px) { .grade-atalhos { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) } }
+.grade-atalhos a { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; min-height: 92px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--raio);
   background: var(--panel); color: var(--ink); text-decoration: none }
-.inicio-atalhos a:hover { border-color: var(--line-strong) }
-.inicio-atalhos a svg { width: 26px; height: 26px } .inicio-atalhos a span { display: flex; flex-direction: column; gap: 2px }
-.inicio-atalhos a strong { font-size: .98rem } .inicio-atalhos a small { font-size: .78rem; color: var(--mute) }
-.inicio-atalhos a.destaque { background: var(--menu-acao); border-color: var(--menu-acao); color: #fff } .inicio-atalhos a.destaque small { color: #ffffffd9 }
+.grade-atalhos a:hover { border-color: var(--line-strong) }
+.grade-atalhos a svg { width: 26px; height: 26px } .grade-atalhos a > span { display: flex; flex-direction: column; gap: 2px } .grade-atalhos strong .tag { margin-left: 6px; vertical-align: middle }
+.grade-atalhos a strong { font-size: .98rem } .grade-atalhos a small { font-size: .78rem; color: var(--mute) }
+.grade-atalhos a.destaque { background: var(--menu-acao); border-color: var(--menu-acao); color: #fff } .grade-atalhos a.destaque small { color: #ffffffd9 }
 .inicio-colunas { display: flex; flex-wrap: wrap; gap: var(--espaco) } .inicio-colunas > * { flex: 1 1 320px }
 .inicio .alertaspainel { margin: 0 }
 .inicio-lista { list-style: none; margin: 0; padding: 0 }
@@ -1566,6 +1566,7 @@ button.fp-espiar { width: 100%; margin-top: 8px; min-height: 44px; justify-conte
 .personalizador-aviso { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; padding: 10px 12px; margin: 0 0 10px; border: 1px solid var(--line); border-left: 3px solid var(--amber); border-radius: 6px; background: var(--amber-soft); color: var(--amber-ink) }
 .personalizador-aviso p { margin: 0; flex: 1 1 260px } .personalizador-aviso .tag.selo { margin-left: 0 }
 .personalizador-aviso button { display: inline-flex; align-items: center; gap: 6px }
+.personalizador-volta { display: flex; align-items: center; gap: 10px; margin: 0 0 8px }
 .personalizador-moldura { display: block; width: 100%; min-height: 640px; border: 0; background: transparent }
 @media (min-width: 900px) { .personalizador-moldura { height: calc(100dvh - 190px) } }
 /* Ficha de impressão (13/12/2026): "Como imprimir", do G-code. Fechada mostra um resumo; aberta, grupos em colunas. */
