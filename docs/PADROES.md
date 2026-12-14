@@ -77,6 +77,8 @@ Campo novo nunca nasce solto. Para cada campo, usar o componente da lista abaixo
 | Sugestão de compra | `compraSugerida` (`domain/compraSugerida.ts`), `CompraSugeridaPainel.tsx` | Painel; usa `faltaImprimir` e `usosDoItem` da fila e `candidatos` dos rolos |
 | Avisos do Painel | `avisosDoPainel` (`domain/avisos.ts`), `AvisosPainel.tsx` | Contas, faturas e sócios vencendo em 7 dias; clique abre o Financeiro na aba certa |
 | Janela | `Modal` (`Janela.tsx`) | Abre no `<body>`: pode ter formulário dentro de formulário sem recarregar a página |
+| Janela com chamada | `Modal` + topo `.janela-topo` (ícone ou marca, `.janela-chamada`, `.janela-vantagens`), escolhas em `Abas`, campos com `Fld`, ações no rodapé `.rowacts.modalacts` (Fechar, depois as outras) | Instalar app, Pedir ajuda e Sugestões do Personalizador (`PedirAjuda` com `assunto`) |
+| Link com cara de botão | `a.botao` | Mesmo visual do `button` em qualquer lugar (WhatsApp, e-mail) |
 | Explicação | "i" (`Info`) ao lado da etiqueta ou do título | Nada de texto de apoio repetindo o "i" |
 | Botão de salvar no fim | `button.primary.salvarfim` | Largura toda, com ícone |
 | Valor digitado novo em lista (ex.: loja, marca, cor na compra) | ao salvar, entra na lista da pessoa | As listas do app nunca mudam (no máximo são copiadas) |

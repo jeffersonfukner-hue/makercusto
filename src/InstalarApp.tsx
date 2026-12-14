@@ -59,11 +59,11 @@ function JanelaInstalar({ onClose }: { onClose: () => void }) {
   const direto = !!pedido && sistema === meu
   return (
     <Modal titulo="Instalar o MakerCusto" onClose={onClose} className="janela-instalar" foco="button.primary, .tabs button.on">
-      <div className="instalar-topo">
+      <div className="janela-topo">
         <IconeMarca tamanho={52} />
         <div>
-          <p className="instalar-chamada">Tenha o MakerCusto na tela de início</p>
-          <ul className="instalar-vantagens">
+          <p className="janela-chamada">Tenha o MakerCusto na tela de início</p>
+          <ul className="janela-vantagens">
             {['Abre num toque', 'Tela cheia', 'Atualiza sozinho'].map((v) => <li key={v}>{ICONES.check}<span>{v}</span></li>)}
           </ul>
         </div>
@@ -71,7 +71,7 @@ function JanelaInstalar({ onClose }: { onClose: () => void }) {
       {direto && (
         <button type="button" className="primary instalar-agora" onClick={() => void instalarAgora()}>{ICONES.instalar}<span>Instalar agora</span></button>
       )}
-      <p className="instalar-sub">{direto ? 'Ou faça à mão, passo a passo:' : 'Passo a passo:'}</p>
+      <p className="janela-sub">{direto ? 'Ou faça à mão, passo a passo:' : 'Passo a passo:'}</p>
       <Abas abas={abas} ativa={sistema === 'outro' ? ('' as never) : (sistema as keyof typeof NOME_SISTEMA)} onChange={setSistema} rotulo="Aparelho" rolar />
       <div role="tabpanel" id={`painel-${sistema}`} aria-labelledby={`tab-${sistema}`}>
         {passos.length > 0 && <ol className="instalar-passos">{passos.map((p) => <li key={p}><span>{destacar(p)}</span></li>)}</ol>}

@@ -1048,8 +1048,9 @@ button.caixa-addlargo svg { width: 20px; height: 20px }
 .formlista-form > .card2 { scroll-margin-top: calc(var(--navh, 0px) + 72px) }
 .ficha .rowacts.inline { display: inline-flex; margin: 0 0 0 8px; vertical-align: middle; gap: 4px }
 @media (min-width: 1024px) { .formlista.larga { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) } }
-.ficha .rowacts a.botao { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; min-height: 32px; border-radius: 7px; border: 1px solid var(--line); background: var(--field); color: var(--ink); font-size: .88rem; font-weight: 500; text-decoration: none }
-.ficha .rowacts a.botao:hover { background: var(--soft) }
+a.botao { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--field); color: var(--ink); font-size: .9rem; font-weight: 500; text-decoration: none; transition: background .15s, border-color .15s }
+a.botao:hover { border-color: var(--line-strong); background: var(--soft) }
+.ficha .rowacts a.botao { padding: 5px 12px; min-height: 32px; border-radius: 7px; font-size: .88rem }
 .fichaitens { margin: 0; padding-left: 1.1em } .fichaitens li { margin: 2px 0 }
 .lateral-val .pill { font-size: .72rem }
 .avisopartes ul { margin: 4px 0; padding-left: 1.1em } .avisopartes li { margin: 4px 0 } .avisopartes.ruim { box-shadow: inset 3px 0 0 var(--warn) }
@@ -1540,16 +1541,18 @@ button.fp-espiar { width: 100%; margin-top: 8px; min-height: 44px; justify-conte
 .iconbtn.instalarbtn { width: auto; gap: 6px; padding: 0 12px; color: var(--main); background: var(--soft); border-radius: var(--raio-campo) }
 .instalarbtn-txt { font-size: .85rem; font-weight: 600; white-space: nowrap }
 @media (max-width: 599px) { .iconbtn.instalarbtn { padding: 0; width: 40px } .instalarbtn-txt { display: none } }
-/* Janela: marca + vantagens no topo, ação direta em destaque, abas do app para o aparelho e passos numerados como na calculadora. */
-.modal.janela-instalar { width: min(500px, 100%) }
-.instalar-topo { display: flex; align-items: center; gap: 14px; padding: 14px; margin: 0 0 12px; background: var(--soft); border-radius: var(--raio-campo) }
-.instalar-topo .iconemarca { flex: none; background: var(--panel); border-radius: 14px; padding: 4px; box-shadow: var(--sombra) }
-.instalar-chamada { margin: 0 0 6px; font: 700 1.02rem/1.25 var(--display); color: var(--ink) }
-.instalar-vantagens { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 0; list-style: none; font-size: .85rem; color: var(--label) }
-.instalar-vantagens li { display: inline-flex; align-items: center; gap: 4px } .instalar-vantagens svg { color: var(--main) }
+/* Janela: marca + vantagens no topo, ação direta em destaque, abas do app para o aparelho e passos numerados como na calculadora.
+   O topo (janela-topo, janela-chamada, janela-vantagens, janela-sub) é o padrão das janelas com chamada: Instalar app e Pedir ajuda. */
+.modal.janela-instalar, .modal.janela-ajuda { width: min(500px, 100%) }
+.janela-topo { display: flex; align-items: center; gap: 14px; padding: 14px; margin: 0 0 12px; background: var(--soft); border-radius: var(--raio-campo) }
+.janela-topo .iconemarca, .janela-icone { flex: none; background: var(--panel); border-radius: 14px; padding: 4px; box-shadow: var(--sombra) }
+.janela-chamada { margin: 0 0 6px; font: 700 1.02rem/1.25 var(--display); color: var(--ink) }
+.janela-vantagens { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 0; list-style: none; font-size: .85rem; color: var(--label) }
+.janela-vantagens li { display: inline-flex; align-items: center; gap: 4px } .janela-vantagens svg { color: var(--main) }
+.janela-icone { display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; color: var(--main) } .janela-icone svg { width: 26px; height: 26px }
 .instalar-agora { display: flex; width: 100%; justify-content: center; gap: 8px; min-height: 48px; margin: 0 0 12px; font-size: 1rem }
-.instalar-sub { margin: 0 0 6px; font-size: .85rem; font-weight: 600; color: var(--mute) }
-.janela-instalar .tabs { margin-bottom: 10px }
+.janela-sub { margin: 0 0 6px; font-size: .85rem; font-weight: 600; color: var(--mute) }
+.janela-instalar .tabs, .janela-ajuda .tabs { margin-bottom: 10px }
 .instalar-passos { counter-reset: passo; list-style: none; margin: 0; padding: 0; display: grid; gap: 0 }
 .instalar-passos li { counter-increment: passo; display: flex; gap: 12px; align-items: flex-start; padding: 10px 2px; border-bottom: 1px solid var(--line); line-height: 1.45 }
 .instalar-passos li:last-child { border-bottom: 0 }
@@ -1565,7 +1568,6 @@ button.fp-espiar { width: 100%; margin-top: 8px; min-height: 44px; justify-conte
 .personalizador-aviso button { display: inline-flex; align-items: center; gap: 6px }
 .personalizador-moldura { display: block; width: 100%; min-height: 640px; border: 0; background: transparent }
 @media (min-width: 900px) { .personalizador-moldura { height: calc(100dvh - 190px) } }
-#ajuda-texto { width: 100%; box-sizing: border-box }
 /* Ficha de impressão (13/12/2026): "Como imprimir", do G-code. Fechada mostra um resumo; aberta, grupos em colunas. */
 .fichaimp { margin: 8px 0; border: 1px solid var(--line); border-radius: var(--raio-campo); background: var(--panel) }
 .fichaimp > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 10px 12px; cursor: pointer; list-style: none }

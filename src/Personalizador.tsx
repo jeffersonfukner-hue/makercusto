@@ -12,6 +12,7 @@ const ENDERECO = './ferramentas/personalizador/index.html'
 
 const FEEDBACK: AssuntoAjuda = {
   titulo: `${NOME_PERSONALIZADOR}: sugestão ou problema`,
+  chamada: `Ajude a deixar o ${NOME_PERSONALIZADOR} pronto`, vantagens: ['Cada mensagem é lida', 'Versão e tela vão junto'],
   pergunta: 'Conte o que aconteceu ou o que pode melhorar',
   exemplo: 'Ex.: o nome ficou solto no aro cônico com letra de 12 mm, ou: queria um modo para chaveiro',
   origem: NOME_PERSONALIZADOR.toLowerCase(),
