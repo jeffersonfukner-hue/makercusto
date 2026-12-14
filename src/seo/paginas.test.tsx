@@ -65,3 +65,22 @@ describe('páginas públicas das dicas', () => {
     expect(jsonLd({ a: '</script>' })).not.toContain('</script></script>')
   })
 })
+
+describe('dica em formato de artigo', () => {
+  const forte = DICAS.find((d) => d.id === 'peca-mais-resistente')!
+  it('artigo: h1, abertura, atalho para o checklist, uma seção por aba que muda e o checklist agrupado', () => {
+    const h = paginaDica(forte, [forte, gruda], o)
+    for (const t of ['<h1>Peça mais resistente</h1>', 'class="artigo-lead"', 'href="#checklist"', 'id="checklist"', 'id="aba-resistencia"', 'id="aba-na-mesa"',
+      'Esta dica mexe em <b>2 lugares</b>', 'Checklist: Peça mais resistente', 'Aparecem só as abas do fatiador que mudam', 'class="dica-grupo-cnt">0 de 4', 'class="dica-grupo-cnt">0 de 1',
+      'Na prática:', 'Nesta página', 'Dúvidas comuns', 'data-url="https://exemplo.pages.dev/dicas/peca-mais-resistente/"', 'href="/dicas/peca-nao-gruda/"']) expect(h).toContain(t)
+    expect(h.match(/<h1/g)).toHaveLength(1)
+    const ld = JSON.parse(h.match(/<script type="application\/ld\+json">(.*?)<\/script>/)![1])
+    expect(ld['@graph'].map((x: { '@type': string }) => x['@type'])).toEqual(['Article', 'BreadcrumbList'])
+    expect(descricaoDica(forte)).toContain('Sua peça quebra ou racha')
+  })
+  it('dica sem artigo continua só com o card', () => {
+    const h = paginaDica(gruda, [gruda], o)
+    expect(h).not.toContain('class="artigo"')
+    expect(h).not.toContain('class="dica-grupo"')
+  })
+})

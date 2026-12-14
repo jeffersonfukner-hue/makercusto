@@ -2,7 +2,11 @@
 export const TIPOS_DICA = ['Primeira camada', 'Acabamento', 'Cortar e emendar', 'Peças funcionais', 'Multicor', 'Ajustes e cuidados', 'Filamentos', 'Criar e vender com IA'] as const
 export type TipoDica = (typeof TIPOS_DICA)[number]
 
-export type Ajuste = { campo: string; onde: string; valor: string; opcional?: boolean }
+/** `aba`, `explica`, `exemplo` e `padrao` são da dica em formato de artigo: o checklist agrupa pela aba do fatiador
+ *  e o artigo explica cada ajuste (para que serve, exemplo prático e o valor que vem de fábrica). Sem eles, a dica fica só checklist. */
+export type Ajuste = { campo: string; onde: string; valor: string; opcional?: boolean; aba?: string; explica?: string; exemplo?: string; padrao?: string }
+/** Uma aba (ou lugar) do fatiador que a dica muda, com o caminho e um parágrafo de abertura. Só entram as abas que mudam. */
+export type AbaDica = { nome: string; onde: string; intro: string }
 /** O mesmo ajuste pode ter caminhos diferentes em cada fatiador. Sem diferença, uma variação só. */
 export type Variacao = { fatiador: string; ajustes: Ajuste[] }
 export type Print = { imagem: string; legenda: string }
@@ -34,7 +38,30 @@ export type Dica = {
   convite?: string
   /** Texto pronto para colar numa IA (ex.: Claude). O que está entre [colchetes] a pessoa troca. Aparece com botão Copiar. */
   prompt?: string
+  /** Dica em formato de artigo (bom para o Google): parágrafo de abertura e as abas do fatiador que mudam, na ordem do texto. */
+  intro?: string
+  abas?: AbaDica[]
 }
+
+/** A dica tem artigo quando tem abertura e as abas explicadas. Sem isso, continua só como checklist. */
+export const temArtigo = (d: Dica) => !!d.intro && !!d.abas?.length
+
+export type GrupoAjustes = { aba: string; itens: { a: Ajuste; i: number }[] }
+/** Agrupa os ajustes pela aba do fatiador, na ordem em que aparecem. `i` é a posição na lista (para o checklist).
+ *  Devolve null quando nenhum ajuste diz a aba: aí o checklist continua numa lista só. */
+export function agruparAjustes(ajustes: Ajuste[]): GrupoAjustes[] | null {
+  if (!ajustes.some((a) => a.aba)) return null
+  const g = new Map<string, GrupoAjustes>()
+  ajustes.forEach((a, i) => {
+    const k = a.aba ?? 'Outros ajustes'
+    if (!g.has(k)) g.set(k, { aba: k, itens: [] })
+    g.get(k)!.itens.push({ a, i })
+  })
+  return [...g.values()]
+}
+
+/** Âncora da aba no artigo (#aba-resistencia). */
+export const idAba = (nome: string) => `aba-${nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`
 
 /** Dicas publicadas mais recentes primeiro (para o bloco "Últimas dicas" da página inicial). Ignora id que não existe mais no código. */
 export function ultimasPublicadas(pub: { id: string; em: string }[], n = 4): Dica[] {
@@ -664,14 +691,19 @@ export const DICAS: Dica[] = [
     tipo: 'Peças funcionais',
     sintoma: 'A peça quebra ou racha no uso, geralmente "na camada".',
     quando: 'Suportes, ganchos, presilhas, peças de máquina e tudo que leva força.',
+    intro: 'Sua peça quebra ou racha no uso, quase sempre "na camada"? A força de uma peça impressa vem das paredes e da posição em que ela foi impressa, não do preenchimento. Veja o que mudar no fatiador, para que serve cada ajuste e qual valor usar.',
+    abas: [
+      { nome: 'Resistência', onde: 'Processo › Resistência', intro: 'É aqui que mora a força da peça. Paredes e camadas de topo e de base formam a casca; o preenchimento só segura essa casca por dentro.' },
+      { nome: 'Na mesa', onde: 'Vista 3D do fatiador', intro: 'Não é um número, é a posição da peça. E muda mais do que qualquer configuração.' },
+    ],
     variacoes: [{
       fatiador: ORCA,
       ajustes: [
-        { campo: 'Voltas da parede', onde: 'Processo › Resistência › Paredes', valor: '3 a 4' },
-        { campo: 'Camadas de topo e de base da casca', onde: 'Processo › Resistência › Cascas de topo/base', valor: '5' },
-        { campo: 'Densidade do preenchimento esparso', onde: 'Processo › Resistência › Preenchimento esparso', valor: '20 a 30%' },
-        { campo: 'Padrão de preenchimento esparso', onde: 'Processo › Resistência › Preenchimento esparso', valor: 'Giroide' },
-        { campo: 'Orientação', onde: 'Vista 3D: deite a peça para a força ir ao longo das camadas', valor: 'força ao longo da camada' },
+        { aba: 'Resistência', campo: 'Voltas da parede', onde: 'Processo › Resistência › Paredes', valor: '3 a 4', explica: 'Quantas linhas de contorno a impressora faz em volta da peça. Cada volta a mais engrossa a casca, e é a casca que aguenta dobrar e torcer.', exemplo: 'com bico de 0,4 mm, cada volta soma uns 0,4 mm de parede.' },
+        { aba: 'Resistência', campo: 'Camadas de topo e de base da casca', onde: 'Processo › Resistência › Cascas de topo/base', valor: '5', explica: 'Quantas camadas cheias fecham a peça em cima e embaixo. Mais camadas deixam o topo e a base firmes para parafuso, encaixe e apoio.' },
+        { aba: 'Resistência', campo: 'Densidade do preenchimento esparso', onde: 'Processo › Resistência › Preenchimento esparso', valor: '20 a 30%', explica: 'Quanto do miolo é preenchido. Passar disso deixa a peça mais pesada e demorada e quase não aumenta a força.' },
+        { aba: 'Resistência', campo: 'Padrão de preenchimento esparso', onde: 'Processo › Resistência › Preenchimento esparso', valor: 'Giroide', explica: 'O desenho do miolo. O giroide reparte a força por igual para todos os lados.' },
+        { aba: 'Na mesa', campo: 'Orientação', onde: 'Vista 3D: deite a peça para a força ir ao longo das camadas', valor: 'força ao longo da camada', explica: 'A peça é muito mais fraca entre uma camada e outra do que ao longo dela. Imagine onde ela quebraria: se for separando as camadas, gire até as camadas ficarem na direção da força.', exemplo: 'um gancho de parede impresso em pé quebra na camada; deitado de lado, aguenta muito mais.' },
       ],
     }],
     porque: 'A força está nas paredes, não no preenchimento. E a peça é muito mais fraca entre uma camada e outra do que ao longo dela, por isso a posição na mesa muda tudo.',

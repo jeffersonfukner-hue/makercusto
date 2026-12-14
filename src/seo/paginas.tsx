@@ -1,8 +1,8 @@
 // Páginas públicas das dicas (para o Google e para os links dos vídeos). Geradas no build por scripts/gerar-paginas.mjs,
 // só para as dicas publicadas pelo dono. Usam o mesmo card do app (CardDica): mudou a dica, muda a página.
 import { renderToStaticMarkup } from 'react-dom/server'
-import { CardDica, CardLink, ConviteCalculadora } from '../Dicas'
-import { DICAS, TIPOS_DICA, type Dica } from '../dicas'
+import { ArtigoDica, CardDica, CardLink, ConviteCalculadora, IndiceArtigo } from '../Dicas'
+import { DICAS, TIPOS_DICA, temArtigo, type Dica } from '../dicas'
 import { LINKS, TIPOS_LINK, type Link } from '../links'
 import { Logo } from '../Logo'
 import { REDIRECIONA } from './redireciona'
@@ -13,7 +13,7 @@ export type Opcoes = { site: string; css: string[]; verificacaoGoogle?: string }
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const corta = (s: string, n = 155) => (s.length <= n ? s : `${s.slice(0, n - 1).replace(/\s+\S*$/, '')}…`)
 
-export const descricaoDica = (d: Dica) => corta(d.sintoma ? `${d.sintoma} Checklist passo a passo para resolver, com os ajustes do fatiador.` : `${d.quando} Checklist passo a passo com os ajustes.`)
+export const descricaoDica = (d: Dica) => corta(d.intro ? d.intro : d.sintoma ? `${d.sintoma} Checklist passo a passo para resolver, com os ajustes do fatiador.` : `${d.quando} Checklist passo a passo com os ajustes.`)
 
 // Imagem de compartilhamento (WhatsApp, redes): 1200 × 630, em public/marca.
 export const IMAGEM_OG = '/marca/og-makercusto.png'
@@ -58,7 +58,7 @@ ${corpo}
 }
 
 // Checklist funcionando sem o app: marca, risca, conta e limpa. Pequeno e sem dependência.
-const SCRIPT = `(function(){var q=document.querySelector('.pp-busca');if(!q)return;var it=document.querySelectorAll('[data-busca]'),v=document.querySelector('.pp-vazio');function n(x){return x.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase()}q.addEventListener('input',function(){var t=n(q.value.trim()),k=0;it.forEach(function(e){var ok=!t||n(e.getAttribute('data-busca')).indexOf(t)>=0;e.hidden=!ok;if(ok)k++});document.querySelectorAll('.pp-grupo').forEach(function(g){g.hidden=!g.querySelector('[data-busca]:not([hidden])')});if(v)v.hidden=k>0})})();document.querySelectorAll('.dica').forEach(function(c){var b=c.querySelectorAll('.dica-lista input'),n=c.querySelector('.dica-cnt'),f=c.querySelector('.dica-barra span'),l=c.querySelector('.dica-limpar');function up(){var k=0;b.forEach(function(x){x.closest('li').classList.toggle('ok',x.checked);if(x.checked)k++});if(n)n.textContent=k+' de '+b.length;if(f)f.style.width=(b.length?k/b.length*100:0)+'%'}b.forEach(function(x){x.addEventListener('change',up)});if(l)l.addEventListener('click',function(){b.forEach(function(x){x.checked=false});up()})});document.querySelectorAll('.dica-copiar').forEach(function(b){b.addEventListener('click',function(){var t=b.parentNode.querySelector('[data-prompt]');if(t&&navigator.clipboard)navigator.clipboard.writeText(t.getAttribute('data-prompt')).then(function(){b.textContent='Copiado';setTimeout(function(){b.textContent='Copiar prompt'},2000)})})})`
+const SCRIPT = `(function(){var q=document.querySelector('.pp-busca');if(!q)return;var it=document.querySelectorAll('[data-busca]'),v=document.querySelector('.pp-vazio');function n(x){return x.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase()}q.addEventListener('input',function(){var t=n(q.value.trim()),k=0;it.forEach(function(e){var ok=!t||n(e.getAttribute('data-busca')).indexOf(t)>=0;e.hidden=!ok;if(ok)k++});document.querySelectorAll('.pp-grupo').forEach(function(g){g.hidden=!g.querySelector('[data-busca]:not([hidden])')});if(v)v.hidden=k>0})})();document.querySelectorAll('.dica').forEach(function(c){var b=c.querySelectorAll('.dica-lista input'),n=c.querySelector('.dica-cnt'),f=c.querySelector('.dica-barra span'),l=c.querySelector('.dica-limpar');function up(){var k=0;b.forEach(function(x){x.closest('li').classList.toggle('ok',x.checked);if(x.checked)k++});if(n)n.textContent=k+' de '+b.length;if(f)f.style.width=(b.length?k/b.length*100:0)+'%';c.querySelectorAll('.dica-grupo').forEach(function(g){var gb=g.querySelectorAll('input'),gk=0;gb.forEach(function(x){if(x.checked)gk++});var gc=g.querySelector('.dica-grupo-cnt');if(gc)gc.textContent=gk+' de '+gb.length})}b.forEach(function(x){x.addEventListener('change',up)});if(l)l.addEventListener('click',function(){b.forEach(function(x){x.checked=false});up()})});document.querySelectorAll('.dica-copiar').forEach(function(b){b.addEventListener('click',function(){var t=b.parentNode.querySelector('[data-prompt]');if(t&&navigator.clipboard)navigator.clipboard.writeText(t.getAttribute('data-prompt')).then(function(){b.textContent='Copiado';setTimeout(function(){b.textContent='Copiar prompt'},2000)})})});document.querySelectorAll('.artigo-copiar').forEach(function(b){b.addEventListener('click',function(){if(navigator.clipboard)navigator.clipboard.writeText(b.getAttribute('data-url')).then(function(){b.textContent='Link copiado';setTimeout(function(){b.textContent='Copiar link'},2000)})})})`
 
 function Topo() {
   return (
@@ -80,28 +80,50 @@ function Rodape() {
 
 export function paginaDica(d: Dica, publicadas: Dica[], o: Opcoes): string {
   const outras = publicadas.filter((x) => x.id !== d.id && x.tipo === d.tipo).concat(publicadas.filter((x) => x.id !== d.id && x.tipo !== d.tipo)).slice(0, 6)
+  const url = `${o.site}/dicas/${d.id}/`
+  const trilha = <nav className="pp-trilha" aria-label="Você está em"><a href="/">Início</a> › <a href="/dicas/">Dicas</a> › <span>{d.tipo}</span></nav>
+  const mais = !!outras.length && (
+    <section className="pp-mais">
+      <h2>Mais dicas</h2>
+      <ul>{outras.map((x) => <li key={x.id}><a href={`/dicas/${x.id}/`}>{x.titulo}</a> <small>{x.tipo}</small></li>)}</ul>
+    </section>
+  )
+  // Dica com artigo: texto explicado + checklist resumido, com o índice ao lado (embaixo no celular). Sem artigo: o card de sempre.
   const corpo = renderToStaticMarkup(
     <>
       <Topo />
-      <main className="wrap pp-main">
-        <nav className="pp-trilha" aria-label="Você está em"><a href="/">Início</a> › <a href="/dicas/">Dicas</a> › <span>{d.tipo}</span></nav>
-        <CardDica d={d} pagina hrefCalc="/#/calculadora" />
-        {!!outras.length && (
-          <section className="pp-mais">
-            <h2>Mais dicas</h2>
-            <ul>{outras.map((x) => <li key={x.id}><a href={`/dicas/${x.id}/`}>{x.titulo}</a> <small>{x.tipo}</small></li>)}</ul>
-          </section>
-        )}
-      </main>
+      {temArtigo(d) ? (
+        <main className="pp-artigo-wrap">
+          {trilha}
+          <div className="pp-artigo">
+            <ArtigoDica d={d} hrefCalc="/#/calculadora" url={url} />
+            <aside className="pp-lado"><IndiceArtigo d={d} />{mais}</aside>
+          </div>
+        </main>
+      ) : (
+        <main className="wrap pp-main">
+          {trilha}
+          <CardDica d={d} pagina hrefCalc="/#/calculadora" />
+          {mais}
+        </main>
+      )}
       <Rodape />
     </>,
   )
-  const ld = {
-    '@context': 'https://schema.org', '@type': 'Article', headline: d.titulo, description: descricaoDica(d), inLanguage: 'pt-BR',
-    mainEntityOfPage: `${o.site}/dicas/${d.id}/`, image: o.site + IMAGEM_OG,
+  const artigo = {
+    '@type': 'Article', headline: d.titulo, description: descricaoDica(d), inLanguage: 'pt-BR',
+    mainEntityOfPage: url, image: o.site + IMAGEM_OG,
     author: { '@type': 'Organization', name: 'MakerCusto', url: `${o.site}/` },
     publisher: { '@type': 'Organization', name: 'MakerCusto', logo: { '@type': 'ImageObject', url: `${o.site}/marca/icone-512.png` } },
   }
+  const ld = temArtigo(d)
+    ? { '@context': 'https://schema.org', '@graph': [artigo, {
+      '@type': 'BreadcrumbList', itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Início', item: `${o.site}/` },
+        { '@type': 'ListItem', position: 2, name: 'Dicas', item: `${o.site}/dicas/` },
+        { '@type': 'ListItem', position: 3, name: d.titulo, item: url },
+      ] }] }
+    : { '@context': 'https://schema.org', ...artigo }
   return casca(o, `${d.titulo} | Dicas de impressão 3D | MakerCusto`, descricaoDica(d), `/dicas/${d.id}/`, corpo, ld)
 }
 

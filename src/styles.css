@@ -443,6 +443,23 @@ html { min-height: 100vh; background-repeat: no-repeat }
 .dica-abrir { font-weight: 600; font-size: .88rem; padding: 4px 0 }
 .dica-prints { display: grid; gap: 12px; margin-top: 6px } .dica-prints figure { margin: 0 }
 .dica-prints img { display: block; width: 100%; max-width: 430px; height: auto; border-radius: 6px; border: 1px solid var(--line) } .dica-prints figcaption { font-size: .78rem; color: var(--mute); margin-top: 4px }
+/* Checklist agrupado pela aba do fatiador (dica com "aba" nos ajustes) */
+.dica-so-abas { margin: 0; font-size: .8rem; color: var(--mute); background: var(--chip); border-radius: 4px; padding: 6px 10px }
+.dica-grupo + .dica-grupo { margin-top: 4px }
+.dica-grupo-nome { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 4px 0 0; font-size: .74rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--amber) }
+.dica-grupo-cnt { font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--mute) }
+/* Explicação de cada ajuste (artigo e card) */
+.artigo-abas { display: grid; gap: 20px } .artigo-aba { scroll-margin-top: 12px }
+.artigo-aba :is(h2, h3) { margin: 0 0 6px; color: var(--ink); font-weight: 600 } .artigo-onde { margin: 0 0 2px; font-size: .72rem; letter-spacing: .05em; text-transform: uppercase; color: var(--mute) }
+.artigo-aba-intro { margin: 0 0 6px; color: var(--label) }
+.artigo-ajuste { border-top: 1px solid var(--line); padding: 12px 0 4px } .artigo-ajuste p { margin: 0 0 6px }
+.artigo-ajuste-topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; margin-bottom: 4px }
+.artigo-ajuste-topo :is(h3, h4) { margin: 0; font-size: 1rem; font-weight: 600 }
+.artigo-opcional { margin-left: 8px; font-size: .7rem; font-weight: 600; padding: 1px 6px; border-radius: 4px; background: var(--amber-soft); color: var(--amber-ink) }
+.artigo-valor { font-size: .85rem; background: var(--soft); color: var(--main); padding: 2px 8px; border-radius: 4px }
+.artigo-exemplo b { color: var(--amber) }
+.artigo-meta { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: .8rem; color: var(--mute) } .artigo-meta div { display: flex; gap: 4px } .artigo-meta dd { margin: 0; color: var(--label) }
+.dica-acoes .artigo-abas { margin-top: 6px } .dica-acoes .artigo-aba-intro, .dica-acoes .artigo-ajuste p { font-size: .88rem }
 .restante { max-width: 110px } .restante input { width: 100%; min-width: 0 } .restante i { font-style: normal; color: var(--mute); padding-left: 4px }
 .seis { display: grid; grid-template-columns: 1fr; gap: 12px } @media (min-width: 640px) { .seis { grid-template-columns: repeat(3, minmax(0, 1fr)) } } @media (min-width: 1000px) { .seis { grid-template-columns: repeat(6, minmax(0, 1fr)) } }
 
@@ -1122,6 +1139,26 @@ a.botao:hover { border-color: var(--line-strong); background: var(--soft) }
 .pp-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px }
 .pp-card { display: grid; gap: 4px; align-content: start; text-decoration: none; color: var(--ink) } .pp-card span { font-size: .86rem; color: var(--mute) } .pp-card:hover strong { color: var(--main) }
 .pp-rodape { max-width: 760px; margin: 24px auto 0; padding: 16px; border-top: 1px solid var(--line); font-size: .86rem; color: var(--mute) } .pp-rodape p { margin: 4px 0 }
+/* Dica em formato de artigo: texto + índice ao lado (desce no celular) */
+.pp-artigo-wrap { max-width: 1100px; margin: 0 auto; padding: 16px }
+.pp-artigo { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; margin-top: 10px }
+.pp-artigo .artigo { flex: 999 1 520px; min-width: 0; max-width: 760px }
+.pp-lado { flex: 1 1 220px; min-width: 0; display: grid; gap: 20px }
+.artigo { display: grid; gap: 22px; line-height: 1.6 } .artigo > * { margin: 0 }
+.artigo h1 { font-size: clamp(1.6rem, 4.5vw, 2.3rem); line-height: 1.15; margin: 0 }
+.artigo h2 { font-size: 1.35rem; margin: 0 0 6px; color: var(--ink); font-weight: 600 } .artigo section > p { margin: 0 0 8px }
+.artigo-lead { font-size: 1.1rem; color: var(--label) }
+.artigo-acoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.artigo-copiar { font-size: .88rem; padding: 6px 14px; min-height: 40px }
+.artigo-mapa { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; background: var(--panel); display: grid; gap: 8px } .artigo-mapa p { margin: 0; font-size: .88rem; color: var(--mute) } .artigo-mapa b { color: var(--ink) }
+.artigo-mapa nav { display: flex; flex-wrap: wrap; gap: 6px } .artigo-mapa a { text-decoration: none; color: var(--ink); background: var(--chip); border: 1px solid var(--line); padding: 4px 10px; border-radius: 4px; font-size: .86rem } .artigo-mapa small { color: var(--mute) }
+.artigo #sintoma, .artigo #porque, .artigo #duvidas, .artigo #checklist { scroll-margin-top: 12px }
+.dica-resumo { border: 1px solid var(--line-strong) }
+.artigo-duvidas details { border-top: 1px solid var(--line); padding: 10px 0 } .artigo-duvidas details:last-child { border-bottom: 1px solid var(--line) }
+.artigo-duvidas summary { cursor: pointer; font-weight: 600 } .artigo-duvidas details p { margin: 6px 0 0; color: var(--label) }
+.artigo-indice { border-left: 1px solid var(--line); padding-left: 14px; font-size: .88rem } .artigo-indice p { margin: 0 0 6px; font-size: .72rem; letter-spacing: .05em; text-transform: uppercase; color: var(--mute) }
+.artigo-indice ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px } .artigo-indice a { color: var(--label); text-decoration: none } .artigo-indice a.forte { color: var(--main); font-weight: 600 }
+.pp-lado .pp-mais { border-left: 1px solid var(--line); padding-left: 14px }
 
 /* Recibo e orçamento do pedido (ReciboPedido.tsx). Na impressão sai só o documento. */
 .modal.recibo { width: min(640px, 100%); max-height: min(90vh, 860px); overflow: auto }

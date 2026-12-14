@@ -181,3 +181,19 @@ describe('Criar e vender com IA', () => {
     expect(r.map((d) => d.id)).toEqual([c.id, b.id])
   })
 })
+
+describe('checklist agrupado pela aba do fatiador', () => {
+  it('agrupa na ordem em que as abas aparecem; sem aba, lista única', async () => {
+    const { agruparAjustes, idAba } = await import('./dicas')
+    const g = agruparAjustes([{ campo: 'a', onde: '', valor: '', aba: 'Qualidade' }, { campo: 'b', onde: '', valor: '', aba: 'Resistência' }, { campo: 'c', onde: '', valor: '', aba: 'Qualidade' }, { campo: 'd', onde: '', valor: '' }])!
+    expect(g.map((x) => [x.aba, x.itens.map((i) => i.i)])).toEqual([['Qualidade', [0, 2]], ['Resistência', [1]], ['Outros ajustes', [3]]])
+    expect(agruparAjustes([{ campo: 'a', onde: '', valor: '' }])).toBeNull()
+    expect(idAba('Na mesa')).toBe('aba-na-mesa')
+    expect(idAba('Resistência')).toBe('aba-resistencia')
+  })
+  it('no app, a dica com artigo mostra as abas no checklist e a explicação de cada ajuste', () => {
+    const d = DICAS.find((x) => x.id === 'peca-mais-resistente')!
+    const h = renderToString(<CardDica d={d} />)
+    for (const t of ['Aparecem só as abas', 'Resistência', 'Na mesa', 'Explicação de cada ajuste', 'Na prática:']) expect(h).toContain(t)
+  })
+})

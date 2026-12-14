@@ -35,6 +35,8 @@ Lista viva para usar depois em landing page, tutorial e vídeo. Sempre que entra
 
 - **Compare jeitos de fazer o mesmo produto**: inteiro x em partes, monocor x multicor, uma logo x outra, lado a lado. O app diz em frases qual dá mais lucro, qual rende mais por hora de máquina e quanto filamento vai para o lixo.
 
+- Dicas em formato de artigo: explica cada ajuste do fatiador (para que serve, valor e onde fica) e tem um atalho para o checklist pronto. Bom para o Google e para vídeos curtos.
+
 ## Em breve (ideias aprovadas)
 - Importa as vendas do Mercado Livre pela planilha do próprio ML: cada venda vira pedido com taxa, frete e lucro certos, sem digitar nada.
 - Manda o cálculo pronto no WhatsApp do cliente ou exporta em planilha do Excel, num toque.
