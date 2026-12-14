@@ -197,3 +197,18 @@ describe('checklist agrupado pela aba do fatiador', () => {
     for (const t of ['Aparecem só as abas', 'Resistência', 'Na mesa', 'Explicação de cada ajuste', 'Na prática:']) expect(h).toContain(t)
   })
 })
+
+describe('dicas em formato de artigo', () => {
+  it('toda dica com artigo tem aba e explicação em cada ajuste, e cada aba usada está descrita', () => {
+    const comArtigo = DICAS.filter((d) => d.intro)
+    expect(comArtigo.length).toBeGreaterThanOrEqual(14)
+    for (const d of comArtigo) {
+      const nomes = new Set(d.abas!.map((a) => a.nome))
+      for (const v of d.variacoes) for (const a of v.ajustes) {
+        expect(a.aba, `${d.id}: ${a.campo}`).toBeTruthy()
+        expect(a.explica, `${d.id}: ${a.campo}`).toBeTruthy()
+        expect(nomes.has(a.aba!), `${d.id}: aba ${a.aba}`).toBe(true)
+      }
+    }
+  })
+})

@@ -202,7 +202,7 @@ export function ArtigoDica({ d, hrefCalc, url }: { d: Dica; hrefCalc?: string; u
       </div>
       {!!grupos.length && (
         <div className="artigo-mapa">
-          <p>Esta dica mexe em <b>{grupos.length === 1 ? '1 lugar' : `${grupos.length} lugares`}</b> do fatiador. O resto do seu perfil fica como está.</p>
+          <p>Esta dica mexe em <b>{grupos.length === 1 ? '1 lugar' : `${grupos.length} lugares`}</b>. O que não aparece aqui fica como está no seu perfil.</p>
           <nav aria-label="Lugares que mudam">{grupos.map((g) => <a key={g.aba} href={`#${idAba(g.aba)}`}>{g.aba} <small>· {g.itens.length}</small></a>)}</nav>
         </div>
       )}

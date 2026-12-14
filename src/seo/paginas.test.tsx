@@ -56,12 +56,13 @@ describe('páginas públicas das dicas', () => {
     expect(sitemap([], o.site, '2026-12-11')).toContain('<loc>https://exemplo.pages.dev/privacidade/</loc>')
   })
   it('compartilhamento e dados estruturados: imagem OG e Article na dica', () => {
-    const h = paginaDica(DICAS[0], [DICAS[0]], o)
+    const sem = DICAS.find((d) => !d.intro)!
+    const h = paginaDica(sem, [sem], o)
     expect(h).toContain('<meta property="og:image" content="https://exemplo.pages.dev/marca/og-makercusto.png" />')
     expect(h).toContain('<meta name="twitter:card" content="summary_large_image" />')
     const ld = JSON.parse(h.match(/<script type="application\/ld\+json">(.*?)<\/script>/)![1])
     expect(ld['@type']).toBe('Article')
-    expect(ld.mainEntityOfPage).toBe(`https://exemplo.pages.dev/dicas/${DICAS[0].id}/`)
+    expect(ld.mainEntityOfPage).toBe(`https://exemplo.pages.dev/dicas/${sem.id}/`)
     expect(jsonLd({ a: '</script>' })).not.toContain('</script></script>')
   })
 })
@@ -79,7 +80,8 @@ describe('dica em formato de artigo', () => {
     expect(descricaoDica(forte)).toContain('Sua peça quebra ou racha')
   })
   it('dica sem artigo continua só com o card', () => {
-    const h = paginaDica(gruda, [gruda], o)
+    const sem = DICAS.find((d) => !d.intro)!
+    const h = paginaDica(sem, [sem], o)
     expect(h).not.toContain('class="artigo"')
     expect(h).not.toContain('class="dica-grupo"')
   })
