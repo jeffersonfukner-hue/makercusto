@@ -2,10 +2,14 @@
 // Sem conta: só a calculadora. Com conta: Grátis, Comunidade ou Pro. Conta nova ganha 7 dias de Comunidade (teste); o Pro só pago (decisão do dono, 30/11/2026).
 // A mesma regra vale no banco (gatilhos em supabase/migrations/20261130100000_planos.sql): a tela só explica.
 export type Plano = 'gratis' | 'comunidade' | 'pro'
-export const PLANOS: { id: Plano; nome: string; resumo: string }[] = [
-  { id: 'gratis', nome: 'Grátis', resumo: 'Calculadora completa, até 10 produtos guardados e um gostinho do resto, com limite por dia.' },
-  { id: 'comunidade', nome: 'Comunidade', resumo: 'Tudo para produzir: G-code, produtos com partes, estoque, painel e onde vender. Seus produtos entram na biblioteca de fichas técnicas.' },
-  { id: 'pro', nome: 'Pro', resumo: 'Tudo, sem limite por dia, mais pedidos, clientes, consignação, lucro por canal e controle financeiro. Seus produtos ficam privados.' },
+// destaques: 3 linhas curtas para os cartões (tela Planos e página inicial). A tabela completa é TABELA_PLANOS.
+export const PLANOS: { id: Plano; nome: string; resumo: string; destaques: string[] }[] = [
+  { id: 'gratis', nome: 'Grátis', resumo: 'Calculadora completa, até 10 produtos guardados e um gostinho do resto, com limite por dia.',
+    destaques: ['Calculadora básica e avançada', 'Até 10 produtos, 5 rolos e 1 impressora', 'G-code e Personalizador: 3 por dia'] },
+  { id: 'comunidade', nome: 'Comunidade', resumo: 'Tudo para produzir: G-code, produtos com partes, estoque, painel e onde vender. Seus produtos entram na biblioteca de fichas técnicas.',
+    destaques: ['Produtos, rolos e impressoras sem limite', 'G-code sem limite e produtos com várias partes', 'Estoque, painel completo e canais de venda'] },
+  { id: 'pro', nome: 'Pro', resumo: 'Tudo, sem limite por dia, mais pedidos, clientes, consignação, lucro por canal e controle financeiro. Seus produtos ficam privados.',
+    destaques: ['Tudo do Comunidade, sem limite por dia', 'Pedidos, clientes, produção e consignação', 'Financeiro: contas, cartões, sócios e resultado do mês'] },
 ]
 export const nomePlano = (p: Plano) => PLANOS.find((x) => x.id === p)!.nome
 const ORDEM: Record<Plano, number> = { gratis: 0, comunidade: 1, pro: 2 }

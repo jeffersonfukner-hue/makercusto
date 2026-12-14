@@ -6,6 +6,8 @@ export interface VagaFundador {
   vagas: number; ocupadas: number; fundador: boolean; naLista: boolean; posicao: number; pode: boolean
   precoMensal: number; precoAnual: number
 }
+/** Padrões de quando o banco ainda não respondeu (o banco manda os valores de verdade). */
+export const FUNDADOR_PADRAO = { vagas: 100, precoMensal: 1990, precoAnual: 19900 }
 export const restantes = (v: VagaFundador) => Math.max(0, v.vagas - v.ocupadas)
 
 /** Frase da situação da pessoa nos Fundadores. */

@@ -1015,8 +1015,8 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
   return (
     <main className="wrap">
       <Nav route="calculadora" account={account} />
-      {!user && !carregando && <LandingHero />}
-      <header className="top">
+      {!user && !carregando && <LandingHero onEntrar={onEntrar} />}
+      <header className="top" id="inicio-calc">
         {(() => { const t = <>Calculadora<Info label="Calculadora" text={`${basic ? 'O essencial para chegar a um preço.' : 'Todos os custos, o preço que você cobra e o lucro real.'} Os valores já preenchidos são exemplos: troque pelos seus. Sem o G-code, preencha à mão.`} /></>; return user ? <h1>{t}</h1> : <h2 className="h1">{t}</h2> })()}
         <BuscaCampo />
       </header>
@@ -1131,7 +1131,7 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
       </div>
       {quick === 'fil' && onAddFilament && <QuickFilament onAdd={onAddFilament} onClose={() => setQuick(null)} onSaved={(n) => { pendingFil.current = n }} />}
       {quick === 'prn' && onAddPrinter && <QuickPrinter onAdd={onAddPrinter} onClose={() => setQuick(null)} onSaved={(n) => { pendingPrn.current = n }} defaults={{ watts: form.watts, price: form.printerPrice, life: form.lifetimeHours }} />}
-      {!user && <LandingSections />}
+      {!user && <LandingSections onEntrar={onEntrar} />}
     </main>
   )
 }

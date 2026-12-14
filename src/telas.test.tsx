@@ -84,7 +84,10 @@ describe('telas: fornecedores, estoque e landing', () => {
   it('landing: promessa, planos honestos e sem formulário quando não há nuvem', () => {
     expect(renderToString(<LandingHero />)).toContain('Quanto custa de verdade')
     const html = renderToString(<LandingSections />)
-    expect(html).toContain('Sem conta'); expect(html).toContain('Conta grátis'); expect(html).toContain('em breve')
+    for (const t of ['Grátis', 'Comunidade', 'Pro', 'R$ 0', 'Fundadores do Pro', 'Como funciona', 'Dúvidas comuns', 'Importa o G-code', 'em breve']) expect(html).toContain(t)
+    expect(html).toMatch(/R\$\s14,90/); expect(html).toMatch(/R\$\s29,90/); expect(html).toMatch(/R\$\s19,90/)
+    expect(html).not.toContain('Entrar com Google') // sem login configurado, sem botão de entrar
+    expect(renderToString(<LandingHero onEntrar={() => {}} />)).toContain('Entrar com Google, grátis')
     expect(html).not.toContain('Quero ser avisado')
   })
 })

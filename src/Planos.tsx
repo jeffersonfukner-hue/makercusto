@@ -3,7 +3,7 @@ import { Tabela } from './Tabela'
 import { NOME_FORMA, PLANOS, PRECO_MENSAL, precoAnual, TABELA_PLANOS, avisoAssinatura, diasRestantes, emTeste, fimPago, nomePlano, renovaSozinho, type Assinatura, type Plano } from './domain/planos'
 import { diaBR, money } from './format'
 import { useState } from 'react'
-import { situacaoFundador, type VagaFundador } from './domain/fundadores'
+import { FUNDADOR_PADRAO, situacaoFundador, type VagaFundador } from './domain/fundadores'
 
 /** Tela Planos: o que cada plano libera e o plano da pessoa. A cobrança ainda não abriu (decisão do dono). */
 type ListaApi = { entrarNaLista: () => Promise<void>; sairDaLista: () => Promise<void> }
@@ -24,18 +24,7 @@ export function Planos({ assinatura, logado, onEntrar, fundador = null, listaApi
           {!teste && assinatura.efetivo === 'gratis' && <p>Calculadora completa, até 10 produtos guardados e, por dia, 3 importações de G-code, 3 arquivos do Personalizador e 5 leituras de anúncio. Para estoque, painel completo e vários canais, o Comunidade. Para tudo sem limite, pedidos e clientes, o Pro.</p>}
         </section>
       )}
-      <div className="plans tresplanos">
-        {PLANOS.map((p) => (
-          <div key={p.id} className={`card${atual === p.id ? ' plan-pro' : ''}`}>
-            <h3>{p.nome}{atual === p.id && <span className="tag">seu plano</span>}</h3>
-            <p>{p.resumo}</p>
-            {p.id === 'gratis'
-              ? <p className="note">Grátis para sempre.</p>
-              : <><p className="preco"><strong>{money(PRECO_MENSAL[p.id])}</strong> por mês</p>
-                  <p className="note">Ou {money(precoAnual(PRECO_MENSAL[p.id]))} por ano (12 meses pelo preço de 10). Cartão ou Pix.{p.id === 'comunidade' ? ' Teste grátis de 7 dias ao criar a conta.' : ''} Assinatura: em breve.</p></>}
-          </div>
-        ))}
-      </div>
+      <CartoesPlanos atual={atual} />
       <Fundadores v={fundador} logado={logado} api={listaApi} onMudou={onMudouLista} />
       <section className="card2">
         <h2>O que cada plano libera</h2>
@@ -48,11 +37,30 @@ export function Planos({ assinatura, logado, onEntrar, fundador = null, listaApi
   )
 }
 
+/** Cartões dos 3 planos: nome, preço, resumo e destaques. Mesmo componente na tela Planos e na página inicial. */
+export function CartoesPlanos({ atual = null, curto = false }: { atual?: Plano | null; curto?: boolean }) {
+  return (
+    <div className="plans tresplanos">
+      {PLANOS.map((p) => (
+        <div key={p.id} className={`card plano-card${atual === p.id ? ' plan-pro' : ''}${p.id === 'pro' ? ' plano-destaque' : ''}`}>
+          <h3>{p.nome}{atual === p.id && <span className="tag">seu plano</span>}{!atual && p.id === 'pro' && <span className="tag">mais completo</span>}</h3>
+          {p.id === 'gratis'
+            ? <p className="preco"><strong>R$ 0</strong> para sempre</p>
+            : <p className="preco"><strong>{money(PRECO_MENSAL[p.id])}</strong> por mês</p>}
+          {!curto && <p>{p.resumo}</p>}
+          <ul className="plano-destaques">{p.destaques.map((d) => <li key={d}>{d}</li>)}</ul>
+          {p.id !== 'gratis' && <p className="note">Ou {money(precoAnual(PRECO_MENSAL[p.id]))} por ano (12 meses pelo preço de 10). Cartão ou Pix.{p.id === 'comunidade' ? ' Teste grátis de 7 dias ao criar a conta.' : ''} Assinatura: em breve.</p>}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 /** Fundadores do Pro: preço travado, vagas, lista de espera e selo. Assinar abre com a cobrança. */
 function Fundadores({ v, logado, api, onMudou }: { v: VagaFundador | null; logado: boolean; api: ListaApi | null; onMudou?: () => void }) {
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
-  const mensal = v?.precoMensal ?? 1990, anual = v?.precoAnual ?? 19900
+  const mensal = v?.precoMensal ?? FUNDADOR_PADRAO.precoMensal, anual = v?.precoAnual ?? FUNDADOR_PADRAO.precoAnual
   const agir = async (f: () => Promise<void>) => {
     setOcupado(true); setErro('')
     try { await f(); onMudou?.() } catch (e) { setErro(e instanceof Error ? e.message : 'Não deu certo. Tente de novo.') } finally { setOcupado(false) }
@@ -60,7 +68,7 @@ function Fundadores({ v, logado, api, onMudou }: { v: VagaFundador | null; logad
   return (
     <section className="card2 fundadores">
       <h2>Fundadores do Pro <span className="tag selo">Fundador</span></h2>
-      <p>Os primeiros {v?.vagas ?? 100} assinantes do Pro pagam <strong>{money(mensal)} por mês</strong> (ou {money(anual)} por ano) para sempre, enquanto mantiverem a assinatura, e ganham o selo de Fundador. Se cancelar, a vaga vai para o próximo da lista de espera.</p>
+      <p>Os primeiros {v?.vagas ?? FUNDADOR_PADRAO.vagas} assinantes do Pro pagam <strong>{money(mensal)} por mês</strong> (ou {money(anual)} por ano) para sempre, enquanto mantiverem a assinatura, e ganham o selo de Fundador. Se cancelar, a vaga vai para o próximo da lista de espera.</p>
       {v && <p className="fundadores-situacao" role="status">{situacaoFundador(v)}</p>}
       {v && !v.fundador && v.pode && <p className="note">Assinar como Fundador: em breve, quando a cobrança abrir.</p>}
       {v && api && !v.fundador && (v.naLista
