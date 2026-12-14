@@ -15,7 +15,13 @@ const corta = (s: string, n = 155) => (s.length <= n ? s : `${s.slice(0, n - 1).
 
 export const descricaoDica = (d: Dica) => corta(d.sintoma ? `${d.sintoma} Checklist passo a passo para resolver, com os ajustes do fatiador.` : `${d.quando} Checklist passo a passo com os ajustes.`)
 
-function casca(o: Opcoes, titulo: string, descricao: string, caminho: string, corpo: string) {
+// Imagem de compartilhamento (WhatsApp, redes): 1200 × 630, em public/marca.
+export const IMAGEM_OG = '/marca/og-makercusto.png'
+
+// Dados estruturados (JSON-LD) para o Google entender a página. "<" escapado para não fechar o <script>.
+export const jsonLd = (x: object) => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, '\\u003c')}</script>`
+
+function casca(o: Opcoes, titulo: string, descricao: string, caminho: string, corpo: string, ld?: object) {
   const url = `${o.site}${caminho}`
   return `<!doctype html>
 <html lang="pt-BR">
@@ -31,7 +37,12 @@ function casca(o: Opcoes, titulo: string, descricao: string, caminho: string, co
 <meta property="og:description" content="${esc(descricao)}" />
 <meta property="og:url" content="${esc(url)}" />
 <meta property="og:locale" content="pt_BR" />
-${o.verificacaoGoogle ? `<meta name="google-site-verification" content="${esc(o.verificacaoGoogle)}" />\n` : ''}<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<meta property="og:site_name" content="MakerCusto" />
+<meta property="og:image" content="${esc(o.site + IMAGEM_OG)}" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+${ld ? `${jsonLd(ld)}\n` : ''}${o.verificacaoGoogle ? `<meta name="google-site-verification" content="${esc(o.verificacaoGoogle)}" />\n` : ''}<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -85,7 +96,13 @@ export function paginaDica(d: Dica, publicadas: Dica[], o: Opcoes): string {
       <Rodape />
     </>,
   )
-  return casca(o, `${d.titulo} | Dicas de impressão 3D | MakerCusto`, descricaoDica(d), `/dicas/${d.id}/`, corpo)
+  const ld = {
+    '@context': 'https://schema.org', '@type': 'Article', headline: d.titulo, description: descricaoDica(d), inLanguage: 'pt-BR',
+    mainEntityOfPage: `${o.site}/dicas/${d.id}/`, image: o.site + IMAGEM_OG,
+    author: { '@type': 'Organization', name: 'MakerCusto', url: `${o.site}/` },
+    publisher: { '@type': 'Organization', name: 'MakerCusto', logo: { '@type': 'ImageObject', url: `${o.site}/marca/icone-512.png` } },
+  }
+  return casca(o, `${d.titulo} | Dicas de impressão 3D | MakerCusto`, descricaoDica(d), `/dicas/${d.id}/`, corpo, ld)
 }
 
 const textoBusca = (d: Dica) => [d.titulo, d.tipo, d.sintoma ?? '', d.quando, ...d.variacoes.flatMap((v) => v.ajustes.map((x) => x.campo))].join(' ')
@@ -199,4 +216,5 @@ ${urls.map((u) => `  <url><loc>${esc(site + u)}</loc><lastmod>${hoje}</lastmod><
 `
 }
 
-export const robots = (site: string) => `User-agent: *\nAllow: /\n\nSitemap: ${site}/sitemap.xml\n`
+// /ferramentas/ é recurso do plano Pro (Personalizador): fica fora da busca.
+export const robots = (site: string) => `User-agent: *\nAllow: /\nDisallow: /ferramentas/\n\nSitemap: ${site}/sitemap.xml\n`

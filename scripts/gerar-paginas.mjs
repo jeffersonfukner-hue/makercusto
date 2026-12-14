@@ -42,6 +42,12 @@ let inicio = html.replace('<title>MakerCusto</title>', `<title>${TITULO}</title>
 const cabeca = [
   !/name="description"/.test(inicio) && `<meta name="description" content="${DESCRICAO}" />`,
   !/rel="canonical"/.test(inicio) && `<link rel="canonical" href="${site}/" />`,
+  !/property="og:image"/.test(inicio) && [`<meta property="og:site_name" content="MakerCusto" />`, `<meta property="og:image" content="${site}${mod.IMAGEM_OG}" />`, `<meta property="og:image:width" content="1200" />`, `<meta property="og:image:height" content="630" />`, `<meta name="twitter:card" content="summary_large_image" />`].join('\n    '),
+  !/application\/ld\+json/.test(inicio) && mod.jsonLd({
+    '@context': 'https://schema.org', '@type': 'WebApplication', name: 'MakerCusto', url: `${site}/`, description: DESCRICAO, inLanguage: 'pt-BR',
+    applicationCategory: 'BusinessApplication', operatingSystem: 'Web', image: `${site}${mod.IMAGEM_OG}`,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'BRL' },
+  }),
   !/property="og:url"/.test(inicio) && [`<meta property="og:type" content="website" />`, `<meta property="og:title" content="${TITULO}" />`, `<meta property="og:description" content="${DESCRICAO}" />`, `<meta property="og:url" content="${site}/" />`, `<meta property="og:locale" content="pt_BR" />`].join('\n    '),
   o.verificacaoGoogle && !inicio.includes('google-site-verification') && `<meta name="google-site-verification" content="${o.verificacaoGoogle.replace(/"/g, '')}" />`,
 ].filter(Boolean)

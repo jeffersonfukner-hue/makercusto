@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DICAS } from '../dicas'
 import { LINKS } from '../links'
-import { descricaoDica, paginaDica, paginaIndice, paginaPrivacidade, paginaSites, robots, sitemap } from './paginas'
+import { descricaoDica, jsonLd, paginaDica, paginaIndice, paginaPrivacidade, paginaSites, robots, sitemap } from './paginas'
 
 const o = { site: 'https://exemplo.pages.dev', css: ['/assets/index.css'] }
 const lisa = DICAS.find((d) => d.id === 'superficie-lisa-relevo')!
@@ -33,6 +33,7 @@ describe('páginas públicas das dicas', () => {
     expect(s).toContain('<loc>https://exemplo.pages.dev/dicas/peca-nao-gruda/</loc>')
     expect(s).toContain('<loc>https://exemplo.pages.dev/</loc>')
     expect(robots(o.site)).toContain('Sitemap: https://exemplo.pages.dev/sitemap.xml')
+    expect(robots(o.site)).toContain('Disallow: /ferramentas/')
   })
   it('escapa texto nas metas', () => {
     const d = { ...gruda, titulo: 'A "teste" <b>' }
@@ -53,5 +54,14 @@ describe('páginas públicas das dicas', () => {
     const h = paginaPrivacidade(o)
     for (const t of ['<link rel="canonical" href="https://exemplo.pages.dev/privacidade/" />', '<h1>Privacidade no MakerCusto</h1>', 'só o seu e-mail', 'sair da lista de espera', 'wa.me/5543998650196']) expect(h).toContain(t)
     expect(sitemap([], o.site, '2026-12-11')).toContain('<loc>https://exemplo.pages.dev/privacidade/</loc>')
+  })
+  it('compartilhamento e dados estruturados: imagem OG e Article na dica', () => {
+    const h = paginaDica(DICAS[0], [DICAS[0]], o)
+    expect(h).toContain('<meta property="og:image" content="https://exemplo.pages.dev/marca/og-makercusto.png" />')
+    expect(h).toContain('<meta name="twitter:card" content="summary_large_image" />')
+    const ld = JSON.parse(h.match(/<script type="application\/ld\+json">(.*?)<\/script>/)![1])
+    expect(ld['@type']).toBe('Article')
+    expect(ld.mainEntityOfPage).toBe(`https://exemplo.pages.dev/dicas/${DICAS[0].id}/`)
+    expect(jsonLd({ a: '</script>' })).not.toContain('</script></script>')
   })
 })
