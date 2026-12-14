@@ -28,3 +28,13 @@ export function classificarLinha(descricao: string, entrada: boolean, lancs: Lan
     deOnde: anterior ? `como da última vez com ${lido.contraparte || 'este CPF/CNPJ'}` : '',
   }
 }
+
+/** Movimentos antigos sem forma, quem e CPF/CNPJ: o que dá para completar lendo a descrição guardada. Não muda categoria nem valor. */
+export function completarPeloBanco(lancs: Lancamento[], clientes: Cliente[], fornecedores: Supplier[]): { antes: Lancamento; depois: Lancamento }[] {
+  return lancs.flatMap((l) => {
+    if ((l.tipo !== 'receita' && l.tipo !== 'despesa') || l.forma || l.contraparte || l.documento || !l.descricao.trim()) return []
+    const k = classificarLinha(l.descricao, l.tipo === 'receita', [], clientes, fornecedores)
+    if (!k.forma && !k.documento) return [] // sem sinal de texto de banco (Pix, TED, boleto, CNPJ...): pode ser descrição digitada, não mexe
+    return [{ antes: l, depois: { ...l, forma: k.forma, contraparte: k.contraparte, documento: k.documento, clienteId: l.clienteId || k.clienteId, fornecedorId: l.fornecedorId || k.fornecedorId } }]
+  })
+}

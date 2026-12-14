@@ -13,6 +13,11 @@ import { nomeMes, somarMes, type Lancamento } from './domain/financeiro'
 import type { Filament } from './domain/filament'
 import type { Pedido } from './domain/pedidos'
 import { money, pct } from './format'
+import { completarPeloBanco } from './domain/conciliacao/classificar'
+import { rotuloForma } from './domain/conciliacao/lerDescricao'
+import { formatarDocumento } from './domain/documento'
+import type { Cliente } from './domain/clientes'
+import type { Supplier } from './domain/supplier'
 
 type Periodo = 'mes' | 'trimestre' | 'ano' | '12meses'
 const PERIODOS: { value: Periodo; label: string }[] = [
@@ -27,9 +32,22 @@ function intervalo(p: Periodo, mes: string): { de: string; ate: string; rotulo: 
 }
 const sinal = (v: number) => (v < 0 ? `− ${money(-v)}` : money(v))
 
-export function Relatorios({ mes, pedidos, filamentos, lancs, plano, onPlano }: {
+export function Relatorios({ mes, pedidos, filamentos, lancs, plano, onPlano, clientes = [], fornecedores = [], onUpdateLanc }: {
   mes: string; pedidos: Pedido[]; filamentos: Filament[]; lancs: Lancamento[]; plano: PlanoContas; onPlano: (p: PlanoContas) => void
+  clientes?: Cliente[]; fornecedores?: Supplier[]; onUpdateLanc?: (l: Lancamento) => Promise<void>
 }) {
+  const completar = useMemo(() => completarPeloBanco(lancs, clientes, fornecedores), [lancs, clientes, fornecedores])
+  const [confirmar, setConfirmar] = useState(false)
+  const [fazendo, setFazendo] = useState('')
+  const completarTudo = async () => {
+    if (!onUpdateLanc) return
+    setConfirmar(false); let ok = 0
+    for (const x of completar) {
+      setFazendo(`Completando ${ok + 1} de ${completar.length}…`)
+      try { await onUpdateLanc(x.depois); ok++ } catch { /* segue com os outros; o que falhar continua na lista */ }
+    }
+    setFazendo(''); setMsg(ok === completar.length ? `${ok} movimentos completados com forma e quem pagou ou recebeu.` : `${ok} de ${completar.length} completados. Os outros continuam na lista para tentar de novo.`)
+  }
   const [periodo, setPeriodo] = useState<Periodo>('mes')
   const [regime, setRegime] = useState<Regime>('competencia')
   const [ajustar, setAjustar] = useState(false)
@@ -53,13 +71,26 @@ export function Relatorios({ mes, pedidos, filamentos, lancs, plano, onPlano }: 
           {(['competencia', 'caixa'] as const).map((r) => (
             <button key={r} type="button" aria-pressed={regime === r} className={regime === r ? 'on' : undefined} onClick={() => setRegime(r)}>{r === 'competencia' ? 'Competência' : 'Caixa'}</button>
           ))}
-          <Info label="Competência ou caixa" text="Competência: a venda conta no mês em que o pedido foi entregue, com o custo das peças vendidas; compras de material vão para o estoque. Caixa: conta quando o dinheiro entrou ou saiu, e o material comprado é custo no mês em que foi pago." />
+          <Info label="Competência ou caixa" text="Competência: a venda conta no mês em que o pedido foi entregue, com o custo das peças vendidas (material, energia, máquina, seu tempo e falhas); compras de material vão para o estoque e a conta de luz aparece embaixo, sem contar duas vezes. Caixa: conta quando o dinheiro entrou ou saiu, e o material comprado é custo no mês em que foi pago." />
         </div>
         <button type="button" onClick={() => setAjustar(true)}>{ICONES.cadastros}<span>Ajustar grupos</span></button>
         <button type="button" className="primary" onClick={() => void exportar()}>{ICONES.baixar}<span>Exportar planilha</span></button>
       </div>
       <p className="note rel-periodo">{iv.rotulo} · regime de {regime === 'competencia' ? 'competência' : 'caixa'}. O mês de referência é o da barra lá em cima.</p>
       <Aviso info={msg} />
+      {onUpdateLanc && completar.length > 0 && !fazendo && (
+        <div className="rel-completar">
+          <p><strong>{completar.length} {completar.length === 1 ? 'movimento antigo está' : 'movimentos antigos estão'} sem forma ou sem quem pagou.</strong> Dá para completar lendo o texto do banco guardado na descrição. A categoria e o valor não mudam.</p>
+          {!confirmar ? <button type="button" onClick={() => setConfirmar(true)}>Ver e completar</button> : <>
+            <ul className="espiar-lista">{completar.slice(0, 5).map((x) => (
+              <li key={x.antes.id}><span>{x.antes.descricao}<small>{[rotuloForma(x.depois.forma ?? ''), x.depois.contraparte, x.depois.documento ? formatarDocumento(x.depois.documento) : ''].filter(Boolean).join(' · ')}</small></span></li>
+            ))}</ul>
+            {completar.length > 5 && <p className="note">e mais {completar.length - 5}.</p>}
+            <p className="rowacts"><button type="button" className="primary" onClick={() => void completarTudo()}>Completar {completar.length}</button><button type="button" onClick={() => setConfirmar(false)}>Cancelar</button></p>
+          </>}
+        </div>
+      )}
+      {fazendo && <p className="note" role="status">{fazendo}</p>}
       <CartoesResumo itens={[
         { rotulo: 'Receita bruta', valor: money(d.receitaBruta) },
         { rotulo: 'Lucro bruto', valor: sinal(d.lucroBruto), sub: d.receitaLiquida > 0 ? `${pct(d.lucroBruto / d.receitaLiquida)} da receita líquida` : undefined, sinal: (d.lucroBruto < 0 ? 'ruim' : '') as Sinal },

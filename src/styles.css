@@ -1600,3 +1600,5 @@ button.fp-espiar { width: 100%; margin-top: 8px; min-height: 44px; justify-conte
 .rel-ranking h3 { display: flex; align-items: center; gap: 6px }
 .rel-valores { display: flex; flex-direction: column; align-items: flex-end; gap: 1px } .rel-valores .gain { color: var(--main) } .rel-valores .loss { color: var(--warn) }
 .espiar-lista.plano li select { max-width: 55%; min-height: 40px }
+.rel-completar { border: 1px solid var(--amber); background: var(--amber-soft); color: var(--amber-ink); border-radius: var(--raio); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px }
+.rel-completar p { margin: 0 } .rel-completar .espiar-lista li { color: var(--ink) }

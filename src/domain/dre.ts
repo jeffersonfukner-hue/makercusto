@@ -23,6 +23,7 @@ export type PlanoContas = Record<string, Grupo> // chave: categoria sem acento e
 export type Regime = 'competencia' | 'caixa'
 
 const chave = (c: string) => foldText(c.trim())
+const ehMaterial = (c: string) => /filamento|resina|embalagem|insumo|tinta|cola|ima\b|argola|material|corrente|chaveiro|pecas e ferramentas/.test(chave(c))
 /** Grupo que o app sugere para cada categoria (o dono ajusta no plano de contas). */
 export function grupoPadrao(categoria: string, entrada: boolean): Grupo {
   const c = chave(categoria)
@@ -31,6 +32,8 @@ export function grupoPadrao(categoria: string, entrada: boolean): Grupo {
   if (/imposto|das\b|simples|icms|iss\b|comissao|taxa de venda|marketplace/.test(c)) return 'deducao'
   if (/tarifa|juros|iof|taxas bancarias|anuidade|banco/.test(c)) return 'financeiro'
   if (/filamento|resina|embalagem|frete|insumo|tinta|cola|ima\b|argola|material|pecas e ferramentas|corrente|chaveiro/.test(c)) return 'custo'
+  // Energia: a conta de luz é custo de produção (a impressora gasta). Na competência ela já está no custo das peças vendidas, que estima energia.
+  if (/energia|luz\b|eletric/.test(c)) return 'custo'
   return 'despesa'
 }
 export const grupoDe = (categoria: string, entrada: boolean, plano: PlanoContas): Grupo => plano[chave(categoria)] ?? grupoPadrao(categoria, entrada)
@@ -93,7 +96,9 @@ export function montarDre(o: { pedidos: Pedido[]; filamentos: Filament[]; lancs:
     const entrada = l.tipo === 'receita'
     const grupo = grupoDe(l.categoria, entrada, o.plano)
     if (grupo === 'fora') { somar(g.fora, l.categoria, entrada ? v : -v); continue }
-    if (grupo === 'custo' && comp && !entrada) { somar(g.fora, 'Compras para o estoque', -v); continue }
+    // Competência: o custo das peças vendidas já traz material, energia, máquina, seu tempo e falhas. Compra de material vai para o estoque;
+    // os outros custos (como a conta de luz) aparecem embaixo para conferir, sem descontar duas vezes.
+    if (grupo === 'custo' && comp && !entrada) { somar(g.fora, ehMaterial(l.categoria) ? 'Compras para o estoque' : `${l.categoria} (já no custo das peças)`, -v); continue }
     if (grupo === 'financeiro') { somar(g.financeiro, l.categoria, entrada ? v : -v); continue }
     // receita, dedução, custo e despesa guardam o valor positivo; a conta desconta na hora certa. Entrada classificada como custo/despesa reduz o grupo.
     somar(g[grupo], l.categoria, entrada === (grupo === 'receita') ? v : -v)

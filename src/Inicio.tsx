@@ -2,6 +2,7 @@
 // Saudação, quatro números do dia, botões grandes do que mais se faz, os mesmos alertas do Painel e os pedidos em andamento.
 import { useState, type ReactNode } from 'react'
 import { ICONES } from './Icones'
+import { money } from './format'
 import { ABRIR_ABA_FIN, ABRIR_PEDIDO } from './domain/avisos'
 import { aberto, atrasado, rotuloStatus, type Pedido } from './domain/pedidos'
 import type { ItemFila } from './domain/fila'
@@ -23,7 +24,8 @@ const saudacao = (h: number) => (h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Bo
 const dataLonga = (d: Date) => d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase())
 const dataCurta = (iso: string) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : 'sem data')
 
-export function Inicio({ nome, pedidos, fila, hoje, alertas }: {
+export function Inicio({ nome, pedidos, fila, hoje, alertas, sobrouMes = null }: {
+  sobrouMes?: number | null // o mesmo "sobrou" da barra do Financeiro; null sem o Financeiro no plano
   nome: string; pedidos: Pedido[] | null; fila: ItemFila[] | null; hoje: string; alertas: ReactNode
 }) {
   const [start, setStart] = useState(readStartPage)
@@ -46,7 +48,9 @@ export function Inicio({ nome, pedidos, fila, hoje, alertas }: {
           <a href="#/pedidos" className="escuro"><strong>{abertos.length}</strong><span>para entregar</span></a>
           <a href="#/producao"><strong>{naFila}</strong><span>na fila de impressão</span></a>
           <a href="#/pedidos" className={atrasados.length ? 'ruim' : ''}><strong>{atrasados.length}</strong><span>{atrasados.length === 1 ? 'pedido atrasado' : 'pedidos atrasados'}</span></a>
-          <a href="#/pedidos" className="bom"><strong>{entreguesMes}</strong><span>entregues no mês</span></a>
+          {sobrouMes !== null
+            ? <a href="#/financeiro" className={sobrouMes < 0 ? 'ruim' : 'bom'}><strong>{sobrouMes < 0 ? `− ${money(-sobrouMes)}` : money(sobrouMes)}</strong><span>sobrou no mês</span></a>
+            : <a href="#/pedidos" className="bom"><strong>{entreguesMes}</strong><span>entregues no mês</span></a>}
         </div>
       )}
       <section className="inicio-bloco" aria-labelledby="inicio-fazer">

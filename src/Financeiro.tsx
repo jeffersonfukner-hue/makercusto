@@ -134,7 +134,8 @@ export function Financeiro({ plano = {}, onPlano = () => {}, clientes = [], forn
         { chave: 'relatorios', titulo: 'Relatórios' },
       ]} />
       <div role="tabpanel" id="painel-relatorios" aria-labelledby="tab-relatorios" hidden={aba !== 'relatorios'}>
-        {aba === 'relatorios' && <Relatorios mes={mes} pedidos={pedidos} filamentos={filamentos} lancs={lancs} plano={plano} onPlano={onPlano} />}
+        {aba === 'relatorios' && <Relatorios mes={mes} pedidos={pedidos} filamentos={filamentos} lancs={lancs} plano={plano} onPlano={onPlano}
+          clientes={clientes} fornecedores={fornecedores} onUpdateLanc={onUpdateLanc} />}
       </div>
       <div role="tabpanel" id="painel-resultado" aria-labelledby="tab-resultado" hidden={aba !== 'resultado'}>
         <Resultado r={r} antes={antes.sobrou} mesAntes={nomeMes(somarMes(mes, -1))} aportes={aportesDoMes(lancs, mes)} aDevolver={aDevolver} />

@@ -30,13 +30,14 @@ describe('DRE', () => {
     expect(grupoPadrao('Tarifa do banco', false)).toBe('financeiro')
     expect(grupoPadrao('Rendimento', true)).toBe('financeiro')
     expect(grupoPadrao('Equipamentos', false)).toBe('fora')
-    expect(grupoPadrao('Energia', false)).toBe('despesa')
+    expect(grupoPadrao('Energia', false)).toBe('custo')
+    expect(grupoPadrao('Aluguel', false)).toBe('despesa')
   })
   it('caixa: vendas recebidas, compras de material como custo, a pagar e fora do período não entram', () => {
     const d = montarDre({ pedidos: [P({})], filamentos: [], lancs, plano: {}, de: '2026-12', ate: '2026-12', regime: 'caixa' })
     expect(d.receitaBruta).toBe(10000 + 2000)
     expect(d.receitaLiquida).toBe(12000 - 1000 - 7600) // taxa recebida (100% pago) + DAS
-    expect(d.lucroBruto).toBe(3400 - 8900)
+    expect(d.lucroBruto).toBe(3400 - 8900 - 18000) // caixa: material e conta de luz são custo
     expect(d.resultadoOperacional).toBe(-5500 - 18000 - 50000)
     expect(d.resultado).toBe(-73500 + 300 - 1290)
     expect(d.fora.map((x) => x.nome)).toEqual(expect.arrayContaining(['Equipamentos', 'Divisão de lucro e retiradas']))
@@ -47,11 +48,13 @@ describe('DRE', () => {
     expect(d.deducoes.reduce((t, x) => t + x.valor, 0)).toBe(1000 + 600 + 7600)
     expect(d.custos).toEqual([{ nome: 'Custo das peças vendidas', valor: 3000 }])
     expect(d.fora.find((x) => x.nome === 'Compras para o estoque')?.valor).toBe(-8900)
+    expect(d.fora.find((x) => x.nome === 'Energia (já no custo das peças)')?.valor).toBe(-18000 - 99999) // competência conta também a pagar; não desconta duas vezes
+    expect(d.despesas.find((x) => x.nome === 'Energia')).toBeUndefined()
   })
   it('o dono muda o grupo de uma categoria', () => {
-    const plano = parsePlano(ajustarGrupo({}, 'Energia', 'custo'))
+    const plano = parsePlano(ajustarGrupo({}, 'Energia', 'despesa'))
     const d = montarDre({ pedidos: [], filamentos: [], lancs, plano, de: '2026-12', ate: '2026-12', regime: 'caixa' })
-    expect(d.custos.find((x) => x.nome === 'Energia')?.valor).toBe(18000)
+    expect(d.despesas.find((x) => x.nome === 'Energia')?.valor).toBe(18000)
     expect(parsePlano({ energia: 'xpto', x: 'custo' })).toEqual({ x: 'custo' })
   })
   it('relatórios por quem e por forma, e a planilha', () => {

@@ -48,6 +48,7 @@ import { BuscaCampo, Cabecalho } from './BuscaCampo'
 import { idCampo, ListaFaltas } from './Pendencias'
 import { useTabEntreCampos } from './Teclado'
 import { MenuPrincipal } from './Menu'
+import { mesDe as mesDeData, resultadoMes } from './domain/financeiro'
 import type { PlanoContas } from './domain/dre'
 import { Inicio } from './Inicio'
 import { ChamadaConta, ROTAS_LIVRES, simulandoAssinatura, simulandoFundador, simulandoPlano, simulandoSemConta, TelaBloqueada } from './SemConta'
@@ -679,7 +680,8 @@ export default function App() {
     return (
       <main className="wrap">
         <Nav route="inicio" account={account} />
-        <Inicio nome={perfil?.nome ?? ''} hoje={hojeISO()} pedidos={!plano || pode(plano, 'pedidos') ? ped.items : null} fila={!plano || pode(plano, 'pedidos') ? fila.items : null}
+        <Inicio nome={perfil?.nome ?? ''} hoje={hojeISO()}
+          sobrouMes={!plano || pode(plano, 'financeiro') ? resultadoMes({ pedidos: ped.items, filamentos: fil.items, lancs: lan.items, contas: cfx.items, mes: mesDeData(hojeISO()), hoje: hojeISO() }).sobrou : null} pedidos={!plano || pode(plano, 'pedidos') ? ped.items : null} fila={!plano || pode(plano, 'pedidos') ? fila.items : null}
           alertas={al.some(Boolean) ? <AlertasPainel alertas={al} /> : null} />
       </main>
     )
