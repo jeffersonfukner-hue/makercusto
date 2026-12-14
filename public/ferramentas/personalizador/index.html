@@ -23,6 +23,7 @@
   [hidden] { display: none !important; }
   /* Modalidade (?modo=chaveiro): mostra só o que é dela. */
   [data-modo=chaveiro] .so-redondas, [data-modo=redondas] .so-chaveiro { display: none !important; }
+  legend .selo { font-size: .72rem; font-weight: 700; padding: 1px 7px; border-radius: 99px; background: var(--warn-bg); color: var(--warn); margin-left: 6px; vertical-align: middle; }
   .formas { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin-bottom: 10px; }
   .formas button { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 68px; padding: 8px 4px; font-size: .82rem; }
   .formas button svg { width: 28px; height: 28px; }
@@ -303,11 +304,38 @@
         <p class="dica">O nome segue a forma do aro (inclusive a inclinação) e fica na frente. A costura já sai marcada atrás, do lado oposto ao nome.</p>
       </fieldset>
 
+      <fieldset>
+        <legend>Configuração de impressão <span class="selo">em teste</span></legend>
+        <label class="check"><input type="checkbox" id="cfgLevar" checked> Levar a configuração dentro do arquivo</label>
+        <div class="grid" id="cfgCampos">
+          <label>Densidade do preenchimento <span class="u">(%)</span>
+            <input type="number" id="cfgDens" value="10" min="0" max="100" step="5">
+          </label>
+          <label>Padrão de preenchimento
+            <select id="cfgPadrao">
+              <option value="adaptivecubic">Cúbico Adaptativo</option>
+              <option value="gyroid">Giroide</option>
+              <option value="grid">Grade</option>
+              <option value="cubic">Cúbico</option>
+              <option value="rectilinear">Retilíneo</option>
+              <option value="honeycomb">Favo de mel</option>
+            </select>
+          </label>
+          <label>Filamento da peça
+            <select id="cfgFilPeca"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+          </label>
+          <label>Filamento do nome
+            <select id="cfgFilNome"><option>1</option><option selected>2</option><option>3</option><option>4</option></select>
+          </label>
+        </div>
+        <p class="dica">O arquivo já abre no fatiador com o preenchimento e o filamento de cada peça (número do slot do AMS/ACE). Se o seu fatiador não abrir o arquivo, desmarque e baixe de novo.</p>
+      </fieldset>
+
       <div class="botoes">
         <button type="button" class="principal" id="baixar3mf" disabled>Baixar .3mf</button>
         <button type="button" id="baixarStl" disabled>Baixar STLs</button>
       </div>
-      <p class="dica">No fatiador, o arquivo abre como um objeto só com duas peças: "Aro" e "Nome". Clique em cada peça para trocar o filamento.</p>
+      <p class="dica">No fatiador, o arquivo abre como um objeto só com duas peças: a peça e o "Nome". Com a configuração ligada, cada peça já vem com o filamento escolhido acima.</p>
 
       <details>
         <summary>Como as medidas funcionam</summary>
@@ -1104,26 +1132,13 @@ function malhaInterna(g, costura = false) { return malhaXML(g, 0, '', costura).r
 // Um .3mf com várias peças lado a lado; cada peça = base + nome, como um objeto só.
 function montar3MFLote(itens, aroMalha, largura, nomeBase = 'Aro') {
   const col = Math.ceil(Math.sqrt(itens.length)), lin = Math.ceil(itens.length / col), passo = largura + 6;
-  const res = [], build = [];
-  itens.forEach((it, i) => {
-    const idA = i * 3 + 1, idN = i * 3 + 2, idG = i * 3 + 3, titulo = xmlAttr(it.titulo);
-    res.push(`<object id="${idA}" name="${nomeBase}" type="model">${aroMalha}</object>`);
-    res.push(`<object id="${idN}" name="Nome" type="model">${malhaInterna(it.g)}</object>`);
-    res.push(`<object id="${idG}" name="${titulo}" type="model"><components><component objectid="${idA}"/><component objectid="${idN}"/></components></object>`);
+  return pacote3MF(itens.map((it, i) => {
     const x = ((i % col) - (col - 1) / 2) * passo, y = (((lin - 1) / 2) - Math.floor(i / col)) * passo;
-    build.push(`<item objectid="${idG}" transform="1 0 0 0 1 0 0 0 1 ${x.toFixed(3)} ${y.toFixed(3)} 0"/>`);
-  });
-  const modelo = `<?xml version="1.0" encoding="UTF-8"?>
-<model unit="millimeter" xml:lang="pt-BR" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">
-<metadata name="Application">MakerCusto Personalizador</metadata>
-<resources>${res.join('')}</resources>
-<build>${build.join('')}</build>
-</model>`;
-  const tipos = `<?xml version="1.0" encoding="UTF-8"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>`;
-  const rels = `<?xml version="1.0" encoding="UTF-8"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>`;
-  return zipSync({ '[Content_Types].xml': strToU8(tipos), '_rels/.rels': strToU8(rels), '3D/3dmodel.model': strToU8(modelo) }, { level: 6 });
+    return { id: i * 3 + 3, nome: it.titulo, transform: `1 0 0 0 1 0 0 0 1 ${x.toFixed(3)} ${y.toFixed(3)} 0`, partes: [
+      { id: i * 3 + 1, nome: nomeBase, xml: `<object id="${i * 3 + 1}" name="${xmlAttr(nomeBase)}" type="model">${aroMalha}</object>` },
+      { id: i * 3 + 2, nome: 'Nome', g: it.g },
+    ] };
+  }), 'Lote');
 }
 const limparNome = (t) => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase();
 async function gerarLote() {
@@ -1196,24 +1211,53 @@ async function baixar(dados, nome, tipo, usos = 1) {
   const a = document.createElement('a'); a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
-function gerar3MF(pecas, tituloObj) {
-  if (!pecas) { pecas = [[atual.gAro, atual.nomeBase]]; if (atual.gNome) pecas.push([atual.gNome, 'Nome']); }
-  const objetos = [], idGrupo = pecas.length + 1;
-  let comps = '';
-  pecas.forEach(([g, nome], i) => { objetos.push(malhaXML(g, i + 1, nome, nome !== 'Nome')); comps += `<component objectid="${i + 1}"/>`; });
-  const titulo = (tituloObj || (atual.nomeBase + ' ' + (atual.p.nome || ''))).replace(/[<>&"]/g, '').trim();
+// Configuração para o fatiador (14/12/2026): preenchimento por objeto e filamento por peça, no Metadata/model_settings.config,
+// o mesmo lugar onde o Anycubic Slicer Next / Orca / Bambu guardam (conferido num projeto salvo pelo dono). A marca de formato
+// "BambuStudio-" no Application é o que esses fatiadores olham para ler esse arquivo; sem a opção, o .3mf sai simples como antes.
+const CFG_CHAVE = 'personalizador-cfg', MESA = 260;
+function lerCfg() {
+  const cfg = { levar: $('cfgLevar').checked, dens: Math.max(0, Math.min(100, parseFloat($('cfgDens').value) || 0)), padrao: $('cfgPadrao').value,
+    filPeca: $('cfgFilPeca').value, filNome: $('cfgFilNome').value };
+  try { localStorage.setItem(CFG_CHAVE, JSON.stringify({ cfgLevar: cfg.levar, cfgDens: String(cfg.dens), cfgPadrao: cfg.padrao, cfgFilPeca: cfg.filPeca, cfgFilNome: cfg.filNome })); } catch {}
+  return cfg;
+}
+function configModelo(grupos, cfg) {
+  const m = (k, v) => `<metadata key="${k}" value="${xmlAttr(v)}"/>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<config>\n${grupos.map((o) => `  <object id="${o.id}">${m('name', o.nome)}${m('extruder', cfg.filPeca)}${m('sparse_infill_density', `${cfg.dens}%`)}${m('sparse_infill_pattern', cfg.padrao)}
+${o.partes.map((p) => `    <part id="${p.id}" subtype="normal_part">${m('name', p.nome)}${m('extruder', p.nome === 'Nome' ? cfg.filNome : cfg.filPeca)}</part>`).join('\n')}
+  </object>`).join('\n')}\n</config>\n`;
+}
+// grupos: [{ id, nome, partes: [{ id, nome, g }], transform? }]
+function pacote3MF(grupos, titulo) {
+  const cfg = lerCfg(), res = [], build = [];
+  for (const o of grupos) {
+    for (const p of o.partes) res.push(p.xml ?? malhaXML(p.g, p.id, xmlAttr(p.nome), p.nome !== 'Nome'));
+    res.push(`<object id="${o.id}" name="${xmlAttr(o.nome)}" type="model"><components>${o.partes.map((p) => `<component objectid="${p.id}"/>`).join('')}</components></object>`);
+    // Com a configuração, o fatiador usa a posição do arquivo como posição na mesa: centraliza na mesa de 260 mm (Kobra X).
+    const [dx, dy] = o.transform ? o.transform.split(' ').slice(9, 11).map(Number) : [0, 0];
+    const tr = cfg.levar ? `1 0 0 0 1 0 0 0 1 ${(dx + MESA / 2).toFixed(3)} ${(dy + MESA / 2).toFixed(3)} 0` : o.transform;
+    build.push(`<item objectid="${o.id}"${tr ? ` transform="${tr}"` : ''}/>`);
+  }
+  const marca = cfg.levar ? '<metadata name="Application">BambuStudio-02.00.00.00 (MakerCusto Personalizador)</metadata>\n<metadata name="BambuStudio:3mfVersion">1</metadata>' : '<metadata name="Application">MakerCusto Personalizador</metadata>';
   const modelo = `<?xml version="1.0" encoding="UTF-8"?>
-<model unit="millimeter" xml:lang="pt-BR" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">
-<metadata name="Title">${titulo}</metadata>
-<metadata name="Application">MakerCusto Personalizador</metadata>
-<resources>${objetos.join('')}<object id="${idGrupo}" name="${titulo}" type="model"><components>${comps}</components></object></resources>
-<build><item objectid="${idGrupo}"/></build>
+<model unit="millimeter" xml:lang="pt-BR" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021">
+<metadata name="Title">${xmlAttr(titulo)}</metadata>
+${marca}
+<resources>${res.join('')}</resources>
+<build>${build.join('')}</build>
 </model>`;
   const tipos = `<?xml version="1.0" encoding="UTF-8"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>`;
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/><Default Extension="config" ContentType="text/xml"/></Types>`;
   const rels = `<?xml version="1.0" encoding="UTF-8"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>`;
-  return zipSync({ '[Content_Types].xml': strToU8(tipos), '_rels/.rels': strToU8(rels), '3D/3dmodel.model': strToU8(modelo) }, { level: 6 });
+  const arquivos = { '[Content_Types].xml': strToU8(tipos), '_rels/.rels': strToU8(rels), '3D/3dmodel.model': strToU8(modelo) };
+  if (cfg.levar) arquivos['Metadata/model_settings.config'] = strToU8(configModelo(grupos, cfg));
+  return zipSync(arquivos, { level: 6 });
+}
+function gerar3MF(pecas, tituloObj) {
+  if (!pecas) { pecas = [[atual.gAro, atual.nomeBase]]; if (atual.gNome) pecas.push([atual.gNome, 'Nome']); }
+  const titulo = (tituloObj || (atual.nomeBase + ' ' + (atual.p.nome || ''))).trim();
+  return pacote3MF([{ id: pecas.length + 1, nome: titulo, partes: pecas.map(([g, nome], i) => ({ id: i + 1, nome, g })) }], titulo);
 }
 window.gerar3MF = gerar3MF;
 
@@ -1237,6 +1281,15 @@ $('form').addEventListener('input', (e) => { if (e.target.id === 'nome') atualiz
 $('form').addEventListener('submit', (e) => e.preventDefault());
 $('base').addEventListener('change', () => { $('baseArqWrap').hidden = $('base').value !== 'arquivo'; $('ajWrap').hidden = $('base').value !== 'ajustavel'; agendar(); });
 $('ajBordasDif').addEventListener('change', () => { atualizarBordas(); sincronizarBarras(); });
+/* Configuração de impressão: lembra as escolhas neste navegador. */
+{
+  const ids = ['cfgLevar', 'cfgDens', 'cfgPadrao', 'cfgFilPeca', 'cfgFilNome'];
+  try { const g = JSON.parse(localStorage.getItem(CFG_CHAVE) || '{}'); for (const id of ids) if (id in g) { if ($(id).type === 'checkbox') $(id).checked = g[id]; else $(id).value = g[id]; } } catch {}
+  const salvar = () => { const o = {}; for (const id of ids) o[id] = $(id).type === 'checkbox' ? $(id).checked : $(id).value; try { localStorage.setItem(CFG_CHAVE, JSON.stringify(o)); } catch {} $('cfgCampos').hidden = !$('cfgLevar').checked; };
+  for (const id of ids) $(id).addEventListener('change', salvar);
+  $('cfgDens').addEventListener('input', salvar);
+  $('cfgCampos').hidden = !$('cfgLevar').checked;
+}
 /* Chaveiro: botões das formas, imagem SVG e campos do furo. */
 {
   const caixa = $('formas');
