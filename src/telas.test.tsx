@@ -63,6 +63,7 @@ describe('telas novas', () => {
 import { Estoque } from './Estoque'
 import { Fornecedores } from './Fornecedores'
 import { LandingHero, LandingSections } from './Landing'
+import { ContadorFundadoresView } from './Planos'
 import { addSupplier } from './domain/supplier'
 import { addSupply } from './domain/supply'
 import { supplierVazio } from './domain/supplier'
@@ -81,6 +82,11 @@ describe('telas: fornecedores, estoque e landing', () => {
     expect(html).toMatch(/R\$\s60,00/) // 2 x 12,50 + 100 x 0,35
     expect(html).toContain('Abrir LED'); expect(html).toContain('100 un') // entrada e saída ficam na ficha do item
   })
+  it('contador dos Fundadores: número, barra acessível e lista de espera', () => {
+    const h = renderToString(<ContadorFundadoresView c={{ vagas: 100, interessados: 104 }} />)
+    expect(h).toContain('100/100 vagas reservadas'); expect(h).toContain('4 pessoas na lista de espera'); expect(h).toContain('aria-valuenow="100"')
+    expect(renderToString(<ContadorFundadoresView c={null} />)).toBe('')
+  })
   it('landing: promessa, planos honestos e sem formulário quando não há nuvem', () => {
     expect(renderToString(<LandingHero />)).toContain('Quanto custa de verdade')
     const html = renderToString(<LandingSections />)
@@ -88,7 +94,7 @@ describe('telas: fornecedores, estoque e landing', () => {
     expect(html).toMatch(/R\$\s14,90/); expect(html).toMatch(/R\$\s29,90/); expect(html).toMatch(/R\$\s19,90/)
     expect(html).not.toContain('Entrar com Google') // sem login configurado, sem botão de entrar
     expect(renderToString(<LandingHero onEntrar={() => {}} />)).toContain('Entrar com Google, grátis')
-    expect(html).not.toContain('Quero ser avisado')
+    expect(html).not.toContain('Reservar minha vaga')
   })
 })
 

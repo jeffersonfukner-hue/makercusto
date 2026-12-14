@@ -6,9 +6,9 @@ import { cloud } from './supabase'
 import { ultimasPublicadas, type Dica } from './dicas'
 import { useConfigSistema } from './configSistema'
 import { emLancamento } from './domain/admin'
-import { FUNDADOR_PADRAO } from './domain/fundadores'
+import { FUNDADOR_PADRAO, FUNDADOR_PRAZO_DIAS, textoReserva } from './domain/fundadores'
 import { money } from './format'
-import { CartoesPlanos } from './Planos'
+import { CartoesPlanos, ContadorFundadoresView, useContadorFundadores } from './Planos'
 
 /** Data do fim do lançamento (dd/mm/aaaa) se o período estiver valendo hoje; senão, null. */
 function useLancamento(): string | null {
@@ -43,22 +43,22 @@ export function LandingHero({ onEntrar }: { onEntrar?: () => void }) {
   )
 }
 
-function Waitlist() {
+function Waitlist({ vagas, onEntrou }: { vagas: number; onEntrou?: () => void }) {
   const [email, setEmail] = useState('')
   const [state, setState] = useState<'idle' | 'ok' | 'erro'>('idle')
   const [msg, setMsg] = useState('')
   if (!cloud) return null
   const join = async () => {
-    try { await cloud!.waitlist.join(email); setState('ok'); setMsg('Pronto. Avisamos você por e-mail quando os planos pagos abrirem.') }
+    try { const pos = await cloud!.waitlist.join(email); setState('ok'); setMsg(textoReserva(pos, vagas)); setEmail(''); onEntrou?.() }
     catch (e) { setState('erro'); setMsg((e as Error).message) }
   }
   return (
     <form className="wait" onSubmit={(e) => { e.preventDefault(); void join() }} noValidate>
       <label><span>Seu e-mail</span>
         <span className="input"><input type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@exemplo.com" /></span></label>
-      <button type="submit" className="primary">Quero ser avisado</button>
+      <button type="submit" className="primary">Reservar minha vaga</button>
       {msg && <p className={state === 'erro' ? 'errors' : 'note'} role="status">{msg}</p>}
-      <small>Usamos o e-mail só para avisar sobre os planos pagos. Nada de spam. Para sair da lista, é só pedir. <a href="/privacidade/">Privacidade</a></small>
+      <small>Usamos o e-mail só para avisar sobre a vaga e os planos pagos. Nada de spam. Para sair da lista, é só pedir. <a href="/privacidade/">Privacidade</a></small>
     </form>
   )
 }
@@ -116,6 +116,21 @@ function perguntas(ate: string | null): { p: string; r: string }[] {
   ]
 }
 
+/** Fundadores na página inicial: contador 0/100, reserva pelo e-mail e a regra do prazo quando a venda abrir. */
+function Fundadores() {
+  const [c, recarregar] = useContadorFundadores()
+  const vagas = c?.vagas ?? FUNDADOR_PADRAO.vagas
+  return (
+    <section className="card2 fundadores" aria-labelledby="l-fundadores">
+      <h2 id="l-fundadores">Fundadores do Pro <span className="tag selo">Fundador</span></h2>
+      <p>As primeiras {vagas} pessoas pagam <strong>{money(FUNDADOR_PADRAO.precoMensal)} por mês</strong> no Pro (ou {money(FUNDADOR_PADRAO.precoAnual)} por ano) para sempre, enquanto mantiverem a assinatura, e ganham o selo de Fundador.</p>
+      <ContadorFundadoresView c={c} />
+      <p className="note">Deixe seu e-mail para reservar a vaga, na ordem de inscrição. Quando a venda abrir, cada vaga reservada tem {FUNDADOR_PRAZO_DIAS} dias para assinar; quem não assinar no prazo passa a vez para o próximo da lista de espera.</p>
+      <Waitlist vagas={vagas} onEntrou={recarregar} />
+    </section>
+  )
+}
+
 export function LandingSections({ onEntrar }: { onEntrar?: () => void }) {
   const ate = useLancamento()
   return (
@@ -148,12 +163,7 @@ export function LandingSections({ onEntrar }: { onEntrar?: () => void }) {
         <p className="note"><a href="#/planos">Comparar os planos item por item</a></p>
       </section>
 
-      <section className="card2 fundadores" aria-labelledby="l-fundadores">
-        <h2 id="l-fundadores">Fundadores do Pro <span className="tag selo">Fundador</span></h2>
-        <p>Os primeiros {FUNDADOR_PADRAO.vagas} assinantes do Pro pagam <strong>{money(FUNDADOR_PADRAO.precoMensal)} por mês</strong> (ou {money(FUNDADOR_PADRAO.precoAnual)} por ano) para sempre, enquanto mantiverem a assinatura, e ganham o selo de Fundador.</p>
-        <p className="note">A assinatura abre em breve. Deixe seu e-mail para ser avisado, ou entre com Google e garanta seu lugar na lista de espera em Planos.</p>
-        <Waitlist />
-      </section>
+      <Fundadores />
 
       <UltimasDicas />
 

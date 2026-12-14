@@ -21,7 +21,7 @@ import { normalizarConta, normalizarLancamento, parseContas, parseLancamentos, v
 import { lerCliente, normalizarCliente, ordenarClientes, validarCliente, type Cliente, type ClienteDraft } from './domain/clientes'
 import { normalizarPedido, ordenarPedidos, parsePedidos, validarPedido, type Pedido, type PedidoDraft } from './domain/pedidos'
 import { normalizarCanal, parseCanais, parseImposto, validarCanal, type Canal, type CanalDraft, type Imposto } from './domain/canais'
-import type { VagaFundador } from './domain/fundadores'
+import type { ContadorFundadores, VagaFundador } from './domain/fundadores'
 import { SEM_ASSINATURA, type Assinatura, type Forma, type Plano, type RecursoDiario, type Situacao } from './domain/planos'
 import { normalizarConsig, parseConsig, validarConsig, type Consignacao, type ConsignacaoDraft } from './domain/consignacao'
 import { normalizarPronto, ordenarProntos, validarPronto, type Pronto, type ProntoDraft } from './domain/prontos'
@@ -828,6 +828,14 @@ export function createCloud(db: Db) {
         if (!r) return null
         return { vagas: r.vagas, ocupadas: r.ocupadas, fundador: !!r.fundador, naLista: !!r.na_lista, posicao: r.posicao, pode: !!r.pode, precoMensal: r.preco_mensal, precoAnual: r.preco_anual }
       },
+      // Contador público (qualquer visitante). Sem a função no banco (migração ainda não aplicada), nulo: a tela esconde o contador.
+      async contador(): Promise<ContadorFundadores | null> {
+        if (!db.rpc) return null
+        const { data, error } = await db.rpc('contador_fundadores')
+        const r = Array.isArray(data) ? data[0] : data
+        if (error || !r) return null
+        return { vagas: Number(r.vagas), interessados: Number(r.interessados) }
+      },
       async entrarNaLista(): Promise<void> {
         const { error } = await db.from('fundadores_espera').insert({})
         if (error && !/duplicate|23505/.test(`${error.code} ${error.message}`)) throw new Error('Não foi possível entrar na lista de espera.')
@@ -987,12 +995,19 @@ export function createCloud(db: Db) {
       },
     },
     waitlist: {
+      // Devolve a posição na fila de interesse dos Fundadores (nulo: já estava, ou o banco ainda não tem a função).
       // Repetido conta como sucesso: a pessoa já está na lista e não precisa saber mais que isso.
-      async join(email: string): Promise<void> {
+      async join(email: string): Promise<number | null> {
         const e = email.trim().toLowerCase()
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) || e.length > 120) throw new Error('Digite um e-mail válido.')
+        if (db.rpc) {
+          const r = await db.rpc('entrar_interesse_fundador', { p_email: e })
+          if (!r.error) return r.data == null ? null : Number(r.data)
+          if (!/PGRST202|42883|function/i.test(`${r.error.code} ${r.error.message}`)) throw new Error('Não foi possível entrar na lista agora. Tente de novo em instantes.')
+        }
         const { error } = await db.from('lista_espera').insert({ email: e })
         if (error && error.code !== '23505') throw new Error('Não foi possível entrar na lista agora. Tente de novo em instantes.')
+        return null
       },
     },
     printers: {

@@ -136,3 +136,9 @@ Em aberto: conta no Asaas (quando o dono puder) e a data de lançamento (para `r
 - Asaas: quasa.io/pt/media/asaas-ou-iugu-tarifa-publicada-vence-ate-o-volume-pedir-proposta (tabela consultada em 16/10/2026), blog.asaas.com/?p=281905 (Pix em 64% das transações), docs.asaas.com/reference/assinaturas-1.md
 - Mercado Pago: mercadopago.com.br/ferramentas-para-vender/assinaturas, mercadopago.com.br/blog/pix-automatico-vender-pacotes-assinaturas
 - Referências de mercado: apps.apple.com/br/app/id6504573310 (Custos 3D, R$ 7,90), hotmart.com/pt-br/marketplace/produtos/preco-certo-3d/W105803014S
+
+## 11. Contador e fila dos Fundadores (14/12/2026, pedido do dono)
+- **Contador público:** "37/100 vagas reservadas" com barra, na página inicial e em Planos. Conta e-mails diferentes somando a lista da página inicial, a lista de Fundadores com conta e quem já é fundador. Passou de 100: fica em 100/100 e mostra quantas pessoas estão na lista de espera.
+- **Ordem de interesse:** a primeira vez que o e-mail entrou em qualquer lista. As primeiras 100 têm a vaga reservada; o resto é lista de espera.
+- **Quando a venda abrir (a ligar com a cobrança):** cada vaga reservada recebe o aviso por e-mail e tem **7 dias** (hipótese, `FUNDADOR_PRAZO_DIAS`) para assinar o Pro pelo preço de Fundador. Quem não assinar no prazo perde a vez, e a vaga vai para o próximo da fila, com o mesmo prazo, e assim por diante.
+- **Falta decidir/fazer na abertura:** o prazo final; o envio dos avisos; quem reservou só com o e-mail precisa entrar com uma conta Google do mesmo e-mail para assinar; a posição mostrada em Planos (hoje só a lista com conta) passa a ser a mesma da fila única.

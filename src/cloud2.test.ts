@@ -101,9 +101,15 @@ describe('nuvem: fornecedores, estoque e lista de espera', () => {
     await w.join('  Pessoa@Exemplo.com ')
     expect(f.insert).toHaveBeenCalledWith({ email: 'pessoa@exemplo.com' })
     const dup = { ...fake().db, from: () => ({ insert: async () => ({ error: { code: '23505', message: 'duplicate' } }) }) }
-    await expect(createCloud(dup).waitlist.join('a@b.co')).resolves.toBeUndefined()
+    await expect(createCloud(dup).waitlist.join('a@b.co')).resolves.toBeNull()
     const bad = { from: () => ({ insert: async () => ({ error: { code: '500', message: 'x' } }) }) }
     await expect(createCloud(bad).waitlist.join('a@b.co')).rejects.toThrow('Não foi possível')
+    // Com a função do contador no banco: devolve a posição na fila; sem ela (migração não aplicada), cai no insert de antes.
+    const rpc = vi.fn(async () => ({ data: 38, error: null }))
+    await expect(createCloud({ from: () => ({}), rpc }).waitlist.join('Novo@Exemplo.com')).resolves.toBe(38)
+    expect(rpc).toHaveBeenCalledWith('entrar_interesse_fundador', { p_email: 'novo@exemplo.com' })
+    const semFuncao = { ...fake().db, rpc: async () => ({ data: null, error: { code: 'PGRST202', message: 'Could not find the function' } }) }
+    await expect(createCloud(semFuncao).waitlist.join('a@b.co')).resolves.toBeNull()
   })
 })
 

@@ -2,8 +2,9 @@ import { Aviso } from './Aviso'
 import { Tabela } from './Tabela'
 import { NOME_FORMA, PLANOS, PRECO_MENSAL, precoAnual, TABELA_PLANOS, avisoAssinatura, diasRestantes, emTeste, fimPago, nomePlano, renovaSozinho, type Assinatura, type Plano } from './domain/planos'
 import { diaBR, money } from './format'
-import { useState } from 'react'
-import { FUNDADOR_PADRAO, situacaoFundador, type VagaFundador } from './domain/fundadores'
+import { useCallback, useEffect, useState } from 'react'
+import { cloud } from './supabase'
+import { FUNDADOR_PADRAO, situacaoFundador, textoContador, type ContadorFundadores, type VagaFundador } from './domain/fundadores'
 
 /** Tela Planos: o que cada plano libera e o plano da pessoa. A cobrança ainda não abriu (decisão do dono). */
 type ListaApi = { entrarNaLista: () => Promise<void>; sairDaLista: () => Promise<void> }
@@ -56,19 +57,42 @@ export function CartoesPlanos({ atual = null, curto = false }: { atual?: Plano |
   )
 }
 
+/** Contador público dos Fundadores (0/100). Sem nuvem ou sem a função no banco: nulo, e o contador some. */
+export function useContadorFundadores(): [ContadorFundadores | null, () => void] {
+  const [c, setC] = useState<ContadorFundadores | null>(null)
+  const carregar = useCallback(() => { cloud?.fundadores.contador().then(setC).catch(() => {}) }, [])
+  useEffect(() => { carregar() }, [carregar])
+  return [c, carregar]
+}
+
+/** "37/100 vagas reservadas", barra e quantos faltam ou quantos estão na lista de espera. Mesmo bloco na página inicial e em Planos. */
+export function ContadorFundadoresView({ c }: { c: ContadorFundadores | null }) {
+  if (!c || c.vagas <= 0) return null
+  const t = textoContador(c)
+  const pct = Math.round((Math.min(c.interessados, c.vagas) / c.vagas) * 100)
+  return (
+    <div className="contador-fund" role="status">
+      <div className="contador-fund-linha"><strong>{t.principal}</strong><span>{t.detalhe}</span></div>
+      <div className="contador-fund-barra" role="progressbar" aria-label="Vagas de Fundador reservadas" aria-valuemin={0} aria-valuemax={c.vagas} aria-valuenow={Math.min(c.interessados, c.vagas)}><span style={{ width: `${pct}%` }} /></div>
+    </div>
+  )
+}
+
 /** Fundadores do Pro: preço travado, vagas, lista de espera e selo. Assinar abre com a cobrança. */
 function Fundadores({ v, logado, api, onMudou }: { v: VagaFundador | null; logado: boolean; api: ListaApi | null; onMudou?: () => void }) {
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
+  const [contador, recarregar] = useContadorFundadores()
   const mensal = v?.precoMensal ?? FUNDADOR_PADRAO.precoMensal, anual = v?.precoAnual ?? FUNDADOR_PADRAO.precoAnual
   const agir = async (f: () => Promise<void>) => {
     setOcupado(true); setErro('')
-    try { await f(); onMudou?.() } catch (e) { setErro(e instanceof Error ? e.message : 'Não deu certo. Tente de novo.') } finally { setOcupado(false) }
+    try { await f(); onMudou?.(); recarregar() } catch (e) { setErro(e instanceof Error ? e.message : 'Não deu certo. Tente de novo.') } finally { setOcupado(false) }
   }
   return (
     <section className="card2 fundadores">
       <h2>Fundadores do Pro <span className="tag selo">Fundador</span></h2>
       <p>Os primeiros {v?.vagas ?? FUNDADOR_PADRAO.vagas} assinantes do Pro pagam <strong>{money(mensal)} por mês</strong> (ou {money(anual)} por ano) para sempre, enquanto mantiverem a assinatura, e ganham o selo de Fundador. Se cancelar, a vaga vai para o próximo da lista de espera.</p>
+      <ContadorFundadoresView c={contador} />
       {v && <p className="fundadores-situacao" role="status">{situacaoFundador(v)}</p>}
       {v && !v.fundador && v.pode && <p className="note">Assinar como Fundador: em breve, quando a cobrança abrir.</p>}
       {v && api && !v.fundador && (v.naLista
