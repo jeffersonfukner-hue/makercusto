@@ -7,7 +7,7 @@ import { DICAS, TIPOS_DICA, buscarDicas, ultimasPublicadas } from './dicas'
 describe('Dicas', () => {
   it('mostra os cards como checklist, com busca, filtro por tipo, prints e Limpar', () => {
     const html = renderToString(<Dicas />)
-    for (const t of ['Buscar dica', 'Tipo de dica', 'Todas', 'Primeira camada', 'Cortar e emendar', 'Superfície lisa antes de imprimir relevo em outra cor', 'Interface shells', 'Usar uma peça como torre de purga', 'Emenda com pino solto (Dowel)', 'Sintoma:', 'Ver prints', 'Ver por quê', 'Dúvidas comuns', 'Limpar', 'dicas/ironing.png']) expect(html).toContain(t)
+    for (const t of ['Buscar dica', 'Tipo de dica', 'Todas', 'Primeira camada', 'Cortar e emendar', 'Superfície lisa antes de imprimir relevo em outra cor', 'Cascas de interface', 'Usar uma peça como torre de purga', 'Emenda com pino solto (conector Cavilha)', 'Sintoma:', 'Ver prints', 'Ver por quê', 'Dúvidas comuns', 'Limpar', 'dicas/ironing.png']) expect(html).toContain(t)
   })
   it('público vê só as publicadas; o dono vê todas, com a situação e o botão', () => {
     const pub = renderToString(<Dicas inicial={['superficie-lisa-relevo']} />)
@@ -27,7 +27,9 @@ describe('Dicas', () => {
   it('busca ignora acento e procura no sintoma e nos ajustes', () => {
     expect(buscarDicas(DICAS, 'ima').map((d) => d.id)).toContain('pausa-para-ima')
     expect(buscarDicas(DICAS, 'warping').map((d) => d.id)).toContain('cantos-levantando')
-    expect(buscarDicas(DICAS, 'Dowel').map((d) => d.id)).toContain('emenda-com-dowel')
+    expect(buscarDicas(DICAS, 'Dowel').map((d) => d.id)).toContain('emenda-com-dowel') // nome em inglês ainda acha
+    expect(buscarDicas(DICAS, 'cavilha').map((d) => d.id)).toContain('emenda-com-dowel')
+    expect(buscarDicas(DICAS, 'ironing').map((d) => d.id)).toContain('topo-liso-ironing')
     expect(buscarDicas(DICAS, '')).toHaveLength(DICAS.length)
   })
   it('mostra a escolha de fatiador só quando a dica tem variações', () => {
