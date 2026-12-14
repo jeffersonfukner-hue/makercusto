@@ -85,6 +85,30 @@
   .amostras input[type=color] { width: 44px; height: 36px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; }
   .amostra { margin: 0; padding: 8px 12px; font-size: 2rem; line-height: 1.2; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; }
   summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+  /* Dentro do MakerCusto (.embed, 14/12/2026): mesmo acabamento do app. Seções em passos numerados como a Calculadora, separadas por
+     linhas finas; campos e botões com as bordas, cantos de 6 px e cores do tema do app (as variáveis vêm do app pelo script acima). */
+  .embed main { gap: 8px; }
+  .embed .card { border-radius: var(--raio, 6px); padding: 12px 14px; }
+  .embed .preview { padding: 0; }
+  .embed form { counter-reset: passo; }
+  .embed form fieldset + fieldset, .embed form fieldset + details { box-shadow: inset 0 1px 0 var(--line); padding-top: 12px; } /* sombra, não borda: a borda corta a linha atrás do título */
+  .embed form fieldset + fieldset > legend { float: left; width: 100%; } .embed form fieldset + fieldset > legend + * { clear: both; }
+  .embed #avisos:empty { display: none; }
+  .embed legend { display: flex; align-items: center; gap: 8px; font-family: var(--display, inherit); font-size: 1.02rem; color: var(--ink); }
+  .embed form > fieldset > legend::before { counter-increment: passo; content: counter(passo); display: inline-flex; align-items: center; justify-content: center; flex: none;
+    width: 24px; height: 24px; border-radius: 999px; background: var(--soft, var(--palco)); color: var(--accent); font: 700 .8rem var(--display, inherit); }
+  .embed label { color: var(--label, var(--muted)); font-size: .86rem; }
+  .embed input[type=text], .embed input[type=number], .embed select, .embed textarea { background: var(--card); border-color: var(--line-strong, var(--line)); border-radius: var(--raio-campo, 6px); }
+  .embed button { border-radius: var(--raio, 6px); background: var(--card); border-color: var(--line-strong, var(--line)); font-weight: 600; }
+  .embed button:hover:not(:disabled) { border-color: var(--accent); }
+  .embed button.principal { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .embed button.principal:hover:not(:disabled) { filter: brightness(1.08); }
+  .embed .formas button[aria-pressed=true] { background: var(--soft, var(--card)); }
+  .embed .aj, .embed .amostra, .embed #avisos li { border-radius: var(--raio, 6px); }
+  .embed .amostras button { border-radius: 50%; }
+  .embed .selo, .embed legend .selo { border-radius: 99px; }
+  .embed .info, .embed .cores { font-size: .86rem; }
+  .embed details summary { color: var(--accent); }
 </style>
 <script src="./lib/polygon-clipping.umd.min.js"></script>
 <script type="importmap">
@@ -101,7 +125,8 @@
   try { if (window.parent !== window && window.parent.document) pai = window.parent; } catch (e) { pai = null; }
   if (!pai) return;
   document.documentElement.classList.add('embed');
-  var mapa = { '--bg': '--page', '--card': '--panel', '--ink': '--ink', '--muted': '--mute', '--line': '--line', '--accent': '--main', '--accent-ink': '--on-main', '--warn': '--amber-ink', '--warn-bg': '--amber-soft', '--focus': '--main', '--palco': '--chip' };
+  var mapa = { '--bg': '--page', '--card': '--panel', '--ink': '--ink', '--muted': '--mute', '--line': '--line', '--accent': '--main', '--accent-ink': '--on-main', '--warn': '--amber-ink', '--warn-bg': '--amber-soft', '--focus': '--main', '--palco': '--chip',
+    '--label': '--label', '--line-strong': '--line-strong', '--soft': '--soft', '--display': '--display', '--raio': '--raio', '--raio-campo': '--raio-campo' };
   function aplicar() {
     var cs = pai.getComputedStyle(pai.document.documentElement), r = document.documentElement;
     for (var k in mapa) { var v = cs.getPropertyValue(mapa[k]).trim(); if (v) r.style.setProperty(k, v); }

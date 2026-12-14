@@ -1605,3 +1605,6 @@ button.fp-espiar { width: 100%; margin-top: 8px; min-height: 44px; justify-conte
 .espiar-lista.plano li select { max-width: 55%; min-height: 40px }
 .rel-completar { border: 1px solid var(--amber); background: var(--amber-soft); color: var(--amber-ink); border-radius: var(--raio); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px }
 .rel-completar p { margin: 0 } .rel-completar .espiar-lista li { color: var(--ink) }
+/* Selo (Em testes) nos menus: nunca quebra no meio; se não couber ao lado do nome, desce inteiro para a linha de baixo (14/12/2026). */
+.nav .tag.selo, .folha-grade .tag.selo, .folha-op .tag.selo { white-space: nowrap; font-size: .62rem; padding: 1px 6px; line-height: 1.5 }
+.nav .more .menu a:has(.tag.selo) { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px } .nav .more .menu a .tag.selo { margin-left: 0 }
