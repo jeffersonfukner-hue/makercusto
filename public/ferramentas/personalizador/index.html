@@ -254,7 +254,7 @@
           </div>
           <p class="dica">Imprima o anel de teste (uns 5 g) e confira o encaixe no copo antes de imprimir o aro inteiro.</p>
         </div>
-        <p class="dica">O nome segue a forma do aro (inclusive a inclinação) e fica na frente. No fatiador, deixe a costura em "Atrás".</p>
+        <p class="dica">O nome segue a forma do aro (inclusive a inclinação) e fica na frente. A costura já sai marcada atrás, do lado oposto ao nome.</p>
       </fieldset>
 
       <div class="botoes">
@@ -816,15 +816,27 @@ function enquadrar(base) {
 }
 
 /* ---------- exportar ---------- */
-function malhaXML(g, id, nome) {
+// Costura atrás: os triângulos de uma faixa estreita nas costas da peça (lado oposto ao nome, +Y) saem "pintados" como
+// lugar obrigatório da costura (paint_seam="4", o mesmo que o pincel de costura grava no 3MF do Orca/Bambu/Anycubic).
+// Assim a emenda das camadas não cai embaixo do nome, mesmo que a pessoa esqueça de mudar a costura no fatiador.
+const FAIXA_COSTURA = (1.2 * Math.PI) / 180;
+function malhaXML(g, id, nome, costura = false) {
   const pos = g.attributes.position, idx = g.index;
   const v = new Array(pos.count), t = new Array(idx.count / 3);
   for (let i = 0; i < pos.count; i++) v[i] = `<vertex x="${pos.getX(i).toFixed(4)}" y="${pos.getY(i).toFixed(4)}" z="${pos.getZ(i).toFixed(4)}"/>`;
-  for (let i = 0, k = 0; i < idx.count; i += 3, k++) t[k] = `<triangle v1="${idx.getX(i)}" v2="${idx.getX(i + 1)}" v3="${idx.getX(i + 2)}"/>`;
+  for (let i = 0, k = 0; i < idx.count; i += 3, k++) {
+    const a = idx.getX(i), b = idx.getX(i + 1), c = idx.getX(i + 2);
+    let tinta = '';
+    if (costura) {
+      const cx = (pos.getX(a) + pos.getX(b) + pos.getX(c)) / 3, cy = (pos.getY(a) + pos.getY(b) + pos.getY(c)) / 3;
+      if (cy > 0 && Math.abs(Math.atan2(cx, cy)) < FAIXA_COSTURA) tinta = ' paint_seam="4"';
+    }
+    t[k] = `<triangle v1="${a}" v2="${b}" v3="${c}"${tinta}/>`;
+  }
   return `<object id="${id}" name="${nome}" type="model"><mesh><vertices>${v.join('')}</vertices><triangles>${t.join('')}</triangles></mesh></object>`;
 }
 const xmlAttr = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-function malhaInterna(g) { return malhaXML(g, 0, '').replace(/^<object[^>]*>/, '').replace(/<\/object>$/, ''); }
+function malhaInterna(g, costura = false) { return malhaXML(g, 0, '', costura).replace(/^<object[^>]*>/, '').replace(/<\/object>$/, ''); }
 // Um .3mf com várias peças lado a lado; cada peça = base + nome, como um objeto só.
 function montar3MFLote(itens, aroMalha, largura) {
   const col = Math.ceil(Math.sqrt(itens.length)), lin = Math.ceil(itens.length / col), passo = largura + 6;
@@ -855,7 +867,7 @@ async function gerarLote() {
   if (!lista.length) return null;
   const por = Math.max(1, parseInt($('lotePorArq').value, 10) || 1);
   const [font, base] = await Promise.all([carregarFonte(p.fonte), carregarBase(p.base)]);
-  const aroMalha = malhaInterna(base.g), largura = base.rMax * 2;
+  const aroMalha = malhaInterna(base.g, true), largura = base.rMax * 2;
   const problemas = [], arquivos = {}, mapa = [];
   let itens = [], nArq = 0;
   const total = Math.ceil(lista.length / por);
@@ -922,7 +934,7 @@ function gerar3MF(pecas, tituloObj) {
   if (!pecas) { pecas = [[atual.gAro, 'Aro']]; if (atual.gNome) pecas.push([atual.gNome, 'Nome']); }
   const objetos = [], idGrupo = pecas.length + 1;
   let comps = '';
-  pecas.forEach(([g, nome], i) => { objetos.push(malhaXML(g, i + 1, nome)); comps += `<component objectid="${i + 1}"/>`; });
+  pecas.forEach(([g, nome], i) => { objetos.push(malhaXML(g, i + 1, nome, nome !== 'Nome')); comps += `<component objectid="${i + 1}"/>`; });
   const titulo = (tituloObj || ('Aro ' + (atual.p.nome || ''))).replace(/[<>&"]/g, '').trim();
   const modelo = `<?xml version="1.0" encoding="UTF-8"?>
 <model unit="millimeter" xml:lang="pt-BR" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">
