@@ -24,6 +24,7 @@
   /* Modalidade (?modo=chaveiro): mostra só o que é dela. */
   [data-modo=chaveiro] .so-redondas, [data-modo=redondas] .so-chaveiro { display: none !important; }
   legend .selo { font-size: .72rem; font-weight: 700; padding: 1px 7px; border-radius: 99px; background: var(--warn-bg); color: var(--warn); margin-left: 6px; vertical-align: middle; }
+  button.link { background: none; border: 0; padding: 0; min-height: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; text-align: left; }
   .formas { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin-bottom: 10px; }
   .formas button { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 68px; padding: 8px 4px; font-size: .82rem; }
   .formas button svg { width: 28px; height: 28px; }
@@ -249,7 +250,9 @@
 
       <fieldset class="so-redondas">
         <legend>Aro base</legend>
-        <label>Modelo
+        <div class="formas" id="aros" role="group" aria-label="Tipo de aro"></div>
+        <p class="dica" style="margin-top:0"><button type="button" class="link" id="usarArquivo">Usar outro modelo meu (.3mf ou .stl), como base de troféu</button></p>
+        <label hidden>Modelo
           <select id="base">
             <option value="modelos/aro-reto-v1.txt">Aro reto de caneca (94,5 mm)</option>
             <option value="modelos/aro-conico-v1.txt">Aro cônico de caneca (94,5 mm)</option>
@@ -263,8 +266,8 @@
         <div class="aj" id="ajWrap" hidden>
           <p class="dica" style="margin:0 0 10px">A base é fixa e encaixa nas canecas já impressas (externo 94,5 mm, furo 82,6 mm, mesmo rebaixo). Ajuste só o topo. <span class="selo">em teste</span></p>
           <div class="botoes">
-            <button type="button" id="preReto">Predefinição: Reto</button>
-            <button type="button" id="preConico">Predefinição: Cônico</button>
+            <button type="button" id="preReto">Começar do Reto</button>
+            <button type="button" id="preConico">Começar do Cônico</button>
           </div>
           <div class="grid">
             <label>Altura total <span class="u">(mm)</span>
@@ -296,10 +299,17 @@
             </label>
           </div>
           <p class="dica" id="ajInfo"></p>
-          <div class="botoes">
-            <button type="button" id="baixarTeste" disabled>Baixar anel de teste (3 mm do topo)</button>
+        </div>
+        <div class="aj" id="testeWrap">
+          <strong>Teste de encaixe</strong>
+          <p class="dica" style="margin:4px 0 8px">Para caneca ou copo diferente: imprima só uma fatia do aro escolhido (uns 5 g) e confira antes de imprimir o aro inteiro. O anel sai cortado do próprio aro, com as mesmas medidas.</p>
+          <label>Altura do anel <span class="u">(mm)</span>
+            <input type="number" id="testeAlt" value="3" min="1.5" max="8" step="0.5">
+          </label>
+          <div class="botoes" style="margin-top:8px">
+            <button type="button" id="testeTopo" disabled>Anel do topo (encaixe do copo)</button>
+            <button type="button" id="testeBase" disabled>Anel da base (encaixe na caneca)</button>
           </div>
-          <p class="dica">Imprima o anel de teste (uns 5 g) e confira o encaixe no copo antes de imprimir o aro inteiro.</p>
         </div>
         <p class="dica">O nome segue a forma do aro (inclusive a inclinação) e fica na frente. A costura já sai marcada atrás, do lado oposto ao nome.</p>
       </fieldset>
@@ -362,6 +372,7 @@ import { STLExporter } from 'three/addons/exporters/STLExporter.js';
 import { zipSync, unzipSync, gunzipSync, strToU8, strFromU8 } from 'fflate';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
+import CarregarManifold from './lib/manifold.js';
 
 // Fontes gratuitas (Google Fonts, via Fontsource). Para incluir outra: [pacote, peso, nome, grupo].
 const LISTA_FONTES = [
@@ -714,6 +725,28 @@ function baseAjustavel(a) {
   }
   return cacheBase[chave];
 }
+// Teste de encaixe (14/12/2026): fatia do aro escolhido (topo ou base), cortada com a biblioteca Manifold (corte exato e fechado,
+// vale para os aros aprovados, o personalizado e o arquivo da pessoa). A fatia desce para z = 0.
+let manifoldPronto = null;
+async function fatiaDoAro(g, parte, altura) {
+  if (!manifoldPronto) manifoldPronto = CarregarManifold().then((w) => { w.setup(); return w; });
+  const w = await manifoldPronto;
+  const pos = g.attributes.position, idx = g.index;
+  const malha = new w.Mesh({ numProp: 3, vertProperties: new Float32Array(pos.array), triVerts: new Uint32Array(idx.array) });
+  malha.merge();
+  const peca = new w.Manifold(malha);
+  const bb = peca.boundingBox(), z0 = parte === 'topo' ? bb.max[2] - altura : bb.min[2], z1 = z0 + altura;
+  const caixa = w.Manifold.cube([bb.max[0] - bb.min[0] + 4, bb.max[1] - bb.min[1] + 4, altura], false).translate([bb.min[0] - 2, bb.min[1] - 2, z0]);
+  const fatia = peca.intersect(caixa).translate([0, 0, -z0]);
+  const m = fatia.getMesh();
+  [peca, caixa, fatia].forEach((x) => x.delete());
+  const out = new THREE.BufferGeometry();
+  const vp = new Float32Array(m.numVert * 3);
+  for (let i = 0; i < m.numVert; i++) { vp[i * 3] = m.vertProperties[i * m.numProp]; vp[i * 3 + 1] = m.vertProperties[i * m.numProp + 1]; vp[i * 3 + 2] = m.vertProperties[i * m.numProp + 2]; }
+  out.setAttribute('position', new THREE.BufferAttribute(vp, 3)); out.setIndex(new THREE.BufferAttribute(new Uint32Array(m.triVerts), 1));
+  return out;
+}
+window.fatiaDoAro = fatiaDoAro;
 function anelTeste(a) {
   const { pos, idx } = girarPerfil(cortarPerfil(perfilAjustavel(a), a.altura - 3));
   const g = new THREE.BufferGeometry();
@@ -1050,7 +1083,7 @@ async function gerar() {
   }
   const ehAj = MODO === 'redondas' && p.base === 'ajustavel';
   if (MODO === 'chaveiro') { const e = validarChaveiro(lerChaveiro()); if (e.length) { mostrar(e); info.textContent = 'Confira as medidas do chaveiro.'; return; } }
-  $('baixarTeste').disabled = true;
+  $('testeTopo').disabled = $('testeBase').disabled = true;
   if (ehAj) {
     const a = lerAjustavel(), erros = validarAjustavel(a);
     $('ajInfo').textContent = `Borda no topo: ${fmt((a.extTopo - a.boca) / 2)} mm de espessura.`;
@@ -1090,7 +1123,7 @@ async function gerar() {
   else info.textContent = `Aro Ø ${fmt(base.rMax * 2)} mm, ${fmt(base.altura)} mm de altura.` +
     (nome ? ` Nome com ${fmt(nome.larguraTexto)} mm de comprimento, centro a ${fmt(p.centroZ)} mm da base.` : '');
   btn3mf.disabled = btnStl.disabled = false;
-  $('baixarTeste').disabled = !ehAj;
+  $('testeTopo').disabled = $('testeBase').disabled = base.plano === true;
   $('baixarLote').disabled = !listaNomes().length;
 }
 const fmt = (v) => (Math.round(v * 10) / 10).toLocaleString('pt-BR');
@@ -1290,6 +1323,31 @@ $('ajBordasDif').addEventListener('change', () => { atualizarBordas(); sincroniz
   $('cfgDens').addEventListener('input', salvar);
   $('cfgCampos').hidden = !$('cfgLevar').checked;
 }
+/* Peças redondas: botões Reto, Cônico e Personalizado (a lista "Modelo" ficou escondida e segue valendo por baixo). */
+const TIPOS_ARO = {
+  reto: { nome: 'Reto', base: 'modelos/aro-reto-v1.txt', icone: '<path d="M5 8h14v8H5z"/><path d="M5 8c0-1.5 14-1.5 14 0M5 16c0 1.5 14 1.5 14 0"/>' },
+  conico: { nome: 'Cônico', base: 'modelos/aro-conico-v1.txt', icone: '<path d="M5 16l2-8h10l2 8z"/><path d="M7 8c0-1.3 10-1.3 10 0M5 16c0 1.5 14 1.5 14 0"/>' },
+  personalizado: { nome: 'Personalizado', base: 'ajustavel', icone: '<path d="M5 9h14v7H5z"/><path d="M8 5v6M16 13v6M6 5h4M14 19h4"/>' },
+};
+let tipoAroAtual = 'reto';
+{
+  const caixa = $('aros');
+  for (const [k, t] of Object.entries(TIPOS_ARO)) {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.aro = k;
+    b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">${t.icone}</svg><span></span>`;
+    b.querySelector('span').textContent = t.nome;
+    b.addEventListener('click', () => escolherAro(k));
+    caixa.appendChild(b);
+  }
+}
+function escolherAro(k) {
+  tipoAroAtual = k;
+  for (const b of $('aros').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.aro === k));
+  $('base').value = k === 'arquivo' ? 'arquivo' : TIPOS_ARO[k].base;
+  $('base').dispatchEvent(new Event('change'));
+}
+$('usarArquivo').addEventListener('click', () => escolherAro('arquivo'));
+escolherAro('reto');
 /* Chaveiro: botões das formas, imagem SVG e campos do furo. */
 {
   const caixa = $('formas');
@@ -1369,13 +1427,21 @@ for (const num of document.querySelectorAll('#form input[type=number]')) {
   barras.push([num, barra]);
 }
 const sincronizarBarras = () => { for (const [num, barra] of barras) barra.value = num.value; };
-$('baixarTeste').addEventListener('click', () => {
-  const a = lerAjustavel();
-  if (validarAjustavel(a).length) return;
-  const nome = `anel-teste-boca-${String(a.boca).replace('.', '-')}mm`;
-  baixar(gerar3MF([[anelTeste(a), 'Anel de teste']], 'Anel de teste'), nome + '.3mf', 'model/3mf', 0); // anel de teste não conta no limite
-});
-window.anelTeste3MF = () => gerar3MF([[anelTeste(lerAjustavel()), 'Anel de teste']], 'Anel de teste');
+// Teste de encaixe: fatia do topo ou da base do aro que está na tela. Não conta no limite do dia.
+async function baixarFatia(parte) {
+  if (!atual || !atual.gAro) return;
+  const alt = Math.max(1.5, Math.min(8, parseFloat($('testeAlt').value) || 3));
+  const btn = $(parte === 'topo' ? 'testeTopo' : 'testeBase'); btn.disabled = true;
+  try {
+    const g = await fatiaDoAro(atual.gAro, parte, alt);
+    const titulo = `Anel de teste ${parte === 'topo' ? 'do topo' : 'da base'}`;
+    baixar(gerar3MF([[g, titulo]], titulo), `anel-teste-${parte}-${tipoAroAtual}.3mf`, 'model/3mf', 0);
+  } catch (e) { console.error(e); mostrar(['Não consegui cortar o anel de teste deste modelo.']); }
+  finally { btn.disabled = false; }
+}
+$('testeTopo').addEventListener('click', () => baixarFatia('topo'));
+$('testeBase').addEventListener('click', () => baixarFatia('base'));
+window.fatia3MF = async (parte) => gerar3MF([[await fatiaDoAro(atual.gAro, parte, 3), 'Anel de teste']], 'Anel de teste');
 $('baseArq').addEventListener('change', async (e) => {
   const f = e.target.files[0]; if (!f) return;
   info.textContent = 'Lendo o aro…';
