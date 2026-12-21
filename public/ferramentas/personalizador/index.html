@@ -21,6 +21,8 @@
   :root[data-theme=dark] { --bg: #161615; --card: #202020; --ink: #f1efe9; --muted: #b3b0a8; --line: #3a3936; --warn: #ffd58a; --warn-bg: #3b2f17; --focus: #7aa8ff; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
+  /* Modos do aro (21/12/2026): Reto mostra só o diâmetro interno; Cônico só a boca de cima; Personalizado (livre) tudo. */
+  #ajWrap[data-modo=reto] .nao-reto, #ajWrap[data-modo=conico] .nao-conico, #ajWrap[data-modo=livre] .nao-livre, #ajWrap[data-original="1"] .campo-ajuste { display: none !important; }
   /* Modalidade (?modo=chaveiro): mostra só o que é dela. */
   [data-modo=chaveiro] .so-redondas, [data-modo=redondas] .so-chaveiro { display: none !important; }
   [data-modo=ajustar] .so-redondas, [data-modo=ajustar] .so-chaveiro, [data-modo=ajustar] .nao-ajustar, :root:not([data-modo=ajustar]) .so-ajustar { display: none !important; }
@@ -311,46 +313,47 @@
           <input type="file" id="baseArq" accept=".3mf,.stl">
         </label>
         <div class="aj" id="ajWrap" hidden>
-          <p class="dica" style="margin:0 0 10px">A base é fixa e encaixa nas canecas já impressas (externo 94,5 mm e o mesmo rebaixo). Ajuste o diâmetro interno pela medida do seu copo e o topo. <span class="selo">em teste</span></p>
-          <div class="botoes">
+          <p class="dica" id="ajIntro" style="margin:0 0 10px"></p>
+          <label class="check nao-livre"><input type="checkbox" id="ajOriginal"> Usar o arquivo original aprovado, sem ajuste</label>
+          <div class="botoes nao-reto nao-conico">
             <button type="button" id="preReto">Começar do Reto</button>
             <button type="button" id="preConico">Começar do Cônico</button>
           </div>
           <div class="grid">
-            <label>Altura total <span class="u">(mm)</span>
+            <label class="nao-reto nao-conico">Altura total <span class="u">(mm)</span>
               <input type="number" id="ajAltura" value="22" min="12" max="40" step="0.5">
             </label>
-            <label>Diâmetro interno <span class="u">(mm, a medida do copo por fora: fica justinho)</span>
+            <label class="nao-conico campo-ajuste">Diâmetro interno <span class="u">(mm, a medida do copo por fora: fica justinho)</span>
               <input type="number" id="ajInterno" value="81.5" min="70" max="84.5" step="0.1">
             </label>
-            <label class="check full"><input type="checkbox" id="ajBocaIgual" checked> Reto por dentro (a boca igual ao diâmetro interno)</label>
-            <label id="ajBocaWrap" hidden>Diâmetro da boca <span class="u">(mm, no topo)</span>
+            <label class="nao-reto nao-conico check full"><input type="checkbox" id="ajBocaIgual" checked> Reto por dentro (a boca igual ao diâmetro interno)</label>
+            <label class="nao-reto campo-ajuste" id="ajBocaWrap" hidden><span id="ajBocaRot">Diâmetro da boca</span> <span class="u" id="ajBocaUn">(mm, no topo)</span>
               <input type="number" id="ajBoca" value="81.5" min="70" max="86" step="0.1">
             </label>
-            <label>Externo do topo <span class="u">(mm, 3 mm abaixo do topo)</span>
+            <label class="nao-reto nao-conico">Externo do topo <span class="u">(mm, 3 mm abaixo do topo)</span>
               <input type="number" id="ajExtTopo" value="93.9" min="80" max="94.5" step="0.1">
             </label>
-            <label>Começo do afinamento <span class="u">(mm da base)</span>
+            <label class="nao-reto nao-conico">Começo do afinamento <span class="u">(mm da base)</span>
               <input type="number" id="ajTransicao" value="6" min="3.5" max="30" step="0.5">
             </label>
-            <label id="ajBordaInfRot">Altura das bordas <span class="u">(mm, inferior e superior)</span>
+            <label class="nao-reto nao-conico" id="ajBordaInfRot">Altura das bordas <span class="u">(mm, inferior e superior)</span>
               <input type="number" id="ajBordaInf" value="4" min="3.5" max="12" step="0.5">
             </label>
-            <label class="check full"><input type="checkbox" id="ajBordasDif"> Bordas com medidas diferentes</label>
-            <label id="ajBordaSupWrap" hidden>Altura da borda superior <span class="u">(mm)</span>
+            <label class="nao-reto nao-conico check full"><input type="checkbox" id="ajBordasDif"> Bordas com medidas diferentes</label>
+            <label class="nao-reto nao-conico" id="ajBordaSupWrap" hidden>Altura da borda superior <span class="u">(mm)</span>
               <input type="number" id="ajBordaSup" value="4" min="3.5" max="12" step="0.5">
             </label>
-            <label class="check full"><input type="checkbox" id="ajTextura" checked> Textura de losangos no centro</label>
-            <label class="check full"><input type="checkbox" id="ajCav"> Cavadinha no topo da borda</label>
-            <label>Largura da cavadinha <span class="u">(% da borda)</span>
+            <label class="nao-reto nao-conico check full"><input type="checkbox" id="ajTextura" checked> Textura de losangos no centro</label>
+            <label class="nao-reto nao-conico check full"><input type="checkbox" id="ajCav"> Cavadinha no topo da borda</label>
+            <label class="nao-reto nao-conico">Largura da cavadinha <span class="u">(% da borda)</span>
               <input type="number" id="ajCavLarg" value="70" min="20" max="90" step="5">
             </label>
-            <label>Fundo da cavadinha <span class="u">(mm)</span>
+            <label class="nao-reto nao-conico">Fundo da cavadinha <span class="u">(mm)</span>
               <input type="number" id="ajCavFundo" value="0.7" min="0.2" max="2" step="0.1">
             </label>
           </div>
           <p class="dica" id="ajInfo"></p>
-          <div id="perfilWrap">
+          <div id="perfilWrap" class="nao-reto nao-conico">
             <label>Salvar como perfil <span class="u">(fica na sua conta e aparece como botão ao lado de Reto, Cônico e Personalizado)</span>
               <input type="text" id="perfilNome" maxlength="80" placeholder="aro-conico-boca80-1-alt26">
             </label>
@@ -359,7 +362,7 @@
               <button type="button" id="perfilExcluir" hidden>Excluir este perfil</button>
             </div>
           </div>
-          <p class="dica" id="perfilInfo"></p>
+          <p class="dica nao-reto nao-conico" id="perfilInfo"></p>
         </div>
         <div class="aj" id="testeWrap">
           <strong>Teste de encaixe</strong>
@@ -782,7 +785,7 @@ const R_REBAIXO = 42.6, H_REBAIXO = 0.85, R_FAIXA = 46.95;
 const TEX = { n: 200, amp: 0.32, z0: 3.6, lados: 800 }; // 200 losangos na volta, 0,32 mm de altura
 const PRESETS = {
   reto: { altura: 22, interno: 81.5, bocaIgual: true, boca: 81.5, extTopo: 93.9, transicao: 6, bordaInf: 4, bordasDif: false, bordaSup: 4, textura: true, cav: false, cavLarg: 70, cavFundo: 0.7 },
-  conico: { altura: 26, interno: 81.5, bocaIgual: false, boca: 80.1, extTopo: 90.5, transicao: 5, bordaInf: 4, bordasDif: false, bordaSup: 4, textura: true, cav: true, cavLarg: 70, cavFundo: 0.7 },
+  conico: { altura: 26, interno: 82.6, bocaIgual: false, boca: 81.5, extTopo: 90.5, transicao: 5, bordaInf: 4, bordasDif: false, bordaSup: 4, textura: true, cav: true, cavLarg: 70, cavFundo: 0.7 },
 };
 function lerAjustavel() {
   const n = (id) => parseFloat($(id).value.replace(',', '.'));
@@ -1612,7 +1615,8 @@ async function gerar() {
   $('testeTopo').disabled = $('testeBase').disabled = true;
   if (ehAj) {
     const a = lerAjustavel(), erros = validarAjustavel(a);
-    $('ajInfo').textContent = `Borda no topo: ${fmt((a.extTopo - a.boca) / 2)} mm de espessura.`;
+    $('ajInfo').textContent = `Por dentro: ${fmt(a.interno)} mm${a.boca !== a.interno ? ` embaixo e ${fmt(a.boca)} mm na boca` : ''}. Borda no topo: ${fmt((a.extTopo - a.boca) / 2)} mm de espessura.`;
+    guardarMedidaModo();
     atualizarNomeSugerido();
     if (erros.length) { mostrar(erros); info.textContent = 'Confira as medidas do aro.'; return; }
   }
@@ -1872,7 +1876,7 @@ let t = null;
 const agendar = () => { clearTimeout(t); t = setTimeout(gerar, 250); };
 $('form').addEventListener('input', (e) => { if (e.target.id === 'nome') atualizarAmostra(); if (e.target.id !== 'arquivoFonte' && e.target.id !== 'baseArq' && e.target.id !== 'chSvg' && e.target.id !== 'ajPecaArq') agendar(); });
 $('form').addEventListener('submit', (e) => e.preventDefault());
-$('base').addEventListener('change', () => { $('baseArqWrap').hidden = $('base').value !== 'arquivo'; $('ajWrap').hidden = $('base').value !== 'ajustavel'; agendar(); });
+$('base').addEventListener('change', () => { $('baseArqWrap').hidden = $('base').value !== 'arquivo'; $('ajWrap').hidden = $('base').value === 'arquivo'; agendar(); });
 $('ajBordasDif').addEventListener('change', () => { atualizarBordas(); sincronizarBarras(); });
 $('ajBocaIgual').addEventListener('change', () => { $('ajBocaWrap').hidden = $('ajBocaIgual').checked; if (!$('ajBocaIgual').checked) { $('ajBoca').value = $('ajInterno').value; sincronizarBarras(); } });
 /* Configuração de impressão: lembra as escolhas neste navegador. */
@@ -1885,12 +1889,28 @@ $('ajBocaIgual').addEventListener('change', () => { $('ajBocaWrap').hidden = $('
   $('cfgCampos').hidden = !$('cfgLevar').checked;
 }
 /* Peças redondas: botões Reto, Cônico e Personalizado (a lista "Modelo" ficou escondida e segue valendo por baixo). */
+// 21/12/2026 (dono): os três modos são ajustáveis, cada um no seu limite. Reto: só o diâmetro interno (reto em cima e embaixo).
+// Cônico: só a boca de cima (a base fica como a original). Personalizado: tudo. Reto e Cônico partem das predefinições
+// (81,5 mm = a medida do copo) e lembram a última medida; o arquivo original aprovado continua como opção.
 const TIPOS_ARO = {
-  reto: { nome: 'Reto', base: 'modelos/aro-reto-v1.txt', icone: '<path d="M5 8h14v8H5z"/><path d="M5 8c0-1.5 14-1.5 14 0M5 16c0 1.5 14 1.5 14 0"/>' },
-  conico: { nome: 'Cônico', base: 'modelos/aro-conico-v1.txt', icone: '<path d="M5 16l2-8h10l2 8z"/><path d="M7 8c0-1.3 10-1.3 10 0M5 16c0 1.5 14 1.5 14 0"/>' },
+  reto: { nome: 'Reto', arquivo: 'modelos/aro-reto-v1.txt', base: 'ajustavel', icone: '<path d="M5 8h14v8H5z"/><path d="M5 8c0-1.5 14-1.5 14 0M5 16c0 1.5 14 1.5 14 0"/>' },
+  conico: { nome: 'Cônico', arquivo: 'modelos/aro-conico-v1.txt', base: 'ajustavel', icone: '<path d="M5 16l2-8h10l2 8z"/><path d="M7 8c0-1.3 10-1.3 10 0M5 16c0 1.5 14 1.5 14 0"/>' },
   personalizado: { nome: 'Personalizado', base: 'ajustavel', icone: '<path d="M5 9h14v7H5z"/><path d="M8 5v6M16 13v6M6 5h4M14 19h4"/>' },
 };
-let tipoAroAtual = 'reto';
+let tipoAroAtual = 'reto', barrasProntas = false;
+const MODOS_CHAVE = 'personalizador-aro-modos';
+const MEDIDA_MODO = (() => { const p = { reto: { interno: 81.5, original: false }, conico: { boca: 81.5, original: false } };
+  try { const g = JSON.parse(localStorage.getItem(MODOS_CHAVE) || '{}'); for (const k of ['reto', 'conico']) Object.assign(p[k], g[k] || {}); } catch {} return p; })();
+const INTRO_ARO = {
+  reto: 'Reto em cima e embaixo, com textura. Ajuste só o diâmetro interno: a medida do copo por fora, para ficar justinho.',
+  conico: 'A base fica igual à original (encaixa nas canecas já impressas) e o topo afina. Ajuste só a boca de cima: a medida do copo por fora.',
+  livre: 'Altere tudo: altura, diâmetros, bordas, textura e cavadinha. Comece do Reto ou do Cônico. A base continua encaixando nas canecas já impressas.',
+};
+function guardarMedidaModo() {
+  if (tipoAroAtual === 'reto') MEDIDA_MODO.reto.interno = parseFloat($('ajInterno').value);
+  if (tipoAroAtual === 'conico') MEDIDA_MODO.conico.boca = parseFloat($('ajBoca').value);
+  try { localStorage.setItem(MODOS_CHAVE, JSON.stringify(MEDIDA_MODO)); } catch {}
+}
 {
   const caixa = $('aros');
   for (const [k, t] of Object.entries(TIPOS_ARO)) {
@@ -1905,9 +1925,23 @@ function escolherAro(k) {
   tipoAroAtual = k;
   if (typeof perfilAtual !== 'undefined' && perfilAtual) { perfilAtual = null; nomeEditado = false; $('perfilExcluir').hidden = true; $('perfilInfo').textContent = ''; }
   for (const b of $('aros').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.aro === k));
-  $('base').value = k === 'arquivo' ? 'arquivo' : TIPOS_ARO[k].base;
+  const modo = k === 'personalizado' ? 'livre' : k;
+  $('ajWrap').dataset.modo = modo;
+  if (k === 'reto' || k === 'conico') {
+    const m = MEDIDA_MODO[k];
+    aplicarDados({ ...PRESETS[k], ...(k === 'reto' ? { interno: m.interno, boca: m.interno } : { boca: m.boca }) });
+    if (barrasProntas) sincronizarBarras();
+    $('ajOriginal').checked = !!m.original;
+  }
+  if (k !== 'arquivo') $('ajIntro').innerHTML = `${INTRO_ARO[modo]} <span class="selo">em teste</span>`;
+  $('ajBocaRot').textContent = k === 'conico' ? 'Diâmetro da boca em cima' : 'Diâmetro da boca';
+  $('ajBocaUn').textContent = k === 'conico' ? '(mm, a medida do copo por fora: fica justinho)' : '(mm, no topo)';
+  const original = (k === 'reto' || k === 'conico') && $('ajOriginal').checked;
+  $('ajWrap').dataset.original = original ? '1' : '';
+  $('base').value = k === 'arquivo' ? 'arquivo' : original ? TIPOS_ARO[k].arquivo : TIPOS_ARO[k].base;
   $('base').dispatchEvent(new Event('change'));
 }
+$('ajOriginal').addEventListener('change', () => { if (MEDIDA_MODO[tipoAroAtual]) { MEDIDA_MODO[tipoAroAtual].original = $('ajOriginal').checked; guardarMedidaModo(); } escolherAro(tipoAroAtual); });
 $('usarArquivo').addEventListener('click', () => escolherAro('arquivo'));
 /* Perfis salvos na conta (pelo MakerCusto: window.parent.__makercustoPerfis). Fora do app ou sem conta, só aparece o aviso. */
 const pontePerfis = () => { try { return window.parent !== window ? window.parent.__makercustoPerfis || null : null; } catch (e) { return null; } };
@@ -1961,8 +1995,6 @@ $('perfilExcluir').addEventListener('click', async () => {
   try { await p.excluir(perfilAtual); perfilAtual = null; nomeEditado = false; b.hidden = true; $('perfilInfo').textContent = 'Perfil excluído.'; await carregarPerfis(); escolherAro('personalizado'); }
   catch (e) { $('perfilInfo').textContent = e.message || 'Não consegui excluir o perfil.'; }
 });
-escolherAro('reto');
-carregarPerfis();
 /* Chaveiro: botões das formas, imagem SVG e campos do furo. */
 {
   const caixa = $('formas');
@@ -2103,6 +2135,9 @@ function controleNumero(num) {
 }
 for (const num of document.querySelectorAll('#form input[type=number]')) controleNumero(num);
 const sincronizarBarras = () => { for (const [num, barra] of barras) barra.value = num.value; };
+barrasProntas = true;
+escolherAro('reto');
+carregarPerfis();
 // Teste de encaixe: fatia do topo ou da base do aro que está na tela. Não conta no limite do dia.
 async function baixarFatia(parte) {
   if (!atual || !atual.gAro) return;
