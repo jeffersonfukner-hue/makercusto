@@ -1843,7 +1843,22 @@ async function gerarLote() {
 }
 window.gerarLote = gerarLote;
 
+// Medida no nome do arquivo (21/12/2026, pedido do dono): o aro e o anel de teste levam o tipo e a abertura (o menor
+// diâmetro de dentro, medido na própria peça, por onde o copo passa). Ex.: aro-reto-d81-5-julio-cesar.3mf
+const mmNome = (v) => String(v).replace('.', '-');
+function aberturaPeca(g) {
+  const p = g.attributes.position;
+  let rMin = Infinity;
+  for (let i = 0; i < p.count; i++) rMin = Math.min(rMin, Math.hypot(p.getX(i), p.getY(i)));
+  return Math.round(rMin * 20) / 10;
+}
+function tipoNoNome() {
+  if (tipoAroAtual === 'arquivo') return 'meu-modelo';
+  return `${tipoAroAtual}${(tipoAroAtual === 'reto' || tipoAroAtual === 'conico') && $('ajOriginal').checked ? '-original' : ''}`;
+}
+const medidaNoNome = (g) => (MODO === 'redondas' && g ? `-${tipoNoNome()}-d${mmNome(aberturaPeca(g))}` : '');
 function nomeArquivo(base, ext) {
+  base += medidaNoNome(atual && atual.gAro);
   const limpo = (atual.p.nome || 'aro').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'aro';
   return `${base}-${limpo}.${ext}`;
 }
@@ -2193,7 +2208,7 @@ $('baixarLote').addEventListener('click', async () => {
     const r = await gerarLote();
     if (!r) return;
     const fixo = limparNome($('loteFixo').value) || 'nomes';
-    await baixar(r.zip, `lote-${fixo}.zip`, 'application/zip', 0);
+    await baixar(r.zip, `lote${medidaNoNome(atual && atual.gAro)}-${fixo}.zip`, 'application/zip', 0);
     mostrar(r.problemas.length ? ['Alguns nomes precisam de conferência (detalhes no arquivo nomes-por-mesa.txt):', ...r.problemas] : []);
     info.textContent = `Lote pronto: ${r.nArq} arquivo${r.nArq > 1 ? 's' : ''}.`;
   } catch (e) { console.error(e); mostrar(['Não consegui gerar o lote. Tente de novo.']); }
@@ -2236,11 +2251,7 @@ async function baixarFatia(parte) {
     const g = await fatiaDoAro(atual.gAro, parte, alt);
     // 21/12/2026 (dono: fez 4 testes e se perdia nos arquivos): a medida vai no nome. É o diâmetro de dentro medido no próprio
     // anel (vale para qualquer aro, até o original e o arquivo da pessoa). Ex.: anel-teste-topo-conico-d81-5-h3.3mf
-    const p = g.attributes.position;
-    let rMin = Infinity;
-    for (let i = 0; i < p.count; i++) rMin = Math.min(rMin, Math.hypot(p.getX(i), p.getY(i)));
-    const d = Math.round(rMin * 20) / 10, mm = (v) => String(v).replace('.', '-');
-    const tipo = tipoAroAtual === 'arquivo' ? 'meu-modelo' : `${tipoAroAtual}${(tipoAroAtual === 'reto' || tipoAroAtual === 'conico') && $('ajOriginal').checked ? '-original' : ''}`;
+    const d = aberturaPeca(g), mm = mmNome, tipo = tipoNoNome();
     const titulo = `Anel de teste ${parte === 'topo' ? 'do topo' : 'da base'}, Ø ${fmt(d)} mm por dentro`;
     baixar(gerar3MF([[g, titulo]], titulo), `anel-teste-${parte}-${tipo}-d${mm(d)}-h${mm(alt)}.3mf`, 'model/3mf', 0);
   } catch (e) { console.error(e); mostrar(['Não consegui cortar o anel de teste deste modelo.']); }
