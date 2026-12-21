@@ -24,6 +24,7 @@
   /* Modalidade (?modo=chaveiro): mostra só o que é dela. */
   [data-modo=chaveiro] .so-redondas, [data-modo=redondas] .so-chaveiro { display: none !important; }
   [data-modo=ajustar] .so-redondas, [data-modo=ajustar] .so-chaveiro, [data-modo=ajustar] .nao-ajustar, :root:not([data-modo=ajustar]) .so-ajustar { display: none !important; }
+  [data-modo=palavra] .so-redondas, [data-modo=palavra] .so-chaveiro, [data-modo=palavra] .nao-palavra, :root:not([data-modo=palavra]) .so-palavra { display: none !important; }
   .ajuste.ativo { border-style: solid; border-color: var(--accent); }
   legend .selo { font-size: .72rem; font-weight: 700; padding: 1px 7px; border-radius: 99px; background: var(--warn-bg); color: var(--warn); margin-left: 6px; vertical-align: middle; }
   button.link { background: none; border: 0; padding: 0; min-height: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; text-align: left; }
@@ -154,7 +155,7 @@
     <div class="info" id="info" role="status" aria-live="polite">Carregando…</div>
     <div class="cores">
       <div class="cor-linha"><span>Cor da peça</span><div class="amostras" data-alvo="aro"></div></div>
-      <div class="cor-linha nao-ajustar"><span>Cor do nome</span><div class="amostras" data-alvo="nome"></div></div>
+      <div class="cor-linha nao-ajustar"><span id="corNomeTit">Cor do nome</span><div class="amostras" data-alvo="nome"></div></div>
     </div>
   </section>
 
@@ -162,9 +163,9 @@
     <ul id="avisos" aria-live="polite"></ul>
     <form id="form" autocomplete="off">
       <fieldset class="nao-ajustar">
-        <legend>Nome</legend>
+        <legend id="legNome">Nome</legend>
         <div class="grid">
-          <label class="full">Quantidade
+          <label class="full nao-palavra">Quantidade
             <select id="modo">
               <option value="um">Um nome</option>
               <option value="lote">Vários nomes (lote)</option>
@@ -403,10 +404,67 @@
         </details>
       </fieldset>
 
+      <fieldset class="so-palavra">
+        <legend>Palavra</legend>
+        <div class="grid">
+          <label class="full">Palavra grande
+            <input type="text" id="palTexto" value="ORE" maxlength="20">
+          </label>
+          <label class="full">Fonte da palavra
+            <select id="palFonte"></select>
+          </label>
+          <label>Largura total <span class="u">(mm)</span>
+            <input type="number" id="palLarg" value="180" min="40" max="300" step="1">
+          </label>
+          <label>Espessura <span class="u">(mm)</span>
+            <input type="number" id="palEsp" value="20" min="3" max="60" step="0.5">
+          </label>
+          <label class="full">Letras encostadas <span class="u">(% da altura; negativo junta mais)</span>
+            <input type="number" id="palJunta" value="-6" min="-20" max="15" step="0.5">
+          </label>
+          <label class="check full"><input type="checkbox" id="palBaseReta" checked> Base reta, para ficar em pé <span class="u">(corta o que passa da linha de baixo)</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="so-palavra">
+        <legend>Posição da frase</legend>
+        <div class="grid">
+          <label>Para o lado <span class="u">(mm, + vai à direita)</span>
+            <input type="number" id="palDx" value="18" min="-150" max="150" step="0.5">
+          </label>
+          <label>Subir ou descer <span class="u">(mm, + sobe)</span>
+            <input type="number" id="palDy" value="-6" min="-100" max="100" step="0.5">
+          </label>
+          <label class="full">Giro <span class="u">(graus, + sobe à direita)</span>
+            <input type="number" id="palGiro" value="8" min="-45" max="45" step="1">
+          </label>
+        </div>
+      </fieldset>
+      <fieldset class="so-palavra">
+        <legend>Como imprimir</legend>
+        <label class="full">Jeito
+          <select id="palJeito">
+            <option value="ams">Direto, deitada, com AMS/ACE (duas cores)</option>
+            <option value="rebaixo">Por partes, com rebaixo para colar a frase</option>
+            <option value="pausa">Direto, com pausa para trocar o filamento</option>
+          </select>
+        </label>
+        <div class="grid" id="palRebaixoWrap" style="margin-top:10px">
+          <label>Folga do rebaixo <span class="u">(mm)</span>
+            <input type="number" id="palFolga" value="0.2" min="0" max="1" step="0.05">
+          </label>
+          <label>Fundo do rebaixo <span class="u">(mm)</span>
+            <input type="number" id="palFundoReb" value="1.5" min="0.4" max="5" step="0.1">
+          </label>
+        </div>
+        <label class="check" id="palFundoWrap"><input type="checkbox" id="palFundo" checked> Preencher a palavra embaixo da frase <span class="u">(sem suporte onde a frase passa por um vazio)</span></label>
+        <p class="dica" id="palJeitoDica"></p>
+      </fieldset>
+
       <fieldset>
         <legend>Configuração de impressão <span class="selo">em teste</span></legend>
         <label class="check"><input type="checkbox" id="cfgLevar" checked> Levar a configuração dentro do arquivo</label>
         <div class="grid" id="cfgCampos">
+          <label class="check full"><input type="checkbox" id="cfgTopo" checked> Qualidade no topo <span class="u">(camada 0,18 mm, passada de ferro, 5 camadas de topo)</span></label>
           <label>Densidade do preenchimento <span class="u">(%)</span>
             <input type="number" id="cfgDens" value="10" min="0" max="100" step="5">
           </label>
@@ -434,7 +492,7 @@
         <button type="button" class="principal" id="baixar3mf" disabled>Baixar .3mf</button>
         <button type="button" id="baixarStl" disabled>Baixar STLs</button>
       </div>
-      <p class="dica nao-ajustar">No fatiador, o arquivo abre como um objeto só com duas peças: a peça e o "Nome". Com a configuração ligada, cada peça já vem com o filamento escolhido acima.</p>
+      <p class="dica nao-ajustar nao-palavra">No fatiador, o arquivo abre como um objeto só com duas peças: a peça e o "Nome". Com a configuração ligada, cada peça já vem com o filamento escolhido acima.</p>
 
       <details class="nao-ajustar">
         <summary>Como as medidas funcionam</summary>
@@ -1232,7 +1290,7 @@ function geometriaNomePlano(font, base, p, avisos) {
   g = mergeVertices(g, 1e-5); g.computeVertexNormals(); g.computeBoundingBox();
   return { g, larguraTexto: g.boundingBox.max.x - g.boundingBox.min.x, alturaUsada: alt };
 }
-const MODO = (({ chaveiro: 'chaveiro', ajustar: 'ajustar' })[new URLSearchParams(location.search).get('modo')]) || 'redondas';
+const MODO = (({ chaveiro: 'chaveiro', ajustar: 'ajustar', palavra: 'palavra' })[new URLSearchParams(location.search).get('modo')]) || 'redondas';
 document.documentElement.dataset.modo = MODO;
 const geometriaDoNome = (font, base, p, avisos) => (base.plano ? geometriaNomePlano(font, base, { ...p, ajustar: $('chAjustar').checked }, avisos) : geometriaNome(font, base, p, avisos));
 async function baseAtual(p) { return MODO === 'chaveiro' ? baseChaveiro(lerChaveiro()) : carregarBase(p.base); }
@@ -1416,9 +1474,131 @@ $('ajPecaArq').addEventListener('change', async (e) => {
   } catch (err) { console.error(err); mostrar(['Não consegui ler esse arquivo. Use um .3mf ou .stl.']); }
 });
 
+/* ---------- Palavra decorativa (modalidade ?modo=palavra, 21/12/2026) ---------- */
+// Palavra grande com letras encostadas (unidas numa peça só), deitada com a frente para cima; a frase vem dos campos
+// do nome (com "+ Linha") e fica em relevo na frente. Três jeitos de imprimir: AMS (duas peças), rebaixo para colar
+// (a frase sai separada e a palavra ganha o rebaixo) e pausa (uma cor, com pausa na camada onde a frase começa).
+function contornosDosGlifos(glifos) {
+  const polys = [];
+  for (const { shapes, x, y = 0 } of glifos) for (const sh of shapes) {
+    const ex = sh.extractPoints(6), anel = (pts) => pts.map((v) => [v.x + x, v.y + y]);
+    if (ex.shape.length > 2) polys.push([anel(ex.shape), ...ex.holes.filter((h) => h.length > 2).map(anel)]);
+  }
+  return polys;
+}
+const unirPolys = (polys) => (polys.length ? PC.union(...polys) : []);
+const mapearMP = (mp, f) => mp.map((poly) => poly.map((r) => r.map(([x, y]) => f(x, y))));
+function caixaDoMP(mp) {
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const poly of mp) for (const r of poly) for (const [x, y] of r) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  return { x0, x1, y0, y1 };
+}
+const csDoMP = (w, mp) => new w.CrossSection(mp.flatMap((poly) => poly.map((r) => limparAnel(r))), 'EvenOdd');
+const areaCS = (cs) => cs.toPolygons().reduce((t, r) => { let a = 0; for (let i = 0; i < r.length; i++) { const [x1, y1] = r[i], [x2, y2] = r[(i + 1) % r.length]; a += x1 * y2 - x2 * y1; } return t + a / 2; }, 0);
+function lerPalavra() {
+  const n = (id) => parseFloat(String($(id).value).replace(',', '.'));
+  return { texto: $('palTexto').value.trim(), fonte: $('palFonte').value, larg: n('palLarg'), esp: n('palEsp'), junta: n('palJunta') || 0,
+    baseReta: $('palBaseReta').checked, dx: n('palDx') || 0, dy: n('palDy') || 0, giro: n('palGiro') || 0,
+    jeito: $('palJeito').value, folga: n('palFolga') || 0, fundoReb: n('palFundoReb'), fundo: $('palFundo').checked };
+}
+function atualizarJeito() {
+  const j = $('palJeito').value;
+  $('palRebaixoWrap').hidden = j !== 'rebaixo';
+  $('palFundoWrap').hidden = j === 'rebaixo';
+  $('palJeitoDica').textContent = j === 'ams' ? 'Um .3mf com a palavra e a frase como peças do mesmo objeto, cada uma no seu filamento.'
+    : j === 'rebaixo' ? 'Dois objetos no .3mf: a palavra com o rebaixo no formato da frase e a frase deitada ao lado. Imprima e cole a frase no rebaixo.'
+    : 'Uma cor por vez: a impressora pausa na camada onde a frase começa para você trocar o filamento. A frase não afunda na palavra.';
+}
+let geracaoPal = 0;
+async function gerarPalavra() {
+  const minha = ++geracaoPal;
+  btn3mf.disabled = btnStl.disabled = true;
+  const pw = lerPalavra(), p = lerParametros(), avisos = [];
+  if (!pw.texto) { mostrar(['Digite a palavra grande.']); info.textContent = 'Falta a palavra.'; return; }
+  if (!(pw.larg > 0) || !(pw.esp > 0)) { mostrar(['Preencha a largura e a espessura.']); return; }
+  info.textContent = 'Gerando…';
+  let w, fP, f1;
+  try { [w, fP, f1] = await Promise.all([carregarManifold(), carregarFonte(pw.fonte), carregarFonte(p.fonte)]); await fontesDasLinhas(p.linhas, f1); }
+  catch (e) { console.error(e); mostrar(['Não consegui carregar as fontes. Recarregue a página e tente de novo.']); info.textContent = 'Erro ao carregar.'; return; }
+  if (minha !== geracaoPal) return;
+  // palavra: letras com o espaço pedido (em % da altura), unidas
+  let mpP = unirPolys(contornosDosGlifos(glifosDoTexto(fP, pw.texto, 100, pw.junta, avisos)));
+  if (pw.baseReta && mpP.length) mpP = PC.intersection(mpP, [[[-1e5, 0], [1e5, 0], [1e5, 1e5], [-1e5, 1e5]]]);
+  if (!mpP.length) { mostrar(['Não consegui montar a palavra com essa fonte.']); return; }
+  const cP = caixaDoMP(mpP), esc = pw.larg / (cP.x1 - cP.x0), mxP = (cP.x0 + cP.x1) / 2, myP = (cP.y0 + cP.y1) / 2;
+  mpP = mapearMP(mpP, (x, y) => [(x - mxP) * esc, (y - myP) * esc]);
+  const altP = (cP.y1 - cP.y0) * esc, T = pw.esp;
+  // frase: as linhas do campo de nome, centralizadas, giradas e deslocadas
+  let mpF = [];
+  const fil = montarFileiras(p.linhas);
+  if (fil.length) {
+    mpF = unirPolys(contornosDosGlifos(glifosBloco(fil, fil.map(() => 1), p.espaco, p.entreLinhas, avisos).glifos));
+    const cF = caixaDoMP(mpF), mx = (cF.x0 + cF.x1) / 2, my = (cF.y0 + cF.y1) / 2, a = (pw.giro * Math.PI) / 180, c = Math.cos(a), sn = Math.sin(a);
+    mpF = mapearMP(mpF, (x, y) => { const u = x - mx, v = y - my; return [u * c - v * sn + pw.dx, u * sn + v * c + pw.dy]; });
+  }
+  const lixo = [], vivo = (x) => { lixo.push(x); return x; };
+  let gPal, gFrase = null, gSolta = null, pausaZ = null, dentro = 1;
+  try {
+    const csP = vivo(csDoMP(w, mpP));
+    let palavra = vivo(csP.extrude(T));
+    if (mpF.length) {
+      const csF = vivo(csDoMP(w, mpF)), aF = areaCS(csF);
+      dentro = aF > 0 ? areaCS(vivo(csP.intersect(csF))) / aF : 1;
+      if (pw.jeito === 'rebaixo') {
+        const fundo = Math.min(pw.fundoReb, T - 1);
+        const bolso = vivo(vivo(vivo(csF.offset(pw.folga, 'Round')).extrude(fundo + 1)).translate([0, 0, T - fundo]));
+        palavra = vivo(palavra.subtract(bolso));
+        const cF = caixaDoMP(mpF);
+        // a frase sai deitada, embaixo da palavra na mesa
+        const solta = vivo(vivo(csF.extrude(fundo + p.relevo)).translate([0, -altP / 2 - 6 - cF.y1, 0]));
+        gSolta = geoDoManifold(solta);
+        if (dentro < 0.995) avisos.push(`${Math.round((1 - dentro) * 100)}% da frase fica fora da palavra: o rebaixo só existe onde há palavra, e a frase cola só nessa parte.`);
+      } else {
+        if (dentro < 0.995 && pw.fundo) palavra = vivo(palavra.add(vivo(vivo(csF.offset(1.2, 'Round')).extrude(T))));
+        else if (dentro < 0.995) avisos.push(`${Math.round((1 - dentro) * 100)}% da frase passa por cima de um vazio da palavra e vai precisar de suporte. Ou marque "Preencher a palavra embaixo da frase".`);
+        const af = pw.jeito === 'pausa' ? 0 : Math.min(p.afundar, T - 0.4);
+        gFrase = geoDoManifold(vivo(vivo(csF.extrude(p.relevo + af)).translate([0, 0, T - af])));
+        if (pw.jeito === 'pausa') {
+          // primeira camada acima da palavra (1ª camada 0,2 mm, depois a altura de camada da configuração)
+          const h = camadaDoCfg(lerCfg());
+          pausaZ = 0.2 + (Math.floor((T - 0.2) / h + 1e-6) + 1) * h;
+        }
+      }
+    }
+    gPal = geoDoManifold(palavra);
+  } catch (e) { console.error(e); mostrar(['Não consegui montar a peça. Tente outra fonte ou mexa no espaço entre as letras.']); info.textContent = 'Erro.'; return; }
+  finally { for (const x of lixo) { try { x.delete(); } catch {} } }
+  if (minha !== geracaoPal) return;
+  if (meshAro) { scene.remove(meshAro); if (atual && atual.gAro) atual.gAro.dispose(); }
+  if (meshNome) { scene.remove(meshNome); meshNome.geometry.dispose(); meshNome = null; }
+  meshAro = new THREE.Mesh(gPal, matAro); scene.add(meshAro);
+  const gN = gFrase || gSolta;
+  if (gN) { meshNome = new THREE.Mesh(gN, matNome); scene.add(meshNome); }
+  const rTela = Math.hypot(pw.larg / 2, altP / 2 + (gSolta ? 30 : 0));
+  if (primeiraVez || !atual || Math.abs((atual.rTela || 0) - rTela) > 10) { primeiraVez = true; enquadrar({ rMax: rTela, altura: T, plano: true }); }
+  const titulo = `${pw.texto} ${p.nome}`.trim();
+  atual = { p: { nome: titulo }, gAro: gPal, gNome: gN, nomeBase: 'Palavra', rTela,
+    pacote: () => {
+      if (gSolta) return pacote3MF([{ id: 2, nome: pw.texto, partes: [{ id: 1, nome: 'Palavra', g: gPal }] }, { id: 4, nome: p.nome || 'Frase', partes: [{ id: 3, nome: 'Nome', g: gSolta }] }], titulo);
+      const partes = [{ id: 1, nome: 'Palavra', g: gPal }]; if (gFrase) partes.push({ id: 2, nome: 'Nome', g: gFrase });
+      return pacote3MF([{ id: partes.length + 1, nome: titulo, partes }], titulo, pausaZ ? { pausaZ, cfg: { filNome: lerCfg().filPeca } } : {});
+    } };
+  mostrar(avisos);
+  info.textContent = `Palavra ${fmt(pw.larg)} × ${fmt(altP)} mm, ${fmt(T)} mm de espessura.` + (pausaZ ? ` Pausa para trocar o filamento em ${pausaZ.toFixed(2).replace(".", ",")} mm (já vai no .3mf; confira no fatiador).` : '');
+  btn3mf.disabled = btnStl.disabled = false;
+}
+$('palJeito').addEventListener('change', () => { atualizarJeito(); agendar(); });
+for (const id of ['palBaseReta', 'palFundo', 'palFonte', 'cfgTopo']) $(id).addEventListener('change', () => agendar());
+{
+  const sel = $('palFonte'); sel.innerHTML = $('fonte').innerHTML;
+  const outra = sel.querySelector('option[value=arquivo]'); if (outra) outra.parentElement.remove();
+  sel.value = 'archivo-black-400';
+}
+
 let geracao = 0, atual = null, baseNaCena = null;
 async function gerar() {
   if (MODO === 'ajustar') return gerarAjuste();
+  if (MODO === 'palavra') return gerarPalavra();
   const minha = ++geracao;
   const p = lerParametros();
   const avisos = [];
@@ -1603,20 +1783,26 @@ async function baixar(dados, nome, tipo, usos = 1) {
 // "BambuStudio-" no Application é o que esses fatiadores olham para ler esse arquivo; sem a opção, o .3mf sai simples como antes.
 const CFG_CHAVE = 'personalizador-cfg', MESA = 260;
 function lerCfg() {
-  const cfg = { levar: $('cfgLevar').checked, dens: Math.max(0, Math.min(100, parseFloat($('cfgDens').value) || 0)), padrao: $('cfgPadrao').value,
+  const cfg = { levar: $('cfgLevar').checked, topo: $('cfgTopo').checked, dens: Math.max(0, Math.min(100, parseFloat($('cfgDens').value) || 0)), padrao: $('cfgPadrao').value,
     filPeca: $('cfgFilPeca').value, filNome: $('cfgFilNome').value };
-  try { localStorage.setItem(CFG_CHAVE, JSON.stringify({ cfgLevar: cfg.levar, cfgDens: String(cfg.dens), cfgPadrao: cfg.padrao, cfgFilPeca: cfg.filPeca, cfgFilNome: cfg.filNome })); } catch {}
+  try { localStorage.setItem(CFG_CHAVE, JSON.stringify({ cfgLevar: cfg.levar, cfgTopo: cfg.topo, cfgDens: String(cfg.dens), cfgPadrao: cfg.padrao, cfgFilPeca: cfg.filPeca, cfgFilNome: cfg.filNome })); } catch {}
   return cfg;
 }
+// Qualidade no topo (21/12/2026): copiada dos clones que o dono aprovou na impressão (logos-flamengo-v1-teste.3mf, Kobra X).
+const TOPO = { layer_height: '0.18', ironing_type: 'top', ironing_flow: '10%', ironing_spacing: '0.2', ironing_speed: '60', interface_shells: '1',
+  top_shell_layers: '5', top_shell_thickness: '1', only_one_wall_top: '1', wall_generator: 'arachne', top_surface_pattern: 'monotonicline',
+  inner_wall_speed: '150', outer_wall_speed: '60' };
+const camadaDoCfg = (cfg) => (cfg.topo ? 0.18 : 0.2);
 function configModelo(grupos, cfg) {
   const m = (k, v) => `<metadata key="${k}" value="${xmlAttr(v)}"/>`;
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<config>\n${grupos.map((o) => `  <object id="${o.id}">${m('name', o.nome)}${m('extruder', cfg.filPeca)}${m('sparse_infill_density', `${cfg.dens}%`)}${m('sparse_infill_pattern', cfg.padrao)}
+  const topo = cfg.topo ? Object.entries(TOPO).map(([k, v]) => m(k, v)).join('') : '';
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<config>\n${grupos.map((o) => `  <object id="${o.id}">${m('name', o.nome)}${m('extruder', cfg.filPeca)}${m('sparse_infill_density', `${cfg.dens}%`)}${m('sparse_infill_pattern', cfg.padrao)}${topo}
 ${o.partes.map((p) => `    <part id="${p.id}" subtype="normal_part">${m('name', p.nome)}${m('extruder', p.nome === 'Nome' ? cfg.filNome : cfg.filPeca)}</part>`).join('\n')}
   </object>`).join('\n')}\n</config>\n`;
 }
 // grupos: [{ id, nome, partes: [{ id, nome, g }], transform? }]
-function pacote3MF(grupos, titulo) {
-  const cfg = lerCfg(), res = [], build = [];
+function pacote3MF(grupos, titulo, extra = {}) {
+  const cfg = { ...lerCfg(), ...(extra.cfg || {}) }, res = [], build = [];
   for (const o of grupos) {
     for (const p of o.partes) res.push(p.xml ?? malhaXML(p.g, p.id, xmlAttr(p.nome), p.nome !== 'Nome'));
     res.push(`<object id="${o.id}" name="${xmlAttr(o.nome)}" type="model"><components>${o.partes.map((p) => `<component objectid="${p.id}"/>`).join('')}</components></object>`);
@@ -1639,16 +1825,27 @@ ${marca}
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>`;
   const arquivos = { '[Content_Types].xml': strToU8(tipos), '_rels/.rels': strToU8(rels), '3D/3dmodel.model': strToU8(modelo) };
   if (cfg.levar) arquivos['Metadata/model_settings.config'] = strToU8(configModelo(grupos, cfg));
+  // Pausa para trocar o filamento (palavra, jeito "pausa"): formato do Bambu/Orca (type 1 = pausa). A confirmar no Anycubic Slicer Next.
+  if (extra.pausaZ) arquivos['Metadata/custom_gcode_per_layer.xml'] = strToU8(`<?xml version="1.0" encoding="utf-8"?>
+<custom_gcodes_per_layer>
+<plate>
+<plate_info id="1"/>
+<layer top_z="${extra.pausaZ.toFixed(2)}" type="1" extruder="1" color="" extra="" gcode="M601"/>
+<mode value="SingleExtruder"/>
+</plate>
+</custom_gcodes_per_layer>
+`);
   return zipSync(arquivos, { level: 6 });
 }
 function gerar3MF(pecas, tituloObj) {
+  if (!pecas && atual && atual.pacote) return atual.pacote();
   if (!pecas) { pecas = [[atual.gAro, atual.nomeBase]]; if (atual.gNome) pecas.push([atual.gNome, 'Nome']); }
   const titulo = (tituloObj || (atual.nomeBase + ' ' + (atual.p.nome || ''))).trim();
   return pacote3MF([{ id: pecas.length + 1, nome: titulo, partes: pecas.map(([g, nome], i) => ({ id: i + 1, nome, g })) }], titulo);
 }
 window.gerar3MF = gerar3MF;
 
-const prefixo = () => (MODO === 'chaveiro' ? 'chaveiro' : MODO === 'ajustar' ? 'peca-ajustada' : 'aro');
+const prefixo = () => (MODO === 'chaveiro' ? 'chaveiro' : MODO === 'ajustar' ? 'peca-ajustada' : MODO === 'palavra' ? 'palavra' : 'aro');
 btn3mf.addEventListener('click', () => { if (atual) baixar(gerar3MF(), nomeArquivo(prefixo(), '3mf'), 'model/3mf'); });
 btnStl.addEventListener('click', () => {
   if (!atual) return;
@@ -1671,7 +1868,7 @@ $('ajBordasDif').addEventListener('change', () => { atualizarBordas(); sincroniz
 $('ajBocaIgual').addEventListener('change', () => { $('ajBocaWrap').hidden = $('ajBocaIgual').checked; if (!$('ajBocaIgual').checked) { $('ajBoca').value = $('ajInterno').value; sincronizarBarras(); } });
 /* Configuração de impressão: lembra as escolhas neste navegador. */
 {
-  const ids = ['cfgLevar', 'cfgDens', 'cfgPadrao', 'cfgFilPeca', 'cfgFilNome'];
+  const ids = ['cfgLevar', 'cfgTopo', 'cfgDens', 'cfgPadrao', 'cfgFilPeca', 'cfgFilNome'];
   try { const g = JSON.parse(localStorage.getItem(CFG_CHAVE) || '{}'); for (const id of ids) if (id in g) { if ($(id).type === 'checkbox') $(id).checked = g[id]; else $(id).value = g[id]; } } catch {}
   const salvar = () => { const o = {}; for (const id of ids) o[id] = $(id).type === 'checkbox' ? $(id).checked : $(id).value; try { localStorage.setItem(CFG_CHAVE, JSON.stringify(o)); } catch {} $('cfgCampos').hidden = !$('cfgLevar').checked; };
   for (const id of ids) $(id).addEventListener('change', salvar);
@@ -1786,6 +1983,14 @@ $('chSvg').addEventListener('change', async (e) => {
   try { svgAtual = { id: `${arq.name}-${arq.size}-${arq.lastModified}`, mp: await lerSVG(arq) }; gerar(); }
   catch (err) { console.error(err); svgAtual = null; mostrar(['Não consegui usar esse SVG. Ele precisa ter formas preenchidas (não só contorno), como um logo exportado em SVG.']); }
 });
+if (MODO === 'palavra') {
+  document.querySelector('header h1').textContent = 'Personalizador: Palavra decorativa';
+  document.querySelector('header p').textContent = 'Uma palavra grande, de letras encostadas, com uma frase em relevo na frente. Escolha o jeito de imprimir e baixe o .3mf pronto para o fatiador.';
+  $('legNome').textContent = 'Frase'; $('corNomeTit').textContent = 'Cor da frase';
+  $('nome').value = 'e confie'; $('fonte').value = 'pacifico-400'; $('alturaLetra').value = 20; $('relevo').value = 3; $('afundar').value = 1;
+  matAro.flatShading = matNome.flatShading = true; matAro.needsUpdate = matNome.needsUpdate = true;
+  atualizarJeito();
+}
 if (MODO === 'ajustar') {
   document.querySelector('header h1').textContent = 'Personalizador: Ajustar peça';
   document.querySelector('header p').textContent = 'Envie a peça, escolha os ajustes (cortar, esticar, trocar por cilindro, disco) e baixe o .3mf ou o STL pronto para o fatiador.';

@@ -1,6 +1,6 @@
 # Plano do Personalizador: várias linhas e Ajustar peça
 
-Proposta de 20/12/2026. Fases 1 e 2 aprovadas e feitas em 20/12/2026 (detalhes em `docs/DECISOES.md`); o item 5 da fase 2 e o "Depois" aguardam.
+Proposta de 20/12/2026. Fases 1, 2 e 3 aprovadas e feitas em 20 e 21/12/2026 (detalhes em `docs/DECISOES.md`); o item 5 da fase 2 e o "Depois" aguardam.
 
 Origem: troféu One Voice 10 Anos. O dono queria a base mais alta, plana em cima e com o texto em duas linhas (o grupo em destaque e o nome embaixo). Foi feito à mão fora do app, e os números abaixo vêm desse caso.
 
@@ -28,7 +28,7 @@ Para peças redondas ou de paredes retas, usando a medição por cortes horizont
 5. Depois: tampar área com caixa ou cilindro posicionado; textura em faixa redonda (a de losangos do aro); sulcos de vinil no topo.
 - Fica de fora: esculpir livre, alisar borda orgânica e consertar malha quebrada (isso é outro aplicativo).
 
-## Fase 3: Palavra decorativa (proposta de 20/12/2026, aguardando aprovação)
+## Fase 3: Palavra decorativa (aprovada e feita em 21/12/2026)
 Referência do dono: "Ore e confie" (arquivo `Ore_e_Confie_Novo.3mf`): uma palavra grande, grossa e de letras encostadas, que fica em pé na estante, com uma frase cursiva em relevo na frente, em outra cor.
 - Modalidade nova "Palavra decorativa" (`?modo=palavra`).
 - **Palavra grande:** texto, fonte (partida: Anton ou Archivo Black), largura total da peça (partida: 160 mm), espessura (partida: 20 mm, hipótese) e "letras encostadas" (espaço entre letras negativo; as letras viram uma peça só, unidas). Base reta embaixo para ficar em pé.

@@ -25,10 +25,11 @@ const FEEDBACK: AssuntoAjuda = {
   recebido: 'Recebido, obrigado! Cada sugestão e problema é lido e ajuda a deixar o Personalizador pronto.',
 }
 
-export type Modalidade = 'redondas' | 'chaveiro' | 'ajustar'
+export type Modalidade = 'redondas' | 'chaveiro' | 'palavra' | 'ajustar'
 export const MODALIDADES: (Atalho & { chave: Modalidade })[] = [
   { chave: 'redondas', nome: 'Peças redondas', sub: 'Aro de caneca, base de troféu, copo', icone: ICONES.aro, href: '#/personalizador?m=redondas' },
   { chave: 'chaveiro', nome: 'Chaveiro', sub: 'Forma pronta ou sua imagem, com furo', icone: ICONES.chaveiro, href: '#/personalizador?m=chaveiro' },
+  { chave: 'palavra', nome: 'Palavra decorativa', sub: 'Palavra grande de letras encostadas com frase em relevo', icone: ICONES.palavra, href: '#/personalizador?m=palavra' },
   { chave: 'ajustar', nome: 'Ajustar peça', sub: 'Cortar, aplainar, esticar ou engrossar a base de um STL', icone: ICONES.ajustar, href: '#/personalizador?m=ajustar' },
 ]
 export const modalidadeDoEndereco = (hash: string): Modalidade | null => {
