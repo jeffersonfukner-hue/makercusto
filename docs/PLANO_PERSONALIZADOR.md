@@ -1,0 +1,39 @@
+# Plano do Personalizador: várias linhas e Ajustar peça
+
+Proposta de 20/12/2026, **aguardando aprovação do dono**. Nada daqui está implementado.
+
+Origem: troféu One Voice 10 Anos. O dono queria a base mais alta, plana em cima e com o texto em duas linhas (o grupo em destaque e o nome embaixo). Foi feito à mão fora do app, e os números abaixo vêm desse caso.
+
+## Caso de referência (feito à mão em 20/12, a confirmar na impressão)
+- Base: Ø 60,6 mm, lateral reta de 18 mm (proporção tirada da imagem de referência do dono), chanfro de 0,6 mm embaixo e de 1 mm em cima, topo plano com 7 sulcos de disco de vinil (0,6 × 0,4 mm, de 17 a 28 mm de raio), haste original subida 3 mm. Também saiu uma versão de 16 mm.
+- Texto: Anton nas duas linhas. Linha 1 "One Voice 10 Anos" com maiúscula de 7 mm; linha 2 com o nome e maiúscula de 5,2 mm; 1,8 mm entre as linhas; relevo de 1 mm para fora e 1 mm para dentro; no máximo 150° de arco. O nome mais comprido do lote ("Guilherme Cavalcante Mendes") ocupou 138°.
+- Referência anterior do dono: uma linha só com 6,3 mm de altura total imprimiu bem; menor que isso fica "mais ou menos".
+- Arquivos no disco do dono (JeffSSD): `Trofeus/Troféu - Microfone Antigo com Clave de Sol/stl/base-v2-16mm.stl`, `base-v2-18mm.stl` e a pasta `lote-one-voice-10-anos-v2`.
+
+## Fase 1: várias linhas de texto
+- Lista de linhas, começando com uma. Botão "+ Linha" embaixo da última e botão de tirar em cada linha (a partir da segunda).
+- Cada linha tem texto, fonte (as 26 de hoje), tamanho da letra (altura da maiúscula, em mm) e posição: embaixo da anterior (padrão) ou ao lado dela.
+- No lote, uma das linhas é "o nome da lista" e as outras são fixas. Isso substitui o "texto fixo + separador + ordem" de hoje (que continua funcionando quando há uma linha só).
+- Partida para duas linhas: a primeira maior que a segunda (7 e 5,2 mm, como no caso One Voice).
+- Encaixe automático: o app distribui as linhas na altura livre da parte reta da peça. Se uma linha não couber no arco ou na altura, ela diminui até o **tamanho mínimo** e, abaixo disso, o app avisa em vez de encolher mais. O mínimo começa em 5 mm (hipótese) e fica editável.
+- A prévia mostra quantos graus a linha mais comprida ocupa e avisa acima de 140°.
+- Reaproveita o que já existe: o mesmo controle de número, o mesmo "diminui até caber" do chaveiro e a mesma peça "Nome" no .3mf (todas as linhas juntas numa peça só, para trocar de cor de uma vez).
+
+## Fase 2: Ajustar peça (modalidade nova)
+Para peças redondas ou de paredes retas, usando a medição por cortes horizontais que o gerador já faz e o Manifold que já está na pasta.
+1. Cortar e aplainar numa altura (tira rebarba, rebaixo de texto que sobrou, topo torto).
+2. Esticar uma faixa: escolhe a altura e quantos mm a mais; a peça repete o perfil daquela altura.
+3. Trocar uma faixa por cilindro liso (diâmetro medido ou digitado).
+4. Adicionar disco ou anel (base mais larga, degrau).
+5. Depois: tampar área com caixa ou cilindro posicionado; textura em faixa redonda (a de losangos do aro); sulcos de vinil no topo.
+- Fica de fora: esculpir livre, alisar borda orgânica e consertar malha quebrada (isso é outro aplicativo).
+
+## Depois (ideias)
+- Plaquinha com frase grande ou lista de itens, usando as várias linhas da fase 1.
+- Peça de teste de letra: tirinha com o mesmo texto em 4, 5, 6 e 7 mm (uns 5 min de impressão) para achar o mínimo de cada fonte; o resultado vira o mínimo da fase 1.
+- Trocar só a base de um troféu: o app mede a haste e gera a base nova com o mesmo encaixe.
+- Texto rebaixado embaixo da base (nome ou data) para separar na entrega.
+
+## Para o dono decidir
+- Aprovar a fase 1 como está ou mudar algo.
+- O tamanho mínimo de partida (5 mm) depois de imprimir o lote v2.
