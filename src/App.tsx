@@ -37,6 +37,7 @@ import { Dicas } from './Dicas'
 import { Ajuda } from './Ajuda'
 import { VersaoApp } from './VersaoApp'
 import { AreaAdmin } from './AreaAdmin'
+import { Laboratorio, labNoExemplo } from './Laboratorio'
 import { NOME_PERSONALIZADOR, Personalizador } from './Personalizador'
 import { configurarRegistro, registrar } from './registro'
 import { Personalizar } from './Personalizar'
@@ -116,6 +117,7 @@ function useRoute() {
     addEventListener('hashchange', on)
     return () => removeEventListener('hashchange', on)
   }, [])
+  if (/^#\/laboratorio(\/|\?|$)/.test(hash)) return 'laboratorio' as const // #/laboratorio/<tela>
   const r = hash.replace(/^#\/?/, '').split('?')[0] // #/ajuda?p=... abre uma pergunta
   return (['painel', 'filamentos', 'produto', 'impressoras', 'fornecedores', 'marcas', 'cores', 'estoque', 'inicio', 'dicas', 'qa', 'clientes', 'pedidos', 'producao', 'prontos', 'canais', 'achados', 'anuncios', 'personalizador', 'consignacao', 'planos', 'financeiro', 'perfil', 'ajuda'] as const).find((x) => x === r) ?? 'calculadora'
 }
@@ -195,6 +197,16 @@ export default function App() {
     void cloud.planos.souDono().then((d) => { if (vivo) setSouDono(d) })
     return () => { vivo = false }
   }, [user, lerFundador])
+  // Laboratório (21/12/2026): versão nova das telas, só para o dono e quem ele liberar (acesso_lab no banco). null: ainda conferindo.
+  const [acessoLab, setAcessoLab] = useState<boolean | null>(supabase ? null : !emDemo() || labNoExemplo())
+  useEffect(() => {
+    if (!supabase) return
+    if (!user || !cloud) { setAcessoLab(null); return }
+    let vivo = true
+    void cloud.planos.acessoLab().then((d) => { if (vivo) setAcessoLab(d) })
+    return () => { vivo = false }
+  }, [user])
+  labAtual = !semConta && acessoLab === true
   const plano: Plano | null = semConta ? null : assinatura?.efetivo ?? null
   assinaturaAtual = semConta ? null : assinatura
   donoAtual = !semConta && souDono
@@ -442,6 +454,20 @@ export default function App() {
       <main className="wrap">
         <Nav route={route} account={account} />
         {plano ? <TelaBloqueada rota={route} plano={nomePlano(PLANO_MINIMO[recurso])} /> : <p className="note">Carregando...</p>}
+      </main>
+    )
+  }
+  if (route === 'laboratorio') {
+    if (acessoLab) return (
+      <Laboratorio dados={{ nome: perfil?.nome ?? '', email: user, plano, hoje: hojeISO(), linhas, produtos: atual.produtos, partes, rolos, canais, imposto,
+        calculos: saved, salvarCalculo: onSave,
+        listas: { filamentos: fil, impressoras: prn, produtos: prod, fornecedores: sup, marcas: brd, cores: col, materiais: mat, estoque: stock, clientes: cli, pedidos: ped,
+          prontos: pro, canais: can, achados: ach, anuncios: anu, lancamentos: lan, contasFixas: cfx, contasFin: cfn, compras: com, fila, socios: soc, consignacoes: con } }} />
+    )
+    return (
+      <main className="wrap">
+        <Nav route="laboratorio" account={account} />
+        {acessoLab === null ? <p className="note">Carregando...</p> : <Aviso info="Esta área ainda não está aberta." />}
       </main>
     )
   }
@@ -741,6 +767,7 @@ type Account = { user: string | null; perfil?: Perfil | null; signIn: () => void
 // Plano da conta para o cabeçalho (aviso do teste). O App atualiza a cada renderização, antes de desenhar o Nav.
 let assinaturaAtual: Assinatura | null = null
 let donoAtual = false
+let labAtual = false
 let carregandoAtual = false
 let fundadorAtual = false
 
@@ -754,6 +781,7 @@ function Ferramentas({ account, abrirCalc, abrirNotas }: { account?: Account; ab
       <BotaoAtualizar />
       <BotaoIcone icone={ICONES.calculadora} label="Calculadora rápida" onClick={abrirCalc} />
       <BotaoIcone icone={ICONES.notas} label="Notas rápidas" onClick={abrirNotas} />
+      {labAtual && <span className="solab"><BotaoIcone icone={ICONES.laboratorio} label="Abrir o Laboratório" onClick={() => { location.hash = '#/laboratorio' }} /></span>}
       <TemaSeletor />
       {account && (account.user
         ? <a className="perfilbtn" href="#/perfil" aria-label={`Meu perfil: ${account.perfil?.nome || account.user}`} title="Meu perfil">
@@ -804,7 +832,7 @@ function Nav({ route, account }: { route: string; account?: Account }) {
       <a className="brand" href="#/" aria-label="MakerCusto, início"><span className="brandcompleto"><Logo largura={150} /></span><span className="brandicone"><IconeMarca tamanho={48} /></span></a>
       {/* Menu novo (10/12/2026): itens em src/Menu.tsx. Lateral no computador; barra de baixo com Lançar e Mais no celular. */}
       <div className="navlinks">
-        <MenuPrincipal route={route} extraMais={donoAtual ? <a href="#/qa" aria-current={cur('qa')}>Área administrativa</a> : null}
+        <MenuPrincipal route={route} extraMais={<>{labAtual && <a href="#/laboratorio">Laboratório</a>}{donoAtual && <a href="#/qa" aria-current={cur('qa')}>Área administrativa</a>}</>}
           rodapeFolha={<VersaoApp email={account?.user} className="somobilev" />} />
       </div>
       {/* Celular: as ferramentas ficam na barra de cima. Computador: elas vão para o cabeçalho do topo e aqui fica só o Sair. */}

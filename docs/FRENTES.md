@@ -16,6 +16,19 @@ Dicas, sites úteis, páginas públicas para o Google, convites para a calculado
 Calculadora, produto, pedidos, produção, financeiro, cadastros, planos e o resto do app.
 - Arquivos: todo o resto de `src/`, `supabase/`, `docs/QA.md` e os demais planos.
 
+## Frente Laboratório (sócio, desde 21/12/2026)
+Versão nova das telas, para o app poder ser vendido a quem não é técnico. Abre em `#/laboratorio`, só para o dono e quem ele liberar (tabela `lab_acesso`).
+- Arquivos: só `src/lab/`. Branch: `socio/ui`. Guia do sócio: `docs/ONBOARDING_SOCIO.md`.
+- São da frente App: `src/Laboratorio.tsx` (faixa do topo e proteção contra erro), `src/contratoLab.ts` (dados entregues ao Laboratório), `src/lab.regras.test.tsx` (limites) e `scripts/conferir-lab.mjs`.
+- Mudou um cálculo ou um dado do app: as telas do Laboratório acompanham, porque usam as mesmas funções. Não copiar lógica para `src/lab`.
+
+**Trazer uma entrega para a `main` (agente do dono):**
+1. `git fetch` e, na `socio/ui`, juntar a `origin/main` e rodar `npm run lab:conferir`.
+2. Passou: ler a diferença, juntar na `main`, `git push` e atualizar a `socio/ui`. O dono autorizou em 21/12/2026 fazer isso sem perguntar, só nesse caso.
+3. Mudou algo fora de `src/lab` ou falhou: não juntar. Explicar ao dono.
+4. Ler "Pedidos para o app" em `src/lab/NOTAS.md` e contar ao dono o que foi pedido.
+O deploy continua manual, feito pelo dono.
+
 ## Compartilhados (cuidado)
 `src/App.tsx`, `src/styles.css`, `src/cloud.ts`, `package.json`, `docs/DECISOES.md`, `docs/PADROES.md`, `AGENTS.md`.
 

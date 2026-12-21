@@ -1684,3 +1684,10 @@ button.fp-espiar { width: 100%; margin-top: 8px; min-height: 44px; justify-conte
 /* Selo (Em testes) nos menus: nunca quebra no meio; se não couber ao lado do nome, desce inteiro para a linha de baixo (14/12/2026). */
 .nav .tag.selo, .folha-grade .tag.selo, .folha-op .tag.selo { white-space: nowrap; font-size: .62rem; padding: 1px 6px; line-height: 1.5 }
 .nav .more .menu a:has(.tag.selo) { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px } .nav .more .menu a .tag.selo { margin-left: 0 }
+
+/* Laboratório (21/12/2026): só a faixa do topo. O visual das telas novas fica em src/lab/lab.css. */
+.labfaixa { position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 8px 16px; background: var(--soft); color: var(--ink); border-bottom: 1px solid var(--line); font-size: .82rem; line-height: 1.35 }
+.labfaixa.real { background: var(--amber-soft); color: var(--amber-ink) }
+.labfaixa > span { flex: 1 1 200px; min-width: 0 }
+.labfaixa button, .labfaixa a { flex: none; min-height: 32px; padding: 0; display: inline-flex; align-items: center; background: none; border: 0; color: inherit; font-weight: 600; text-decoration: underline; cursor: pointer }
+.solab { display: inline-flex } .ferr-celular .solab { display: none } /* no celular a barra de cima já está cheia: o Laboratório fica em Mais */

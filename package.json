@@ -9,6 +9,7 @@
     "test": "vitest run",
     "build": "tsc --noEmit && vite build && npm run -s paginas",
     "preview": "vite preview",
+    "lab:conferir": "node scripts/conferir-lab.mjs",
     "visual": "node scripts/visual-check.mjs",
     "paginas": "vite build --ssr src/seo/paginas.tsx --outDir .ssr --emptyOutDir --logLevel warn && node scripts/gerar-paginas.mjs"
   },

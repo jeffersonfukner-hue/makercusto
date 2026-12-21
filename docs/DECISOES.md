@@ -799,3 +799,11 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - depois: mais opções de textura (pedido do dono).
 - 21/12 (dono: a textura copiada ainda não era idêntica; tem que ser a do arquivo aprovado, que ele vende): Reto e Cônico com "Padrão das canecas" agora usam o próprio arquivo aprovado e mudam só a parede de dentro. Reto: parede de dentro (r 41,60) vai para o diâmetro escolhido. Cônico: embaixo fica 82,6, o ajuste cresce de z 6 até a boca (z 24) e a borda arredondada da boca anda junto. Conferido: o lado de fora fica igual ao original (diferença máxima de 0,0001 mm). A textura copiada (módulo medido) fica só no Personalizado.
 - 21/12 (dono): o aro também leva a medida no nome do arquivo, como o anel de teste: tipo + abertura (menor diâmetro de dentro, medido na peça). Ex.: `aro-reto-d81-5-julio-cesar.3mf`, `aro-conico-original-d80-1-...`. Vale para .3mf, STLs e o .zip do lote.
+
+## Laboratório (21/12/2026, decisão do dono)
+- O dono e o sócio dividem o trabalho: o dono segue na `main`; o sócio (UI e venda de SaaS) refaz as telas para o usuário comum, na branch `socio/ui`, só em `src/lab`.
+- As telas novas ficam no mesmo app e no mesmo deploy, em `#/laboratorio` (botão no topo no computador, "Mais" no celular). O cliente não vê. Quando estiverem no ponto, viram o sistema oficial e as antigas saem.
+- Por que não um segundo sistema: cálculos, banco e login são os mesmos, então uma correção vale nos dois. `src/contratoLab.ts` é a única porta de dados.
+- Acesso: função `acesso_lab()` e tabela `lab_acesso` (migração `20261221230000_laboratorio`). Não dá a Área administrativa.
+- "Usar dados de exemplo" abre o Laboratório com a oficina da demonstração, porque o sócio trabalha nos dados reais do dono.
+- Entregas do sócio entram na `main` sem aprovação item por item, desde que fiquem em `src/lab` e passem em `npm run lab:conferir`. Dono aprova o conjunto usando.

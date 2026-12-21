@@ -50,6 +50,7 @@ export const ICONES = {
   caixa: <svg {...P}><path d="M3.5 8L12 4l8.5 4L12 12 3.5 8z" /><path d="M3.5 8v8L12 20l8.5-4V8" /><path d="M12 12v8" /></svg>,
   aro: <svg {...P} width={22} height={22}><ellipse cx="12" cy="8" rx="8" ry="3" /><path d="M4 8v8c0 1.7 3.6 3 8 3s8-1.3 8-3V8" /><path d="M9 14h6" /></svg>,
   chaveiro: <svg {...P} width={22} height={22}><circle cx="6.5" cy="6.5" r="3" /><path d="M8.6 8.6l2 2" /><rect x="10" y="10" width="11" height="9" rx="2" /><circle cx="12.6" cy="12.6" r=".6" /></svg>,
+  laboratorio: <svg {...P} width={22} height={22}><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3" /><path d="M7.5 15h9" /></svg>,
   ajustar: <svg {...P} width={22} height={22}><rect x="5" y="13" width="14" height="6" rx="1" /><path d="M8 13V9h8v4" /><path d="M3 9h18" strokeDasharray="2 2" /><path d="M12 3v4M10 5l2 2 2-2" /></svg>,
   palavra: <svg {...P} width={22} height={22}><path d="M3 18V7h4a3 3 0 0 1 0 6H3" /><path d="M11 18V7h5M11 12.5h4M11 18h5" /><path d="M14 15c2-2 4-2 7-3" /></svg>,
   dinheiro: <svg {...P}><rect x="3" y="6" width="18" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6.5 9.5v.01M17.5 14.5v.01" /></svg>,

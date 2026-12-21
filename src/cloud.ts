@@ -876,6 +876,12 @@ export function createCloud(db: Db) {
         const { data, error } = await db.rpc('sou_dono')
         return !error && data === true
       },
+      /** Laboratório (src/lab): dono e quem ele liberou. */
+      async acessoLab(): Promise<boolean> {
+        if (!db.rpc) return false
+        const { data, error } = await db.rpc('acesso_lab')
+        return !error && data === true
+      },
       async minha(): Promise<Assinatura> {
         if (!db.rpc) return { ...SEM_ASSINATURA, efetivo: 'pro' }
         const { data, error } = await db.rpc('minha_assinatura')
