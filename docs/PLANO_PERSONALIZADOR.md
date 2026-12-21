@@ -33,7 +33,12 @@ Referência do dono: "Ore e confie" (arquivo `Ore_e_Confie_Novo.3mf`): uma palav
 - Modalidade nova "Palavra decorativa" (`?modo=palavra`).
 - **Palavra grande:** texto, fonte (partida: Anton ou Archivo Black), largura total da peça (partida: 160 mm), espessura (partida: 20 mm, hipótese) e "letras encostadas" (espaço entre letras negativo; as letras viram uma peça só, unidas). Base reta embaixo para ficar em pé.
 - **Frase:** texto, fonte cursiva (partida: Pacifico ou Dancing Script), altura da letra, relevo (3 mm), posição (subir/descer e esquerda/direita) e um leve giro. Sai como peça separada para trocar de cor, igual ao "Nome".
-- **Impressão:** a peça sai deitada, com a frente para cima. A parte da frase que ficar sobre um vazio (dentro do "O", por exemplo) precisaria de suporte: o app avisa e oferece "fundo atrás da frase" (uma plaquinha fina só atrás da frase, da cor da palavra).
+- **Tamanho de partida:** 180 × 90 mm (a mesa 3 do arquivo do dono mede isso).
+- **Três jeitos de imprimir (resposta do dono, 20/12):**
+  1. **Direto, deitado, com AMS/ACE:** palavra e frase no mesmo .3mf, frase como peça de outro filamento em cima da frente.
+  2. **Por partes, com rebaixo para colar:** a palavra sai com um rebaixo no formato da frase (folga e fundo editáveis, partida 0,2 mm e 1,5 mm) e a frase sai como peça separada, deitada, para colar depois.
+  3. **Direto, com pausa:** igual ao 1, mas com uma pausa na camada onde começa a frase, para trocar o filamento à mão (quem não tem AMS). A pausa vai dentro do .3mf (`Metadata/custom_gcode_per_layer.xml`, o formato do Bambu/Orca/Anycubic); a confirmar no Anycubic Slicer Next.
+- A parte da frase que ficar sobre um vazio (dentro do "O", por exemplo) precisaria de suporte nos jeitos 1 e 3: o app avisa e oferece "fundo atrás da frase" (uma plaquinha fina só atrás da frase, da cor da palavra).
 - Reaproveita: as fontes e o "+ Linha" (a frase pode ter mais de uma linha), o .3mf com duas peças e a configuração de impressão, e o lote (uma palavra fixa com frases diferentes, ou o contrário).
 - Fica de fora na primeira versão: letras em alturas diferentes (o "R" mais alto que o "O"), contorno/borda em volta e imagem junto com o texto.
 
