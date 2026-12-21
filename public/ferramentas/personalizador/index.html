@@ -1675,6 +1675,8 @@ function enquadrar(base) {
 // Costura atrás: os triângulos de uma faixa estreita nas costas da peça (lado oposto ao nome, +Y) saem "pintados" como
 // lugar obrigatório da costura (paint_seam="4", o mesmo que o pincel de costura grava no 3MF do Orca/Bambu/Anycubic).
 // Assim a emenda das camadas não cai embaixo do nome, mesmo que a pessoa esqueça de mudar a costura no fatiador.
+// 21/12/2026 (dono): só a parede de FORA é pintada (face virada para fora). Pintar a de dentro no mesmo ponto deixava defeito e fio
+// sempre no mesmo lugar por dentro; lá dentro a costura fica espalhada ("seam_position" aleatória quando a configuração vai no arquivo).
 const FAIXA_COSTURA = (1.2 * Math.PI) / 180;
 function malhaXML(g, id, nome, costura = false) {
   const pos = g.attributes.position, idx = g.index;
@@ -1685,7 +1687,14 @@ function malhaXML(g, id, nome, costura = false) {
     let tinta = '';
     if (costura) {
       const cx = (pos.getX(a) + pos.getX(b) + pos.getX(c)) / 3, cy = (pos.getY(a) + pos.getY(b) + pos.getY(c)) / 3;
-      if (cy > 0 && Math.abs(Math.atan2(cx, cy)) < FAIXA_COSTURA) tinta = ' paint_seam="4"';
+      if (cy > 0 && Math.abs(Math.atan2(cx, cy)) < FAIXA_COSTURA) {
+        // normal da face: pinta só se ela aponta para fora (parede externa), não a de dentro nem topo e base
+        const ux = pos.getX(b) - pos.getX(a), uy = pos.getY(b) - pos.getY(a), uz = pos.getZ(b) - pos.getZ(a);
+        const vx = pos.getX(c) - pos.getX(a), vy = pos.getY(c) - pos.getY(a), vz = pos.getZ(c) - pos.getZ(a);
+        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, nl = Math.hypot(nx, ny, nz) || 1;
+        const rl = Math.hypot(cx, cy) || 1;
+        if ((nx * cx + ny * cy) / (nl * rl) > 0.5) tinta = ' paint_seam="4"';
+      }
     }
     t[k] = `<triangle v1="${a}" v2="${b}" v3="${c}"${tinta}/>`;
   }
@@ -1796,7 +1805,7 @@ const camadaDoCfg = (cfg) => (cfg.topo ? 0.18 : 0.2);
 function configModelo(grupos, cfg) {
   const m = (k, v) => `<metadata key="${k}" value="${xmlAttr(v)}"/>`;
   const topo = cfg.topo ? Object.entries(TOPO).map(([k, v]) => m(k, v)).join('') : '';
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<config>\n${grupos.map((o) => `  <object id="${o.id}">${m('name', o.nome)}${m('extruder', cfg.filPeca)}${m('sparse_infill_density', `${cfg.dens}%`)}${m('sparse_infill_pattern', cfg.padrao)}${topo}
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<config>\n${grupos.map((o) => `  <object id="${o.id}">${m('name', o.nome)}${m('extruder', cfg.filPeca)}${m('sparse_infill_density', `${cfg.dens}%`)}${m('sparse_infill_pattern', cfg.padrao)}${m('seam_position', 'random')}${topo}
 ${o.partes.map((p) => `    <part id="${p.id}" subtype="normal_part">${m('name', p.nome)}${m('extruder', p.nome === 'Nome' ? cfg.filNome : cfg.filPeca)}</part>`).join('\n')}
   </object>`).join('\n')}\n</config>\n`;
 }
