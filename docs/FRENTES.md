@@ -21,4 +21,4 @@ Calculadora, produto, pedidos, produção, financeiro, cadastros, planos e o res
 
 ## Recados entre frentes
 Pedido de uma frente para a outra. Quem resolver apaga a linha e cita no commit.
-
+- App → Dicas (21/12/2026, dono: "as dicas não estão muito corretas"): nas dicas "superficie-lisa-relevo" e "topo-liso-ironing", conferir com o que o dono aprovou na impressão em `logos-flamengo-v1-teste.3mf` (clones, Kobra X): Ironing type "Top surfaces" (`top`, não "All top surfaces"), fluxo 10%, espaçamento 0,2 mm, velocidade 60 mm/s; Interface shells ligado; topo 5 camadas / 1 mm; uma parede só no topo; camada 0,18 mm; parede interna 150 e externa 60 mm/s. Valores completos em `docs/PLANO_PERSONALIZADOR.md` (fase 3).
