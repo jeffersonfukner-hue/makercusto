@@ -1,6 +1,6 @@
 # Plano do Personalizador: várias linhas e Ajustar peça
 
-Proposta de 20/12/2026, **aguardando aprovação do dono**. Nada daqui está implementado.
+Proposta de 20/12/2026. Fase 1 aprovada e feita em 20/12/2026 (detalhes em `docs/DECISOES.md`); fase 2 e o resto aguardam.
 
 Origem: troféu One Voice 10 Anos. O dono queria a base mais alta, plana em cima e com o texto em duas linhas (o grupo em destaque e o nome embaixo). Foi feito à mão fora do app, e os números abaixo vêm desse caso.
 
@@ -10,7 +10,7 @@ Origem: troféu One Voice 10 Anos. O dono queria a base mais alta, plana em cima
 - Referência anterior do dono: uma linha só com 6,3 mm de altura total imprimiu bem; menor que isso fica "mais ou menos".
 - Arquivos no disco do dono (JeffSSD): `Trofeus/Troféu - Microfone Antigo com Clave de Sol/stl/base-v2-16mm.stl`, `base-v2-18mm.stl` e a pasta `lote-one-voice-10-anos-v2`.
 
-## Fase 1: várias linhas de texto
+## Fase 1: várias linhas de texto (feita em 20/12/2026)
 - Lista de linhas, começando com uma. Botão "+ Linha" embaixo da última e botão de tirar em cada linha (a partir da segunda).
 - Cada linha tem texto, fonte (as 26 de hoje), tamanho da letra (altura da maiúscula, em mm) e posição: embaixo da anterior (padrão) ou ao lado dela.
 - No lote, uma das linhas é "o nome da lista" e as outras são fixas. Isso substitui o "texto fixo + separador + ordem" de hoje (que continua funcionando quando há uma linha só).
@@ -35,5 +35,4 @@ Para peças redondas ou de paredes retas, usando a medição por cortes horizont
 - Texto rebaixado embaixo da base (nome ou data) para separar na entrega.
 
 ## Para o dono decidir
-- Aprovar a fase 1 como está ou mudar algo.
 - O tamanho mínimo de partida (5 mm) depois de imprimir o lote v2.
