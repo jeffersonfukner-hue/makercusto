@@ -289,7 +289,7 @@
           <input type="file" id="baseArq" accept=".3mf,.stl">
         </label>
         <div class="aj" id="ajWrap" hidden>
-          <p class="dica" style="margin:0 0 10px">A base é fixa e encaixa nas canecas já impressas (externo 94,5 mm, furo 82,6 mm, mesmo rebaixo). Ajuste só o topo. <span class="selo">em teste</span></p>
+          <p class="dica" style="margin:0 0 10px">A base é fixa e encaixa nas canecas já impressas (externo 94,5 mm e o mesmo rebaixo). Ajuste o diâmetro interno pela medida do seu copo e o topo. <span class="selo">em teste</span></p>
           <div class="botoes">
             <button type="button" id="preReto">Começar do Reto</button>
             <button type="button" id="preConico">Começar do Cônico</button>
@@ -298,8 +298,12 @@
             <label>Altura total <span class="u">(mm)</span>
               <input type="number" id="ajAltura" value="22" min="12" max="40" step="0.5">
             </label>
-            <label>Diâmetro da boca <span class="u">(mm)</span>
-              <input type="number" id="ajBoca" value="82.6" min="70" max="86" step="0.1">
+            <label>Diâmetro interno <span class="u">(mm, a medida do copo por fora: fica justinho)</span>
+              <input type="number" id="ajInterno" value="81.5" min="70" max="84.5" step="0.1">
+            </label>
+            <label class="check full"><input type="checkbox" id="ajBocaIgual" checked> Reto por dentro (a boca igual ao diâmetro interno)</label>
+            <label id="ajBocaWrap" hidden>Diâmetro da boca <span class="u">(mm, no topo)</span>
+              <input type="number" id="ajBoca" value="81.5" min="70" max="86" step="0.1">
             </label>
             <label>Externo do topo <span class="u">(mm, 3 mm abaixo do topo)</span>
               <input type="number" id="ajExtTopo" value="93.9" min="80" max="94.5" step="0.1">
@@ -664,22 +668,25 @@ async function carregarBase(chave) {
 /* ---------- aro ajustável (em teste) ---------- */
 // Perfil girado em volta do eixo. Base copiada do corte dos aros aprovados; topo vem das medidas.
 const BASE_EXT = [[0, 47.10], [0.18, 47.25], [0.4, 47.25], [1.0, 47.23], [1.45, 47.19], [2.05, 47.10], [2.55, 46.97], [2.9, 46.93], [3.3, 46.95]]; // [z, raio]
-const R_FURO = 41.3, R_REBAIXO = 42.6, H_REBAIXO = 0.85, R_FAIXA = 46.95;
+// Diâmetro interno (15/12/2026): era fixo em 82,6 mm; agora vem da medida do copo (padrão 81,5 mm, pedido do dono).
+const R_REBAIXO = 42.6, H_REBAIXO = 0.85, R_FAIXA = 46.95;
 const TEX = { n: 200, amp: 0.32, z0: 3.6, lados: 800 }; // 200 losangos na volta, 0,32 mm de altura
 const PRESETS = {
-  reto: { altura: 22, boca: 82.6, extTopo: 93.9, transicao: 6, bordaInf: 4, bordasDif: false, bordaSup: 4, textura: true, cav: false, cavLarg: 70, cavFundo: 0.7 },
-  conico: { altura: 26, boca: 80.1, extTopo: 90.5, transicao: 5, bordaInf: 4, bordasDif: false, bordaSup: 4, textura: true, cav: true, cavLarg: 70, cavFundo: 0.7 },
+  reto: { altura: 22, interno: 81.5, bocaIgual: true, boca: 81.5, extTopo: 93.9, transicao: 6, bordaInf: 4, bordasDif: false, bordaSup: 4, textura: true, cav: false, cavLarg: 70, cavFundo: 0.7 },
+  conico: { altura: 26, interno: 81.5, bocaIgual: false, boca: 80.1, extTopo: 90.5, transicao: 5, bordaInf: 4, bordasDif: false, bordaSup: 4, textura: true, cav: true, cavLarg: 70, cavFundo: 0.7 },
 };
 function lerAjustavel() {
   const n = (id) => parseFloat($(id).value.replace(',', '.'));
   const bordaInf = n('ajBordaInf'), bordasDif = $('ajBordasDif').checked;
-  return { altura: n('ajAltura'), boca: n('ajBoca'), extTopo: n('ajExtTopo'), transicao: n('ajTransicao'),
+  const bocaIgual = $('ajBocaIgual').checked;
+  return { altura: n('ajAltura'), interno: n('ajInterno'), bocaIgual, boca: bocaIgual ? n('ajInterno') : n('ajBoca'), extTopo: n('ajExtTopo'), transicao: n('ajTransicao'),
     bordaInf, bordaSup: bordasDif ? n('ajBordaSup') : bordaInf,
     textura: $('ajTextura').checked, cav: $('ajCav').checked, cavLarg: n('ajCavLarg'), cavFundo: n('ajCavFundo') };
 }
 function validarAjustavel(a) {
   const erros = [];
   if (!(a.altura >= 12 && a.altura <= 40)) erros.push('Altura total entre 12 e 40 mm.');
+  if (!(a.interno >= 70 && a.interno <= 84.5)) erros.push('Diâmetro interno entre 70 e 84,5 mm (o rebaixo da base tem 85,2 mm).');
   if (!(a.boca >= 70 && a.boca <= 86)) erros.push('Diâmetro da boca entre 70 e 86 mm.');
   if (!(a.extTopo >= 80 && a.extTopo <= 94.5)) erros.push('Externo do topo entre 80 e 94,5 mm.');
   if (a.extTopo - a.boca < 4) erros.push('A borda do topo ficou fina demais: o externo do topo precisa ser pelo menos 4 mm maior que a boca.');
@@ -696,6 +703,7 @@ function perfilAjustavel(a) {
   const texIni = a.bordaInf, texFim = H - a.bordaSup;
   const peso = (z) => !a.textura ? 0 : Math.max(0, Math.min(1, (z - texIni) / 0.4, (texFim - z) / 0.4));
   const ro = (z) => z <= zt ? R_FAIXA : R_FAIXA + (rTopo - R_FAIXA) * (z - zt) / (zLip - zt);
+  const R_FURO = (a.interno || 81.5) / 2;
   const ri = (z) => z <= zt ? R_FURO : R_FURO + (rBoca - R_FURO) * (z - zt) / (H - zt);
   const pts = [[R_REBAIXO, 0, 0]];
   for (const [z, r] of BASE_EXT) pts.push([r, z, 0]);
@@ -798,7 +806,11 @@ function atualizarBordas() {
 function aplicarPreset(nome) { aplicarDados(PRESETS[nome]); }
 // Preenche as medidas do personalizado (predefinição ou perfil salvo). Campo que faltar fica como está.
 function aplicarDados(p) {
+  // perfil salvo antes de 15/12 não tem diâmetro interno: naquela época era fixo em 82,6 mm
+  const antigo = !('interno' in p);
   p = { ...lerAjustavel(), bordasDif: false, ...p };
+  if (antigo) { p.interno = 82.6; p.bocaIgual = Math.abs(p.boca - 82.6) < 0.05; }
+  $('ajInterno').value = p.interno; $('ajBocaIgual').checked = p.bocaIgual !== false; $('ajBocaWrap').hidden = $('ajBocaIgual').checked;
   if (p.bordasDif === false && p.bordaSup !== undefined && p.bordaInf !== undefined && p.bordaSup !== p.bordaInf) p.bordasDif = true;
   $('ajAltura').value = p.altura; $('ajBoca').value = p.boca; $('ajExtTopo').value = p.extTopo; $('ajTransicao').value = p.transicao;
   $('ajBordaInf').value = p.bordaInf; $('ajBordaSup').value = p.bordaSup; $('ajBordasDif').checked = p.bordasDif; atualizarBordas();
@@ -1353,6 +1365,7 @@ $('form').addEventListener('input', (e) => { if (e.target.id === 'nome') atualiz
 $('form').addEventListener('submit', (e) => e.preventDefault());
 $('base').addEventListener('change', () => { $('baseArqWrap').hidden = $('base').value !== 'arquivo'; $('ajWrap').hidden = $('base').value !== 'ajustavel'; agendar(); });
 $('ajBordasDif').addEventListener('change', () => { atualizarBordas(); sincronizarBarras(); });
+$('ajBocaIgual').addEventListener('change', () => { $('ajBocaWrap').hidden = $('ajBocaIgual').checked; if (!$('ajBocaIgual').checked) { $('ajBoca').value = $('ajInterno').value; sincronizarBarras(); } });
 /* Configuração de impressão: lembra as escolhas neste navegador. */
 {
   const ids = ['cfgLevar', 'cfgDens', 'cfgPadrao', 'cfgFilPeca', 'cfgFilNome'];
