@@ -28,6 +28,15 @@ Para peças redondas ou de paredes retas, usando a medição por cortes horizont
 5. Depois: tampar área com caixa ou cilindro posicionado; textura em faixa redonda (a de losangos do aro); sulcos de vinil no topo.
 - Fica de fora: esculpir livre, alisar borda orgânica e consertar malha quebrada (isso é outro aplicativo).
 
+## Fase 3: Palavra decorativa (proposta de 20/12/2026, aguardando aprovação)
+Referência do dono: "Ore e confie" (arquivo `Ore_e_Confie_Novo.3mf`): uma palavra grande, grossa e de letras encostadas, que fica em pé na estante, com uma frase cursiva em relevo na frente, em outra cor.
+- Modalidade nova "Palavra decorativa" (`?modo=palavra`).
+- **Palavra grande:** texto, fonte (partida: Anton ou Archivo Black), largura total da peça (partida: 160 mm), espessura (partida: 20 mm, hipótese) e "letras encostadas" (espaço entre letras negativo; as letras viram uma peça só, unidas). Base reta embaixo para ficar em pé.
+- **Frase:** texto, fonte cursiva (partida: Pacifico ou Dancing Script), altura da letra, relevo (3 mm), posição (subir/descer e esquerda/direita) e um leve giro. Sai como peça separada para trocar de cor, igual ao "Nome".
+- **Impressão:** a peça sai deitada, com a frente para cima. A parte da frase que ficar sobre um vazio (dentro do "O", por exemplo) precisaria de suporte: o app avisa e oferece "fundo atrás da frase" (uma plaquinha fina só atrás da frase, da cor da palavra).
+- Reaproveita: as fontes e o "+ Linha" (a frase pode ter mais de uma linha), o .3mf com duas peças e a configuração de impressão, e o lote (uma palavra fixa com frases diferentes, ou o contrário).
+- Fica de fora na primeira versão: letras em alturas diferentes (o "R" mais alto que o "O"), contorno/borda em volta e imagem junto com o texto.
+
 ## Depois (ideias)
 - Plaquinha com frase grande ou lista de itens, usando as várias linhas da fase 1.
 - Peça de teste de letra: tirinha com o mesmo texto em 4, 5, 6 e 7 mm (uns 5 min de impressão) para achar o mínimo de cada fonte; o resultado vira o mínimo da fase 1.
