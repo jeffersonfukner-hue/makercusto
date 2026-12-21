@@ -768,7 +768,11 @@ function perfil(base, arr, z) {
 }
 async function carregarBase(chave) {
   if (chave === 'arquivo') return baseArquivo;
-  if (chave === 'ajustavel') return baseAjustavel(lerAjustavel());
+  if (chave === 'ajustavel') {
+    const a = lerAjustavel();
+    if (usaArquivoAprovado(a)) return baseAprovadaAjustada(tipoAroAtual, a);
+    return baseAjustavel(a);
+  }
   if (!cacheBase[chave]) {
     cacheBase[chave] = (async () => {
       const r = await fetch(chave);
@@ -777,6 +781,61 @@ async function carregarBase(chave) {
       const b64 = (await r.text()).trim(), bin = atob(b64), u8 = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
       return lerBin(u8.buffer);
+    })();
+    cacheBase[chave].catch(() => delete cacheBase[chave]);
+  }
+  return cacheBase[chave];
+}
+
+/* ---------- Reto e Cônico com a textura das canecas (21/12/2026) ---------- */
+// Pedido do dono: a textura tem que ser exatamente a dos aros que ele vende. Então o Reto e o Cônico com a textura
+// "Padrão das canecas" usam o próprio arquivo aprovado e mudam só a parede de dentro; o lado de fora fica idêntico.
+// Medidas lidas dos arquivos: Reto tem a parede de dentro reta em r 41,60 (Ø 83,2) de z 0,62 a 21,92.
+// Cônico tem r 41,30 (Ø 82,6) até z 6, afina até r 40,04 (Ø 80,1) em z 24 e depois abre na borda arredondada da boca,
+// que vai até r 43,01, onde começa o topo. Perto do topo o lado de fora tem r < 44,6: por isso o filtro é por altura e raio.
+const APROVADO = {
+  reto: { arquivo: 'modelos/aro-reto-v1.txt', r: 41.60 },
+  conico: { arquivo: 'modelos/aro-conico-v1.txt', rBase: 41.30, zIni: 6, zBoca: 24, rBoca: 40.04, rLabio: 43.02 },
+};
+function usaArquivoAprovado(a) { return (tipoAroAtual === 'reto' || tipoAroAtual === 'conico') && tipoTextura(a.textura) === 'canecas'; }
+function validarAprovado(a) {
+  if (tipoAroAtual === 'reto' && !(a.interno >= 76 && a.interno <= 84.5)) return ['Diâmetro interno entre 76 e 84,5 mm.'];
+  if (tipoAroAtual === 'conico' && !(a.boca >= 76 && a.boca <= 84)) return ['Diâmetro da boca entre 76 e 84 mm.'];
+  return [];
+}
+async function baseAprovadaAjustada(tipo, a) {
+  const alvo = tipo === 'reto' ? a.interno : a.boca, chave = `aprov:${tipo}:${alvo}`;
+  if (!cacheBase[chave]) {
+    for (const k of Object.keys(cacheBase)) if (k.startsWith('aprov:')) delete cacheBase[k]; // guarda só o último
+    cacheBase[chave] = (async () => {
+      const r = await fetch(APROVADO[tipo].arquivo);
+      if (!r.ok) throw new Error('sem base');
+      const bin = atob((await r.text()).trim()), u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      const raw = (u8[0] === 0x1f && u8[1] === 0x8b) ? gunzipSync(u8) : u8;
+      const h = new Uint32Array(raw.buffer, raw.byteOffset, 2), nv = h[0], nt = h[1];
+      const pos = new Float32Array(raw.buffer.slice(raw.byteOffset + 8, raw.byteOffset + 8 + nv * 12));
+      const idx = new Uint32Array(raw.buffer.slice(raw.byteOffset + 8 + nv * 12, raw.byteOffset + 8 + nv * 12 + nt * 12));
+      // centro e chão do arquivo, para medir raio e altura como nas medidas acima
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity;
+      for (let i = 0; i < pos.length; i += 3) { x0 = Math.min(x0, pos[i]); x1 = Math.max(x1, pos[i]); y0 = Math.min(y0, pos[i + 1]); y1 = Math.max(y1, pos[i + 1]); z0 = Math.min(z0, pos[i + 2]); }
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, m = APROVADO[tipo];
+      for (let i = 0; i < pos.length; i += 3) {
+        const x = pos[i] - cx, y = pos[i + 1] - cy, z = pos[i + 2] - z0, rr = Math.hypot(x, y);
+        let novo = rr;
+        if (tipo === 'reto') { if (Math.abs(rr - m.r) < 0.05) novo = alvo / 2; }
+        else if (z > 0.8 && z <= m.zBoca + 0.001 && rr < m.rBase + 0.05) {
+          // parede de dentro: embaixo fica igual, e o ajuste cresce até a boca (z 24)
+          const t = Math.max(0, Math.min(1, (z - m.zIni) / (m.zBoca - m.zIni)));
+          novo = rr + (alvo / 2 - m.rBoca) * t;
+        } else if (z > m.zBoca + 0.001 && rr < m.rLabio) {
+          // borda arredondada da boca: anda junto com a boca e volta ao original onde encontra o topo (r 43,01)
+          const w = Math.max(0, Math.min(1, (m.rLabio - rr) / (m.rLabio - m.rBoca)));
+          novo = rr + (alvo / 2 - m.rBoca) * w;
+        }
+        if (novo !== rr && rr > 0) { pos[i] = cx + x * novo / rr; pos[i + 1] = cy + y * novo / rr; }
+      }
+      return montarBase(pos, idx);
     })();
     cacheBase[chave].catch(() => delete cacheBase[chave]);
   }
@@ -1641,8 +1700,10 @@ async function gerar() {
   if (MODO === 'chaveiro') { const e = validarChaveiro(lerChaveiro()); if (e.length) { mostrar(e); info.textContent = 'Confira as medidas do chaveiro.'; return; } }
   $('testeTopo').disabled = $('testeBase').disabled = true;
   if (ehAj) {
-    const a = lerAjustavel(), erros = validarAjustavel(a);
-    $('ajInfo').textContent = `Por dentro: ${fmt(a.interno)} mm${a.boca !== a.interno ? ` embaixo e ${fmt(a.boca)} mm na boca` : ''}. Borda no topo: ${fmt((a.extTopo - a.boca) / 2)} mm de espessura.`;
+    const a = lerAjustavel(), erros = usaArquivoAprovado(a) ? validarAprovado(a) : validarAjustavel(a);
+    $('ajInfo').textContent = usaArquivoAprovado(a)
+      ? (tipoAroAtual === 'reto' ? `Por dentro: ${fmt(a.interno)} mm. Por fora é o aro aprovado, com a mesma textura das canecas.` : `Por dentro: 82,6 mm embaixo e ${fmt(a.boca)} mm na boca. Por fora é o aro aprovado, com a mesma textura das canecas.`)
+      : `Por dentro: ${fmt(a.interno)} mm${a.boca !== a.interno ? ` embaixo e ${fmt(a.boca)} mm na boca` : ''}. Borda no topo: ${fmt((a.extTopo - a.boca) / 2)} mm de espessura.`;
     guardarMedidaModo();
     atualizarNomeSugerido();
     if (erros.length) { mostrar(erros); info.textContent = 'Confira as medidas do aro.'; return; }
