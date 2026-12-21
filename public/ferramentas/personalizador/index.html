@@ -23,6 +23,8 @@
   [hidden] { display: none !important; }
   /* Modalidade (?modo=chaveiro): mostra só o que é dela. */
   [data-modo=chaveiro] .so-redondas, [data-modo=redondas] .so-chaveiro { display: none !important; }
+  [data-modo=ajustar] .so-redondas, [data-modo=ajustar] .so-chaveiro, [data-modo=ajustar] .nao-ajustar, :root:not([data-modo=ajustar]) .so-ajustar { display: none !important; }
+  .ajuste.ativo { border-style: solid; border-color: var(--accent); }
   legend .selo { font-size: .72rem; font-weight: 700; padding: 1px 7px; border-radius: 99px; background: var(--warn-bg); color: var(--warn); margin-left: 6px; vertical-align: middle; }
   button.link { background: none; border: 0; padding: 0; min-height: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; text-align: left; }
   .formas { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin-bottom: 10px; }
@@ -152,14 +154,14 @@
     <div class="info" id="info" role="status" aria-live="polite">Carregando…</div>
     <div class="cores">
       <div class="cor-linha"><span>Cor da peça</span><div class="amostras" data-alvo="aro"></div></div>
-      <div class="cor-linha"><span>Cor do nome</span><div class="amostras" data-alvo="nome"></div></div>
+      <div class="cor-linha nao-ajustar"><span>Cor do nome</span><div class="amostras" data-alvo="nome"></div></div>
     </div>
   </section>
 
   <section class="card">
     <ul id="avisos" aria-live="polite"></ul>
     <form id="form" autocomplete="off">
-      <fieldset>
+      <fieldset class="nao-ajustar">
         <legend>Nome</legend>
         <div class="grid">
           <label class="full">Quantidade
@@ -372,6 +374,35 @@
         <p class="dica">O nome segue a forma do aro (inclusive a inclinação) e fica na frente. A costura já sai marcada atrás, do lado oposto ao nome.</p>
       </fieldset>
 
+      <fieldset class="so-ajustar">
+        <legend>Peça</legend>
+        <label class="full">Arquivo da peça <span class="u">(.3mf ou .stl)</span>
+          <input type="file" id="ajPecaArq" accept=".3mf,.stl">
+        </label>
+        <p class="dica" id="ajPecaInfo">Envie a peça que você quer ajustar. Ela fica apoiada na mesa (altura 0) e centralizada.</p>
+      </fieldset>
+      <fieldset class="so-ajustar">
+        <legend>Ajustes</legend>
+        <p class="dica" style="margin-top:0">Os ajustes são feitos na ordem da lista, de cima para baixo. Alturas medidas a partir da mesa. Toque num ajuste para ver a altura marcada na prévia.</p>
+        <div id="ajPassos"></div>
+        <div class="botoes" style="margin-top:10px">
+          <button type="button" data-ajuste="cortar">+ Cortar e aplainar</button>
+          <button type="button" data-ajuste="esticar">+ Esticar faixa</button>
+          <button type="button" data-ajuste="cilindro">+ Trocar faixa por cilindro</button>
+          <button type="button" data-ajuste="disco">+ Disco ou anel</button>
+        </div>
+        <details style="margin-top:10px">
+          <summary>O que cada ajuste faz</summary>
+          <ul>
+            <li><b>Cortar e aplainar:</b> corta a peça numa altura e fecha o corte liso. Tira rebarba, topo torto ou um rebaixo de texto que sobrou.</li>
+            <li><b>Esticar faixa:</b> abre a peça numa altura e repete o formato daquela altura pelos milímetros pedidos. Deixa uma base mais alta sem mudar o resto.</li>
+            <li><b>Trocar faixa por cilindro:</b> o trecho entre duas alturas vira um cilindro liso e maciço, com o diâmetro que você escolher.</li>
+            <li><b>Disco ou anel:</b> junta um disco (ou um anel, com furo) embaixo ou em cima da peça. Serve para base mais larga ou um degrau.</li>
+          </ul>
+          <p class="dica">Funciona melhor em peças redondas ou de paredes retas. Se o arquivo tiver falhas na malha, o app avisa.</p>
+        </details>
+      </fieldset>
+
       <fieldset>
         <legend>Configuração de impressão <span class="selo">em teste</span></legend>
         <label class="check"><input type="checkbox" id="cfgLevar" checked> Levar a configuração dentro do arquivo</label>
@@ -403,9 +434,9 @@
         <button type="button" class="principal" id="baixar3mf" disabled>Baixar .3mf</button>
         <button type="button" id="baixarStl" disabled>Baixar STLs</button>
       </div>
-      <p class="dica">No fatiador, o arquivo abre como um objeto só com duas peças: a peça e o "Nome". Com a configuração ligada, cada peça já vem com o filamento escolhido acima.</p>
+      <p class="dica nao-ajustar">No fatiador, o arquivo abre como um objeto só com duas peças: a peça e o "Nome". Com a configuração ligada, cada peça já vem com o filamento escolhido acima.</p>
 
-      <details>
+      <details class="nao-ajustar">
         <summary>Como as medidas funcionam</summary>
         <ul>
           <li><b>Altura da letra</b> é a altura de uma maiúscula (o "H"). Letras com perninha, como g e y, descem um pouco mais.</li>
@@ -1201,7 +1232,7 @@ function geometriaNomePlano(font, base, p, avisos) {
   g = mergeVertices(g, 1e-5); g.computeVertexNormals(); g.computeBoundingBox();
   return { g, larguraTexto: g.boundingBox.max.x - g.boundingBox.min.x, alturaUsada: alt };
 }
-const MODO = new URLSearchParams(location.search).get('modo') === 'chaveiro' ? 'chaveiro' : 'redondas';
+const MODO = (({ chaveiro: 'chaveiro', ajustar: 'ajustar' })[new URLSearchParams(location.search).get('modo')]) || 'redondas';
 document.documentElement.dataset.modo = MODO;
 const geometriaDoNome = (font, base, p, avisos) => (base.plano ? geometriaNomePlano(font, base, { ...p, ajustar: $('chAjustar').checked }, avisos) : geometriaNome(font, base, p, avisos));
 async function baseAtual(p) { return MODO === 'chaveiro' ? baseChaveiro(lerChaveiro()) : carregarBase(p.base); }
@@ -1217,8 +1248,177 @@ function lerParametros() {
   };
 }
 
+/* ---------- Ajustar peça (modalidade ?modo=ajustar, 20/12/2026) ---------- */
+// A peça enviada passa pelos ajustes da lista, em ordem, com a biblioteca Manifold (cortes exatos e malha fechada).
+// Depois de cada ajuste a peça volta a ficar apoiada em Z = 0.
+let pecaOriginal = null, pecaNome = 'peca';
+const carregarManifold = () => { if (!manifoldPronto) manifoldPronto = CarregarManifold().then((w) => { w.setup(); return w; }); return manifoldPronto; };
+function manifoldDaGeo(w, g) {
+  const pos = g.attributes.position, idx = g.index;
+  const malha = new w.Mesh({ numProp: 3, vertProperties: new Float32Array(pos.array), triVerts: new Uint32Array(idx.array) });
+  malha.merge();
+  return new w.Manifold(malha);
+}
+function geoDoManifold(m) {
+  const mm = m.getMesh(), out = new THREE.BufferGeometry(), vp = new Float32Array(mm.numVert * 3);
+  for (let i = 0; i < mm.numVert; i++) for (let k = 0; k < 3; k++) vp[i * 3 + k] = mm.vertProperties[i * mm.numProp + k];
+  out.setAttribute('position', new THREE.BufferAttribute(vp, 3)); out.setIndex(new THREE.BufferAttribute(new Uint32Array(mm.triVerts), 1));
+  out.computeVertexNormals();
+  return out;
+}
+const AJUSTES = {
+  cortar: { nome: 'Cortar e aplainar', campos: (b) => [['z', 'Altura do corte', +(b.altura - 1).toFixed(1)]], escolha: ['ficar', 'Ficar com', [['baixo', 'A parte de baixo'], ['cima', 'A parte de cima']]] },
+  esticar: { nome: 'Esticar faixa', campos: (b) => [['z', 'Altura onde esticar', +(b.altura / 3).toFixed(1)], ['mais', 'Quanto a mais', 4]] },
+  cilindro: { nome: 'Trocar faixa por cilindro', campos: (b) => [['z1', 'De', 0], ['z2', 'Até', +Math.min(b.altura, 5).toFixed(1)], ['d', 'Diâmetro do cilindro', +(b.rMax * 2).toFixed(1)]] },
+  disco: { nome: 'Disco ou anel', campos: (b) => [['d', 'Diâmetro de fora', +(b.rMax * 2 + 6).toFixed(1)], ['furo', 'Furo no meio (0 = disco)', 0], ['h', 'Altura', 3]], escolha: ['onde', 'Onde', [['embaixo', 'Embaixo da peça (ela sobe)'], ['emcima', 'Em cima da peça']]] },
+};
+const medidasPeca = (g) => { g.computeBoundingBox(); const bb = g.boundingBox; return { altura: bb.max.z - bb.min.z, rMax: Math.max(bb.max.x, -bb.min.x, bb.max.y, -bb.min.y) }; };
+function lerPassos() {
+  return [...document.querySelectorAll('#ajPassos .ajuste')].map((d) => {
+    const v = { tipo: d.dataset.tipo, el: d };
+    for (const inp of d.querySelectorAll('[data-campo]')) v[inp.dataset.campo] = inp.tagName === 'SELECT' ? inp.value : parseFloat(String(inp.value).replace(',', '.'));
+    return v;
+  });
+}
+function adicionarAjuste(tipo) {
+  const def = AJUSTES[tipo], b = atual && atual.gAro ? medidasPeca(atual.gAro) : { altura: 20, rMax: 30 };
+  const lim = Math.ceil(Math.max(b.altura, b.rMax * 2) + 60);
+  const d = document.createElement('div'); d.className = 'aj ajuste'; d.dataset.tipo = tipo;
+  d.innerHTML = `<div class="grid"><p class="full linha-tit"><b></b><button type="button" class="tirar">Tirar</button></p></div>`;
+  d.querySelector('b').textContent = def.nome;
+  const grade = d.querySelector('.grid');
+  if (def.escolha) {
+    const [campo, rot, ops] = def.escolha, l = document.createElement('label'); l.className = 'full'; l.textContent = rot;
+    const sel = document.createElement('select'); sel.dataset.campo = campo;
+    for (const [v, t] of ops) sel.appendChild(new Option(t, v));
+    sel.addEventListener('change', agendar); l.appendChild(sel); grade.appendChild(l);
+  }
+  const nums = [];
+  for (const [campo, rot, val] of def.campos(b)) {
+    const l = document.createElement('label'); l.className = 'full';
+    l.append(rot + ' ', Object.assign(document.createElement('span'), { className: 'u', textContent: '(mm)' }));
+    const inp = document.createElement('input'); inp.type = 'number'; inp.dataset.campo = campo; inp.min = '0'; inp.max = String(lim); inp.step = '0.1'; inp.value = String(Math.max(0, val));
+    l.appendChild(inp); grade.appendChild(l); nums.push(inp);
+  }
+  d.querySelector('.tirar').addEventListener('click', () => { d.remove(); passoAtivo = null; agendar(); });
+  d.addEventListener('focusin', () => ativarPasso(d));
+  d.addEventListener('pointerdown', () => ativarPasso(d));
+  $('ajPassos').appendChild(d);
+  nums.forEach(controleNumero);
+  ativarPasso(d);
+  agendar();
+}
+let passoAtivo = null, marcas = [];
+function ativarPasso(d) {
+  passoAtivo = d;
+  for (const x of document.querySelectorAll('#ajPassos .ajuste')) x.classList.toggle('ativo', x === d);
+  marcarAlturas();
+}
+// Marca na prévia as alturas do ajuste ativo (um disco transparente em cada altura).
+function marcarAlturas() {
+  for (const m of marcas) { scene.remove(m); m.geometry.dispose(); }
+  marcas = [];
+  if (!passoAtivo || !atual || !atual.gAro || !passoAtivo.isConnected) return;
+  const v = lerPassos().find((x) => x.el === passoAtivo); if (!v) return;
+  const zs = v.tipo === 'cortar' || v.tipo === 'esticar' ? [v.z] : v.tipo === 'cilindro' ? [v.z1, v.z2] : [];
+  const r = medidasPeca(atual.gAro).rMax * 1.25 + 4;
+  for (const z of zs) {
+    if (!(z >= 0)) continue;
+    const m = new THREE.Mesh(new THREE.CircleGeometry(r, 64), new THREE.MeshBasicMaterial({ color: 0x1a5fd0, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false }));
+    m.position.z = z; scene.add(m); marcas.push(m);
+  }
+}
+async function aplicarAjustes(g0, passos, avisos) {
+  const w = await carregarManifold();
+  let m = manifoldDaGeo(w, g0);
+  if (m.isEmpty()) { console.warn('status', m.status()); m.delete(); throw new Error('malha'); }
+  const apoiar = (x) => { const bb = x.boundingBox(); const y = x.translate([0, 0, -bb.min[2]]); x.delete(); return y; };
+  const lixo = [];
+  passos.forEach((p, i) => {
+    const n = `Ajuste ${i + 1} (${AJUSTES[p.tipo].nome})`;
+    const bb = m.boundingBox(), alt = bb.max[2] - bb.min[2];
+    const fora = (z) => !(z > 0.05 && z < alt - 0.05);
+    let novo = null;
+    if (p.tipo === 'cortar') {
+      if (fora(p.z)) { avisos.push(`${n}: a altura do corte precisa ficar dentro da peça (0 a ${fmt(alt)} mm).`); return; }
+      novo = p.ficar === 'cima' ? m.trimByPlane([0, 0, 1], p.z) : m.trimByPlane([0, 0, -1], -p.z);
+    } else if (p.tipo === 'esticar') {
+      if (fora(p.z)) { avisos.push(`${n}: a altura precisa ficar dentro da peça (0 a ${fmt(alt)} mm).`); return; }
+      if (!(p.mais > 0)) return;
+      const baixo = m.trimByPlane([0, 0, -1], -p.z), cima0 = m.trimByPlane([0, 0, 1], p.z), cima = cima0.translate([0, 0, p.mais]);
+      const corte = m.slice(p.z), meio = corte.extrude(p.mais + 0.02).translate([0, 0, p.z - 0.01]);
+      novo = w.Manifold.union([baixo, meio, cima]);
+      lixo.push(baixo, cima0, cima, corte, meio);
+    } else if (p.tipo === 'cilindro') {
+      const z1 = Math.min(p.z1, p.z2), z2 = Math.max(p.z1, p.z2);
+      if (!(z2 - z1 > 0.1) || !(p.d > 0)) { avisos.push(`${n}: "Até" precisa ser maior que "De" e o diâmetro maior que zero.`); return; }
+      const partes = [];
+      if (z1 > 0.05) partes.push(m.trimByPlane([0, 0, -1], -z1));
+      if (z2 < alt - 0.05) partes.push(m.trimByPlane([0, 0, 1], z2));
+      const cil = w.Manifold.cylinder(z2 - z1 + 0.02, p.d / 2, p.d / 2, 160).translate([0, 0, z1 - 0.01]);
+      partes.push(cil);
+      novo = w.Manifold.union(partes);
+      lixo.push(...partes);
+    } else if (p.tipo === 'disco') {
+      if (!(p.d > 0) || !(p.h > 0)) { avisos.push(`${n}: preencha o diâmetro e a altura.`); return; }
+      if (p.furo >= p.d) { avisos.push(`${n}: o furo precisa ser menor que o diâmetro de fora.`); return; }
+      let disco = w.Manifold.cylinder(p.h + 0.02, p.d / 2, p.d / 2, 160);
+      if (p.furo > 0) { const furo = w.Manifold.cylinder(p.h + 2, p.furo / 2, p.furo / 2, 160).translate([0, 0, -1]); const d2 = disco.subtract(furo); lixo.push(disco, furo); disco = d2; }
+      let peca = m, pos = disco;
+      if (p.onde === 'emcima') pos = disco.translate([0, 0, alt - 0.02]);
+      else peca = m.translate([0, 0, p.h]);
+      novo = peca.add(pos);
+      lixo.push(disco); if (pos !== disco) lixo.push(pos); if (peca !== m) lixo.push(peca);
+    }
+    if (!novo || novo.isEmpty()) { avisos.push(`${n}: não sobrou peça. Confira as alturas.`); if (novo) novo.delete(); return; }
+    m.delete(); m = apoiar(novo);
+  });
+  for (const x of lixo) { try { x.delete(); } catch {} }
+  const g = geoDoManifold(m); m.delete();
+  return g;
+}
+window.aplicarAjustes = aplicarAjustes;
+window.pecaOriginal = () => pecaOriginal;
+let geracaoAj = 0;
+async function gerarAjuste() {
+  const minha = ++geracaoAj;
+  btn3mf.disabled = btnStl.disabled = true;
+  if (!pecaOriginal) { info.textContent = 'Aguardando a peça.'; mostrar([]); return; }
+  info.textContent = 'Ajustando…';
+  const avisos = [];
+  let g;
+  try { g = await aplicarAjustes(pecaOriginal, lerPassos(), avisos); }
+  catch (e) { console.error(e); mostrar(['Não consegui ajustar esta peça. O arquivo parece ter falhas na malha (buracos ou faces soltas). Conserte no fatiador ("Consertar modelo") e envie de novo.']); info.textContent = 'Erro na peça.'; return; }
+  if (minha !== geracaoAj) { g.dispose(); return; }
+  const b = medidasPeca(g);
+  if (meshAro) { scene.remove(meshAro); if (atual && atual.gAro && atual.gAro !== pecaOriginal) atual.gAro.dispose(); }
+  if (meshNome) { scene.remove(meshNome); meshNome = null; }
+  meshAro = new THREE.Mesh(g, matAro); scene.add(meshAro);
+  if (primeiraVez) enquadrar({ rMax: b.rMax, altura: b.altura, plano: false });
+  atual = { p: { nome: pecaNome }, gAro: g, gNome: null, nomeBase: 'Peça' };
+  marcarAlturas();
+  mostrar(avisos);
+  info.textContent = `Peça Ø ${fmt(b.rMax * 2)} mm, ${fmt(b.altura)} mm de altura.` + (lerPassos().length ? '' : ' Escolha um ajuste abaixo.');
+  btn3mf.disabled = btnStl.disabled = false;
+}
+for (const b of document.querySelectorAll('[data-ajuste]')) b.addEventListener('click', () => adicionarAjuste(b.dataset.ajuste));
+$('ajPecaArq').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  info.textContent = 'Lendo a peça…';
+  try {
+    const buf = await f.arrayBuffer();
+    pecaOriginal = (/\.stl$/i.test(f.name) ? lerSTL(buf) : ler3MF(buf)).g;
+    pecaNome = f.name.replace(/\.[^.]+$/, '');
+    const b = medidasPeca(pecaOriginal);
+    $('ajPecaInfo').textContent = `${f.name}: Ø ${fmt(b.rMax * 2)} mm, ${fmt(b.altura)} mm de altura.`;
+    primeiraVez = true;
+    gerarAjuste();
+  } catch (err) { console.error(err); mostrar(['Não consegui ler esse arquivo. Use um .3mf ou .stl.']); }
+});
+
 let geracao = 0, atual = null, baseNaCena = null;
 async function gerar() {
+  if (MODO === 'ajustar') return gerarAjuste();
   const minha = ++geracao;
   const p = lerParametros();
   const avisos = [];
@@ -1448,13 +1648,13 @@ function gerar3MF(pecas, tituloObj) {
 }
 window.gerar3MF = gerar3MF;
 
-const prefixo = () => (MODO === 'chaveiro' ? 'chaveiro' : 'aro');
+const prefixo = () => (MODO === 'chaveiro' ? 'chaveiro' : MODO === 'ajustar' ? 'peca-ajustada' : 'aro');
 btn3mf.addEventListener('click', () => { if (atual) baixar(gerar3MF(), nomeArquivo(prefixo(), '3mf'), 'model/3mf'); });
 btnStl.addEventListener('click', () => {
   if (!atual) return;
   const ex = new STLExporter();
   const stlAro = new Uint8Array(ex.parse(new THREE.Mesh(atual.gAro), { binary: true }).buffer);
-  if (!atual.gNome) { baixar(stlAro, nomeArquivo(prefixo() + '-peca-base', 'stl'), 'model/stl'); return; }
+  if (!atual.gNome) { baixar(stlAro, nomeArquivo(prefixo() + (MODO === 'ajustar' ? '' : '-peca-base'), 'stl'), 'model/stl'); return; }
   const stlNome = new Uint8Array(ex.parse(new THREE.Mesh(atual.gNome), { binary: true }).buffer);
   // os dois STLs juntos num .zip, para ser um download só
   baixar(zipSync({ [nomeArquivo(prefixo() + '-peca-base', 'stl')]: stlAro, [nomeArquivo(prefixo() + '-peca-nome', 'stl')]: stlNome }, { level: 6 }),
@@ -1464,7 +1664,7 @@ btnStl.addEventListener('click', () => {
 /* ---------- eventos ---------- */
 let t = null;
 const agendar = () => { clearTimeout(t); t = setTimeout(gerar, 250); };
-$('form').addEventListener('input', (e) => { if (e.target.id === 'nome') atualizarAmostra(); if (e.target.id !== 'arquivoFonte' && e.target.id !== 'baseArq' && e.target.id !== 'chSvg') agendar(); });
+$('form').addEventListener('input', (e) => { if (e.target.id === 'nome') atualizarAmostra(); if (e.target.id !== 'arquivoFonte' && e.target.id !== 'baseArq' && e.target.id !== 'chSvg' && e.target.id !== 'ajPecaArq') agendar(); });
 $('form').addEventListener('submit', (e) => e.preventDefault());
 $('base').addEventListener('change', () => { $('baseArqWrap').hidden = $('base').value !== 'arquivo'; $('ajWrap').hidden = $('base').value !== 'ajustavel'; agendar(); });
 $('ajBordasDif').addEventListener('change', () => { atualizarBordas(); sincronizarBarras(); });
@@ -1586,6 +1786,11 @@ $('chSvg').addEventListener('change', async (e) => {
   try { svgAtual = { id: `${arq.name}-${arq.size}-${arq.lastModified}`, mp: await lerSVG(arq) }; gerar(); }
   catch (err) { console.error(err); svgAtual = null; mostrar(['Não consegui usar esse SVG. Ele precisa ter formas preenchidas (não só contorno), como um logo exportado em SVG.']); }
 });
+if (MODO === 'ajustar') {
+  document.querySelector('header h1').textContent = 'Personalizador: Ajustar peça';
+  document.querySelector('header p').textContent = 'Envie a peça, escolha os ajustes (cortar, esticar, trocar por cilindro, disco) e baixe o .3mf ou o STL pronto para o fatiador.';
+  matAro.flatShading = true; matAro.needsUpdate = true; // malha cortada tem quinas vivas: sem sombra "borrada"
+}
 if (MODO === 'chaveiro') {
   document.querySelector('header h1').textContent = 'Personalizador: Chaveiro';
   $('lotePorArq').value = 12;

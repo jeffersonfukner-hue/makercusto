@@ -1,6 +1,6 @@
 # Plano do Personalizador: várias linhas e Ajustar peça
 
-Proposta de 20/12/2026. Fase 1 aprovada e feita em 20/12/2026 (detalhes em `docs/DECISOES.md`); fase 2 e o resto aguardam.
+Proposta de 20/12/2026. Fases 1 e 2 aprovadas e feitas em 20/12/2026 (detalhes em `docs/DECISOES.md`); o item 5 da fase 2 e o "Depois" aguardam.
 
 Origem: troféu One Voice 10 Anos. O dono queria a base mais alta, plana em cima e com o texto em duas linhas (o grupo em destaque e o nome embaixo). Foi feito à mão fora do app, e os números abaixo vêm desse caso.
 
@@ -19,7 +19,7 @@ Origem: troféu One Voice 10 Anos. O dono queria a base mais alta, plana em cima
 - A prévia mostra quantos graus a linha mais comprida ocupa e avisa acima de 140°.
 - Reaproveita o que já existe: o mesmo controle de número, o mesmo "diminui até caber" do chaveiro e a mesma peça "Nome" no .3mf (todas as linhas juntas numa peça só, para trocar de cor de uma vez).
 
-## Fase 2: Ajustar peça (modalidade nova)
+## Fase 2: Ajustar peça (modalidade nova; itens 1 a 4 feitos em 20/12/2026)
 Para peças redondas ou de paredes retas, usando a medição por cortes horizontais que o gerador já faz e o Manifold que já está na pasta.
 1. Cortar e aplainar numa altura (tira rebarba, rebaixo de texto que sobrou, topo torto).
 2. Esticar uma faixa: escolhe a altura e quantos mm a mais; a peça repete o perfil daquela altura.
@@ -36,3 +36,4 @@ Para peças redondas ou de paredes retas, usando a medição por cortes horizont
 
 ## Para o dono decidir
 - O tamanho mínimo de partida (5 mm) depois de imprimir o lote v2.
+- Próximo da fase 2: mandar a peça ajustada direto para Peças redondas (para pôr o nome sem baixar e enviar de novo).
