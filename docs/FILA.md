@@ -23,11 +23,19 @@ Atualizado em 22/12/2026.
 
 Norte do dono: a pessoa pensar "é ali que eu vou", sem caçar arquivo em outro lugar. Tudo se personaliza, estica, aumenta, salva e imprime.
 
+### Em todos os modelos: arquivos organizados (dono, 22/12)
+- Todo .zip leva os arquivos dentro de uma pasta com o mesmo nome dele, e o nome de cada arquivo diz o que tem dentro (não só `mesa-01-de-02`). No lote de nomes, por exemplo: `chaveiro-60x26-ana-ate-joao.3mf`, com os nomes em ordem alfabética. Fazer junto com o próximo lote.
+
 ### Alfabeto
 - A pessoa escolhe a letra na biblioteca, a altura, a espessura, a textura e as cores, e o app gera o alfabeto inteiro.
 - Conjuntos para marcar: A a Z (26), minúsculas, números, acentuadas e Ç, pontuação (vírgula, ponto, ponto e vírgula, dois-pontos, exclamação, interrogação). Quantidade de cada letra (para montar nomes e frases) é sugestão do Claude.
 - Acento e pingo: grudados de partida, com opção de soltar. Dois-pontos e ponto e vírgula têm duas partes por natureza: precisam de uma base ou ligação atrás, senão saem soltos.
 - Letra grande: vai uma por mesa. **No máximo 4 mesas por arquivo**, em lote de arquivos, com a lista do que tem em cada um. Hoje o app faz um .3mf por mesa; várias mesas no mesmo .3mf precisa ser testado no Anycubic Slicer Next.
+- **Nome dos arquivos** (dono, 22/12): alfabeto + letra (o nome que aparece no app) + tamanho + o que tem dentro, para achar a letra sem abrir. O tamanho vai em cm, que é como a pessoa pensa ("a de 12").
+  - Pacote: `alfabeto-forte-12cm.zip`. Dentro, uma pasta com o mesmo nome, para já descompactar organizado em qualquer computador.
+  - Arquivos: `alfabeto-forte-12cm-a-ate-f.3mf`, `alfabeto-forte-12cm-g-ate-m.3mf`. Alfabeto completo num arquivo só: sem a faixa. Uma letra só: `...-z.3mf`.
+  - Outros conjuntos dizem o nome: `-minusculas-a-ate-f`, `-numeros`, `-acentos`, `-pontuacao`.
+  - As letras vão em ordem, para a faixa do nome ser sempre verdade. A lista em texto vai junto.
 - A biblioteca de letras precisa crescer (hoje são 6 no layout novo e 26 no antigo).
 
 ### Área infantil
