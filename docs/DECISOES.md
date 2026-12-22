@@ -706,6 +706,7 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 ## Dicas: seção "Filamentos" (11/12/2026, pedido do dono)
 - Novo tipo de dica "Filamentos": uma dica por filamento e marca, com a faixa da etiqueta, o perfil no fatiador e prints em português (público brasileiro usa o fatiador em português).
 - Primeira: Onyon3D PLA Special Marble (`onyon3d-pla-special-marble`), a testar. Valores comprovados no Anycubic Slicer Next com Kobra X e bico 0,4: bico 215/210 °C, mesa 60 °C, ventoinha 0% na 1ª camada. Prints em `public/dicas/onyon-marble-*`.
+- 22/12/2026, Sol3D (dono mandou a tabela da caixa e autorizou publicar): quatro dicas do mesmo molde (`dicaSol3D`): PLA, PETG, TPU e ABS. Faixas do fabricante; bico inicial = meio da faixa, não testado. PLA, PETG e TPU publicadas. ABS fica "a testar": a temperatura da base estava coberta por reflexo na foto; quando o dono confirmar, preencher `mesa` e publicar.
 - Depois: dica de configuração da peça decorativa com esse filamento, só quando o dono confirmar que a impressão deu certo.
 
 ## Contadores de acesso e de cálculos (11/12/2026, aprovado pelo dono)

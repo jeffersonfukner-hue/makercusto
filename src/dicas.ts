@@ -78,6 +78,48 @@ const BANCADA = 'Na bancada'
 /** Dicas feitas numa conversa com o Claude (claude.ai ou app), não no fatiador. */
 const CLAUDE = 'Claude'
 
+/** Filamentos Sol3D: faixas da tabela impressa na caixa (foto do dono, 22/12/2026). Uma dica por material, todas do mesmo molde. */
+type Sol3D = { id: string; material: string; linhas: string; bico: [number, number]; mesa?: [number, number]; velocidade: number; porque: string; duvidas: Duvida[]; convite: string }
+const dicaSol3D = (x: Sol3D): Dica => {
+  const bico = `${x.bico[0]} a ${x.bico[1]} °C`
+  const mesa = x.mesa ? `${x.mesa[0]} a ${x.mesa[1]} °C` : 'a da caixa'
+  const meio = `${(x.bico[0] + x.bico[1]) / 2} °C`
+  return {
+    id: x.id,
+    titulo: `Sol3D ${x.material}: temperatura e velocidade do fabricante`,
+    tipo: 'Filamentos',
+    quando: `Ao colocar um rolo de ${x.material} da Sol3D na impressora pela primeira vez. Vale para: ${x.linhas}.`,
+    intro: `Comprou ${x.material} da Sol3D e não sabe qual temperatura usar? O fabricante indica bico de ${bico}${x.mesa ? `, mesa de ${mesa}` : ''} e até ${x.velocidade} mm/s. Veja onde colocar cada valor no fatiador e por onde começar.`,
+    abas: [
+      { nome: 'Perfil do filamento', onde: 'Filamento › botão ⋯ do slot › Editar', intro: 'Cada rolo diferente merece um perfil com o nome dele. Você parte de um perfil parecido e muda só o que é diferente.' },
+      { nome: 'Filamento', onde: 'Configurações do filamento › aba Filamento', intro: 'As temperaturas do rolo. As faixas são as da caixa da Sol3D.' },
+      { nome: 'Velocidade', onde: 'Processo › Velocidade', intro: 'O fabricante informa a velocidade máxima, não a ideal para toda peça.' },
+      { nome: 'Calibração', onde: 'Menu Calibração do fatiador', intro: 'O teste imprime uma peça pequena que mostra o melhor valor para o seu rolo.' },
+      { nome: 'Ao terminar', onde: 'Configurações do filamento', intro: 'Salve para não perder o que você ajustou.' },
+    ],
+    variacoes: [{
+      fatiador: ORCA,
+      ajustes: [
+        { aba: 'Perfil do filamento', campo: 'Perfil próprio do filamento', onde: `Filamento › botão ⋯ do slot › Editar. Parta do ${x.material} da sua impressora e salve com o nome Sol3D ${x.material}`, valor: 'perfil novo', explica: 'Um perfil com o nome do rolo guarda todos os ajustes dele, sem mexer no perfil dos outros rolos.' },
+        { aba: 'Filamento', campo: 'Temperatura recomendada do bico', onde: 'Informações básicas › Temperatura recomendada do bico: Mín e Máx', valor: bico, explica: 'A faixa do fabricante. O fatiador avisa quando uma temperatura sai dela.' },
+        { aba: 'Filamento', campo: 'Temperatura do bico', onde: 'Filamento › Temperatura de impressão › Bico. É o meio da faixa, como ponto de partida', valor: meio, explica: 'Começar no meio da faixa dá margem para subir se a peça sair fraca ou descer se aparecerem fios.' },
+        { aba: 'Filamento', campo: 'Temperatura da mesa', onde: 'Filamento › Temperatura da mesa, na placa que está na impressora', valor: mesa, explica: 'Se a peça soltar, suba dentro da faixa. Se a base sair mais larga que o resto, desça.' },
+        { aba: 'Velocidade', campo: 'Velocidade máxima', onde: 'Processo › Velocidade: nenhuma velocidade de impressão acima deste valor', valor: `até ${x.velocidade} mm/s`, explica: 'É o limite do filamento. Se a sua impressora indicar menos, vale o menor dos dois.' },
+        { aba: 'Calibração', campo: 'Torre de temperatura', onde: `Menu Calibração › Temperatura, de ${x.bico[1]} a ${x.bico[0]} °C`, valor: '1 teste', opcional: true, explica: 'Imprime uma torre com uma temperatura em cada andar. O andar mais bonito e firme mostra a temperatura certa para o seu rolo.' },
+        { aba: 'Ao terminar', campo: 'Salvar o perfil', onde: 'Ícone de disquete no topo das configurações do filamento', valor: 'salvo', explica: 'Sem salvar, os ajustes se perdem quando você troca de projeto.' },
+      ],
+    }],
+    porque: x.porque,
+    duvidas: [
+      { pergunta: 'O que diz a tabela do fabricante?', resposta: `${x.linhas}: bico de ${bico}, ${x.mesa ? `base de ${mesa}` : 'base conforme a caixa'} e velocidade de até ${x.velocidade} mm/s.` },
+      ...x.duvidas,
+    ],
+    prints: [{ imagem: 'dicas/sol3d-tabela.jpg', legenda: 'Tabela impressa na caixa dos filamentos Sol3D' }],
+    aviso: 'As faixas são do fabricante (tabela na caixa da Sol3D). A temperatura inicial do bico é o meio da faixa, ainda não testada por nós com este rolo.',
+    convite: x.convite,
+  }
+}
+
 export const DICAS: Dica[] = [
   // ===== Primeira camada =====
   {
@@ -1149,6 +1191,51 @@ export const DICAS: Dica[] = [
     aviso: 'Temperaturas e mesa acima são ponto de partida (estimativa), ainda não validados com este rolo. Fluxo, ventoinha e retração são os do perfil Anycubic PLA Silk para a Kobra X.',
     convite: 'Filamento silk costuma custar mais que o PLA comum. Coloque o preço do rolo na calculadora e veja quanto custa cada peça.',
   },
+
+  dicaSol3D({
+    id: 'sol3d-pla', material: 'PLA', linhas: 'PLA Basic, PLA Lite, PLA Silk, PLA Luminous e PLA Rainbow',
+    bico: [190, 230], mesa: [45, 60], velocidade: 300,
+    porque: 'A Sol3D indica os mesmos valores para as cinco linhas de PLA. O que muda é o acabamento, então vale um perfil para cada linha: o ajuste fino do Silk não é o mesmo do Basic.',
+    duvidas: [
+      { pergunta: 'O PLA Silk saiu fosco. O que ajustar?', resposta: 'Diminua a velocidade da parede externa e suba o bico de 5 em 5 °C, sem passar de 230 °C. O brilho do silk aparece mais com o plástico quente e a impressão mais lenta.' },
+      { pergunta: 'O PLA Luminous (que brilha no escuro) pede algum cuidado?', resposta: 'O pó que brilha no escuro costuma ser abrasivo e gasta o bico de latão. Se for usar bastante, prefira bico de aço endurecido.' },
+      { pergunta: 'A peça está com fios. O que fazer?', resposta: 'Desça o bico de 5 em 5 °C, sem passar de 190 °C, e confira se o rolo não está úmido.' },
+    ],
+    convite: 'PLA Basic e Silk têm preços diferentes. Coloque o valor do seu rolo na calculadora e veja quanto custa cada peça.',
+  }),
+  dicaSol3D({
+    id: 'sol3d-petg', material: 'PETG', linhas: 'PETG Basic, PETG Luminous e PETG Rainbow',
+    bico: [220, 260], mesa: [70, 75], velocidade: 300,
+    porque: 'O PETG precisa de bico e mesa mais quentes que o PLA. Usar o perfil de PLA deixa a peça fraca e ela pode soltar da mesa. A Sol3D indica os mesmos valores para as três linhas de PETG.',
+    duvidas: [
+      { pergunta: 'Em qual placa imprimir?', resposta: 'A Placa PEI Texturizada é a mais indicada. Na lisa ou no vidro, passe uma camada fina de cola bastão, porque o PETG pode grudar demais e estragar a placa.' },
+      { pergunta: 'A peça está com muitos fios. O que fazer?', resposta: 'Seque o rolo primeiro, porque PETG úmido solta muito fio. Depois desça o bico de 5 em 5 °C, sem passar de 220 °C.' },
+      { pergunta: 'O PETG Luminous (que brilha no escuro) pede algum cuidado?', resposta: 'O pó que brilha no escuro costuma ser abrasivo e gasta o bico de latão. Se for usar bastante, prefira bico de aço endurecido.' },
+    ],
+    convite: 'PETG usa mesa mais quente e gasta mais energia. Veja na calculadora quanto isso pesa em cada peça.',
+  }),
+  dicaSol3D({
+    id: 'sol3d-tpu', material: 'TPU', linhas: 'TPU',
+    bico: [210, 240], mesa: [45, 60], velocidade: 200,
+    porque: 'O TPU é flexível: se o extrusor empurra rápido demais, o filamento dobra em vez de sair pelo bico. Por isso o limite do fabricante é menor que o dos outros materiais.',
+    duvidas: [
+      { pergunta: 'Posso começar direto em 200 mm/s?', resposta: 'Esse é o máximo do fabricante. Comece bem abaixo e suba aos poucos, enquanto a peça sair sem falhas.' },
+      { pergunta: 'Dá para usar no AMS ou no ACE?', resposta: 'Filamento mole pode travar no trocador de cores. Confira no manual da sua impressora se ele aceita TPU; na dúvida, use o rolo no suporte externo.' },
+      { pergunta: 'Falhas e estalos no bico. O que pode ser?', resposta: 'Provavelmente umidade: o TPU absorve água rápido. Seque o rolo antes de mexer nas temperaturas.' },
+    ],
+    convite: 'TPU imprime mais devagar e ocupa a máquina por mais tempo. Veja na calculadora quanto essa hora pesa no preço.',
+  }),
+  // Mesa do ABS: reflexo na foto da caixa escondeu o valor. Quando o dono confirmar, preencher `mesa` e publicar.
+  dicaSol3D({
+    id: 'sol3d-abs', material: 'ABS', linhas: 'ABS',
+    bico: [240, 270], velocidade: 300,
+    porque: 'O ABS encolhe bastante ao esfriar. Com vento ou mesa fria, os cantos levantam e a peça pode rachar entre as camadas.',
+    duvidas: [
+      { pergunta: 'Precisa de impressora fechada?', resposta: 'É o mais indicado, porque segura o calor em volta da peça. Deixe o ambiente ventilado: o ABS solta cheiro forte.' },
+      { pergunta: 'Os cantos estão levantando. O que fazer?', resposta: 'Use borda (brim), deixe a ventoinha da peça desligada ou bem baixa e proteja a impressora do vento.' },
+    ],
+    convite: 'ABS costuma ter mais perda por empenamento. Coloque a sua taxa de falhas na calculadora e veja o custo real.',
+  }),
 
   // ===== Criar e vender com IA =====
   // Sequência de 7 passos numa mesma conversa com o Claude: da ideia ao anúncio. Prompts escritos para o MakerCusto

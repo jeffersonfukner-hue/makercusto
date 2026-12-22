@@ -63,6 +63,21 @@ describe('Dicas', () => {
     const s = renderToString(<CardDica d={DICAS.find((x) => x.id === 'pla-plus-silk-dourado')!} />)
     for (const t of ['200 a 230 °C', '0,6 mm a 30 mm/s', 'dicas/pla-silk-dourado-etiqueta.jpg']) expect(s).toContain(t)
   })
+  it('seção Filamentos: Sol3D com as faixas da tabela da caixa, uma dica por material', () => {
+    const casos: [string, string[]][] = [
+      ['sol3d-pla', ['190 a 230 °C', '210 °C', '45 a 60 °C', 'até 300 mm/s', 'PLA Rainbow']],
+      ['sol3d-petg', ['220 a 260 °C', '240 °C', '70 a 75 °C', 'até 300 mm/s', 'PETG Luminous']],
+      ['sol3d-tpu', ['210 a 240 °C', '225 °C', '45 a 60 °C', 'até 200 mm/s']],
+      ['sol3d-abs', ['240 a 270 °C', '255 °C', 'até 300 mm/s', 'a da caixa']],
+    ]
+    for (const [id, textos] of casos) {
+      const d = DICAS.find((y) => y.id === id)!
+      expect(d.tipo).toBe('Filamentos')
+      const h = renderToString(<CardDica d={d} />)
+      for (const t of [...textos, 'dicas/sol3d-tabela.jpg']) expect(h).toContain(t)
+    }
+    expect(buscarDicas(DICAS, 'sol3d')).toHaveLength(4)
+  })
   it('sites úteis: botão de modo, card com link seguro e aviso de afiliado só para o dono', () => {
     expect(renderToString(<Dicas />)).toContain('Sites úteis (')
     const meshy = LINKS.find((l) => l.id === 'link-meshy')!
