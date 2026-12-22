@@ -171,7 +171,7 @@ Feito:
 - Placa: sai deitada (a textura e o nome ficam bons e troca menos de cor), com pé separado de encaixe. Folga de 0,15 mm de cada lado, ajustável. A confirmar na impressão.
 - Letra com nome: ganhou um contorno da cor da peça atrás do nome, até a mesa. Sem ele, as letras fora da inicial imprimiriam no ar.
 - Velocidades não vão no arquivo (menos a do ferro). Preenchimento giroide.
-Conferido aqui: no PrusaSlicer 2.7.2, os arquivos abrem, estão fechados e fatiam. **Não conferido:** Orca, Bambu Studio e Anycubic Slicer Next (configuração, cor por slot e pausa), e nenhuma impressão.
+Conferido aqui: no PrusaSlicer 2.7.2, os arquivos abrem, estão fechados e fatiam. Ele trata peça e nome como objetos separados e avisa de conflito entre os dois (o .3mf segue o formato do Orca/Bambu/Anycubic); para o PrusaSlicer, usar "Uma cor só" ou STL. **Não conferido:** Orca, Bambu Studio e Anycubic Slicer Next (configuração, cor por slot e pausa), e nenhuma impressão.
 Limite conhecido: no lote, o nome fica sobreposto à peça (o fatiador resolve); numa peça só, o lugar do nome é recortado.
 Continua no layout antigo, em "Outras ferramentas": caneca (só dono), peças redondas, chaveiro com logo (SVG, várias linhas), palavra decorativa e ajustar peça.
 
