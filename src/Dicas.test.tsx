@@ -68,7 +68,7 @@ describe('Dicas', () => {
       ['sol3d-pla', ['190 a 230 °C', '210 °C', '45 a 60 °C', 'até 300 mm/s', 'PLA Rainbow']],
       ['sol3d-petg', ['220 a 260 °C', '240 °C', '70 a 75 °C', 'até 300 mm/s', 'PETG Luminous']],
       ['sol3d-tpu', ['210 a 240 °C', '225 °C', '45 a 60 °C', 'até 200 mm/s']],
-      ['sol3d-abs', ['240 a 270 °C', '255 °C', 'até 300 mm/s', 'a da caixa']],
+      ['sol3d-abs', ['240 a 270 °C', '255 °C', '85 a 110 °C', 'até 300 mm/s']],
     ]
     for (const [id, textos] of casos) {
       const d = DICAS.find((y) => y.id === id)!

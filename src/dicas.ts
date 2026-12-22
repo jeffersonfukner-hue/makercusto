@@ -79,17 +79,17 @@ const BANCADA = 'Na bancada'
 const CLAUDE = 'Claude'
 
 /** Filamentos Sol3D: faixas da tabela impressa na caixa (foto do dono, 22/12/2026). Uma dica por material, todas do mesmo molde. */
-type Sol3D = { id: string; material: string; linhas: string; bico: [number, number]; mesa?: [number, number]; velocidade: number; porque: string; duvidas: Duvida[]; convite: string }
+type Sol3D = { id: string; material: string; linhas: string; bico: [number, number]; mesa: [number, number]; velocidade: number; porque: string; duvidas: Duvida[]; convite: string }
 const dicaSol3D = (x: Sol3D): Dica => {
   const bico = `${x.bico[0]} a ${x.bico[1]} °C`
-  const mesa = x.mesa ? `${x.mesa[0]} a ${x.mesa[1]} °C` : 'a da caixa'
+  const mesa = `${x.mesa[0]} a ${x.mesa[1]} °C`
   const meio = `${(x.bico[0] + x.bico[1]) / 2} °C`
   return {
     id: x.id,
     titulo: `Sol3D ${x.material}: temperatura e velocidade do fabricante`,
     tipo: 'Filamentos',
     quando: `Ao colocar um rolo de ${x.material} da Sol3D na impressora pela primeira vez. Vale para: ${x.linhas}.`,
-    intro: `Comprou ${x.material} da Sol3D e não sabe qual temperatura usar? O fabricante indica bico de ${bico}${x.mesa ? `, mesa de ${mesa}` : ''} e até ${x.velocidade} mm/s. Veja onde colocar cada valor no fatiador e por onde começar.`,
+    intro: `Comprou ${x.material} da Sol3D e não sabe qual temperatura usar? O fabricante indica bico de ${bico}, mesa de ${mesa} e até ${x.velocidade} mm/s. Veja onde colocar cada valor no fatiador e por onde começar.`,
     abas: [
       { nome: 'Perfil do filamento', onde: 'Filamento › botão ⋯ do slot › Editar', intro: 'Cada rolo diferente merece um perfil com o nome dele. Você parte de um perfil parecido e muda só o que é diferente.' },
       { nome: 'Filamento', onde: 'Configurações do filamento › aba Filamento', intro: 'As temperaturas do rolo. As faixas são as da caixa da Sol3D.' },
@@ -111,7 +111,7 @@ const dicaSol3D = (x: Sol3D): Dica => {
     }],
     porque: x.porque,
     duvidas: [
-      { pergunta: 'O que diz a tabela do fabricante?', resposta: `${x.linhas}: bico de ${bico}, ${x.mesa ? `base de ${mesa}` : 'base conforme a caixa'} e velocidade de até ${x.velocidade} mm/s.` },
+      { pergunta: 'O que diz a tabela do fabricante?', resposta: `${x.linhas}: bico de ${bico}, base de ${mesa} e velocidade de até ${x.velocidade} mm/s.` },
       ...x.duvidas,
     ],
     prints: [{ imagem: 'dicas/sol3d-tabela.jpg', legenda: 'Tabela impressa na caixa dos filamentos Sol3D' }],
@@ -1225,10 +1225,9 @@ export const DICAS: Dica[] = [
     ],
     convite: 'TPU imprime mais devagar e ocupa a máquina por mais tempo. Veja na calculadora quanto essa hora pesa no preço.',
   }),
-  // Mesa do ABS: reflexo na foto da caixa escondeu o valor. Quando o dono confirmar, preencher `mesa` e publicar.
   dicaSol3D({
     id: 'sol3d-abs', material: 'ABS', linhas: 'ABS',
-    bico: [240, 270], velocidade: 300,
+    bico: [240, 270], mesa: [85, 110], velocidade: 300,
     porque: 'O ABS encolhe bastante ao esfriar. Com vento ou mesa fria, os cantos levantam e a peça pode rachar entre as camadas.',
     duvidas: [
       { pergunta: 'Precisa de impressora fechada?', resposta: 'É o mais indicado, porque segura o calor em volta da peça. Deixe o ambiente ventilado: o ABS solta cheiro forte.' },
