@@ -141,7 +141,7 @@ export const TABELA_PLANOS: { recurso: string; gratis: string; comunidade: strin
   { recurso: 'Canais de venda e onde vender', gratis: 'Não', comunidade: 'Sim', pro: 'Sim' },
   { recurso: 'Pedidos, clientes e consignação', gratis: 'Não', comunidade: 'Não', pro: 'Sim' },
   { recurso: 'Controle financeiro: despesas, contas fixas e resultado do mês', gratis: 'Não', comunidade: 'Não', pro: 'Sim' },
-  { recurso: 'Personalizador: nome em relevo em aros, troféus, chaveiros e outras peças, em lote (em testes)', gratis: '3 arquivos por dia', comunidade: '10 arquivos por dia', pro: 'Sem limite' },
+  { recurso: 'Personalizador: nome em relevo em troféus, chaveiros e outras peças, em lote (em testes)', gratis: '3 arquivos por dia', comunidade: '10 arquivos por dia', pro: 'Sem limite' },
   { recurso: 'Achados: ler anúncio do Mercado Livre (link ou atalho do navegador)', gratis: '5 por dia', comunidade: '20 por dia', pro: 'Sem limite' },
   { recurso: 'Seus produtos na biblioteca de fichas técnicas (em breve)', gratis: '-', comunidade: 'Sim, só a parte técnica (3 privados)', pro: 'Só os que você publicar' },
 ]

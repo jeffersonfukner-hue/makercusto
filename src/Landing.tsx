@@ -96,7 +96,7 @@ const RECURSOS: { titulo: string; texto: string; plano: string }[] = [
   { titulo: 'Quanto sobra em cada canal', texto: 'Venda direta, Mercado Livre, Shopee, TikTok Shop e loja física com as taxas de verdade, e o preço que bate a sua meta em cada um.', plano: 'Comunidade' },
   { titulo: 'Pedidos, clientes e produção', texto: 'Fila de cada impressora com o que falta para os pedidos, clientes, consignação em lojas e o lucro real de cada venda.', plano: 'Pro' },
   { titulo: 'Financeiro do negócio', texto: 'Compras, contas fixas, cartões, sócios e o resultado do mês em dinheiro de verdade. Confere até o extrato do banco.', plano: 'Pro' },
-  { titulo: 'Personalizador de nomes', texto: 'Nome em relevo em aros de caneca, troféus e chaveiros, um ou vários de uma vez, com o arquivo .3mf pronto para o fatiador.', plano: 'Grátis com limite (em testes)' },
+  { titulo: 'Personalizador de nomes', texto: 'Nome em relevo em chaveiros, troféus e outras peças, um ou vários de uma vez, com o arquivo .3mf pronto para o fatiador.', plano: 'Grátis com limite (em testes)' },
 ]
 
 const PASSOS: { titulo: string; texto: string }[] = [

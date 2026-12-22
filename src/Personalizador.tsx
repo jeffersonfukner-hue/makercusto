@@ -19,33 +19,39 @@ const FEEDBACK: AssuntoAjuda = {
   titulo: `${NOME_PERSONALIZADOR}: sugestão ou problema`,
   chamada: `Ajude a deixar o ${NOME_PERSONALIZADOR} pronto`, vantagens: ['Cada mensagem é lida', 'Versão e tela vão junto'],
   pergunta: 'Conte o que aconteceu ou o que pode melhorar',
-  exemplo: 'Ex.: o nome ficou solto no aro cônico com letra de 12 mm, ou: queria uma modalidade para plaquinha de mesa',
+  exemplo: 'Ex.: o nome ficou solto na base do troféu com letra de 12 mm, ou: queria uma modalidade para plaquinha de mesa',
   origem: NOME_PERSONALIZADOR.toLowerCase(),
   tipos: ['Sugestão de melhoria', 'Problema'],
   recebido: 'Recebido, obrigado! Cada sugestão e problema é lido e ajuda a deixar o Personalizador pronto.',
 }
 
-export type Modalidade = 'redondas' | 'chaveiro' | 'palavra' | 'ajustar'
+export type Modalidade = 'caneca' | 'redondas' | 'chaveiro' | 'palavra' | 'ajustar'
 export const MODALIDADES: (Atalho & { chave: Modalidade })[] = [
-  { chave: 'redondas', nome: 'Peças redondas', sub: 'Aro de caneca, base de troféu, copo', icone: ICONES.aro, href: '#/personalizador?m=redondas' },
+  { chave: 'redondas', nome: 'Peças redondas', sub: 'Nome em volta da sua peça: base de troféu, copo, pote', icone: ICONES.aro, href: '#/personalizador?m=redondas' },
   { chave: 'chaveiro', nome: 'Chaveiro', sub: 'Forma pronta ou sua imagem, com furo', icone: ICONES.chaveiro, href: '#/personalizador?m=chaveiro' },
   { chave: 'palavra', nome: 'Palavra decorativa', sub: 'Palavra grande de letras encostadas com frase em relevo', icone: ICONES.palavra, href: '#/personalizador?m=palavra' },
   { chave: 'ajustar', nome: 'Ajustar peça', sub: 'Cortar, aplainar, esticar ou engrossar a base de um STL', icone: ICONES.ajustar, href: '#/personalizador?m=ajustar' },
 ]
-export const modalidadeDoEndereco = (hash: string): Modalidade | null => {
+// Caneca (22/12/2026, dono): os aros são produto dele, então por enquanto só a conta do dono vê. No gerador, a mesma regra (COM_AROS).
+export const MODALIDADE_CANECA: Atalho & { chave: Modalidade } = { chave: 'caneca', nome: 'Caneca', sub: 'Aro reto, cônico ou personalizado, com o nome', icone: ICONES.aro, href: '#/personalizador?m=caneca', selo: 'Só você' }
+export const modalidadesDe = (dono: boolean) => (dono ? [MODALIDADE_CANECA, ...MODALIDADES] : MODALIDADES)
+export const modalidadeDoEndereco = (hash: string, dono = false): Modalidade | null => {
   const m = new URLSearchParams(hash.split('?')[1] ?? '').get('m')
-  return MODALIDADES.find((x) => x.chave === m)?.chave ?? null
+  return modalidadesDe(dono).find((x) => x.chave === m)?.chave ?? null
 }
 
-export function Personalizador({ email }: { email: string | null }) {
+export function Personalizador({ email, dono = false }: { email: string | null; dono?: boolean }) {
   const [feedback, setFeedback] = useState(false)
-  const [modalidade, setModalidade] = useState(() => modalidadeDoEndereco(location.hash))
+  const [modalidade, setModalidade] = useState(() => modalidadeDoEndereco(location.hash, dono))
   useEffect(() => {
-    const ler = () => setModalidade(modalidadeDoEndereco(location.hash))
+    const ler = () => setModalidade(modalidadeDoEndereco(location.hash, dono))
+    ler()
     addEventListener('hashchange', ler)
     return () => removeEventListener('hashchange', ler)
-  }, [])
-  const atual = MODALIDADES.find((x) => x.chave === modalidade)
+  }, [dono])
+  // O gerador só mostra os aros quando esta marca existe. Vai antes da moldura aparecer.
+  ;(window as unknown as { __makercustoAros?: boolean }).__makercustoAros = dono
+  const atual = modalidadesDe(dono).find((x) => x.chave === modalidade)
   // Perfis na conta: o gerador (na moldura) usa por aqui. Sem conta ou sem nuvem, não aparece a opção de salvar.
   useEffect(() => {
     const w = window as unknown as { __makercustoPerfis?: unknown }
@@ -73,7 +79,7 @@ export function Personalizador({ email }: { email: string | null }) {
       ) : (
         <section className="inicio-bloco" aria-labelledby="personalizador-escolha">
           <h2 id="personalizador-escolha">O que você quer personalizar?</h2>
-          <GradeAtalhos itens={MODALIDADES} />
+          <GradeAtalhos itens={modalidadesDe(dono)} />
           <p className="note">Mais modalidades entram aqui com o tempo. Tem uma ideia? Use "Sugerir melhoria".</p>
         </section>
       )}

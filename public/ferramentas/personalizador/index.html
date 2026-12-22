@@ -27,6 +27,7 @@
   [data-modo=chaveiro] .so-redondas, [data-modo=redondas] .so-chaveiro { display: none !important; }
   [data-modo=ajustar] .so-redondas, [data-modo=ajustar] .so-chaveiro, [data-modo=ajustar] .nao-ajustar, :root:not([data-modo=ajustar]) .so-ajustar { display: none !important; }
   [data-modo=palavra] .so-redondas, [data-modo=palavra] .so-chaveiro, [data-modo=palavra] .nao-palavra, :root:not([data-modo=palavra]) .so-palavra { display: none !important; }
+  :root:not([data-aros="1"]) .so-caneca { display: none !important; }
   .ajuste.ativo { border-style: solid; border-color: var(--accent); }
   legend .selo { font-size: .72rem; font-weight: 700; padding: 1px 7px; border-radius: 99px; background: var(--warn-bg); color: var(--warn); margin-left: 6px; vertical-align: middle; }
   button.link { background: none; border: 0; padding: 0; min-height: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; text-align: left; }
@@ -298,9 +299,9 @@
       </fieldset>
 
       <fieldset class="so-redondas">
-        <legend>Aro base</legend>
-        <div class="formas" id="aros" role="group" aria-label="Tipo de aro"></div>
-        <p class="dica" style="margin-top:0"><button type="button" class="link" id="usarArquivo">Usar outro modelo meu (.3mf ou .stl), como base de troféu</button></p>
+        <legend id="legBase">Aro base</legend>
+        <div class="formas so-caneca" id="aros" role="group" aria-label="Tipo de aro"></div>
+        <p class="dica so-caneca" style="margin-top:0"><button type="button" class="link" id="usarArquivo">Usar outro modelo meu (.3mf ou .stl), como base de troféu</button></p>
         <label hidden>Modelo
           <select id="base">
             <option value="modelos/aro-reto-v1.txt">Aro reto de caneca (94,5 mm)</option>
@@ -370,7 +371,7 @@
           </div>
           <p class="dica nao-reto nao-conico" id="perfilInfo"></p>
         </div>
-        <div class="aj" id="testeWrap">
+        <div class="aj so-caneca" id="testeWrap">
           <strong>Teste de encaixe</strong>
           <p class="dica" style="margin:4px 0 8px">Para caneca ou copo diferente: imprima só uma fatia do aro escolhido (uns 5 g) e confira antes de imprimir o aro inteiro. O anel sai cortado do próprio aro, com as mesmas medidas.</p>
           <label>Altura do anel <span class="u">(mm)</span>
@@ -381,7 +382,7 @@
             <button type="button" id="testeBase" disabled>Anel da base (encaixe na caneca)</button>
           </div>
         </div>
-        <p class="dica">O nome segue a forma do aro (inclusive a inclinação) e fica na frente. A costura já sai marcada atrás, do lado oposto ao nome.</p>
+        <p class="dica">O nome segue a forma da peça (inclusive a inclinação) e fica na frente. A costura já sai marcada atrás, do lado oposto ao nome.</p>
       </fieldset>
 
       <fieldset class="so-ajustar">
@@ -1381,6 +1382,10 @@ function geometriaNomePlano(font, base, p, avisos) {
 }
 const MODO = (({ chaveiro: 'chaveiro', ajustar: 'ajustar', palavra: 'palavra' })[new URLSearchParams(location.search).get('modo')]) || 'redondas';
 document.documentElement.dataset.modo = MODO;
+// Aros da caneca (22/12/2026, dono: "só na minha conta por enquanto"): só com ?modo=caneca e com a tela do app dizendo que é o dono.
+// Sem isso, Peças redondas trabalha só com o modelo que a pessoa envia.
+const COM_AROS = (() => { try { return new URLSearchParams(location.search).get('modo') === 'caneca' && window.parent !== window && window.parent.__makercustoAros === true; } catch (e) { return false; } })();
+document.documentElement.dataset.aros = COM_AROS ? '1' : '';
 const geometriaDoNome = (font, base, p, avisos) => (base.plano ? geometriaNomePlano(font, base, { ...p, ajustar: $('chAjustar').checked }, avisos) : geometriaNome(font, base, p, avisos));
 async function baseAtual(p) { return MODO === 'chaveiro' ? baseChaveiro(lerChaveiro()) : carregarBase(p.base); }
 
@@ -1715,7 +1720,7 @@ async function gerar() {
   if (!font) { mostrar(['Escolha o arquivo da fonte.']); info.textContent = 'Aguardando a fonte.'; return; }
   try { await fontesDasLinhas(p.linhas, font); }
   catch (e) { mostrar(['Não consegui carregar a fonte de uma das linhas. Tente de novo.']); info.textContent = 'Erro ao carregar.'; return; }
-  if (!base) { mostrar([MODO === 'chaveiro' ? 'Escolha o arquivo SVG da imagem.' : 'Escolha o arquivo do aro.']); info.textContent = MODO === 'chaveiro' ? 'Aguardando a imagem.' : 'Aguardando o aro.'; return; }
+  if (!base) { mostrar([MODO === 'chaveiro' ? 'Escolha o arquivo SVG da imagem.' : (COM_AROS ? 'Escolha o arquivo do aro.' : 'Envie o arquivo da sua peça (.3mf ou .stl).')]); info.textContent = MODO === 'chaveiro' ? 'Aguardando a imagem.' : (COM_AROS ? 'Aguardando o aro.' : 'Aguardando a peça.'); return; }
   if (minha !== geracao) return;
 
   let nome = null;
@@ -1961,7 +1966,7 @@ function gerar3MF(pecas, tituloObj) {
 }
 window.gerar3MF = gerar3MF;
 
-const prefixo = () => (MODO === 'chaveiro' ? 'chaveiro' : MODO === 'ajustar' ? 'peca-ajustada' : MODO === 'palavra' ? 'palavra' : 'aro');
+const prefixo = () => (MODO === 'chaveiro' ? 'chaveiro' : MODO === 'ajustar' ? 'peca-ajustada' : MODO === 'palavra' ? 'palavra' : COM_AROS ? 'aro' : 'peca');
 btn3mf.addEventListener('click', () => { if (atual) baixar(gerar3MF(), nomeArquivo(prefixo(), '3mf'), 'model/3mf'); });
 btnStl.addEventListener('click', () => {
   if (!atual) return;
@@ -2240,7 +2245,8 @@ function controleNumero(num) {
 for (const num of document.querySelectorAll('#form input[type=number]')) controleNumero(num);
 const sincronizarBarras = () => { for (const [num, barra] of barras) barra.value = num.value; };
 barrasProntas = true;
-escolherAro('reto');
+if (!COM_AROS) $('legBase').textContent = 'Sua peça';
+escolherAro(COM_AROS ? 'reto' : 'arquivo');
 carregarPerfis();
 // Teste de encaixe: fatia do topo ou da base do aro que está na tela. Não conta no limite do dia.
 async function baixarFatia(parte) {

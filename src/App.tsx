@@ -616,8 +616,8 @@ export default function App() {
     return (
       <main className="wrap" data-tab="pagina">
         <Nav route="personalizador" account={account} />
-        <Cabecalho titulo={NOME_PERSONALIZADOR} ajuda="Nome em relevo em peças redondas (aro de caneca, base de troféu) e em chaveiros. Um nome ou uma lista inteira, separada por mesa de impressão. O .3mf sai com a peça e o nome como partes separadas, para escolher uma cor para cada." />
-        <Personalizador email={semConta ? null : user} />
+        <Cabecalho titulo={NOME_PERSONALIZADOR} ajuda="Nome em relevo em peças redondas (base de troféu, copo, pote) e em chaveiros. Um nome ou uma lista inteira, separada por mesa de impressão. O .3mf sai com a peça e o nome como partes separadas, para escolher uma cor para cada." />
+        <Personalizador email={semConta ? null : user} dono={donoAtual} />
       </main>
     )
   }

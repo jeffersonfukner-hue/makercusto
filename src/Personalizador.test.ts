@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MODALIDADES, modalidadeDoEndereco } from './Personalizador'
+import { MODALIDADES, modalidadeDoEndereco, modalidadesDe } from './Personalizador'
 
 describe('Personalizador: modalidades (14/12/2026)', () => {
   it('lê a modalidade do endereço e ignora o que não existe', () => {
@@ -12,5 +12,10 @@ describe('Personalizador: modalidades (14/12/2026)', () => {
   })
   it('cada modalidade aponta para o próprio endereço', () => {
     for (const m of MODALIDADES) expect(modalidadeDoEndereco(m.href)).toBe(m.chave)
+  })
+  it('a caneca só existe para o dono (22/12/2026)', () => {
+    expect(modalidadeDoEndereco('#/personalizador?m=caneca')).toBeNull()
+    expect(modalidadeDoEndereco('#/personalizador?m=caneca', true)).toBe('caneca')
+    expect(modalidadesDe(false).some((m) => m.chave === 'caneca')).toBe(false)
   })
 })
