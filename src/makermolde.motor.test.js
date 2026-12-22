@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import * as Motor from '../public/ferramentas/makermolde/motor.js'
+import { contornoDaImagem } from '../public/ferramentas/makermolde/imagem.js'
 import carregar from '../public/ferramentas/personalizador/lib/manifold.js'
 import { strFromU8, strToU8, unzipSync, zipSync } from '../public/ferramentas/personalizador/lib/fflate.js'
 
@@ -15,11 +16,12 @@ beforeAll(async () => {
   fontes = janela.FONTES; texturas = janela.TEXTURAS
   w = await carregar({ wasmBinary: readFileSync(resolve(pasta, '../personalizador/lib/manifold.wasm')) }); w.setup(); Motor.vigiar(w)
 })
-const base = { fonte: 'Fredoka', larg: 60, alt: 26, esp: 3, canto: 7, letra: 10, espaco: 0, relevo: 1.4, furo: true, furoD: 4.5, forma: 'Pílula', texTam: 5, texProf: 0.6, borda: 2, folga: 0.15 }
+const base = { fonte: 'Fredoka', larg: 60, alt: 26, esp: 3, canto: 7, letra: 10, espaco: 0, relevo: 1.4, furo: true, furoD: 4.5, forma: 'Pílula', texTam: 5, texProf: 0.6, borda: 2, folga: 0.15, furoPos: 'auto', linhas: [], entre: 2, margem: 2.5, img: false, imgAlt: 14, imgPos: 'cima' }
 const placa = { ...base, larg: 160, alt: 46, esp: 4, forma: 'Retângulo', canto: 6, letra: 20, relevo: 2, furo: false }
 const letra = { ...base, alt: 120, esp: 16, letra: 38, relevo: 5, fonte: 'Pacifico' }
+const palavra = { ...base, larg: 180, esp: 20, letra: 20, relevo: 3, fonte: 'Pacifico', furo: false, palavra: 'ORE', palFonte: 'Montserrat', junta: -6, baseReta: true, giro: 8, dx: 18, dy: -6 }
 const cfg = { camada: 0.2, paredes: 3, topo: 5, ench: 15, ferro: true }
-const final = (m, v, t, h = null) => { const r = Motor.montar(w, fontes, m, v, t, h, 'final'); expect(r.erros).toEqual([]); expect(Motor.conferir(r.objs)).toEqual([]); return r }
+const final = (m, v, t, h = null, op = {}) => { const r = Motor.montar(w, fontes, m, v, t, h, 'final', op); expect(r.erros).toEqual([]); expect(Motor.conferir(r.objs)).toEqual([]); return r }
 
 describe('MakerMolde: motor', () => {
   it('todas as formas saem fechadas e com a medida pedida', () => {
@@ -83,4 +85,63 @@ describe('MakerMolde: motor', () => {
     for (const [m, v] of [['chaveiro', base], ['placa', placa], ['letra', letra]]) { const A = Motor.montar(w, fontes, m, v, 'Ana', null).objs, B = final(m, v, 'Ana').objs; A.forEach((o, i) => Motor.caixa(o).max.forEach((x, k) => expect(x).toBeCloseTo(Motor.caixa(B[i]).max[k], 2))) }
     Motor.limpar()
   })
+  it('losango, estrela, contorno e furo em qualquer lado: uma peça só, com o furo aberto e o nome dentro', () => {
+    for (const forma of ['Retângulo', 'Pílula', 'Coração', 'Círculo', 'Losango', 'Estrela', 'Contorno']) for (const furoPos of ['auto', 'esquerda', 'topo', 'direita']) {
+      for (const linhas of [[], [{ texto: 'One Voice 10 anos', fonte: 'Anton', letra: 9, acima: true }]]) {
+      const v = { ...base, forma, furoPos, larg: 70, alt: 50, linhas }, r = final('chaveiro', v, 'Ana'), sem = final('chaveiro', { ...v, furo: false }, 'Ana')
+      const [corpo, nome] = r.objs[0].partes, onde = [forma, furoPos]
+      expect([...onde, corpo.m.decompose().length, corpo.m.genus()]).toEqual([...onde, 1, 1]); expect(sem.objs[0].partes[0].m.genus()).toBe(0)
+      // O nome não passa da peça nem cai no furo: tudo o que está logo abaixo dele é peça.
+      const embaixo = nome.m.translate([0, 0, -1]).intersect(w.Manifold.cube([500, 500, 0.3]).translate([-250, -250, v.esp - 1.2]))
+      expect([...onde, embaixo.subtract(corpo.m).volume() < 0.05]).toEqual([...onde, true])
+    } }
+    Motor.limpar()
+  }, 120000)
+  it('várias linhas empilham na ordem e diminuem juntas para caber', () => {
+    const v = { ...base, larg: 76, alt: 34, forma: 'Retângulo', linhas: [{ texto: 'One Voice 10 anos', fonte: 'Anton', letra: 8, acima: true }, { texto: 'Bateria', fonte: 'Fredoka', letra: 6, acima: false }] }
+    const b1 = Motor.bloco(w, fontes, v, 'Ana'), b0 = Motor.bloco(w, fontes, { ...v, linhas: [] }, 'Ana'); expect(b1.h).toBeGreaterThan(b0.h * 2); expect(b1.menor).toBe(6)
+    expect(final('chaveiro', v, 'Ana').avisos.join()).toContain('diminuiu')
+    expect(final('placa', { ...placa, linhas: v.linhas }, 'Ana').objs[0].nome).toBe('Ana One Voice 10 anos Bateria'); Motor.limpar()
+  })
+  it('palavra decorativa: base reta na mesa e tudo numa peça só', () => {
+    for (const p of ['ORE', 'AMOR', 'Família']) for (const palFonte of ['Montserrat', 'Pacifico']) {
+      const r = final('palavra', { ...palavra, palavra: p, palFonte, dy: 0 }, 'e confie'), c = Motor.caixa(r.objs[0]); expect(c.max[0] - c.min[0]).toBeGreaterThan(178)
+    }
+    const r = final('palavra', { ...palavra, dy: 0, giro: 0 }, 'e confie'); expect(r.objs[0].partes[0].m.decompose().length).toBe(1); expect(r.avisos).toEqual([])
+    expect(final('palavra', { ...palavra, dy: -60 }, 'e confie').avisos.join()).toContain('passa da base')
+    expect(Motor.montar(w, fontes, 'palavra', { ...palavra, palavra: ' ' }, 'x', null, 'final').erros).toHaveLength(1)
+    for (const t of texturas.slice(0, 3)) final('palavra', { ...palavra, texTam: 14 }, 'e confie', t.h)
+    Motor.limpar()
+  }, 60000)
+  it('nome para colar: sai separado, entra no rebaixo e não atravessa a peça', () => {
+    for (const [m, v] of [['chaveiro', base], ['letra', letra], ['palavra', palavra], ['placa', placa]]) {
+      const r = final(m, v, 'lua', texturas[8].h, { colar: true }), peca = r.objs.find((o) => o.id === 'peca').partes[0].m, nome = r.objs.find((o) => o.id === 'nome').partes[0].m
+      expect(r.objs[0].id).toBe('peca'); expect(r.objs[0].partes).toHaveLength(1)
+      const fundo = Math.min(1.2, v.esp / 2); expect(nome.translate([0, 0, v.esp - fundo + 0.01]).intersect(peca).volume()).toBeLessThan(0.05)
+      expect(peca.boundingBox().min[2]).toBeCloseTo(0, 3); expect(peca.slice(0.1).area()).toBeGreaterThan(nome.slice(0.1).area())
+    }
+    Motor.limpar()
+  }, 60000)
+})
+
+describe('MakerMolde: imagem da pessoa', () => {
+  // Desenha direto nos pixels: anel com um ponto separado.
+  const desenho = (n, fundo, tinta) => { const px = new Uint8ClampedArray(n * n * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const d = Math.hypot(x - n / 2, y - n / 2), c = (d < n * 0.35 && d > n * 0.2) || Math.hypot(x - n * 0.92, y - n * 0.5) < n * 0.05; px.set(c ? tinta : fundo, (y * n + x) * 4) } return px }
+  it('acha o desenho com fundo branco, escuro ou transparente, com o furo no meio', () => {
+    for (const [f, t] of [[[255, 255, 255, 255], [240, 200, 20, 255]], [[20, 20, 30, 255], [200, 30, 40, 255]], [[0, 0, 0, 0], [255, 255, 255, 255]]]) {
+      const r = contornoDaImagem(desenho(200, f, t), 200, 200); expect(r.erro).toBeUndefined(); expect(r.polis).toHaveLength(3)
+      const cs = new w.CrossSection(r.polis, 'EvenOdd'), H = 200 * 0.7; expect(cs.area() * H * H).toBeGreaterThan(Math.PI * 200 * 200 * (0.35 ** 2 - 0.2 ** 2) * 0.97); expect(cs.area() * H * H).toBeLessThan(Math.PI * 200 * 200 * (0.35 ** 2 - 0.2 ** 2 + 0.05 ** 2) * 1.03)
+    }
+  })
+  it('recusa foto e imagem lisa, com explicação', () => {
+    const n = 200, ruido = new Uint8ClampedArray(n * n * 4).map((_, i) => (i % 4 === 3 ? 255 : (Math.sin(i * 12.9898) * 43758.5453 % 1 + 1) * 127)); expect(contornoDaImagem(ruido, n, n).erro).toContain('foto')
+    expect(contornoDaImagem(new Uint8ClampedArray(n * n * 4).fill(255), n, n).erro).toContain('Não achei')
+  })
+  it('entra na peça em cima, ao lado ou como o formato dela', () => {
+    const img = contornoDaImagem(desenho(200, [255, 255, 255, 255], [0, 0, 0, 255]), 200, 200)
+    for (const forma of ['Pílula', 'Contorno', 'Estrela']) for (const imgPos of ['cima', 'lado', 'forma']) for (const t of ['Ana', '']) {
+      const r = final('chaveiro', { ...base, forma, imgPos, img: true, larg: 60, alt: 40 }, t, null, { img }); expect([forma, imgPos, t, r.objs[0].partes[0].m.decompose().length]).toEqual([forma, imgPos, t, 1])
+    }
+    final('placa', { ...placa, img: true, imgPos: 'lado', imgAlt: 24 }, 'Oi', null, { img }); Motor.limpar()
+  }, 60000)
 })

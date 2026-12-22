@@ -20,7 +20,7 @@ export function vigiar(w) {
   pc.toPolygons = function () { const o = []; lista(this._ToPolygons(), (c) => { const q = []; for (let j = 0; j < c.size(); j++) { const t = c.get(j); q.push([t.x, t.y]); } o.push(q); }); return o; };
   const poe = (alvo, nomes) => { for (const n of nomes) { const f = alvo[n]; if (typeof f === 'function') alvo[n] = function (...a) { return anota(f.apply(this, a)); }; } };
   const M = ['add', 'subtract', 'intersect', 'translate', 'rotate', 'scale', 'decompose'];
-  poe(pm, M); poe(pc, [...M, 'offset', 'extrude']);
+  poe(pm, M); poe(pc, [...M, 'offset', 'extrude', 'simplify']);
   poe(w.Manifold, ['cube', 'union']); poe(w.CrossSection, ['square', 'circle']);
   plana.delete(); amostra.delete(); return w;
 }
@@ -63,7 +63,48 @@ export function linha(w, fonte, texto, h, espaco) {
   }
   if (!polis.length) return { cs: null, w: 0, h: 0, faltam };
   const cs = anota(new w.CrossSection(polis, 'NonZero')), b = cs.bounds(), W = b.max[0] - b.min[0], H = b.max[1] - b.min[1];
-  return { cs: cs.translate([-(b.min[0] + b.max[0]) / 2, -(b.min[1] + b.max[1]) / 2]), w: W, h: H, faltam };
+  return { base: -(b.min[1] + b.max[1]) / 2, cs: cs.translate([-(b.min[0] + b.max[0]) / 2, -(b.min[1] + b.max[1]) / 2]), w: W, h: H, faltam };
+}
+
+/** Tudo o que vai em relevo: as linhas de texto e a imagem, num bloco centrado em (0,0). menor = altura da menor letra. */
+export function bloco(w, fontes, v, texto, img) {
+  const faltam = [], ls = [{ texto, fonte: v.fonte, letra: v.letra }]; for (const l of v.linhas || []) (l.acima ? ls.unshift(l) : ls.push(l));
+  let menor = Infinity, y = 0; const partes = [];
+  for (const l of ls) { const t = (l.texto || '').trim(); if (!t) continue; const q = linha(w, fontes[l.fonte] || fontes[v.fonte], t, l.letra, v.espaco); for (const c of q.faltam) if (!faltam.includes(c)) faltam.push(c);
+    if (!q.cs) continue; menor = Math.min(menor, l.letra); partes.push(q.cs.translate([0, y - q.h / 2])); y -= q.h + v.entre; }
+  let cs = partes.length ? partes.reduce((a, b) => a.add(b)) : null; const temTexto = !!cs;
+  const centra = (c) => { const b = c.bounds(); return { cs: c.translate([-(b.min[0] + b.max[0]) / 2, -(b.min[1] + b.max[1]) / 2]), w: b.max[0] - b.min[0], h: b.max[1] - b.min[1] }; };
+  if (img) {
+    const d = anota(new w.CrossSection(img.polis, 'EvenOdd')).scale([v.imgAlt, v.imgAlt]);
+    if (!cs) cs = d; else { const c = centra(cs); cs = v.imgPos === 'lado' ? c.cs.add(d.translate([-(c.w + img.prop * v.imgAlt) / 2 - 3, 0])) : c.cs.add(d.translate([0, (c.h + v.imgAlt) / 2 + Math.max(2, v.entre)])); }
+  }
+  return cs ? { ...centra(cs), faltam, menor, temTexto } : { cs: null, w: 0, h: 0, faltam, menor, temTexto };
+}
+/** Tira os furos de dentro: fica só o contorno de fora. */
+function semFuros(w, cs) { const f = cs.toPolygons().filter((c) => c.reduce((s, p, i) => { const q = c[(i + 1) % c.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) > 0); return anota(new w.CrossSection(f, 'NonZero')); }
+/** Contorno em volta de um desenho, crescendo até virar uma peça só. */
+function contorno(cs, folga, junta = null, max = 8) { for (let o = folga; ; o += 0.5) { let c = cs.offset(o, 'Round', 2, 32).simplify(0.02); if (junta) c = junta.add(c); if (c.decompose().length === 1 || o >= folga + max) return c; } }
+/** Palavra grande com as letras encostadas: parte da folga pedida e aperta só o quanto falta para uma encostar na outra. */
+function juntas(w, fonte, t, junta) {
+  let m = null, n = Infinity; for (let j = junta; j >= Math.min(junta, -22); j -= 1) { const q = linha(w, fonte, t, 100, j); if (!q.cs) return q; const k = q.cs.decompose().length; if (k < n) { n = k; m = q; } if (k === 1) break; }
+  return m;
+}
+let guardado = {};
+/** Maior escala e melhor lugar para um retângulo W × H caber numa área qualquer (losango, estrela, imagem). */
+function encaixa(w, area, W, H, chave) {
+  const k = [chave, W.toFixed(2), H.toFixed(2)].join('|'); if (guardado.k === k) return guardado.r;
+  const b = area.bounds(); let m = { e: 0, x: 0, y: 0 };
+  const cabe = (e, x, y) => w.CrossSection.square([W * e, H * e], true).translate([x, y]).subtract(area).area() < 0.01;
+  for (let j = 1; j < 10; j++) for (let i = 1; i < 10; i++) { const x = b.min[0] + (b.max[0] - b.min[0]) * i / 10, y = b.min[1] + (b.max[1] - b.min[1]) * j / 10;
+    if (!cabe(m.e + 0.02, x, y)) continue; let a = m.e + 0.02, c = Math.min(4, (b.max[0] - b.min[0]) / W + 0.1); for (let n = 0; n < 7; n++) { const q = (a + c) / 2; if (cabe(q, x, y)) a = q; else c = q; }
+    if (a > m.e) m = { e: a, x, y }; }
+  guardado = { k, r: m }; return m;
+}
+/** Furo da argola num lado, com borda de 2,5 mm. fora: o furo fica do lado de fora do contorno (para não comer o desenho). */
+function comFuro(w, cs, d, pos, fora) {
+  const r = d / 2, dir = pos === 'direita' ? [1, 0] : pos === 'topo' ? [0, 1] : [-1, 0], k = dir[0] ? 0 : 1, s = dir[k], pts = cs.toPolygons().flat(), ext = Math.max(...pts.map((p) => p[k] * s));
+  const perto = pts.filter((p) => p[k] * s > ext - 0.05).map((p) => p[1 - k]), meio = (Math.min(...perto) + Math.max(...perto)) / 2, a = (ext + (fora ? r + 0.5 : -(r + 2.6))) * s, c = k ? [meio, a] : [a, meio];
+  return { cs: cs.add(anota(new w.CrossSection([circulo(c[0], c[1], r + 2.5, 64)], 'NonZero'))).subtract(anota(new w.CrossSection([circulo(c[0], c[1], r, 48)], 'NonZero'))), zona: anota(new w.CrossSection([circulo(c[0], c[1], r + 3, 32)], 'NonZero')) };
 }
 
 /* ---------- formas ---------- */
@@ -74,6 +115,8 @@ function bez(p, n = 28) { const o = []; for (let i = 0; i < p.length - 1; i += 3
 export function forma(v) {
   const w = v.larg / 2, h = v.alt / 2;
   if (v.forma === 'Círculo') return { c: circulo(0, 0, h * 1.5, 96), w: h * 1.5, h: h * 1.5 };
+  if (v.forma === 'Losango') return { c: [[0, -h], [w, 0], [0, h], [-w, 0]], w, h };
+  if (v.forma === 'Estrela') { const c = Array.from({ length: 10 }, (_, i) => { const R = i % 2 ? 0.52 : 1, t = Math.PI / 2 + i * Math.PI / 5; return [w * R * Math.cos(t), w * R * Math.sin(t)]; }); return { c, w, h: w }; }
   if (v.forma === 'Coração') { const k = w, q = k * 0.92, p = (a, b) => [a * k, b * q];
     return { c: bez([p(0, -1), p(-.5, -.55), p(-1, -.1), p(-1, .35), p(-1, .8), p(-.72, 1), p(-.48, 1), p(-.24, 1), p(-.06, .86), p(0, .62), p(.06, .86), p(.24, 1), p(.48, 1), p(.72, 1), p(1, .8), p(1, .35), p(1, -.1), p(.5, -.55), p(0, -1)]).reverse(), w: k, h: q }; }
   const m = Math.min(w, h), r = v.forma === 'Pílula' ? m - 0.01 : Math.max(0.2, Math.min(v.canto, m - 0.01)), n = 20, Q = Math.PI / 2;
@@ -87,8 +130,9 @@ export function chanfrado(w, cs, esp, b = 0.4, n = 4) {
     const den = cs.offset(-b, 'Miter', 2);
     if (den.isEmpty() || den.numContour() !== cs.numContour()) throw 0;
     // Degraus de 0,1 mm: menores que uma camada, viram chanfro na impressão e nunca dão malha aberta.
-    const pilha = [];
-    for (let i = 0; i < n; i++) { const o = b * (1 - i / n), z = b * i / n; pilha.push(cs.offset(-o, 'Round', 2, 32).extrude(esp - 2 * z).translate([0, 0, z])); }
+    // Contorno de imagem vem com milhares de pontos: só nesse caso tira os que não fazem diferença.
+    const pilha = [], leve = (c) => (c.numVert() > 600 ? c.simplify(0.01) : c);
+    for (let i = 0; i < n; i++) { const o = b * (1 - i / n), z = b * i / n; pilha.push(leve(cs.offset(-o, 'Round', 2, 32)).extrude(esp - 2 * z).translate([0, 0, z])); }
     pilha.push(cs.extrude(esp - 2 * b).translate([0, 0, b]));
     const m = w.Manifold.union(pilha); if (m.isEmpty()) throw 0; return m;
   } catch { return cs.extrude(esp); }
@@ -130,15 +174,16 @@ function relevo(w, chave, cs, z, v, h, solido, pontos) {
 }
 
 /* ---------- modelos ---------- */
-/** Monta uma peça. h = função de altura da textura (ou null). modo: 'rapida' (arrastando), 'previa' ou 'final' (partes juntas, prontas para o arquivo). */
-export function montar(w, fontes, modelo, v, texto, h, modo = 'previa') {
+/** Monta uma peça. h = função de altura da textura (ou null). modo: 'rapida' (arrastando), 'previa' ou 'final' (partes juntas, prontas para o arquivo).
+ *  img = { polis, prop } da pessoa. colar = o nome sai separado e a peça ganha um rebaixo para ele (só no final). */
+export function montar(w, fontes, modelo, v, texto, h, modo = 'previa', { img = null, colar = false } = {}) {
   const final = modo === 'final', pontos = modo === 'rapida' ? 9000 : 30000;
-  const erros = [], avisos = [], txt = (texto || '').trim(), f = fontes[v.fonte], tx = h ? v.texProf : 0;
-  const objs = []; let topo = v.esp + tx, letraFinal = v.letra;
-  let corpo2d, texChave, tex2d, nome, tab = null;
-  const l = txt ? linha(w, f, txt, v.letra, v.espaco) : { cs: null, faltam: [] };
+  const erros = [], avisos = [], txt = (texto || '').trim(), tx = h ? v.texProf : 0, objs = [], lin = JSON.stringify([v.linhas, v.entre]);
+  const topo = v.esp + tx; let corpo2d, texChave, tex2d, nome, tab = null, escala = 1;
+  const usaImg = img && v.img && (modelo === 'chaveiro' || modelo === 'placa'), formaImg = usaImg && v.imgPos === 'forma' && modelo === 'chaveiro';
+  const l = bloco(w, fontes, v, txt, usaImg && !formaImg ? img : null);
   if (l.faltam.length) avisos.push(`Esta letra não tem: ${l.faltam.join(' ')}. Tire ou escolha outra letra.`);
-  if (!txt) avisos.push('Sem texto: a peça sai sem nome.');
+  if (!l.cs) avisos.push(modelo === 'palavra' ? 'Sem frase: sai só a palavra.' : 'Sem texto: a peça sai sem nome.');
   if (modelo === 'letra') {
     const ini = [...txt].find((c) => fontes.Montserrat.glyphs[c.toUpperCase()] && c.trim());
     if (!ini) return { erros: ['Digite um nome: a peça é a primeira letra dele.'], avisos: [], objs };
@@ -146,40 +191,73 @@ export function montar(w, fontes, modelo, v, texto, h, modo = 'previa') {
     const L = linha(w, fontes.Montserrat, ini.toUpperCase().normalize('NFD')[0], v.alt, 0); corpo2d = L.cs;
     nome = l.cs && l.cs.translate([0, -v.alt * 0.1]);
     // Contorno da cor da peça atrás do nome, até a mesa: nada fica no ar e nenhuma letra sai solta. Cresce até virar uma peça só.
-    if (nome) for (let o = v.borda; ; o += 0.5) { corpo2d = L.cs.add(nome.offset(o, 'Round', 2, 32)); if (corpo2d.decompose().length === 1 || o >= v.borda + 6) break; }
-    const soltas = corpo2d.decompose().length; if (soltas > 1) avisos.push(`A peça sai em ${soltas} partes soltas. Aumente a letra do nome ou diminua a inicial.`);
-    tex2d = corpo2d; texChave = ['L', ini, v.alt, txt, v.fonte, v.letra, v.espaco, v.borda].join('|');
+    if (nome) corpo2d = contorno(nome, v.borda, L.cs, 6);
+    tex2d = corpo2d; texChave = ['L', ini, v.alt, txt, v.fonte, v.letra, v.espaco, v.borda, lin].join('|');
+  } else if (modelo === 'palavra') {
+    const pal = (v.palavra || '').trim(), P = pal ? juntas(w, fontes[v.palFonte], pal, v.junta) : { cs: null, faltam: [] };
+    if (!P.cs) return { erros: ['Digite a palavra grande.'], avisos: [], objs };
+    if (P.faltam.length) avisos.push(`A letra da palavra não tem: ${P.faltam.join(' ')}.`);
+    const e = v.larg / P.w, chao = P.base * e; corpo2d = P.cs.scale([e, e]);
+    const acima = (c) => (v.baseReta ? c.intersect(w.CrossSection.square([2000, 2000]).translate([-1000, chao])) : c);
+    corpo2d = acima(corpo2d);
+    if (l.cs) { nome = l.cs.rotate(v.giro).translate([v.dx, v.dy]);
+      // Fundo da cor da palavra atrás da frase: apoia o que passa por um vazio e prende tudo numa peça só.
+      const c = nome.offset(v.borda, 'Round', 2, 32); corpo2d = corpo2d.add(acima(c));
+      if (v.baseReta && nome.bounds().min[1] < chao - 0.05) avisos.push('A frase passa da base: a peça não fica em pé. Suba a frase.'); }
+    const alt = corpo2d.bounds(); if (alt.max[1] - alt.min[1] < 10) avisos.push('A palavra ficou baixa. Aumente a largura.');
+    tex2d = corpo2d; texChave = ['W', pal, v.palFonte, v.larg, v.junta, v.baseReta, txt, v.fonte, v.letra, v.espaco, v.borda, v.giro, v.dx, v.dy, lin].join('|');
+  } else if (v.forma === 'Contorno' || formaImg) {
+    // Contorno: a peça acompanha o nome e a imagem. Formato da imagem: a peça é a silhueta, com o nome em cima.
+    if (formaImg) { const e = v.larg / img.prop; corpo2d = contorno(semFuros(w, anota(new w.CrossSection(img.polis, 'EvenOdd')).scale([e, e])).simplify(0.03), 0.01); corpo2d = semFuros(w, corpo2d); }
+    else { if (!l.cs) return { erros: ['Escreva um nome ou envie uma imagem: a peça acompanha o contorno deles.'], avisos: [], objs }; nome = l.cs; corpo2d = semFuros(w, contorno(l.cs, v.margem)); }
+    let area = corpo2d;
+    if (modelo === 'chaveiro' && v.furo) { const f = comFuro(w, corpo2d, v.furoD, v.furoPos === 'auto' ? (formaImg ? 'topo' : 'esquerda') : v.furoPos, !formaImg); corpo2d = f.cs; area = area.subtract(f.zona); }
+    texChave = ['C', formaImg ? JSON.stringify(img.polis).length + '|' + img.prop : '', v.larg, txt, v.fonte, v.letra, v.espaco, v.margem, v.furo, v.furoD, v.furoPos, v.img, v.imgAlt, v.imgPos, usaImg ? JSON.stringify(img.polis).length : 0, lin].join('|');
+    if (formaImg && l.cs) { const q = encaixa(w, area.offset(-1.5, 'Round', 2, 16), l.w, l.h, texChave); if (q.e < 0.05) return { erros: ['O nome não cabe nessa imagem. Aumente a largura ou tire o nome.'], avisos, objs }; escala = Math.min(1, q.e); nome = l.cs.scale([escala, escala]).translate([q.x, q.y]); }
+    tex2d = corpo2d;
   } else {
-    const F = forma(v); let cs = anota(new w.CrossSection([F.c], 'NonZero')), cx = 0, cy = 0, util = F.w * 2 - 6, maxH = F.h * 2 - 4;
+    const F = forma(v), solta = v.forma === 'Losango' || v.forma === 'Estrela'; let cs = anota(new w.CrossSection([F.c], 'NonZero')), cx = 0, cy = 0, util = F.w * 2 - 6, maxH = F.h * 2 - 4, zona = null;
     if (modelo === 'chaveiro' && v.furo) {
-      const r = v.furoD / 2; let x = -F.w + r + 2.6, y = 0;
-      if (v.forma === 'Coração') { x = -F.w * 0.48; y = F.h - r - 3; } if (v.forma === 'Círculo') { x = 0; y = F.h - r - 2.6; }
-      cs = cs.subtract(anota(new w.CrossSection([circulo(x, y, r, 48)], 'NonZero')));
-      if (v.forma === 'Retângulo' || v.forma === 'Pílula') { util = F.w * 2 - v.furoD - 7.5; cx = (v.furoD + 2.5) / 2; }
+      const r = v.furoD / 2, pos = v.furoPos === 'auto' ? (v.forma === 'Círculo' || solta ? 'topo' : 'esquerda') : v.furoPos;
+      // No coração, "em cima" (e o automático) é no lóbulo esquerdo: no meio fica a fenda.
+      if (v.forma === 'Coração' && (v.furoPos === 'auto' || pos === 'topo')) cs = cs.subtract(anota(new w.CrossSection([circulo(-F.w * 0.48, F.h - r - 3, r, 48)], 'NonZero')));
+      else { const f = comFuro(w, cs, v.furoD, pos, false); cs = f.cs; zona = f.zona; }
+      if (v.forma === 'Retângulo' || v.forma === 'Pílula') { const g = v.furoD + 2.5; if (pos === 'topo') { maxH = F.h * 2 - g - 4.5; cy = -g / 2; } else { util = F.w * 2 - g - 5; cx = (pos === 'esquerda' ? 1 : -1) * g / 2; } }
     }
     if (v.forma === 'Coração') { util = F.w * 1.45; maxH = F.h * 0.8; cy = F.h * 0.12; } if (v.forma === 'Círculo') { util = F.w * 1.6; maxH = F.h * 0.9; }
-    if (l.cs) { const e = Math.min(1, util / l.w, maxH / l.h);
-      if (!(e > 0)) return { erros: ['A peça é pequena demais para o nome. Aumente a largura ou a altura.'], avisos, objs };
-      letraFinal = v.letra * e; nome = l.cs.scale([e, e]).translate([cx, cy]); if (e < 0.985) avisos.push('letra diminuiu para caber'); }
-    corpo2d = tex2d = cs; texChave = [modelo, v.forma, v.larg, v.alt, v.canto, v.furo, v.furoD].join('|');
+    texChave = [modelo, v.forma, v.larg, v.alt, v.canto, v.furo, v.furoD, v.furoPos].join('|');
+    if (l.cs) { let e = Math.min(1, util / l.w, maxH / l.h);
+      if (solta) { let area = anota(new w.CrossSection([F.c], 'NonZero')).offset(-1.5, 'Round', 2, 16); if (zona) area = area.subtract(zona); const q = encaixa(w, area, l.w, l.h, texChave); e = Math.min(1, q.e); cx = q.x; cy = q.y; }
+      if (!(e > 0.05)) return { erros: ['A peça é pequena demais para o nome. Aumente a largura ou a altura.'], avisos, objs };
+      // Canto arredondado pode comer a ponta de um bloco alto: aperta até ficar tudo a 1 mm da borda.
+      const dentro = cs.offset(-1, 'Round', 2, 16); for (let n = 0; ; n++) { nome = l.cs.scale([e, e]).translate([cx, cy]); if (n > 24 || nome.subtract(dentro).area() < 0.01) break; e *= 0.96; }
+      escala = e; }
+    corpo2d = tex2d = cs;
     if (modelo === 'placa') {
       const plano = v.forma === 'Pílula' ? v.larg - v.alt : v.larg - 2 * Math.min(v.canto, v.alt / 2), tw = Math.min(v.larg * 0.6, plano - 2);
       if (tw < 20) return { erros: ['Placa estreita demais para o pé. Aumente a largura ou diminua os cantos.'], avisos, objs };
       tab = { w: tw }; corpo2d = cs.add(w.CrossSection.square([tw, PE_ENCAIXE + 2]).translate([-tw / 2, -v.alt / 2 - PE_ENCAIXE]));
     }
   }
+  if (escala < 0.985) avisos.push('letra diminuiu para caber');
+  const soltas = corpo2d.decompose().length; if (soltas > 1) avisos.push(modelo === 'palavra' ? `A peça sai em ${soltas} partes: acento e pingo ficam soltos. Cole depois, ou escreva sem acento e em maiúsculas.` : `A peça sai em ${soltas} partes soltas. Aumente a letra do nome ou diminua a inicial.`);
+  const letraFinal = l.temTexto ? l.menor * escala : 0;
   if (nome) {
-    const a = nome.area();
-    if (letraFinal < 4.95) avisos.push(`A letra ficou com ${letraFinal.toFixed(1).replace('.', ',')} mm. Abaixo de 5 mm costuma sair ruim.`);
-    else if (nome.offset(-0.2, 'Round', 2, 16).offset(0.2, 'Round', 2, 16).area() < a * 0.85) avisos.push('Os traços da letra estão finos para bico de 0,4 mm. Aumente a letra ou use uma mais grossa.');
+    if (l.temTexto && letraFinal < 4.95) avisos.push(`A letra ficou com ${letraFinal.toFixed(1).replace('.', ',')} mm. Abaixo de 5 mm costuma sair ruim.`);
+    else if (nome.offset(-0.2, 'Round', 2, 16).offset(0.2, 'Round', 2, 16).area() < nome.area() * 0.85) avisos.push(usaImg && !formaImg ? 'Há traços finos demais para bico de 0,4 mm. Aumente a imagem ou a letra.' : 'Os traços da letra estão finos para bico de 0,4 mm. Aumente a letra ou use uma mais grossa.');
   }
   if (h && v.texTam < 3) avisos.push('Desenho da textura abaixo de 3 mm pode sumir na impressão.');
   const partes = [];
-  const base = modelo === 'letra' ? corpo2d.extrude(v.esp) : chanfrado(w, corpo2d, v.esp, 0.4, modo === 'rapida' ? 1 : 4);
+  const base = modelo === 'letra' || modelo === 'palavra' ? corpo2d.extrude(v.esp) : chanfrado(w, corpo2d, v.esp, 0.4, modo === 'rapida' ? 1 : 4);
   if (!final) { partes.push({ nome: 'Peça', cor: 'P', m: base }); if (h) partes.push({ nome: 'Textura', cor: 'P', pele: relevo(w, texChave, tex2d, v.esp, v, h, false, pontos) }); }
   else partes.push({ nome: 'Peça', cor: 'P', m: h ? base.add(relevo(w, texChave, tex2d, v.esp, v, h, true, pontos)) : base });
-  if (nome) partes.push({ nome: 'Nome', cor: 'N', m: nome.extrude(AFUNDA + tx + v.relevo).translate([0, 0, v.esp - AFUNDA]) });
-  objs.push({ id: 'peca', nome: txt || 'Sem nome', partes });
+  if (nome && final && colar) {
+    const fundo = Math.min(1.2, v.esp / 2), zf = v.esp - fundo;
+    partes[0].m = partes[0].m.subtract(nome.offset(v.folga, 'Round', 2, 16).extrude(fundo + tx + 1).translate([0, 0, zf]));
+    objs.push({ id: 'nome', nome: `${txt || 'Imagem'} (nome)`, partes: [{ nome: 'Nome', cor: 'N', m: nome.extrude(fundo + tx + v.relevo) }] });
+    const n = nome.decompose().length; if (n > 1) avisos.push(`O nome para colar sai em ${n} pedaços. Letra cursiva sai inteira.`);
+  } else if (nome) partes.push({ nome: 'Nome', cor: 'N', m: nome.extrude(AFUNDA + tx + v.relevo).translate([0, 0, v.esp - AFUNDA]) });
+  objs.unshift({ id: 'peca', nome: [txt, ...(v.linhas || []).map((x) => x.texto)].filter(Boolean).join(' ') || 'Sem nome', partes });
   if (modelo === 'placa') {
     const pw = tab.w + 14, pd = Math.max(30, v.alt * 0.6), g = v.folga;
     const ret = { larg: pw, alt: pd, forma: 'Retângulo', canto: 4 };
@@ -233,6 +311,7 @@ function chaves(c, troca) {
   if (troca === 'ams') k.interface_shells = 1;
   return k;
 }
+/** Só o modo automático usa o filamento 2; nos outros a pessoa troca à mão. */
 const slot = (p, troca) => (p.cor === 'N' && troca === 'ams' ? 2 : 1);
 /** Um .3mf de uma mesa. troca: 'ams' (nome no filamento 2), 'pausa' (pausa na altura do nome) ou 'uma' (uma cor). */
 export function arquivo3mf(zipSync, texto8, itens, { titulo, cfg, troca, planoNome }) {

@@ -173,14 +173,22 @@ Feito:
 - Velocidades não vão no arquivo (menos a do ferro). Preenchimento giroide.
 Conferido aqui: no PrusaSlicer 2.7.2, os arquivos abrem, estão fechados e fatiam. Ele trata peça e nome como objetos separados e avisa de conflito entre os dois (o .3mf segue o formato do Orca/Bambu/Anycubic); para o PrusaSlicer, usar "Uma cor só" ou STL. **Não conferido:** Orca, Bambu Studio e Anycubic Slicer Next (configuração, cor por slot e pausa), e nenhuma impressão.
 Limite conhecido: no lote, o nome fica sobreposto à peça (o fatiador resolve); numa peça só, o lugar do nome é recortado.
-Continua no layout antigo, em "Outras ferramentas": caneca (só dono), peças redondas, chaveiro com logo (SVG, várias linhas), palavra decorativa e ajustar peça.
+Continua no layout antigo, em "Outras ferramentas": caneca (só dono), peças redondas e ajustar peça.
+
+Segundo lote (22/12/2026, "Continue" do dono), feito:
+- **Imagem da pessoa** no chaveiro e na placa: SVG, PNG ou JPG vira relevo, em cima do nome, ao lado, ou como o formato do chaveiro. Traçado no aparelho (`imagem.js`). Foto e imagem lisa são recusadas com explicação. Só um relevo, de uma cor.
+- **Formas novas** do chaveiro: estrela, losango e contorno (a peça acompanha o nome e a imagem). Furo à esquerda, em cima ou à direita.
+- **Várias linhas** (até 4) em todos os modelos, cada uma com lugar, letra e altura. No lote, as linhas extras se repetem.
+- **Palavra decorativa** no layout novo. As letras se apertam até encostar, para sair inteira.
+- **Imprimir à parte e colar**: rebaixo de até 1,2 mm na peça e o nome em mesa separada. Vale para todos os modelos.
+- Os endereços antigos `?m=chaveiro` e `?m=palavra` abrem o layout novo.
+Limite conhecido: em palavra com acento ou pingo, essa parte pode sair solta. O app avisa.
 
 Próximos lotes:
-1. Palavra decorativa e várias linhas no layout novo.
-2. Logo da pessoa (SVG e PNG/JPG em contorno) no chaveiro e na placa.
-3. Peças redondas e caneca no layout novo, com as texturas em volta.
-4. "Calcular preço" com o peso estimado; QR code; topo de bolo; tag.
-5. Guardar modelos na conta.
+1. Peças redondas e caneca no layout novo, com as texturas em volta.
+2. Ajustar peça.
+3. "Calcular preço" com o peso estimado; QR code; topo de bolo; tag.
+4. Guardar modelos na conta.
 
 ## Depois (dono, 22/12/2026)
 - Levar essa simplicidade com qualidade para o MakerCusto inteiro, depois de validar o MakerMolde. O layout do sistema está com o sócio (Laboratório): só fazer se ele ainda não tiver feito.

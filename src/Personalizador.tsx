@@ -29,22 +29,21 @@ const FEEDBACK: AssuntoAjuda = {
 }
 
 // Modelos no layout novo: abrem em tela cheia (public/ferramentas/makermolde). Modelo novo = uma linha aqui e em MODELOS da página.
-export type Molde = 'chaveiro' | 'placa' | 'letra'
+export type Molde = 'chaveiro' | 'placa' | 'letra' | 'palavra'
 export const MOLDES: (Atalho & { chave: Molde })[] = [
-  { chave: 'chaveiro', nome: 'Chaveiro', sub: 'Quatro formas, com furo para a argola', icone: ICONES.chaveiro, href: '#/personalizador?m=chaveiro' },
+  { chave: 'chaveiro', nome: 'Chaveiro', sub: 'Com nome, seu logo ou os dois', icone: ICONES.chaveiro, href: '#/personalizador?m=chaveiro' },
   { chave: 'placa', nome: 'Placa de mesa', sub: 'Nome, cargo ou aviso, com pé de encaixe', icone: ICONES.placa, href: '#/personalizador?m=placa' },
-  { chave: 'letra', nome: 'Letra com nome', sub: 'Inicial grande com o nome na frente', icone: ICONES.palavra, href: '#/personalizador?m=letra' },
+  { chave: 'palavra', nome: 'Palavra decorativa', sub: 'Palavra grande com uma frase na frente', icone: ICONES.palavra, href: '#/personalizador?m=palavra' },
+  { chave: 'letra', nome: 'Letra com nome', sub: 'Inicial grande com o nome na frente', icone: ICONES.letra, href: '#/personalizador?m=letra' },
 ]
 export const moldeDoEndereco = (hash: string): Molde | null => {
   const m = new URLSearchParams(hash.split('?')[1] ?? '').get('m')
   return MOLDES.find((x) => x.chave === m)?.chave ?? null
 }
 // Ferramentas que ainda estão no layout antigo. Cada uma sai daqui quando o MakerMolde fizer tudo o que ela faz.
-export type Modalidade = 'caneca' | 'redondas' | 'imagem' | 'palavra' | 'ajustar'
+export type Modalidade = 'caneca' | 'redondas' | 'ajustar'
 export const MODALIDADES: (Atalho & { chave: Modalidade })[] = [
   { chave: 'redondas', nome: 'Peças redondas', sub: 'Nome em volta da sua peça: base de troféu, copo, pote', icone: ICONES.aro, href: '#/personalizador?m=redondas' },
-  { chave: 'imagem', nome: 'Chaveiro com seu logo', sub: 'Sua imagem em SVG, losango, estrela ou mais de uma linha', icone: ICONES.chaveiro, href: '#/personalizador?m=imagem' },
-  { chave: 'palavra', nome: 'Palavra decorativa', sub: 'Palavra grande de letras encostadas com frase em relevo', icone: ICONES.palavra, href: '#/personalizador?m=palavra' },
   { chave: 'ajustar', nome: 'Ajustar peça', sub: 'Cortar, aplainar, esticar ou engrossar a base de um STL', icone: ICONES.ajustar, href: '#/personalizador?m=ajustar' },
 ]
 // Caneca (22/12/2026, dono): os aros são produto dele, então por enquanto só a conta do dono vê. No gerador, a mesma regra (COM_AROS).
@@ -137,7 +136,7 @@ function Moldura({ modalidade, titulo }: { modalidade: Modalidade; titulo: strin
     if (el.contentDocument?.readyState === 'complete') aoCarregar()
     return () => { el.removeEventListener('load', aoCarregar); window.removeEventListener('resize', ajustar); ro?.disconnect() }
   }, [modalidade])
-  return <iframe key={modalidade} ref={moldura} className="personalizador-moldura" src={`${ENDERECO}?modo=${modalidade === 'imagem' ? 'chaveiro' : modalidade}`} title={`${NOME_PERSONALIZADOR}: ${titulo}`} />
+  return <iframe key={modalidade} ref={moldura} className="personalizador-moldura" src={`${ENDERECO}?modo=${modalidade}`} title={`${NOME_PERSONALIZADOR}: ${titulo}`} />
 }
 
 // MakerMolde em tela cheia, por cima do app. A página pede daqui o limite do dia (__makercustoUso) e o jeito de baixar que não prende
