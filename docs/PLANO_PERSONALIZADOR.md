@@ -161,3 +161,31 @@ O protótipo tem 3D de verdade (chaveiro, placa de mesa e letra com nome), mas n
 - Antes de liberar o arquivo, conferir a malha (fechada, sem parte solta) e as medidas mínimas. Não passou: diz o que mudar, não entrega arquivo ruim.
 - Cada modelo tem teste automático que gera o arquivo com medidas pequenas, grandes e nomes difíceis (acento, uma letra, 24 letras).
 - Abrir os arquivos no OrcaSlicer, Bambu Studio e Anycubic Slicer Next antes de tirar o "em construção".
+
+## MakerMolde no lugar do Personalizador (22/12/2026, dono: "já coloca lá e começa a fazer tudo que é necessário para funcionar")
+Feito:
+- O menu, o Início e os planos passam a dizer MakerMolde. O endereço continua `#/personalizador` e o limite por dia é o mesmo.
+- Chaveiro, placa de mesa e letra com nome abrem em tela cheia no layout novo e **geram arquivo**: .3mf (com configuração, cor por peça ou pausa) ou STL. Um nome ou uma lista, distribuída pelas mesas da impressora escolhida.
+- As contas ficam em `public/ferramentas/makermolde/motor.js`, as mesmas para a prévia e para o arquivo, com teste em `src/makermolde.motor.test.js`.
+- Antes de entregar: malha fechada, volume, tamanho da mesa. Falhou, explica e não entrega. Avisa letra abaixo de 5 mm, traço fino, letra que a fonte não tem e textura miúda.
+- Placa: sai deitada (a textura e o nome ficam bons e troca menos de cor), com pé separado de encaixe. Folga de 0,15 mm de cada lado, ajustável. A confirmar na impressão.
+- Letra com nome: ganhou um contorno da cor da peça atrás do nome, até a mesa. Sem ele, as letras fora da inicial imprimiriam no ar.
+- Velocidades não vão no arquivo (menos a do ferro). Preenchimento giroide.
+Conferido aqui: no PrusaSlicer 2.7.2, os arquivos abrem, estão fechados e fatiam. **Não conferido:** Orca, Bambu Studio e Anycubic Slicer Next (configuração, cor por slot e pausa), e nenhuma impressão.
+Limite conhecido: no lote, o nome fica sobreposto à peça (o fatiador resolve); numa peça só, o lugar do nome é recortado.
+Continua no layout antigo, em "Outras ferramentas": caneca (só dono), peças redondas, chaveiro com logo (SVG, várias linhas), palavra decorativa e ajustar peça.
+
+Próximos lotes:
+1. Palavra decorativa e várias linhas no layout novo.
+2. Logo da pessoa (SVG e PNG/JPG em contorno) no chaveiro e na placa.
+3. Peças redondas e caneca no layout novo, com as texturas em volta.
+4. "Calcular preço" com o peso estimado; QR code; topo de bolo; tag.
+5. Guardar modelos na conta.
+
+## Depois (dono, 22/12/2026)
+- Levar essa simplicidade com qualidade para o MakerCusto inteiro, depois de validar o MakerMolde. O layout do sistema está com o sócio (Laboratório): só fazer se ele ainda não tiver feito.
+
+## Roteiro para quando o dono puder testar
+1. Abrir um chaveiro .3mf no Anycubic Slicer Next: nome no filamento 2? Camada, paredes e ferro como na janela?
+2. Mesmo chaveiro com "Pausa para trocar à mão": a pausa aparece na barra de camadas, logo onde começa o nome?
+3. Imprimir o chaveiro liso e um com escamas de 5 mm. Imprimir a placa: a aba entra firme no pé?

@@ -6,36 +6,49 @@
 // (#/personalizador?m=chaveiro) e abre o gerador com ?modo=... . Modalidade nova = mais uma linha em MODALIDADES.
 // Quando sair dos testes, o gerador passa a usar os componentes do app (docs/DECISOES.md, 13/12/2026).
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { GradeAtalhos, type Atalho } from './GradeAtalhos'
 import { ICONES } from './Icones'
 import { PedirAjuda, type AssuntoAjuda } from './VersaoApp'
 import { cloud } from './supabase'
+import { baixarArquivo } from './baixarArquivo'
 import { nomeSugeridoAro } from './domain/perfisPersonalizador'
 
-export const NOME_PERSONALIZADOR = 'Personalizador'
+// 22/12/2026 (dono): virou o MakerMolde. O endereço continua #/personalizador para não quebrar links nem o limite por dia.
+export const NOME_PERSONALIZADOR = 'MakerMolde'
 const ENDERECO = './ferramentas/personalizador/index.html'
 
 const FEEDBACK: AssuntoAjuda = {
   titulo: `${NOME_PERSONALIZADOR}: sugestão ou problema`,
   chamada: `Ajude a deixar o ${NOME_PERSONALIZADOR} pronto`, vantagens: ['Cada mensagem é lida', 'Versão e tela vão junto'],
   pergunta: 'Conte o que aconteceu ou o que pode melhorar',
-  exemplo: 'Ex.: o nome ficou solto na base do troféu com letra de 12 mm, ou: queria uma modalidade para plaquinha de mesa',
+  exemplo: 'Ex.: o nome ficou solto na base do troféu com letra de 12 mm, ou: queria um modelo de topo de bolo',
   origem: NOME_PERSONALIZADOR.toLowerCase(),
   tipos: ['Sugestão de melhoria', 'Problema'],
-  recebido: 'Recebido, obrigado! Cada sugestão e problema é lido e ajuda a deixar o Personalizador pronto.',
+  recebido: 'Recebido, obrigado! Cada sugestão e problema é lido e ajuda a deixar o MakerMolde pronto.',
 }
 
-export type Modalidade = 'caneca' | 'redondas' | 'chaveiro' | 'palavra' | 'ajustar'
+// Modelos no layout novo: abrem em tela cheia (public/ferramentas/makermolde). Modelo novo = uma linha aqui e em MODELOS da página.
+export type Molde = 'chaveiro' | 'placa' | 'letra'
+export const MOLDES: (Atalho & { chave: Molde })[] = [
+  { chave: 'chaveiro', nome: 'Chaveiro', sub: 'Quatro formas, com furo para a argola', icone: ICONES.chaveiro, href: '#/personalizador?m=chaveiro' },
+  { chave: 'placa', nome: 'Placa de mesa', sub: 'Nome, cargo ou aviso, com pé de encaixe', icone: ICONES.placa, href: '#/personalizador?m=placa' },
+  { chave: 'letra', nome: 'Letra com nome', sub: 'Inicial grande com o nome na frente', icone: ICONES.palavra, href: '#/personalizador?m=letra' },
+]
+export const moldeDoEndereco = (hash: string): Molde | null => {
+  const m = new URLSearchParams(hash.split('?')[1] ?? '').get('m')
+  return MOLDES.find((x) => x.chave === m)?.chave ?? null
+}
+// Ferramentas que ainda estão no layout antigo. Cada uma sai daqui quando o MakerMolde fizer tudo o que ela faz.
+export type Modalidade = 'caneca' | 'redondas' | 'imagem' | 'palavra' | 'ajustar'
 export const MODALIDADES: (Atalho & { chave: Modalidade })[] = [
   { chave: 'redondas', nome: 'Peças redondas', sub: 'Nome em volta da sua peça: base de troféu, copo, pote', icone: ICONES.aro, href: '#/personalizador?m=redondas' },
-  { chave: 'chaveiro', nome: 'Chaveiro', sub: 'Forma pronta ou sua imagem, com furo', icone: ICONES.chaveiro, href: '#/personalizador?m=chaveiro' },
+  { chave: 'imagem', nome: 'Chaveiro com seu logo', sub: 'Sua imagem em SVG, losango, estrela ou mais de uma linha', icone: ICONES.chaveiro, href: '#/personalizador?m=imagem' },
   { chave: 'palavra', nome: 'Palavra decorativa', sub: 'Palavra grande de letras encostadas com frase em relevo', icone: ICONES.palavra, href: '#/personalizador?m=palavra' },
   { chave: 'ajustar', nome: 'Ajustar peça', sub: 'Cortar, aplainar, esticar ou engrossar a base de um STL', icone: ICONES.ajustar, href: '#/personalizador?m=ajustar' },
 ]
 // Caneca (22/12/2026, dono): os aros são produto dele, então por enquanto só a conta do dono vê. No gerador, a mesma regra (COM_AROS).
 export const MODALIDADE_CANECA: Atalho & { chave: Modalidade } = { chave: 'caneca', nome: 'Caneca', sub: 'Aro reto, cônico ou personalizado, com o nome', icone: ICONES.aro, href: '#/personalizador?m=caneca', selo: 'Só você' }
-// MakerMolde (22/12/2026): protótipo do layout novo, em tela cheia, fora da moldura. Ainda não gera arquivo.
-export const PROTOTIPO: Atalho = { nome: 'MakerMolde', sub: 'Protótipo em construção: o layout novo, com texturas. Ainda não gera arquivo.', icone: ICONES.palavra, href: './ferramentas/makermolde/index.html', largo: true, selo: 'Novo layout' }
 export const modalidadesDe = (dono: boolean) => (dono ? [MODALIDADE_CANECA, ...MODALIDADES] : MODALIDADES)
 export const modalidadeDoEndereco = (hash: string, dono = false): Modalidade | null => {
   const m = new URLSearchParams(hash.split('?')[1] ?? '').get('m')
@@ -46,13 +59,14 @@ export function Personalizador({ email, dono = false }: { email: string | null; 
   const [feedback, setFeedback] = useState(false)
   const [modalidade, setModalidade] = useState(() => modalidadeDoEndereco(location.hash, dono))
   useEffect(() => {
-    const ler = () => setModalidade(modalidadeDoEndereco(location.hash, dono))
+    const ler = () => { setModalidade(modalidadeDoEndereco(location.hash, dono)); setMolde(moldeDoEndereco(location.hash)) }
     ler()
     addEventListener('hashchange', ler)
     return () => removeEventListener('hashchange', ler)
   }, [dono])
   // O gerador só mostra os aros quando esta marca existe. Vai antes da moldura aparecer.
   ;(window as unknown as { __makercustoAros?: boolean }).__makercustoAros = dono
+  const [molde, setMolde] = useState(() => moldeDoEndereco(location.hash))
   const atual = modalidadesDe(dono).find((x) => x.chave === modalidade)
   // Perfis na conta: o gerador (na moldura) usa por aqui. Sem conta ou sem nuvem, não aparece a opção de salvar.
   useEffect(() => {
@@ -67,23 +81,30 @@ export function Personalizador({ email, dono = false }: { email: string | null; 
     }
     return () => { delete w.__makercustoPerfis }
   }, [email])
+  if (molde) return <MoldeCheio molde={molde} />
   return (
     <>
       <div className="personalizador-aviso" role="note">
-        <p><span className="tag selo">Em testes</span> <strong>Protótipo.</strong> O {NOME_PERSONALIZADOR} ainda está sendo testado: confira a prévia e o arquivo no fatiador antes de imprimir em quantidade. Comece por uma peça.</p>
+        <p><span className="tag selo">Em testes</span> <strong>Em construção.</strong> Confira a peça no fatiador antes de imprimir e comece por uma só.</p>
         <button type="button" onClick={() => setFeedback(true)}>{ICONES.mensagem}<span>Sugerir melhoria ou relatar problema</span></button>
       </div>
       {atual ? (
         <>
-          <p className="personalizador-volta"><a className="botao" href="#/personalizador">← Modalidades</a> <strong>{atual.nome}</strong></p>
+          <p className="personalizador-volta"><a className="botao" href="#/personalizador">← Modelos</a> <strong>{atual.nome}</strong></p>
           <Moldura modalidade={atual.chave} titulo={atual.nome} />
         </>
       ) : (
-        <section className="inicio-bloco" aria-labelledby="personalizador-escolha">
-          <h2 id="personalizador-escolha">O que você quer personalizar?</h2>
-          <GradeAtalhos itens={[PROTOTIPO, ...modalidadesDe(dono)]} />
-          <p className="note">Mais modalidades entram aqui com o tempo. Tem uma ideia? Use "Sugerir melhoria".</p>
-        </section>
+        <>
+          <section className="inicio-bloco" aria-labelledby="personalizador-escolha">
+            <h2 id="personalizador-escolha">O que você quer criar?</h2>
+            <GradeAtalhos itens={MOLDES} />
+          </section>
+          <section className="inicio-bloco" aria-labelledby="personalizador-outras">
+            <h2 id="personalizador-outras">Outras ferramentas</h2>
+            <GradeAtalhos itens={modalidadesDe(dono)} />
+            <p className="note">Estas funcionam como antes e vão passar para o layout novo, uma por vez. Tem uma ideia? Use "Sugerir melhoria".</p>
+          </section>
+        </>
       )}
       {feedback && <PedirAjuda email={email} assunto={{ ...FEEDBACK, origem: [FEEDBACK.origem, atual?.chave].filter(Boolean).join(' / ') }} onClose={() => setFeedback(false)} />}
     </>
@@ -116,5 +137,19 @@ function Moldura({ modalidade, titulo }: { modalidade: Modalidade; titulo: strin
     if (el.contentDocument?.readyState === 'complete') aoCarregar()
     return () => { el.removeEventListener('load', aoCarregar); window.removeEventListener('resize', ajustar); ro?.disconnect() }
   }, [modalidade])
-  return <iframe key={modalidade} ref={moldura} className="personalizador-moldura" src={`${ENDERECO}?modo=${modalidade}`} title={`${NOME_PERSONALIZADOR}: ${titulo}`} />
+  return <iframe key={modalidade} ref={moldura} className="personalizador-moldura" src={`${ENDERECO}?modo=${modalidade === 'imagem' ? 'chaveiro' : modalidade}`} title={`${NOME_PERSONALIZADOR}: ${titulo}`} />
+}
+
+// MakerMolde em tela cheia, por cima do app. A página pede daqui o limite do dia (__makercustoUso) e o jeito de baixar que não prende
+// o app no iPhone (__makercustoBaixar); o tema ela copia sozinha. O botão de voltar dela troca o endereço do app.
+function MoldeCheio({ molde }: { molde: Molde }) {
+  useEffect(() => {
+    const w = window as unknown as { __makercustoBaixar?: typeof baixarArquivo }
+    const antes = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = antes; delete w.__makercustoBaixar }
+  }, [])
+  // Vai antes da moldura aparecer: a página lê isto ao abrir.
+  ;(window as unknown as { __makercustoBaixar?: typeof baixarArquivo }).__makercustoBaixar = baixarArquivo
+  return createPortal(<iframe key={molde} className="molde-cheio" src={`./ferramentas/makermolde/index.html?modelo=${molde}`} title={`${NOME_PERSONALIZADOR}: ${MOLDES.find((x) => x.chave === molde)?.nome}`} allow="web-share; fullscreen" />, document.body)
 }

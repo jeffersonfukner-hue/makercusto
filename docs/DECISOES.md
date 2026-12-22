@@ -813,3 +813,5 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - O Personalizador vai virar o MakerMolde, produto vendido sozinho ou junto do MakerCusto. Plano, layout, texturas e impressão sugerida em `docs/PLANO_PERSONALIZADOR.md`.
 - Aros da caneca saem do público: atalho "Caneca" só para o dono. "Peças redondas" passa a trabalhar com o modelo que a pessoa envia. O gerador só mostra os aros quando a tela do app avisa que é o dono (`__makercustoAros`). Isso esconde da tela, mas os arquivos dos aros continuam em `public/` e no histórico do repositório público.
 - Protótipo do layout novo em `public/ferramentas/makermolde/`, aberto pelo Personalizador. Não gera arquivo.
+- 22/12/2026 (noite, autorizado pelo dono): MakerMolde substitui o Personalizador no app e já gera arquivo para chaveiro, placa de mesa e letra com nome. As ferramentas antigas continuam em "Outras ferramentas" até passarem para o layout novo. Detalhes e roteiro de teste em `docs/PLANO_PERSONALIZADOR.md`.
+- Depois: levar o mesmo padrão de tela para o MakerCusto inteiro, quando o MakerMolde estiver validado e se o sócio ainda não tiver feito o layout.

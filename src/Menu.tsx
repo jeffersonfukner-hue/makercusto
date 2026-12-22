@@ -41,7 +41,7 @@ export const MENU_MAIS: GrupoMenu[] = [
     { rota: 'prontos', nome: 'Produtos prontos', icone: ICONES.caixa },
   ] },
   { nome: 'Produzir', itens: [
-    { rota: 'personalizador', nome: 'Personalizador', icone: ICONES.paleta, selo: 'Em testes' },
+    { rota: 'personalizador', nome: 'MakerMolde', icone: ICONES.paleta, selo: 'Em testes' },
     { rota: 'estoque', nome: 'Estoque de insumos', icone: ICONES.caixa },
     { rota: 'impressoras', nome: 'Impressoras', icone: ICONES.impressora },
     { rota: 'fornecedores', nome: 'Fornecedores', icone: ICONES.cadastros },

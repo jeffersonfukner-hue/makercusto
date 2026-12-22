@@ -73,7 +73,7 @@ describe('Personalizador e limites por dia (13/12/2026)', () => {
     expect(LIMITE_DIARIO.gratis).toEqual({ personalizador: 3, gcode: 3, anuncio: 5 })
     expect(LIMITE_DIARIO.comunidade).toEqual({ personalizador: 10, gcode: null, anuncio: 20 })
     expect(Object.values(LIMITE_DIARIO.pro).every((x) => x === null)).toBe(true)
-    expect(textoLimite('personalizador', 3, 'gratis')).toBe('Você já usou os 3 arquivos do Personalizador de hoje no plano Grátis. Amanhã libera de novo, ou veja o Pro, que não tem limite.')
+    expect(textoLimite('personalizador', 3, 'gratis')).toBe('Você já usou os 3 arquivos do MakerMolde de hoje no plano Grátis. Amanhã libera de novo, ou veja o Pro, que não tem limite.')
     expect(textoUsado('gcode', 2, 3)).toBe('Importações de G-code hoje: 2 de 3.')
   })
 })

@@ -5,7 +5,7 @@ export type Plano = 'gratis' | 'comunidade' | 'pro'
 // destaques: 3 linhas curtas para os cartões (tela Planos e página inicial). A tabela completa é TABELA_PLANOS.
 export const PLANOS: { id: Plano; nome: string; resumo: string; destaques: string[] }[] = [
   { id: 'gratis', nome: 'Grátis', resumo: 'Calculadora completa, até 10 produtos guardados e um gostinho do resto, com limite por dia.',
-    destaques: ['Calculadora básica e avançada', 'Até 10 produtos, 5 rolos e 1 impressora', 'G-code e Personalizador: 3 por dia'] },
+    destaques: ['Calculadora básica e avançada', 'Até 10 produtos, 5 rolos e 1 impressora', 'G-code e MakerMolde: 3 por dia'] },
   { id: 'comunidade', nome: 'Comunidade', resumo: 'Tudo para produzir: G-code, produtos com partes, estoque, painel e onde vender. Seus produtos entram na biblioteca de fichas técnicas.',
     destaques: ['Produtos, rolos e impressoras sem limite', 'G-code sem limite e produtos com várias partes', 'Estoque, painel completo e canais de venda'] },
   { id: 'pro', nome: 'Pro', resumo: 'Tudo, sem limite por dia, mais pedidos, clientes, consignação, lucro por canal e controle financeiro. Seus produtos ficam privados.',
@@ -16,7 +16,7 @@ const ORDEM: Record<Plano, number> = { gratis: 0, comunidade: 1, pro: 2 }
 
 export type Recurso = 'gcode' | 'estoque' | 'canais' | 'painel' | 'pedidos' | 'financeiro' | 'personalizador'
 /** Plano mínimo de cada recurso. */
-// 13/12/2026: G-code e Personalizador entram em todos os planos, com limite por dia abaixo do Pro (LIMITE_DIARIO).
+// 13/12/2026: G-code e MakerMolde entram em todos os planos, com limite por dia abaixo do Pro (LIMITE_DIARIO).
 export const PLANO_MINIMO: Record<Recurso, Plano> = { gcode: 'gratis', estoque: 'comunidade', canais: 'comunidade', painel: 'comunidade', pedidos: 'pro', financeiro: 'pro', personalizador: 'gratis' }
 export const pode = (p: Plano, r: Recurso) => ORDEM[p] >= ORDEM[PLANO_MINIMO[r]]
 
@@ -42,7 +42,7 @@ export const LIMITE_DIARIO: Record<Plano, Record<RecursoDiario, number | null>> 
   pro: { personalizador: null, gcode: null, anuncio: null },
 }
 export const NOME_USO: Record<RecursoDiario, { acao: string; plural: string; artigo: 'os' | 'as' }> = {
-  personalizador: { acao: 'gerar no Personalizador', plural: 'arquivos do Personalizador', artigo: 'os' },
+  personalizador: { acao: 'gerar no MakerMolde', plural: 'arquivos do MakerMolde', artigo: 'os' },
   gcode: { acao: 'importar G-code', plural: 'importações de G-code', artigo: 'as' },
   anuncio: { acao: 'ler anúncio', plural: 'leituras de anúncio', artigo: 'as' },
 }
@@ -141,7 +141,7 @@ export const TABELA_PLANOS: { recurso: string; gratis: string; comunidade: strin
   { recurso: 'Canais de venda e onde vender', gratis: 'Não', comunidade: 'Sim', pro: 'Sim' },
   { recurso: 'Pedidos, clientes e consignação', gratis: 'Não', comunidade: 'Não', pro: 'Sim' },
   { recurso: 'Controle financeiro: despesas, contas fixas e resultado do mês', gratis: 'Não', comunidade: 'Não', pro: 'Sim' },
-  { recurso: 'Personalizador: nome em relevo em troféus, chaveiros e outras peças, em lote (em testes)', gratis: '3 arquivos por dia', comunidade: '10 arquivos por dia', pro: 'Sem limite' },
+  { recurso: 'MakerMolde: chaveiro, placa, letra com nome e outras peças, em lote (em testes)', gratis: '3 arquivos por dia', comunidade: '10 arquivos por dia', pro: 'Sem limite' },
   { recurso: 'Achados: ler anúncio do Mercado Livre (link ou atalho do navegador)', gratis: '5 por dia', comunidade: '20 por dia', pro: 'Sem limite' },
   { recurso: 'Seus produtos na biblioteca de fichas técnicas (em breve)', gratis: '-', comunidade: 'Sim, só a parte técnica (3 privados)', pro: 'Só os que você publicar' },
 ]
