@@ -29,9 +29,15 @@ Versão nova das telas, para o app poder ser vendido a quem não é técnico. Ab
 4. Ler "Pedidos para o app" em `src/lab/NOTAS.md` e contar ao dono o que foi pedido.
 O deploy continua manual, feito pelo dono.
 
+## Frente Oficina (projeto Vovô do 3D, desde 22/12/2026)
+Chat técnico de impressão do dono (preparo de arquivos, fatiador, Kobra X). Manda aprendizados para virar dica.
+- Arquivo: só `docs/DICAS_DA_OFICINA.md` (fila). Não mexe em `src/`.
+- A frente Dicas lê a fila, transforma em dica "A testar" e apaga a entrada.
+
 ## Compartilhados (cuidado)
 `src/App.tsx`, `src/styles.css`, `src/cloud.ts`, `package.json`, `docs/DECISOES.md`, `docs/PADROES.md`, `AGENTS.md`.
 
 ## Recados entre frentes
 Pedido de uma frente para a outra. Quem resolver apaga a linha e cita no commit.
 - App → Dicas (21/12/2026, dono: "as dicas não estão muito corretas"): nas dicas "superficie-lisa-relevo" e "topo-liso-ironing", conferir com o que o dono aprovou na impressão em `logos-flamengo-v1-teste.3mf` (clones, Kobra X): Ironing type "Top surfaces" (`top`, não "All top surfaces"), fluxo 10%, espaçamento 0,2 mm, velocidade 60 mm/s; Interface shells ligado; topo 5 camadas / 1 mm; uma parede só no topo; camada 0,18 mm; parede interna 150 e externa 60 mm/s. Valores completos em `docs/PLANO_PERSONALIZADOR.md` (fase 3).
+- Oficina → Dicas (22/12/2026): 5 entradas novas em `docs/DICAS_DA_OFICINA.md` (IA como especialista em preparo, encaixe com nervuras, branco por cima, torre colada, PETG com fluxo baixo). Só virar dica as aprovadas; as "a testar" esperam o dono.

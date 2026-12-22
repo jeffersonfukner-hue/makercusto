@@ -1,0 +1,50 @@
+# Dicas da oficina (entrada para a frente Dicas)
+
+Fila de aprendizados que saem da oficina do dono (projeto "Vovô do 3D": preparo de arquivos, fatiador, impressão na Kobra X).
+O chat da oficina só escreve aqui. A frente Dicas transforma cada entrada em dica no `src/dicas.ts` (nasce "A testar", o dono publica).
+
+Como usar:
+- Oficina: cada entrada nova no fim da fila, com data, situação e valores reais do arquivo. Nunca mexe em `src/`.
+- Dicas: ao virar dica (nova ou complemento de uma existente), apaga a entrada daqui e cita no commit ("Dicas: entrada da oficina ...").
+- Situação: **aprovado** (impresso e aprovado pelo dono), **impresso** (saiu, falta validar algum ponto), **a testar** (ainda não impresso). Dica com situação "a testar" só vira dica depois de aprovada.
+
+## Fila
+
+### 2026-12-22 · Como ensinei a IA a preparar minhas impressões como especialista
+- Situação: a testar (formato de conteúdo; a skill está em uso)
+- Tipo sugerido: Criar e vender com IA (conversa com `ia-4-sem-suporte`)
+- Caso real: troféu One Voice. O conector não encaixava no microfone e o arquivo veio "pronto" sem estar pronto para imprimir: conector com área suspensa, microfone fora da melhor posição.
+- O que o dono fez: criou uma skill no Claude (`preparo-impressao-3d`) com o fluxo de um especialista: classificar a peça, testar a orientação, decidir o suporte, aplicar a configuração do tipo de peça, fatiar e conferir antes de entregar.
+- Regras que valem como checklist:
+  - Encaixe, pino e parte fina sempre deitados no comprimento (a peça quebra entre camadas).
+  - Face de encaixe sai como parede (é a mais precisa), nunca como topo, fundo ou face com suporte.
+  - Até 45° do vertical imprime sem suporte; acima disso, reorientar antes de pôr suporte.
+  - Suporte só a partir da mesa, longe da face bonita, com interface de 2 a 3 camadas.
+  - Economia com critério: cortar purga e suporte, nunca parede de peça funcional. "Peça descartável não é economia."
+- Formatos: dica no app, post ou carrossel, roteiro de vídeo curto.
+- Prompt para a dica (campo `prompt`): "Você é especialista em impressão 3D. Antes de me entregar o arquivo [nome], classifique a peça, escolha a orientação pela resistência e pelo encaixe, diga onde vai suporte e por quê, aplique a configuração do tipo de peça e só entregue depois de fatiar sem aviso."
+
+### 2026-12-22 · Encaixe que não entra: mediu e era maior que o buraco
+- Situação: a testar (arquivo `Clientes/one-voice/trofeu/trofeu-onevoice-microfone-v2.3mf`)
+- Complementa: `folga-de-encaixe` (formato caso real)
+- Caso real: lingueta do conector com 1,91 mm para um vão de 1,85 mm no garfo do microfone. Folga zero (na verdade, interferência). Não entrava e quebrava.
+- Ajustes: folga de 0,15 mm por lado entre duas peças impressas; imprimir a lingueta deitada (camadas ao longo do comprimento); 100% de preenchimento e camada 0,12 na peça de encaixe.
+- Encaixe sem cola: 4 nervuras de pressão (0,5 mm de largura, saindo 0,07 mm além da folga de cada lado), com rampa de entrada no topo. Prende sem cola e ainda desmonta.
+
+### 2026-12-22 · Branco por cima: menos trocas de cor no emblema
+- Situação: aprovado no visual (emblema padrão Flamengo, Kobra X); falta a dobra
+- Complementa: `menos-purga` e `pontos-pretos-na-cor-clara`
+- Caso real: emblema com 3 cores fazia 5 trocas por peça. Reorganizado em camadas (base vermelha 0 a 0,52 mm, listras pretas 0,52 a 0,84 mm, branco por cima 0,84 a 1,32 mm), caiu para 2 trocas e de 25 para cerca de 19 min.
+- Ajuste que fechou o branco 100%: fluxo do branco 1,00 e passar ferro só no topo mais alto ("topmost"). Com "top" o tempo foi para 34 min.
+
+### 2026-12-22 · Fio e sobra de filamento na mesa entre a torre e a peça
+- Situação: impresso (sumiu a sobra; fio fino ainda sai com o maçarico)
+- Complementa: `fios-stringing` ou `peca-como-torre-de-purga`
+- Caso real: torre de purga longe da peça; na volta, o bico arrastava filamento pela mesa e deixava sobra em cima da base.
+- Ajustes: torre colada na peça (ex.: X 165, Y 115 com a peça no centro) e "sem camadas vazias na torre" (`wipe_tower_no_sparse_layers`).
+
+### 2026-12-22 · PETG lento à toa: fluxo máximo baixo
+- Situação: a testar (`brinquedos/articulados/bailarina-rapida.3mf`)
+- Tipo sugerido: Filamentos ou Ajustes e cuidados
+- Caso real: bailarina em PETG Masterprint levando 4h52 com velocidades de 200 a 300 mm/s no perfil. O limite real era o fluxo máximo volumétrico em 5 mm³/s (uns 60 mm/s de verdade).
+- Ajustes: fluxo máximo 10 mm³/s, bico 245 °C (dentro da faixa do rolo), topo 4 camadas. Estimativa: 3h a 3h20. Conferir fios e brilho na primeira impressão; se piorar, 8 mm³/s.
