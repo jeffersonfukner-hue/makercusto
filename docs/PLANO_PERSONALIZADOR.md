@@ -52,3 +52,42 @@ Referência do dono: "Ore e confie" (arquivo `Ore_e_Confie_Novo.3mf`): uma palav
 ## Para o dono decidir
 - O tamanho mínimo de partida (5 mm) depois de imprimir o lote v2.
 - Próximo da fase 2: mandar a peça ajustada direto para Peças redondas (para pôr o nome sem baixar e enviar de novo).
+
+# Personalizador para o público (proposta de 22/12/2026, aguardando aprovação do dono)
+
+Pedido do dono: virar o garoto-propaganda do MakerCusto. Simples, claro, com modo básico e avançado, para qualquer maker, sem custo de IA para ele nem para o cliente (só a mensalidade).
+
+## O que está pessoal ou difícil hoje (conferido na tela de 390 px em 22/12)
+- Campos visíveis de uma vez: redondas 28, chaveiro 35, palavra 36. O botão de baixar fica depois de umas 4 telas de rolagem.
+- "Peças redondas" é o aro das canecas do dono (94,5 mm, textura e arquivos aprovados). Quem não tem essa caneca não usa.
+- Mesa fixa de 260 mm e "Qualidade no topo" com velocidades da Kobra X, para qualquer impressora.
+- Termos de quem já sabe: afundar, costura, folga, slot, "arquivo original aprovado".
+
+## Básico e avançado
+- Básico (partida): 3 passos, Escolher modelo > Escrever > Baixar. No máximo 5 escolhas: texto, estilo (fonte já combinada), tamanho P/M/G, forma e cores. Prévia e botão de baixar sempre à vista no celular.
+- Avançado: os campos de hoje, em grupos fechados (Letra, Forma, Encaixe, Impressão).
+- O mesmo arquivo nos dois: trocar de modo só mostra ou esconde, não muda a peça. Mesmo botão e mesma lógica da Calculadora (`src/modes.ts`).
+- Impressora escolhida uma vez (catálogo do app): define mesa e quantas peças cabem. Configuração de impressão neutra; os valores da Kobra X só para a Kobra X.
+
+## O que dá para gerar sem IA (geometria no navegador)
+- Texto: chaveiro, placa de mesa ou porta, letra grande com nome, topo de bolo, tag de pet/mala/mochila, marcador de página, medalha, ímã, base de troféu, palavra decorativa.
+- QR code em placa: Wi-Fi, Pix, Instagram, WhatsApp, cardápio.
+- Imagem da pessoa: logo PNG/JPG em contorno, chaveiro ou placa com logo, cortador de biscoito, carimbo, estêncil, litofania (plana e curva), quadro em camadas de cor.
+- Úteis: caixa com tampa, organizador com divisórias, porta-canetas, porta-copos, etiqueta de rolo, vaso, luminária, bandeja Gridfinity (conferir a licença antes).
+- Peça pronta: nome em qualquer STL, cortar, esticar, furar, juntar peças, dividir a que não cabe na mesa com pinos de encaixe.
+- Não dá sem IA: foto virar boneco 3D, texto virar personagem, esculpir forma orgânica, completar o lado que a foto não mostra. Recorte de foto com fundo confuso sai ruim: pedir fundo liso.
+
+## Diferencial
+Ferramentas grátis de fora geram placa, vaso e chaveiro. O MakerCusto junta: português simples, lote de nomes por mesa, peso estimado > custo e preço na Calculadora > produto > anúncio. O peso estimado pelo volume é aproximado; o valor real vem do fatiador.
+
+## Fases (cada uma termina com algo usável)
+1. Base nova: básico e avançado, impressora escolhida, linguagem, aro genérico, botão "Calcular preço". Vale para as 4 modalidades de hoje.
+2. Texto que vende: placa, letra com nome, topo de bolo, tag e QR code. Galeria de modelos prontos por ocasião.
+3. Imagem da pessoa: PNG/JPG em contorno, cortador, carimbo, litofania.
+4. Úteis: caixa, organizador, porta-copos, vaso.
+5. Peça pronta: nome em qualquer STL, furar, dividir com pinos.
+Página pública por modelo (Google) entra junto da fase 2, com a frente Dicas.
+
+## Para o dono decidir
+- Aro das canecas dele: recomendação é tirar do público e deixar só na conta dele. O público recebe um aro com medidas livres e texturas comuns.
+- Proteção do recurso pago: hoje a página do gerador fica num endereço aberto e o repositório é público.
