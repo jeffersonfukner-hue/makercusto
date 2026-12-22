@@ -48,3 +48,10 @@ Como usar:
 - Tipo sugerido: Filamentos ou Ajustes e cuidados
 - Caso real: bailarina em PETG Masterprint levando 4h52 com velocidades de 200 a 300 mm/s no perfil. O limite real era o fluxo máximo volumétrico em 5 mm³/s (uns 60 mm/s de verdade).
 - Ajustes: fluxo máximo 10 mm³/s, bico 245 °C (dentro da faixa do rolo), topo 4 camadas. Estimativa: 3h a 3h20. Conferir fios e brilho na primeira impressão; se piorar, 8 mm³/s.
+
+### 2026-12-22 · Teste só o encaixe antes de imprimir a peça inteira
+- Situação: a testar (`Clientes/one-voice/trofeu/trofeu-onevoice-microfone-v3.3mf`, plate "teste-encaixe")
+- Complementa: `folga-de-encaixe` (e conversa com `cortar-peca`)
+- Caso real: o microfone do troféu leva 1h34 e o encaixe com o conector era a parte que dava problema. Em vez de imprimir tudo para descobrir, o arquivo ganhou uma plate só com os 10 mm de cima do microfone (o garfo) e um conector: 11 min e 1 g.
+- Como fazer: cortar a peça na mesma posição em que ela vai ser impressa (o corte vira a base plana na mesa), manter só a região do encaixe e imprimir junto com a outra peça. Assim o teste sai com a mesma orientação, camada e folga da peça final.
+- Ajustes da peça final que o teste valida: microfone com o garfo para cima e 15° de inclinação (faces do encaixe quase verticais, saem como parede), camada 0,12, suporte em árvore só a partir da mesa embaixo da ponta, interface de 3 camadas e distância de 0,24 mm; conector em pé, sem suporte, 4 paredes, 100%.
