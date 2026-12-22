@@ -268,14 +268,15 @@ const refazer=()=>{montar();desenhar();guardar()};
 const num=(k,rot,min,max,passo,un='mm',i)=>({t:'num',k,rot,min,max,passo,un,i});
 function grupos(){
  const m=M(),l=S.modelo==='letra',c=S.modelo==='chaveiro',v=V();
+ const tamTex=num('texTam','Tamanho do desenho',2,l?50:30,.5,'mm','Tamanho de uma repetição. Desenho muito miúdo some na impressão: com bico de 0,4 mm, comece em 4 mm ou mais.');
  if(S.modo==='basico')return[
   ['texto','Texto',[{t:'txt'}]],['estilo','Letra',[{t:'fonte'}]],
-  ...(m.formas.length?[['forma','Forma',[{t:'forma'}]]]:[]),['tamanho','Tamanho',[{t:'tam'}]],['textura','Textura',[{t:'tex'}]],['cor','Cores',[{t:'cor',k:'corP',rot:'Peça'},{t:'cor',k:'corN',rot:'Nome'}]]];
+  ...(m.formas.length?[['forma','Forma',[{t:'forma'}]]]:[]),['tamanho','Tamanho',[{t:'tam'}]],['textura','Textura',[...(v.textura!=='lisa'?[tamTex]:[]),{t:'tex'}]],['cor','Cores',[{t:'cor',k:'corP',rot:'Peça'},{t:'cor',k:'corN',rot:'Nome'}]]];
  return[
   ['texto','Letra',[{t:'txt'},{t:'fonte'},num('letra','Altura da letra',4,l?70:40,.5),num('espaco','Espaço entre letras',-3,8,.1,'mm','Negativo junta as letras. Bom para letra cursiva, que precisa ficar encostada.'),num('relevo','Relevo',.4,l?12:4,.2,'mm','Quanto o nome sobe da peça. Com textura, conta a partir do ponto mais alto dela.')]],
   ['forma','Forma',[...(m.formas.length?[{t:'forma'}]:[]),...(l?[num('alt','Altura da inicial',50,200,1)]:[num('larg','Largura',30,220,1),num('alt','Altura',14,90,1)]),num('esp','Espessura',l?6:2,l?40:8,.2),...(v.forma==='Retângulo'?[num('canto','Cantos arredondados',0,20,.5)]:[])]],
   ...(c?[['furo','Furo',[{t:'liga',k:'furo',rot:'Furo para a argola'},...(v.furo?[num('furoD','Diâmetro do furo',2.5,8,.5)]:[])]]]:[]),
-  ['textura','Textura',[...(v.textura!=='lisa'?[num('texTam','Tamanho do desenho',2,l?50:30,.5,'mm','Tamanho de uma repetição. Desenho muito miúdo some na impressão: com bico de 0,4 mm, comece em 4 mm ou mais.'),num('texProf','Altura do relevo',.2,2,.1,'mm','Quanto a textura sobe. De 0,4 a 0,8 mm já aparece bem.'),{t:'liga',k:'texInv',rot:'Inverter relevo',i:'O que era alto fica baixo, e o contrário.'}]:[]),{t:'tex'}]],
+  ['textura','Textura',[...(v.textura!=='lisa'?[tamTex,num('texProf','Altura do relevo',.2,2,.1,'mm','Quanto a textura sobe. De 0,4 a 0,8 mm já aparece bem.'),{t:'liga',k:'texInv',rot:'Inverter relevo',i:'O que era alto fica baixo, e o contrário.'}]:[]),{t:'tex'}]],
   ['cor','Cores',[{t:'cor',k:'corP',rot:'Peça'},{t:'cor',k:'corN',rot:'Nome'}]],
   ['imprimir','Impressão',[{t:'cfg'},...CFG.map(([k,rot,a,b,p,un,i])=>({...num(k,rot,a,b,p,un,i),cfg:true})),{t:'liga',k:'ferro',rot:'Passar a ferro',cfg:true,i:'O bico passa de novo por cima da última camada e alisa. Só funciona em topo plano: com textura, fica desligado.'}]]]}
 const pt=n=>typeof n==='number'?n.toLocaleString('pt-BR',{maximumFractionDigits:2}):n;
