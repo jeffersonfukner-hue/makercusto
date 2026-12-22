@@ -91,3 +91,38 @@ Página pública por modelo (Google) entra junto da fase 2, com a frente Dicas.
 ## Para o dono decidir
 - Aro das canecas dele: recomendação é tirar do público e deixar só na conta dele. O público recebe um aro com medidas livres e texturas comuns.
 - Proteção do recurso pago: hoje a página do gerador fica num endereço aberto e o repositório é público.
+
+## Decisões do dono em 22/12/2026 (noite)
+- Terá nome próprio. "Personalizador" fica provisório.
+- Dois produtos que se completam: vende separado e também dentro do MakerCusto. Quem tem um pode adicionar o outro. Preço fica para depois.
+- Prioridade: ficar bonito, simples e funcional antes de falar de venda.
+
+## Layout novo (protótipo para o dono testar: https://claude.ai/artifact/VrwigAgMWKVN6wpFWKesew)
+O protótipo tem 3D de verdade (chaveiro, placa de mesa e letra com nome), mas não gera arquivo.
+- Tela cheia: a peça ocupa tudo e nunca rola. Só o painel rola. Em cima: modelo, desfazer, centralizar e Baixar, sempre à vista.
+- Computador: painel fino flutuando à esquerda, que pode ser escondido.
+- Celular, básico: painel baixo com uma escolha por vez (Texto, Letra, Forma, Tamanho, Cores), sem rolar a página.
+- Celular, avançado: o painel abre até a metade; puxar para cima abre inteiro e aparece "Ver a peça"; tocar fora fecha e aparece "Configurações".
+- Arrastar um controle: some tudo menos ele, e a peça muda ao vivo por trás.
+- Campos finos: nome à esquerda, número editável à direita, linha fina embaixo. Sem caixas nem botões - e +.
+- Cores: bolinhas pequenas numa linha só, dentro do painel.
+- A mesa quadriculada (1 cm por quadrado) dá noção de tamanho.
+- Se aprovado, os controles (campo fino, painel, transparência) viram componentes registrados em `docs/PADROES.md`.
+
+## Como vira dois produtos sem duplicar código (proposta)
+- Um motor só (geometria e arquivo .3mf) e uma tela só, usados nos dois lugares. Corrigiu em um, corrigiu nos dois.
+- Mesmo login e mesmo banco. A conta passa a ter acessos separados: MakerCusto, personalizador ou os dois.
+- Sozinho: endereço e marca próprios, com tela inicial de modelos. No MakerCusto: item do menu que abre em tela cheia.
+- Ponte entre eles: "Calcular preço" manda a peça para a Calculadora. Quem não tem o MakerCusto vê o convite ali, e quem não tem o personalizador vê o convite no produto.
+
+## Nome (busca rápida na web em 22/12; não substitui consulta ao INPI e ao Registro.br)
+- Sugestão: MakerMolde. Forma família com MakerCusto (um cria, o outro calcula) e nada igual apareceu na busca.
+- Reserva: MakerForma. Também sem resultado igual.
+- Descartados: MakerCria (existe a Cria Maker, de educação maker) e Cria3D (já é empresa de impressão 3D).
+
+## Ordem de trabalho revista (substitui a fase 1 acima)
+1. Dono testa o protótipo e diz o que muda. Escolhe o nome.
+2. Tela nova com o motor atual: chaveiro e palavra decorativa primeiro, depois peças redondas e ajustar peça. A tela antiga só sai quando a nova fizer tudo que ela faz, incluindo lote, perfis e linhas.
+3. Impressora escolhida, configuração neutra, aro genérico, botão "Calcular preço".
+4. Acesso separado por produto e proteção do gerador.
+5. Modelos novos: placa, letra com nome, topo de bolo, tag, QR code. Depois imagem, úteis e peça pronta, como nas fases acima.
