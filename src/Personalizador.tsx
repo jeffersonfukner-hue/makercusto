@@ -34,6 +34,8 @@ export const MODALIDADES: (Atalho & { chave: Modalidade })[] = [
 ]
 // Caneca (22/12/2026, dono): os aros são produto dele, então por enquanto só a conta do dono vê. No gerador, a mesma regra (COM_AROS).
 export const MODALIDADE_CANECA: Atalho & { chave: Modalidade } = { chave: 'caneca', nome: 'Caneca', sub: 'Aro reto, cônico ou personalizado, com o nome', icone: ICONES.aro, href: '#/personalizador?m=caneca', selo: 'Só você' }
+// MakerMolde (22/12/2026): protótipo do layout novo, em tela cheia, fora da moldura. Ainda não gera arquivo.
+export const PROTOTIPO: Atalho = { nome: 'MakerMolde', sub: 'Protótipo em construção: o layout novo, com texturas. Ainda não gera arquivo.', icone: ICONES.palavra, href: './ferramentas/makermolde/index.html', largo: true, selo: 'Novo layout' }
 export const modalidadesDe = (dono: boolean) => (dono ? [MODALIDADE_CANECA, ...MODALIDADES] : MODALIDADES)
 export const modalidadeDoEndereco = (hash: string, dono = false): Modalidade | null => {
   const m = new URLSearchParams(hash.split('?')[1] ?? '').get('m')
@@ -79,7 +81,7 @@ export function Personalizador({ email, dono = false }: { email: string | null; 
       ) : (
         <section className="inicio-bloco" aria-labelledby="personalizador-escolha">
           <h2 id="personalizador-escolha">O que você quer personalizar?</h2>
-          <GradeAtalhos itens={modalidadesDe(dono)} />
+          <GradeAtalhos itens={[PROTOTIPO, ...modalidadesDe(dono)]} />
           <p className="note">Mais modalidades entram aqui com o tempo. Tem uma ideia? Use "Sugerir melhoria".</p>
         </section>
       )}

@@ -126,3 +126,38 @@ O protótipo tem 3D de verdade (chaveiro, placa de mesa e letra com nome), mas n
 3. Impressora escolhida, configuração neutra, aro genérico, botão "Calcular preço".
 4. Acesso separado por produto e proteção do gerador.
 5. Modelos novos: placa, letra com nome, topo de bolo, tag, QR code. Depois imagem, úteis e peça pronta, como nas fases acima.
+
+## Decisões do dono em 22/12/2026 (depois do primeiro protótipo)
+- **Nome: MakerMolde.** Falta conferir INPI e domínio antes de divulgar.
+- **Caneca:** só na conta do dono por enquanto (feito: atalho "Caneca", só para `sou_dono`). Depois ela entra inteira, otimizada, como um extra a oferecer. A forma de vender ainda vai ser estudada.
+- **Um layout só** para todas as áreas, inclusive a caneca. Tudo o que já existe será remodelado nele.
+- **Texturas em todas as áreas**, prontas e por imagem da pessoa.
+- **Explicação sempre no "i":** mouse em cima abre a dica; clicar abre o texto embaixo do campo.
+- **Impressão sugerida por tipo de peça** ou a da pessoa. Mudou, o app mostra o sugerido ao lado.
+- **Salvar sempre com janela:** nome sugerido editável, resumo do que mudou (quem quiser abre) e aviso quando a impressão saiu do sugerido. Depois de salvar, mostra o que foi salvo; mexeu de novo, aparece "não salvo".
+- Protótipo no app: Personalizador > MakerMolde (`public/ferramentas/makermolde/`), com a faixa "Protótipo em construção". Ainda não gera arquivo.
+
+## Texturas prontas (14 no protótipo, `texturas.js`)
+- Animais: escamas, crocodilo, zebra. Plantas: folhas, madeira, bambu. Florais: flores, arabesco (as "voltinhas"). Geométricas: losangos, colmeia, pirâmides, ondas. Tecidos: trançado, tricô.
+- Cada uma é uma conta matemática própria, sem imagem nem direito de terceiro. Ajustes: tamanho do desenho, altura e inverter.
+- Imagem da pessoa: PNG ou JPG em tons de cinza (claro sobe, escuro desce), sem sair do aparelho. Imagem sem contraste é recusada com explicação.
+
+## Impressão sugerida por tipo de peça (pesquisa de 22/12/2026; ponto de partida, falta imprimir)
+| Tipo | Camada | Paredes | Topo | Preenchimento | Outros |
+|---|---|---|---|---|---|
+| Topo liso (chaveiro, placa, tag) | 0,18 | 3 | 5 | 15% | Passar a ferro em todos os topos. Valores do dono aprovados na Kobra X (10%, 0,2 mm, 60 mm/s) |
+| Textura nítida | 0,12 | 3 | 6 | 15% | Sem ferro: ele só funciona em topo plano |
+| Orgânica (bonecos, animais) | 0,12 | 3 | 5 | 10% | Suporte em árvore |
+| Redonda (base, aro) | 0,20 | 3 | 5 | 10% cúbico adaptativo | Costura atrás (já usado pelo dono) |
+| Útil, que sofre esforço | 0,20 | 4 | 5 | 20% | Mais parede antes de mais preenchimento |
+| Litofania | 0,12 | só paredes ou 100% | - | 100% | Em pé e devagar |
+| Decorativa grande | 0,20 | 3 | 5 | 10% | - |
+- Fontes: wiki do Bambu Lab (ferro só em topo plano), wiki do OrcaSlicer (uma parede no topo ajuda letras), Prusa (paredes mandam na resistência; 10 a 20% de preenchimento), QIDI (litofania), All3DP e perfis de autores do MakerWorld (orgânicas).
+- Para o ferro, outros guias indicam mais devagar e linhas mais juntas (15 a 30 mm/s, 0,1 mm). Vale um teste lado a lado com o valor do dono.
+- Cada linha vira oficial só depois de uma impressão aprovada. Até lá o app mostra "sugerida, em teste".
+- Velocidade e temperatura ficam com o perfil da impressora e do filamento da pessoa, para não quebrar em outra máquina.
+
+## Regras para não dar erro (valem para a tela nova)
+- Antes de liberar o arquivo, conferir a malha (fechada, sem parte solta) e as medidas mínimas. Não passou: diz o que mudar, não entrega arquivo ruim.
+- Cada modelo tem teste automático que gera o arquivo com medidas pequenas, grandes e nomes difíceis (acento, uma letra, 24 letras).
+- Abrir os arquivos no OrcaSlicer, Bambu Studio e Anycubic Slicer Next antes de tirar o "em construção".

@@ -808,3 +808,8 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Acesso: função `acesso_lab()` e tabela `lab_acesso` (migração `20261221230000_laboratorio`). Não dá a Área administrativa.
 - "Usar dados de exemplo" abre o Laboratório com a oficina da demonstração, porque o sócio trabalha nos dados reais do dono.
 - Entregas do sócio entram na `main` sem aprovação item por item, desde que fiquem em `src/lab` e passem em `npm run lab:conferir`. Dono aprova o conjunto usando.
+
+## MakerMolde (22/12/2026, decisões do dono)
+- O Personalizador vai virar o MakerMolde, produto vendido sozinho ou junto do MakerCusto. Plano, layout, texturas e impressão sugerida em `docs/PLANO_PERSONALIZADOR.md`.
+- Aros da caneca saem do público: atalho "Caneca" só para o dono. "Peças redondas" passa a trabalhar com o modelo que a pessoa envia. O gerador só mostra os aros quando a tela do app avisa que é o dono (`__makercustoAros`). Isso esconde da tela, mas os arquivos dos aros continuam em `public/` e no histórico do repositório público.
+- Protótipo do layout novo em `public/ferramentas/makermolde/`, aberto pelo Personalizador. Não gera arquivo.
