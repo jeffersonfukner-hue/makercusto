@@ -21,6 +21,7 @@ Este arquivo vale para qualquer ferramenta ou pessoa que trabalhe neste reposit�
 - Entregue o lote completo de cada implementação sem esperar eu dizer "vai". Nem sempre estou na frente do computador.
 - Não pare o que está fazendo para atender uma mensagem que eu mandar no meio do trabalho. Termine o lote em andamento e trate a mensagem depois. Só interrompa se eu disser "faça agora".
 - "Ok" e "continue" não autorizam merge, deploy, domínio, gasto ou mudança de banco fora do combinado. Esses passos precisam de autorização específica minha.
+- Eu vou mandando ideias conforme lembro. Sem "faça isso primeiro", a ideia vai para a fila (`docs/FILA.md`) e o trabalho em andamento continua. Só faça na hora se for parte do que já está sendo feito. O que parecer inconsistente ou inviável também entra lá, em "Perguntar ao dono", com o motivo. Quando eu perguntar o que falta, responda por essa lista.
 - Ideia fora do escopo atual vai para `docs/DECISOES.md` como "depois". Não implemente na hora.
 - Começar simples e evoluir uma seção por vez. Cada seção termina com algo que eu consiga usar.
 - Não testo cada passo. Uso o projeto no dia a dia (teste real) e, em um momento combinado, faço um teste guiado. Quando eu pedir, prepare um roteiro de perguntas e respostas (Q&A) em `docs/QA.md`.

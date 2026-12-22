@@ -211,7 +211,7 @@ let gerando=false,ficou=false;
 function montar(modo='previa'){
  if(gerando){ficou=true;return}
  const v=V();matP.color.set(v.corP).convertSRGBToLinear();matN.color.set(v.corN).convertSRGBToLinear();
- let q;try{q=Motor.montar(W,FONTES,S.modelo,v,textoVista(),altura(v),modo,{img:S.img})}catch(e){console.error(e);q={erros:['Não consegui montar com essas medidas. Desfaça o último ajuste.'],avisos:[],objs:[]}}
+ let q;try{q=Motor.montar(W,FONTES,S.modelo,v,textoVista(),altura(v),modo,{img:S.img,colar:S.troca==='colar'})}catch(e){console.error(e);q={erros:['Não consegui montar com essas medidas. Desfaça o último ajuste.'],avisos:[],objs:[]}}
  falha=q.erros;const av=q.avisos;$('avisos').replaceChildren(...falha.map(t=>el('p',{className:'e',textContent:t})),...(falha.length?[]:av.filter(t=>t!=='letra diminuiu para caber').slice(0,2).map(t=>el('p',{textContent:t}))));
  if(falha.length){Motor.limpar();return}
  peca.traverse(o=>o.geometry&&o.geometry.dispose());peca.clear();
@@ -384,7 +384,7 @@ function salvar(){
  j.replaceChildren(el('h2',{id:'janT',textContent:'Salvar arquivo'}),el('label',{htmlFor:'nomeArq',textContent:'Nome do arquivo'}),el('div',{className:'nomeArq'},nome,fim),volta,
   el('dl',{className:'res'},...[['Peça',`${M().nome}, ${$('medida').textContent.split(' · ')[0]}`],...(S.lote?[['Quantidade',`${nomesLote().length} nomes`]]:[]),['Textura',v.textura==='lisa'?'Lisa':v.textura==='minha'?'Minha imagem':TX[v.textura].nome],['Impressão',cg.length?'Minha':`Sugerida: ${g.nome}`]].flatMap(([a,b])=>[el('dt',{textContent:a}),el('dd',{textContent:b})])),
   sel('sMesa','Impressora',[...(S.mesa?[]:[['','Escolher']]),...MESAS.map(([a,b])=>[a,`${b} (${a} mm)`])],S.mesa||'',x=>S.mesa=+x),
-  sel('sTroca','Troca de cor',Object.entries(TROCAS),S.troca,x=>S.troca=x),
+  sel('sTroca','Troca de cor',Object.entries(TROCAS),S.troca,x=>{S.troca=x;montar();desenhar()}),
   sel('sForm','Formato',[['3mf','.3mf, com a configuração'],['stl','STL, só a peça']],S.formato,x=>{S.formato=x;fim.textContent=ext()}),
   el('div',{style:'height:14px'}),
   ...(cg.length?[el('p',{className:'alerta',textContent:`Você mudou ${cg.length} ${cg.length>1?'itens':'item'} da impressão sugerida. Quer manter assim?`})]:[]),

@@ -124,6 +124,22 @@ describe('MakerMolde: motor', () => {
   }, 60000)
 })
 
+describe('MakerMolde: acento e pingo', () => {
+  it('encostam na letra em todas as fontes, sem sumir dentro dela', () => {
+    for (const [nome, f] of Object.entries(fontes)) for (const c of 'ijÁÀÂÃÉÊÍÓÔÕÚÜÑÇáàâãéêíóôõúüñç!?') {
+      const g = Motor.linha(w, f, c, 100, 0, true), solta = Motor.linha(w, f, c, 100, 0)
+      expect([nome, c, g.cs.decompose().length]).toEqual([nome, c, 1])
+      expect([nome, c, g.cs.area() > solta.cs.area() * 0.93]).toEqual([nome, c, true])
+    }
+    Motor.limpar()
+  })
+  it('palavra e inicial com acento saem numa peça só', () => {
+    for (const palavraG of ['Família', 'Fé', 'GRATIDÃO', 'Jói!', 'BOM DIA']) for (const palFonte of Object.keys(fontes)) expect([palavraG, palFonte, final('palavra', { ...palavra, palavra: palavraG, palFonte, dy: 0 }, '').objs[0].partes[0].m.decompose().length]).toEqual([palavraG, palFonte, 1])
+    for (const n of ['Ígor', 'Ângela', 'Érica', 'Çelik']) expect(final('letra', letra, n).objs[0].partes[0].m.decompose().length).toBe(1)
+    Motor.limpar()
+  }, 60000)
+})
+
 describe('MakerMolde: imagem da pessoa', () => {
   // Desenha direto nos pixels: anel com um ponto separado.
   const desenho = (n, fundo, tinta) => { const px = new Uint8ClampedArray(n * n * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const d = Math.hypot(x - n / 2, y - n / 2), c = (d < n * 0.35 && d > n * 0.2) || Math.hypot(x - n * 0.92, y - n * 0.5) < n * 0.05; px.set(c ? tinta : fundo, (y * n + x) * 4) } return px }
