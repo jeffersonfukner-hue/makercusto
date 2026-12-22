@@ -384,7 +384,11 @@ if(/\/ferramentas\//.test(location.pathname))$('sair').hidden=false;
  st.textContent=Object.entries(arq).map(([f,q],i)=>`@font-face{font-family:"P ${f}";src:url(${q}.woff);font-display:swap}`).join('');document.head.append(st)}
 let ti;addEventListener('resize',()=>{clearTimeout(ti);ti=setTimeout(()=>{painel();enquadrar(false)},60)});
 const ro=new MutationObserver(tema);ro.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',tema);
-const inicia=()=>{S.salvo=S.salvo||{};for(const k in S.v)if(S.v[k].textura==='minha'&&!minha)S.v[k].textura='lisa';montar();painel();tema();enquadrar(true);$('carga').remove()};
+/* Dados guardados por uma versão anterior podem não ter campos novos: completa com o padrão e descarta valor do tipo errado. */
+const arruma=d=>{const v={};for(const k in MODELOS){const i=MODELOS[k].ini,g=d.v&&d.v[k]||{};v[k]={...i};for(const c in i)if(c in g&&(c==='cfg'?g.cfg&&typeof g.cfg==='object'&&CFG.every(q=>Number.isFinite(g.cfg[q[0]])):typeof g[c]===typeof i[c]&&(typeof g[c]!=='number'||Number.isFinite(g[c]))))v[k][c]=g[c];
+  const z=v[k];if(z.textura!=='lisa'&&!TX[z.textura]&&!(z.textura==='minha'&&minha))z.textura='lisa';if(!FONTES[z.fonte])z.fonte=i.fonte;if(MODELOS[k].formas.length&&!MODELOS[k].formas.includes(z.forma))z.forma=i.forma}
+ return{modelo:MODELOS[d.modelo]?d.modelo:'chaveiro',modo:d.modo==='avancado'?'avancado':'basico',aba:d.aba||'texto',painel:['meia','cheia','fechado'].includes(d.painel)?d.painel:'meia',salvo:d.salvo&&typeof d.salvo==='object'?d.salvo:{},v}};
+const inicia=()=>{S=arruma(S);lista();montar();painel();tema();enquadrar(true);$('carga').remove()};
 const hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=>S);
 const volta=d=>{if(d&&d.v&&MODELOS[d.modelo])S=d;inicia()};
 if(hot&&hot.ready)hot.ready(volta);else volta(hot&&hot.data);
