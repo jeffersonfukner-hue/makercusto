@@ -492,10 +492,19 @@ export function ajustar(w, peca, passos) {
  *  Prefere divisão exata; o primeiro da lista marcado com `bom` é o recomendado. */
 export function dividir(total, max, firme = max) {
   const t = Math.max(1, Math.round(total)), k0 = Math.ceil(t / max), tudo = [];
-  for (let k = k0; k <= Math.min(t, 100, k0 + 60); k++) { const cada = Math.ceil(t / k), sobra = cada * k - t; if (!tudo.some((x) => x.cada === cada)) tudo.push({ caixas: k, cada, sobra, exata: !sobra }); }
+  for (let k = k0; k <= Math.min(t, Math.max(100, k0), k0 + 60); k++) { const cada = Math.ceil(t / k), sobra = cada * k - t; if (!tudo.some((x) => x.cada === cada)) tudo.push({ caixas: k, cada, sobra, exata: !sobra }); }
   const l = tudo.filter((x) => x.exata), bom = l.find((x) => x.cada <= firme) || tudo.find((x) => x.cada <= firme) || tudo[0], fica = new Set([tudo[0], bom]);
   for (const x of l) if (fica.size < 5 && x.cada > 1) fica.add(x); for (const x of tudo) if (fica.size < 3) fica.add(x);
   return [...fica].sort((a, b) => a.caixas - b.caixas).map((x) => ({ caixas: x.caixas, cada: x.cada, sobra: x.sobra, bom: x === bom }));
+}
+
+/** Uma mesa cheia (dono, 23/12/2026): o arquivo leva o que cabe numa mesa, e a pessoa repete a impressão. grupos: o que vai junto em cada mesa
+ *  (ex.: [[caixa, tampa]] ou, com as tampas à parte, [[caixa], [tampa]]). Devolve uma mesa por grupo, sempre com a mesma quantidade. */
+export function mesaCheia(grupos, qtd, mesa) {
+  const monta = (g, n) => distribuir(Array.from({ length: n }, () => g.map((o) => ({ ...o }))).flat(), mesa); let n = qtd;
+  for (const g of grupos) { const um = monta(g, 1); if (um.erro) return um; if (um.mesas.length > 1) return { erro: 'A caixa e a tampa não cabem juntas na mesa. Use "Tampas em outra mesa".' };
+    n = Math.min(n, Math.ceil(monta(g, n).mesas[0].length / g.length)); while (n > 1 && monta(g, n).mesas.length > 1) n--; }
+  return { mesas: grupos.map((g) => monta(g, n).mesas[0]), n, vezes: Math.ceil(qtd / n), resto: qtd % n };
 }
 
 /* ---------- alfabeto ---------- */

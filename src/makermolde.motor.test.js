@@ -208,10 +208,16 @@ describe('MakerMolde: caixas', () => {
     if (!i) faz({ ...cx, formaC: 'Hexágono', cantoC: 0 }, texturas[0].h)
     Motor.limpar()
   }, 60000)
+  it('mesa cheia: só o que cabe, tampas juntas ou à parte, e quantas vezes repetir', () => {
+    const [c, t] = faz(cx).objs, conta = (m, id) => m.filter((i) => i.o.id === id).length, a = Motor.mesaCheia([[c, t]], 40, 256), b = Motor.mesaCheia([[c], [t]], 40, 256)
+    expect(a.mesas.length).toBe(1); expect([conta(a.mesas[0], 'caixa'), conta(a.mesas[0], 'tampa')]).toEqual([a.n, a.n]); expect(a.vezes * a.n - (a.resto ? a.n - a.resto : 0)).toBe(40); expect(b.mesas.length).toBe(2); expect(b.n).toBeGreaterThan(a.n); expect([conta(b.mesas[0], 'caixa'), conta(b.mesas[0], 'tampa'), conta(b.mesas[1], 'tampa')]).toEqual([b.n, 0, b.n])
+    for (const m of [...a.mesas, ...b.mesas]) for (const i of m) { const k = Motor.caixa(i.o); for (const [p, q] of [[i.x + k.min[0], i.x + k.max[0]], [i.y + k.min[1], i.y + k.max[1]]]) { expect(p).toBeGreaterThan(4.9); expect(q).toBeLessThan(251.1) } }
+    expect(Motor.mesaCheia([[c, t]], 1, 256)).toMatchObject({ n: 1, vezes: 1, resto: 0 }); expect(Motor.mesaCheia([[c, t]], 3, 80).erro).toMatch(/outra mesa/); expect(Motor.mesaCheia([[c], [t]], 3, 80).n).toBe(1); expect(Motor.mesaCheia([[c]], 3, 40).erro).toMatch(/não cabe/); Motor.limpar()
+  })
   it('dividir em embalagens: tudo cabe, prefere conta exata e recomenda uma', () => {
     const l = Motor.dividir(100, 48, 28); expect(l.map((x) => `${x.caixas}x${x.cada}`)).toEqual(['3x34', '4x25', '5x20', '10x10', '20x5']); expect(l.find((x) => x.bom).caixas).toBe(4)
     expect(Motor.dividir(10, 48, 28)[0]).toEqual({ caixas: 1, cada: 10, sobra: 0, bom: true })
-    for (const t of [1, 2, 7, 30, 97, 101, 250, 1000]) for (const max of [1, 5, 37, 56]) { const d = Motor.dividir(t, max, 20); expect(d.filter((x) => x.bom).length).toBe(1); for (const x of d) if (t / max <= 100) expect([x.caixas * x.cada - x.sobra, x.cada <= max]).toEqual([t, true]) }
+    for (const t of [1, 2, 7, 30, 97, 101, 250, 1000]) for (const max of [1, 5, 37, 56]) { const d = Motor.dividir(t, max, 20); expect(d.filter((x) => x.bom).length).toBe(1); for (const x of d) expect([x.caixas * x.cada - x.sobra, x.cada <= max]).toEqual([t, true]) }
   })
   it('por peça: 10 chaveiros de 50 x 50 x 4,4 cabem empilhados', () => {
     expect(Motor.medidasCaixa({ ...cx, porPeca: true })).toEqual({ larg: 52, prof: 52, alt: 45 })
