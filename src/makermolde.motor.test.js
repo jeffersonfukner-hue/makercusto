@@ -2,7 +2,7 @@
 // Motor do MakerMolde: gera as peças de verdade (com a biblioteca Manifold) e confere se dá para imprimir.
 import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import * as Motor from '../public/ferramentas/makermolde/motor.js'
 import { contornoDaImagem } from '../public/ferramentas/makermolde/imagem.js'
 import carregar from '../public/ferramentas/personalizador/lib/manifold.js'
@@ -23,6 +23,9 @@ const letra = { ...base, alt: 120, esp: 16, letra: 38, relevo: 5, fonte: 'Pacifi
 const palavra = { ...base, larg: 180, esp: 20, letra: 20, relevo: 3, fonte: 'Pacifico', furo: false, palavra: 'ORE', palFonte: 'Montserrat', junta: -6, baseReta: true, giro: 8, dx: 18, dy: -6 }
 const cfg = { camada: 0.2, paredes: 3, topo: 5, ench: 15, ferro: true }
 const final = (m, v, t, h = null, op = {}) => { const r = Motor.montar(w, fontes, m, v, t, h, 'final', op); expect(r.erros).toEqual([]); expect(Motor.conferir(r.objs)).toEqual([]); return r }
+
+// As contas são síncronas: esta pausa deixa o vitest respirar entre um teste e outro.
+afterEach(() => new Promise((f) => setTimeout(f)))
 
 describe('MakerMolde: motor', () => {
   it('todas as formas saem fechadas e com a medida pedida', () => {
