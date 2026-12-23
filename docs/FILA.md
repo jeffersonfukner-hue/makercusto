@@ -35,9 +35,9 @@ Hoje: cada modelo guarda só o último ajuste, no navegador daquele aparelho. Tr
 ### Caixas: a segunda parte
 A primeira versão está pronta (22/12/2026, ver DECISOES). Falta imprimir para acertar a folga (0,2 mm de cada lado) e o tamanho médio do chaveiro do dono.
 Depois:
-- Tampa que também empilha (hoje, com tampa, a de cima só apoia). Tampa solta por cima.
+- Tampa que também empilha (hoje, com tampa, a de cima só apoia). Tampa solta por cima. Logo na lateral, só em parede reta (hoje vai na tampa).
 - Paredes diferentes: côncava, convexa, em triângulos, torcida, texturizada.
-- Divisórias, gaveta, tampa com nome ou logo, encaixe lateral de uma caixa na outra.
+- Divisórias, gaveta, encaixe lateral de uma caixa na outra.
 
 ### Novidades aos poucos (dono, 22/12)
 - Deixar recursos prontos e liberar com o tempo para quem paga, cada um com vídeo no Instagram e no YouTube. As paredes diferentes e o encaixe lateral das caixas são bons candidatos.

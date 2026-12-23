@@ -215,6 +215,10 @@ Sétimo lote (22/12/2026), feito:
 - **Lâmpada** na barra do topo: apaga a luz de cima e a sombra em todos os modelos.
 - Tudo saiu do layout antigo. Lá só resta a caneca, para o dono, até a nova passar na impressão.
 
+Embalagem (22/12/2026, dono):
+- "Fazer embalagem" fica na primeira aba do chaveiro. A pessoa diz quantos chaveiros tem no total e o app sugere como dividir (100 = 4 de 25), ou ela escolhe quantos vão em cada uma. A caixa sai na altura certa, com tampa, e todas já vão no arquivo. A prévia mostra a mesa cheia. O máximo vem da altura da impressora (`ALTOS`).
+- **Logo na tampa**, em qualquer caixa: texto, imagem ou os dois. Baixo relevo de 0,6 mm (uma cor, sem custo a mais) ou outra cor rente à tampa, só nas primeiras camadas. A tampa imprime com o logo virado para a mesa.
+
 O que falta: `docs/FILA.md`.
 
 ## Depois (dono, 22/12/2026)

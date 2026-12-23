@@ -208,10 +208,25 @@ describe('MakerMolde: caixas', () => {
     if (!i) faz({ ...cx, formaC: 'Hexágono', cantoC: 0 }, texturas[0].h)
     Motor.limpar()
   }, 60000)
+  it('dividir em embalagens: tudo cabe, prefere conta exata e recomenda uma', () => {
+    const l = Motor.dividir(100, 48, 28); expect(l.map((x) => `${x.caixas}x${x.cada}`)).toEqual(['3x34', '4x25', '5x20', '10x10', '20x5']); expect(l.find((x) => x.bom).caixas).toBe(4)
+    expect(Motor.dividir(10, 48, 28)[0]).toEqual({ caixas: 1, cada: 10, sobra: 0, bom: true })
+    for (const t of [1, 2, 7, 30, 97, 101, 250, 1000]) for (const max of [1, 5, 37, 56]) { const d = Motor.dividir(t, max, 20); expect(d.filter((x) => x.bom).length).toBe(1); for (const x of d) if (t / max <= 100) expect([x.caixas * x.cada - x.sobra, x.cada <= max]).toEqual([t, true]) }
+  })
   it('por peça: 10 chaveiros de 50 x 50 x 4,4 cabem empilhados', () => {
     expect(Motor.medidasCaixa({ ...cx, porPeca: true })).toEqual({ larg: 52, prof: 52, alt: 45 })
     expect(Motor.medidasCaixa({ ...cx, porPeca: true, formaC: 'Círculo' }).larg).toBeCloseTo(72.7, 1)
   })
+  it('logo na tampa: baixo relevo ou outra cor, rente à mesa, legível com a tampa virada', () => {
+    const v = { ...base, ...cx, letra: 16, fonte: 'Anton', corN: '#ffffff' }, faz = (o, img = null) => { const r = Motor.caixote(w, { ...v, ...o }, null, 'final', null, { fontes, img }); expect(r.erros).toEqual([]); expect(Motor.conferir(r.objs)).toEqual([]); return r.objs[1].partes }
+    const lisa = faz({ texto: '' })[0].m, [baixo] = faz({ texto: 'LI', marca: 'baixo' }), cor = faz({ texto: 'LI', marca: 'cor' }); expect(faz({ texto: 'LI', marca: 'baixo' }).length).toBe(1); expect(baixo.m.volume()).toBeLessThan(lisa.volume() - 20)
+    expect(cor.map((p) => p.nome)).toEqual(['Tampa', 'Nome']); expect(cor[0].m.volume() + cor[1].m.volume()).toBeCloseTo(lisa.volume(), 0); expect(cor[0].m.intersect(cor[1].m).volume()).toBeLessThan(0.01); expect(cor[1].m.boundingBox().min[2]).toBeCloseTo(0, 5); expect(cor[1].m.boundingBox().max[2]).toBeCloseTo(0.6, 5)
+    // Fechada (virada em torno de X), o pé do L aponta para a direita e fica embaixo.
+    const L = cor[1].m.rotate([180, 0, 0]).decompose().sort((a, b) => a.boundingBox().min[0] - b.boundingBox().min[0])[0], b = L.boundingBox(), topo = L.trimByPlane([0, 1, 0], b.max[1] - 2).boundingBox(); expect(b.max[0] - topo.max[0]).toBeGreaterThan(1.5); expect(Math.abs(topo.min[0] - b.min[0])).toBeLessThan(0.5)
+    expect(Motor.caixote(w, { ...v, texto: 'Aurora One Impressões', marca: 'baixo' }, null, 'final', null, { fontes }).avisos).toContain('letra diminuiu para caber')
+    for (const forma of ['Coração', 'Estrela', 'Pílula']) { const q = Motor.montar(w, fontes, 'chaveiro', { ...base, forma, larg: 60, alt: 40 }, 'Ana', null, 'final'), r = Motor.caixote(w, { ...v, formaC: 'Chaveiro', texto: 'Aurora', marca: 'cor' }, null, 'final', { fora: q.fora(), grosso: q.grosso }, { fontes }); expect(Motor.conferir(r.objs)).toEqual([]); expect(r.objs[1].partes.length).toBe(2); expect(r.objs[1].partes[0].m.decompose().length).toBeLessThan(12) }
+    Motor.limpar()
+  }, 60000)
   it('embalagem no formato do chaveiro: a pilha entra, a parede acompanha e a tampa fecha', () => {
     for (const forma of ['Pílula', 'Coração', 'Estrela', 'Contorno']) {
       const q = Motor.montar(w, fontes, 'chaveiro', { ...base, forma, larg: 60, alt: 40 }, 'Ana', null, 'final'), peca = { fora: q.fora(), grosso: q.grosso }, v = { ...cx, formaC: 'Chaveiro', parede: 1.2, empilha: false, itN: 5 }, r = faz(v, null, peca), c = r.objs[0].partes[0].m

@@ -362,7 +362,7 @@ function anel(w, nu, nz, reps, z0, z1, v, h, fora) {
   return anota(new w.Manifold(new w.Mesh({ numProp: 3, vertProperties: pos, triVerts: new Uint32Array(ix) })));
 }
 /** Caixa e tampa, na posição de imprimir. peca = { fora, grosso } do chaveiro, para a embalagem no formato dele. */
-export function caixote(w, v, h, modo = 'previa', peca = null) {
+export function caixote(w, v, h, modo = 'previa', peca = null, { fontes = null, img = null } = {}) {
   const avisos = [], m = medidasCaixa(v, peca), passos = modo === 'rapida' ? 3 : 8, pontos = modo === 'rapida' ? 7000 : modo === 'final' ? 120000 : 26000;
   if (v.formaC === 'Chaveiro' && !peca) return { erros: ['Monte o chaveiro primeiro: a embalagem usa o contorno dele.'], avisos, objs: [] };
   if (Math.min(m.larg, m.prof) < 8 || m.alt < 3) return { erros: ['A caixa ficou pequena demais. Aumente as medidas.'], avisos, objs: [] };
@@ -377,7 +377,21 @@ export function caixote(w, v, h, modo = 'previa', peca = null) {
   const objs = [{ id: 'caixa', nome: 'Caixa', partes: [{ nome: 'Caixa', cor: 'P', m: corpo }] }];
   if (v.tampa) { // Sai de cabeça para baixo; por isso o contorno vai espelhado, para encaixar depois de virar.
     const o = O.mirror([0, 1]), e = I.offset(-v.folga, 'Round', 2, 48).mirror([0, 1]), miolo = e.offset(-1.6, 'Round', 2, 48);
-    objs.push({ id: 'tampa', nome: 'Tampa', partes: [{ nome: 'Tampa', cor: 'P', m: chanfrado(w, o, 2, 0.4, modo === 'rapida' ? 1 : 4).add((miolo.isEmpty() ? e : e.subtract(miolo)).extrude(PLUGUE + 0.5).translate([0, 0, 1.5])) }] }); }
+    let tampa = chanfrado(w, o, 2, 0.4, modo === 'rapida' ? 1 : 4).add((miolo.isEmpty() ? e : e.subtract(miolo)).extrude(PLUGUE + 0.5).translate([0, 0, 1.5])); const partes = [];
+    // Logo ou nome na tampa: ela imprime com a face de fora na mesa, então o desenho entra nas primeiras camadas, rente e liso.
+    // Vai espelhado aqui porque a tampa também está: virada e fechada, lê certo.
+    const usaImg = img && v.img, texto = (v.texto || '').trim(), l = fontes && (texto || usaImg) ? bloco(w, fontes, v, texto, usaImg ? img : null) : null;
+    if (l && l.faltam.length) avisos.push(`Esta letra não tem: ${l.faltam.join(' ')}. Tire ou escolha outra letra.`);
+    if (l && l.cs) {
+      const area = O.offset(-2, 'Round', 2, 24), q = area.isEmpty() ? { e: 0 } : encaixa(w, area, l.w, l.h, 'tampa' + JSON.stringify([v.formaC, m, v.lados, v.cantoC, v.parede, v.formaC === 'Chaveiro' ? peca.fora.flat().slice(0, 40) : 0])), e = Math.min(1, q.e);
+      if (e < 0.05) avisos.push('O logo não cabe na tampa. Diminua ou use uma caixa maior.');
+      else {
+        const nome = l.cs.scale([e, e]).translate([q.x, q.y]), fundo = 0.6; if (e < 0.985) avisos.push('letra diminuiu para caber');
+        if (nome.offset(-0.2, 'Round', 2, 16).offset(0.2, 'Round', 2, 16).area() < nome.area() * 0.85) avisos.push('Há traços finos demais para bico de 0,4 mm. Aumente o logo ou a letra.');
+        tampa = tampa.subtract(nome.mirror([0, 1]).extrude(fundo + 0.5).translate([0, 0, -0.5]));
+        if (v.marca === 'cor') for (const c of porCor(w, v, l, nome, e, [q.x, q.y], usaImg && img.partes ? img : null)) partes.push({ nome: c.rot, cor: c.cor, hex: c.hex, m: c.cs.mirror([0, 1]).extrude(fundo) });
+      } }
+    objs.push({ id: 'tampa', nome: 'Tampa', partes: [{ nome: 'Tampa', cor: 'P', m: tampa }, ...partes] }); }
   if (v.parede < 0.8) avisos.push('Parede abaixo de 0,8 mm é uma linha só: quebra fácil.');
   if (emp && v.tampa) avisos.push('Com a tampa fechada, a caixa de cima apoia sem encaixar.');
   if (h && v.texTam < 3) avisos.push('Desenho da textura abaixo de 3 mm pode sumir na impressão.');
@@ -472,6 +486,16 @@ export function ajustar(w, peca, passos) {
   const b = m.boundingBox(), soltas = passos.length ? m.decompose().length : 1;
   if (soltas > 1) avisos.push(`A peça ficou em ${soltas} partes soltas. Confira na prévia se é isso que você quer.`);
   return { m, avisos, marcas, medida: [b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]] };
+}
+
+/** Jeitos de dividir um total em embalagens: [{ caixas, cada, sobra }]. max: quantas cabem numa. firme: até quantas a torre não fica fina demais.
+ *  Prefere divisão exata; o primeiro da lista marcado com `bom` é o recomendado. */
+export function dividir(total, max, firme = max) {
+  const t = Math.max(1, Math.round(total)), k0 = Math.ceil(t / max), tudo = [];
+  for (let k = k0; k <= Math.min(t, 100, k0 + 60); k++) { const cada = Math.ceil(t / k), sobra = cada * k - t; if (!tudo.some((x) => x.cada === cada)) tudo.push({ caixas: k, cada, sobra, exata: !sobra }); }
+  const l = tudo.filter((x) => x.exata), bom = l.find((x) => x.cada <= firme) || tudo.find((x) => x.cada <= firme) || tudo[0], fica = new Set([tudo[0], bom]);
+  for (const x of l) if (fica.size < 5 && x.cada > 1) fica.add(x); for (const x of tudo) if (fica.size < 3) fica.add(x);
+  return [...fica].sort((a, b) => a.caixas - b.caixas).map((x) => ({ caixas: x.caixas, cada: x.cada, sobra: x.sobra, bom: x === bom }));
 }
 
 /* ---------- alfabeto ---------- */
