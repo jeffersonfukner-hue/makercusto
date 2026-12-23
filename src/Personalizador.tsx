@@ -61,7 +61,7 @@ export const modalidadeDoEndereco = (hash: string, dono = false): Modalidade | n
   return modalidadesDe(dono).find((x) => x.chave === m)?.chave ?? null
 }
 
-export function Personalizador({ email, dono = false }: { email: string | null; dono?: boolean }) {
+export function Personalizador({ email, dono = false, onPreco }: { email: string | null; dono?: boolean; onPreco?: (p: PecaParaPreco) => void }) {
   const [feedback, setFeedback] = useState(false)
   const [modalidade, setModalidade] = useState(() => modalidadeDoEndereco(location.hash, dono))
   useEffect(() => {
@@ -89,7 +89,7 @@ export function Personalizador({ email, dono = false }: { email: string | null; 
     }
     return () => { delete w.__makercustoPerfis }
   }, [email])
-  if (molde) return <MoldeCheio molde={molde} />
+  if (molde) return <MoldeCheio molde={molde} onPreco={onPreco} />
   return (
     <>
       <div className="personalizador-aviso" role="note">
@@ -149,13 +149,21 @@ function Moldura({ modalidade, titulo }: { modalidade: Modalidade; titulo: strin
 
 // MakerMolde em tela cheia, por cima do app. A página pede daqui o limite do dia (__makercustoUso) e o jeito de baixar que não prende
 // o app no iPhone (__makercustoBaixar); o tema ela copia sozinha. O botão de voltar dela troca o endereço do app.
-function MoldeCheio({ molde }: { molde: Molde }) {
+/** O que o MakerMolde manda para a Calculadora: o peso é estimado, e o tempo só o fatiador sabe. */
+export type PecaParaPreco = { nome: string; gramas: number; pecas: number }
+
+function MoldeCheio({ molde, onPreco }: { molde: Molde; onPreco?: (p: PecaParaPreco) => void }) {
   useEffect(() => {
     const w = window as unknown as { __makercustoBaixar?: typeof baixarArquivo; __makercustoTema?: typeof trocarTema }
     const antes = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => { document.body.style.overflow = antes; delete w.__makercustoBaixar; delete w.__makercustoTema }
   }, [])
+  useEffect(() => {
+    const w = window as unknown as { __makercustoPreco?: (p: PecaParaPreco) => void }
+    if (onPreco) w.__makercustoPreco = onPreco
+    return () => { delete w.__makercustoPreco }
+  }, [onPreco])
   // Vai antes da moldura aparecer: a página lê isto ao abrir.
   ;(window as unknown as { __makercustoBaixar?: typeof baixarArquivo }).__makercustoBaixar = baixarArquivo
   ;(window as unknown as { __makercustoTema?: typeof trocarTema }).__makercustoTema = trocarTema

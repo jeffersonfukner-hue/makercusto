@@ -277,3 +277,14 @@ describe('MakerMolde: imagem da pessoa', () => {
     final('placa', { ...placa, img: true, imgPos: 'lado', imgAlt: 24 }, 'Oi', null, { img }); Motor.limpar()
   }, 60000)
 })
+
+describe('MakerMolde: peso estimado', () => {
+  it('cubo cheio pesa o volume, e com menos preenchimento pesa menos', () => {
+    const c = w.Manifold.cube([20, 20, 20], true), cheio = Motor.gramas(c, { ...cfg, ench: 100 }), leve = Motor.gramas(c, cfg)
+    expect(cheio).toBeCloseTo(9.92, 1); expect(leve).toBeGreaterThan(9.92 * 0.15); expect(leve).toBeLessThan(cheio * 0.7); c.delete()
+  })
+  it('o peso da placa fica perto do que o fatiador mostrou', () => {
+    const r = final('placa', { ...placa, tex: '' }, 'Oi'), g = r.objs[0].partes.reduce((s, x) => s + Motor.gramas(x.m, cfg), 0), vol = r.objs[0].partes.reduce((s, x) => s + x.m.volume(), 0) * 1.24 / 1000
+    expect(g).toBeGreaterThan(vol * 0.3); expect(g).toBeLessThanOrEqual(vol); Motor.limpar()
+  })
+})

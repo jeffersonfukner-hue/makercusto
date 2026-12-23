@@ -1,18 +1,17 @@
 # Fila de trabalho
 
 O que falta fazer, em ordem. Ideia nova do dono entra no fim, salvo "faça isso primeiro". Feito sai daqui e vai para `docs/DECISOES.md`.
-Atualizado em 22/12/2026.
+Atualizado em 23/12/2026.
 
 ## MakerMolde: fazer
 1. **Caneca, a segunda parte** (só na conta do dono): a caneca inteira, com os arquivos otimizados para imprimir mais rápido. Os aros já estão no layout novo (22/12/2026). Depende das respostas em "Perguntar ao dono". Quando a tela nova passar na impressão, tirar a "Caneca (tela antiga)".
-2. **Calcular preço**: mandar a peça para a Calculadora com o peso estimado.
-3. Modelos novos: QR code (Wi-Fi, Pix, Instagram), topo de bolo, tag de pet e mala.
-4. **Meus modelos** (dono, 22/12): lista do que a pessoa já fez. Toca em "Elizabeth" e a peça volta como estava. Detalhes abaixo.
-5. Vender o MakerMolde separado do MakerCusto: acesso por produto, endereço próprio e proteção do gerador.
-6. **Alfabeto, o que ficou:** testar "Até 4 mesas por arquivo" no Anycubic Slicer Next (hoje sai 1 por arquivo; a opção existe, em teste).
-7. **Educativo** (dono, 22/12: usar este nome, não "infantil"). Detalhes abaixo.
-8. **Guardar e organizar, o resto:** porta-joias, organizador com divisórias, porta-canetas, bandeja Gridfinity (conferir a licença antes).
-9. **Todos os outros modelos da lista** (dono, 22/12: "todas eu quero"):
+2. Modelos novos: QR code (Wi-Fi, Pix, Instagram), topo de bolo, tag de pet e mala.
+3. **Meus modelos** (dono, 22/12): lista do que a pessoa já fez. Toca em "Elizabeth" e a peça volta como estava. Detalhes abaixo.
+4. Vender o MakerMolde separado do MakerCusto: acesso por produto, endereço próprio e proteção do gerador.
+5. **Alfabeto, o que ficou:** testar "Até 4 mesas por arquivo" no Anycubic Slicer Next (hoje sai 1 por arquivo; a opção existe, em teste).
+6. **Educativo** (dono, 22/12: usar este nome, não "infantil"). Detalhes abaixo.
+7. **Guardar e organizar, o resto:** porta-joias, organizador com divisórias, porta-canetas, bandeja Gridfinity (conferir a licença antes).
+8. **Todos os outros modelos da lista** (dono, 22/12: "todas eu quero"):
     - Texto: medalha, ímã, marcador de página, base de troféu, placa de porta.
     - Imagem: cortador de biscoito, carimbo, estêncil, litofania plana e curva, quadro em camadas de cor.
     - Casa: porta-copos, vaso, luminária, etiqueta de rolo de filamento.
@@ -85,6 +84,7 @@ Quando chegar a vez, o Claude chama a conversa. Nada de código antes.
 - **Nome do produto** (dono, 22/12): "MakerMolde" não está grudando e é difícil de falar. "Maker" pode ficar; "Molde" está em dúvida. Fazer uma rodada de nomes. Até lá, continua MakerMolde. INPI e domínio só depois de escolher.
 
 ## Perguntar ao dono
+- **Sulcos no nome do aro ao fatiar** (dono, 23/12): ao trocar a cor do objeto inteiro no Anycubic Slicer Next aparecem linhas afundadas, diferentes a cada vez. Não reproduziu no PrusaSlicer 2.7.2 nem no OrcaSlicer 2.1.1 e 2.3.1 (perfil Kobra 3, classic e Arachne), e a malha não tem aresta aberta. Falta o projeto (.3mf) salvo pelo fatiador dele. Enquanto isso, usar "Uma cor só" ao salvar.
 - Caneca: o cliente baixa o arquivo para imprimir, ou personaliza e compra a caneca pronta? O que ele pode mudar além do nome?
 - Educativo e Inmetro: trocar a palavra "infantil" não muda a regra. O que costuma contar é a peça ser feita para criança brincar. Quem vende a peça é que responde. Conferir a regra e pôr um aviso curto no app.
 - Repositório público: tornar privado? É o que protege os arquivos dos aros.

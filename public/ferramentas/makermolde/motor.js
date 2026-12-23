@@ -507,6 +507,20 @@ export function mesaCheia(grupos, qtd, mesa) {
   return { mesas: grupos.map((g) => monta(g, n).mesas[0]), n, vezes: Math.ceil(qtd / n), resto: qtd % n };
 }
 
+/** Peso estimado, em gramas. Corta a peça em fatias e mede, em cada uma, o que é parede e o que é miolo; no miolo entram as camadas cheias
+ *  de topo e fundo e o enchimento. Densidade do PLA. Não conta purga da troca de cor nem aba. Conferido com o PrusaSlicer (23/12/2026). */
+export function gramas(m, cfg, densidade = 1.24) {
+  const lado = cfg.paredes * 0.42, g = m.getMesh(), V = g.vertProperties, n = g.numProp, ix = g.triVerts, b = m.boundingBox(), z0 = b.min[2], H = b.max[2] - z0;
+  const K = Math.min(28, Math.max(4, Math.ceil(H / 0.4))), dz = H / K, miolo = new Array(K).fill(1); let parede = 0, dentro = 0, cheio = 0;
+  if (m.crua) { let casca = 0; for (let i = 0; i < ix.length; i += 3) { const [A, B, C] = [0, 1, 2].map((k) => V.subarray(ix[i + k] * n, ix[i + k] * n + 3)), u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], v = [C[0] - A[0], C[1] - A[1], C[2] - A[2]]; casca += Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2 * lado; } return casca * densidade / 1000; }
+  for (let k = 0; k < K; k++) { const c = m.slice(z0 + (k + 0.5) * dz), A = c.area(), D = A > 0 ? c.simplify(0.02).offset(-lado, 'Miter', 2) : null, I = D ? Math.max(0, D.area()) : 0;
+    miolo[k] = A > 0 ? Math.min(1, I / A) : 0; parede += (A - I) * dz; dentro += I * dz; }
+  for (let i = 0; i < ix.length; i += 3) { const p = ix[i] * n, q = ix[i + 1] * n, r = ix[i + 2] * n, x1 = V[q] - V[p], y1 = V[q + 1] - V[p + 1], z1 = V[q + 2] - V[p + 2], x2 = V[r] - V[p], y2 = V[r + 1] - V[p + 1], z2 = V[r + 2] - V[p + 2];
+    const nz = x1 * y2 - y1 * x2, N = Math.hypot(y1 * z2 - z1 * y2, z1 * x2 - x1 * z2, nz); if (Math.abs(nz) < N * 0.05 || !N) continue;
+    const z = (V[p + 2] + V[q + 2] + V[r + 2]) / 3 - z0 + (nz > 0 ? -dz / 2 : dz / 2), k = Math.max(0, Math.min(K - 1, Math.floor(z / dz))); cheio += Math.abs(nz) / 2 * miolo[k] * (nz > 0 ? cfg.topo : 3) * cfg.camada; }
+  cheio = Math.min(cheio, dentro); return (parede + cheio + (dentro - cheio) * cfg.ench / 100) * densidade / 1000;
+}
+
 /* ---------- alfabeto ---------- */
 const AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', ACENTOS = 'ÁÀÂÃÇÉÊÍÓÔÕÚÜ';
 export const CONJUNTOS = { maius: AZ, minus: AZ.toLowerCase(), num: '0123456789', acentos: ACENTOS, pont: '.,;:!?-&@#' };

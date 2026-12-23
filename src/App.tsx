@@ -38,7 +38,7 @@ import { Ajuda } from './Ajuda'
 import { VersaoApp } from './VersaoApp'
 import { AreaAdmin } from './AreaAdmin'
 import { Laboratorio, labNoExemplo } from './Laboratorio'
-import { NOME_PERSONALIZADOR, Personalizador } from './Personalizador'
+import { type PecaParaPreco, NOME_PERSONALIZADOR, Personalizador } from './Personalizador'
 import { configurarRegistro, registrar } from './registro'
 import { Personalizar } from './Personalizar'
 import { BotaoAtualizar } from './BotaoAtualizar'
@@ -407,6 +407,13 @@ export default function App() {
   // Abrir um trabalho salvo: cada origem abre na tela que tem os campos dela (por enquanto).
   // Produto digitado num pedido, sem custo ainda: abre a Calculadora com o mesmo nome (salvar com esse nome liga tudo).
   const calcularProduto = (nome: string) => { setForm(initial); setWork({ name: nome, kind: 'produto' }); location.hash = '#/calculadora' }
+  // "Calcular preço" do MakerMolde: leva nome, peso estimado e quantidade; o que é da oficina (filamento, energia, margem) fica como está.
+  const [doMolde, setDoMolde] = useState('')
+  const precoDoMolde = (p: PecaParaPreco) => {
+    const grams = pesoTexto(p.gramas)
+    setForm((f) => ({ ...resetado(f), grams, quantity: String(Math.max(1, Math.round(p.pecas))) }))
+    setWork({ name: p.nome, kind: 'produto' }); setTravado(false); setDoMolde(grams); location.hash = '#/calculadora'
+  }
   // Cálculo salvo abre só para consulta; mexer pede "Editar cálculo" (dono, 05/12: evita mudar custo sem querer).
   const [travado, setTravado] = useState(false)
   const abrirLinha = (l: Linha) => {
@@ -493,8 +500,8 @@ export default function App() {
     )
   }
   if (route === 'calculadora') {
-    if (semConta) return <Calculator canais={canais} imposto={imposto} semConta carregando={carregandoConta} onEntrar={account?.signIn} supplies={[]} savedParts={[]} form={form} setForm={setForm} onSave={async () => {}} work={work} setWork={setWork} mode={mode} setMode={setMode} account={account} filaments={[]} printers={[]} user={null} />
-    return <Calculator canais={canais} imposto={imposto} travado={travado} onEditar={() => setTravado(false)} trabalhos={linhas} onAbrir={abrirLinha} semGcode={!!plano && !pode(plano, 'gcode')} supplies={stock.items} onAddSupply={!plano || pode(plano, 'estoque') ? stock.add : undefined} savedParts={partes} onAddFilament={fil.add} onAddPrinter={prn.add} form={form} setForm={setForm} onSave={onSave} work={work} setWork={setWork} mode={mode} setMode={setMode} account={account} filaments={rolos} printers={prn.items} user={user} />
+    if (semConta) return <Calculator pesoDoMolde={doMolde} canais={canais} imposto={imposto} semConta carregando={carregandoConta} onEntrar={account?.signIn} supplies={[]} savedParts={[]} form={form} setForm={setForm} onSave={async () => {}} work={work} setWork={setWork} mode={mode} setMode={setMode} account={account} filaments={[]} printers={[]} user={null} />
+    return <Calculator pesoDoMolde={doMolde} canais={canais} imposto={imposto} travado={travado} onEditar={() => setTravado(false)} trabalhos={linhas} onAbrir={abrirLinha} semGcode={!!plano && !pode(plano, 'gcode')} supplies={stock.items} onAddSupply={!plano || pode(plano, 'estoque') ? stock.add : undefined} savedParts={partes} onAddFilament={fil.add} onAddPrinter={prn.add} form={form} setForm={setForm} onSave={onSave} work={work} setWork={setWork} mode={mode} setMode={setMode} account={account} filaments={rolos} printers={prn.items} user={user} />
   }
   if (route === 'filamentos') {
     return (
@@ -617,7 +624,7 @@ export default function App() {
       <main className="wrap" data-tab="pagina">
         <Nav route="personalizador" account={account} />
         <Cabecalho titulo={NOME_PERSONALIZADOR} ajuda="Crie peças personalizadas sem saber modelar: escolha o modelo, escreva o nome, escolha a textura e baixe o arquivo pronto para o fatiador. Faz um nome ou uma lista inteira, separada por mesa de impressão." />
-        <Personalizador email={semConta ? null : user} dono={donoAtual} />
+        <Personalizador email={semConta ? null : user} dono={donoAtual} onPreco={precoDoMolde} />
       </main>
     )
   }
@@ -919,6 +926,8 @@ type Form = typeof initial
 // e mantém o que é da oficina (impressora, energia, preço do filamento, valor da hora, falhas e margem).
 const resetado = (f: Form): Form => ({ ...f, grams: '', timeH: '', timeM: '', timeS: '', quantity: '1', laborMinutes: '', soldPrice: '', bought: [],
   matModo: 'total', matNome: '', modelG: '', flushedG: '', towerG: '', cores: [], ficha: null })
+/** Gramas para o campo: uma casa até 10 g, inteiro acima. Nunca zero. */
+export const pesoTexto = (g: number) => String(g < 10 ? Math.max(0.1, Math.round(g * 10) / 10) : Math.round(g)).replace('.', ',')
 const RASCUNHO = 'makercusto:rascunho-calculadora'
 function lerRascunho(): { form: Form; work: Work } | null {
   try {
@@ -977,9 +986,9 @@ const flat = groups.flatMap((g) => g.fields)
 const byKey = (k: string) => flat.find((f) => f.key === k)!
 const isEssential = (k: string) => (ESSENTIAL as readonly string[]).includes(k)
 
-function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, account, filaments, printers, user, onAddFilament, onAddPrinter, supplies, onAddSupply, savedParts, semConta, carregando, onEntrar, semGcode, trabalhos = [], onAbrir, travado = false, onEditar, canais = [], imposto }: {
+function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, account, filaments, printers, user, onAddFilament, onAddPrinter, supplies, onAddSupply, savedParts, semConta, carregando, onEntrar, semGcode, trabalhos = [], onAbrir, travado = false, onEditar, canais = [], imposto, pesoDoMolde }: {
   canais?: Canal[]; imposto?: Imposto
-  trabalhos?: Linha[]; onAbrir?: (l: Linha) => void; travado?: boolean; onEditar?: () => void
+  trabalhos?: Linha[]; onAbrir?: (l: Linha) => void; travado?: boolean; onEditar?: () => void; pesoDoMolde?: string
   semConta?: boolean; carregando?: boolean; onEntrar?: () => void; semGcode?: boolean
   supplies: Supply[]; onAddSupply?: (d: SupplyDraft) => Promise<void>; savedParts: Linha[]
   user: string | null; filaments: Filament[]; printers: UserPrinter[]; form: Form; setForm: (f: Form) => void; onSave: (name: string, i: CostInput, kind: Kind) => Promise<void>; work: Work; setWork: (w: Work) => void; mode: Mode; setMode: (m: Mode) => void; account: Account
@@ -1111,6 +1120,8 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
               </fieldset>
             </section>
           )}
+          {/* Some sozinho quando o peso muda (digitado ou vindo do G-code). */}
+          {pesoDoMolde && form.grams === pesoDoMolde && <p className="note" role="status"><strong>Peso estimado pelo {NOME_PERSONALIZADOR}</strong>, em PLA e sem a purga da troca de cor. Falta o tempo de impressão: ele aparece no fatiador, e o G-code traz os dois exatos.</p>}
           <div className="faltas-celular"><ListaFaltas faltas={faltas} prefixo="calc" titulo="Corrija para ver o resultado" /></div>
           <fieldset className="calc-travavel semborda" disabled={travado}>
           {basic ? (

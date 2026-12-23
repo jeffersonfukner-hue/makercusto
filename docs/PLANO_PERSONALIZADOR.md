@@ -123,7 +123,7 @@ O protótipo tem 3D de verdade (chaveiro, placa de mesa e letra com nome), mas n
 ## Ordem de trabalho revista (substitui a fase 1 acima)
 1. Dono testa o protótipo e diz o que muda. Escolhe o nome.
 2. Tela nova com o motor atual: chaveiro e palavra decorativa primeiro, depois peças redondas e ajustar peça. A tela antiga só sai quando a nova fizer tudo que ela faz, incluindo lote, perfis e linhas.
-3. Impressora escolhida, configuração neutra, aro genérico, botão "Calcular preço".
+3. Impressora escolhida, configuração neutra, aro genérico, botão "Calcular preço" (feito em 23/12/2026).
 4. Acesso separado por produto e proteção do gerador.
 5. Modelos novos: placa, letra com nome, topo de bolo, tag, QR code. Depois imagem, úteis e peça pronta, como nas fases acima.
 
