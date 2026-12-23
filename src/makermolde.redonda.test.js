@@ -74,3 +74,27 @@ describe('MakerMolde: peça redonda', () => {
     for (const b of [strToU8('oi'), strToU8('PK\x03\x04quebrado'), new Uint8Array(0)]) expect(Peca.lerArquivo('x.stl', b, dep).erro).toBeTruthy()
   })
 })
+
+describe('MakerMolde: ajustar peça', () => {
+  const vai = (passos, m = trofeu()) => { const r = Motor.ajustar(w, m, passos); expect(Motor.conferir([{ partes: [{ nome: 'Peça', m: r.m }] }])).toEqual([]); expect(r.m.boundingBox().min[2]).toBeCloseTo(0, 5); expect(r.marcas.length).toBe(passos.length); return r }
+  const PI = Math.PI
+  it('cortar: fica a parte pedida, plana', () => {
+    expect(vai([{ t: 'cortar', z: 18, lado: 'baixo' }]).m.volume()).toBeCloseTo(vai([], w.CrossSection.circle(30, 128).extrude(18)).m.volume(), 0)
+    const c = vai([{ t: 'cortar', z: 18, lado: 'cima' }]); expect(c.medida[2]).toBeCloseTo(42, 3); expect(c.medida[0]).toBeCloseTo(12, 1); expect(c.marcas).toEqual([[0]])
+    for (const z of [0, 60, 90]) { const r = vai([{ t: 'cortar', z, lado: 'baixo' }]); expect(r.avisos[0]).toMatch(/entre 0 e 60/); expect(r.medida[2]).toBeCloseTo(60, 3) }
+  })
+  it('esticar, virar cilindro, juntar disco, furar e aumentar: medidas e volume conferem', () => {
+    const v0 = trofeu().volume(), area = w.CrossSection.circle(30, 128).area()
+    let r = vai([{ t: 'esticar', z: 9, mais: 5 }]); expect(r.medida[2]).toBeCloseTo(65, 2); expect((r.m.volume() - v0) / area).toBeCloseTo(5, 1); expect(r.marcas).toEqual([[9, 14]])
+    r = vai([{ t: 'cilindro', z1: 0, z2: 10, d: 80 }]); expect(r.medida[0]).toBeCloseTo(80, 1); expect(r.medida[2]).toBeCloseTo(60, 1)
+    r = vai([{ t: 'disco', d: 90, furo: 0, h: 3, lado: 'baixo' }]); expect(r.medida.map(Math.round)).toEqual([90, 90, 63]); expect((r.m.volume() - v0) / (PI * 45 * 45)).toBeCloseTo(3, 1); expect(vai([{ t: 'disco', d: 20, furo: 8, h: 4, lado: 'cima' }]).medida[2]).toBeCloseTo(64, 1)
+    r = vai([{ t: 'furar', d: 6, fundo: 10, x: 0, y: 0, lado: 'baixo' }]); expect((v0 - r.m.volume()) / (PI * 9)).toBeCloseTo(10, 1); expect(r.m.genus()).toBe(0); expect(vai([{ t: 'furar', d: 6, fundo: 0, x: 20, y: 0, lado: 'cima' }]).m.genus()).toBe(1); expect(vai([{ t: 'furar', d: 6, fundo: 5, x: 20, y: 0, lado: 'cima' }]).avisos[0]).toMatch(/não pegou/)
+    r = vai([{ t: 'tamanho', pct: 200 }]); expect(r.medida.map(Math.round)).toEqual([120, 120, 120])
+  })
+  it('em sequência: a ordem vale e a marca anda junto com a peça', () => {
+    const r = vai([{ t: 'esticar', z: 9, mais: 4 }, { t: 'disco', d: 80, furo: 0, h: 5, lado: 'baixo' }, { t: 'tamanho', pct: 50 }]); expect(r.medida[2]).toBeCloseTo((60 + 4 + 5) / 2, 1); expect(r.marcas[0]).toEqual([7, 9]); expect(r.avisos).toEqual([])
+    expect(vai([{ t: 'cilindro', z1: 5, z2: 5, d: 10 }, { t: 'disco', d: 10, furo: 12, h: 3, lado: 'cima' }]).avisos.length).toBe(2)
+    expect(vai([{ t: 'cortar', z: 18, lado: 'cima' }, { t: 'disco', d: 10, furo: 0, h: 3, lado: 'cima' }]).m.decompose().length).toBe(1)
+    expect(vai([{ t: 'disco', d: 60, furo: 40, h: 3, lado: 'cima' }]).avisos[0]).toMatch(/2 partes soltas/)
+  })
+})

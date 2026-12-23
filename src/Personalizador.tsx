@@ -30,7 +30,7 @@ const FEEDBACK: AssuntoAjuda = {
 }
 
 // Modelos no layout novo: abrem em tela cheia (public/ferramentas/makermolde). Modelo novo = uma linha aqui e em MODELOS da página.
-export type Molde = 'chaveiro' | 'placa' | 'letra' | 'palavra' | 'alfabeto' | 'caixa' | 'redonda' | 'caneca'
+export type Molde = 'chaveiro' | 'placa' | 'letra' | 'palavra' | 'alfabeto' | 'caixa' | 'redonda' | 'ajustar' | 'caneca'
 export const MOLDES: (Atalho & { chave: Molde })[] = [
   { chave: 'chaveiro', nome: 'Chaveiro', sub: 'Com nome, seu logo ou os dois', icone: ICONES.chaveiro, href: '#/personalizador?m=chaveiro' },
   { chave: 'placa', nome: 'Placa de mesa', sub: 'Nome, cargo ou aviso, com pé de encaixe', icone: ICONES.placa, href: '#/personalizador?m=placa' },
@@ -39,6 +39,7 @@ export const MOLDES: (Atalho & { chave: Molde })[] = [
   { chave: 'alfabeto', nome: 'Alfabeto', sub: 'Letras soltas, números, acentos e pontuação', icone: ICONES.alfabeto, href: '#/personalizador?m=alfabeto' },
   { chave: 'caixa', nome: 'Caixa', sub: 'Na medida do que vai dentro, para guardar ou embalar', icone: ICONES.caixa, href: '#/personalizador?m=caixa' },
   { chave: 'redonda', nome: 'Peça redonda', sub: 'Nome em volta de base de troféu, pote ou da sua peça', icone: ICONES.aro, href: '#/personalizador?m=redonda' },
+  { chave: 'ajustar', nome: 'Ajustar peça', sub: 'Cortar, esticar, furar ou aumentar um STL seu', icone: ICONES.ajustar, href: '#/personalizador?m=ajustar' },
 ]
 // Caneca (22/12/2026, dono): os aros são produto dele, então só a conta do dono vê. A página do MakerMolde confere de novo (__makercustoAros).
 export const MOLDE_CANECA: Atalho & { chave: Molde } = { chave: 'caneca', nome: 'Caneca', sub: 'Aro reto, cônico ou personalizado, com o nome', icone: ICONES.aro, href: '#/personalizador?m=caneca', selo: 'Só você' }
@@ -49,10 +50,8 @@ export const moldeDoEndereco = (hash: string, dono = false): Molde | null => {
   return moldesDe(dono).find((x) => x.chave === m)?.chave ?? null
 }
 // Ferramentas que ainda estão no layout antigo. Cada uma sai daqui quando o MakerMolde fizer tudo o que ela faz.
-export type Modalidade = 'caneca-antiga' | 'ajustar'
-export const MODALIDADES: (Atalho & { chave: Modalidade })[] = [
-  { chave: 'ajustar', nome: 'Ajustar peça', sub: 'Cortar, aplainar, esticar ou engrossar a base de um STL', icone: ICONES.ajustar, href: '#/personalizador?m=ajustar' },
-]
+export type Modalidade = 'caneca-antiga'
+export const MODALIDADES: (Atalho & { chave: Modalidade })[] = []
 // A tela antiga dos aros fica à mão, só para o dono, até a nova ser aprovada em impressão.
 export const MODALIDADE_CANECA: Atalho & { chave: Modalidade } = { chave: 'caneca-antiga', nome: 'Caneca (tela antiga)', sub: 'Fica até a nova passar no teste de impressão', icone: ICONES.aro, href: '#/personalizador?m=caneca-antiga', selo: 'Só você' }
 export const modalidadesDe = (dono: boolean) => (dono ? [MODALIDADE_CANECA, ...MODALIDADES] : MODALIDADES)
@@ -105,11 +104,10 @@ export function Personalizador({ email, dono = false }: { email: string | null; 
             <h2 id="personalizador-escolha">O que você quer criar?</h2>
             <GradeAtalhos itens={moldesDe(dono)} />
           </section>
-          <section className="inicio-bloco" aria-labelledby="personalizador-outras">
+          {modalidadesDe(dono).length > 0 && <section className="inicio-bloco" aria-labelledby="personalizador-outras">
             <h2 id="personalizador-outras">Outras ferramentas</h2>
             <GradeAtalhos itens={modalidadesDe(dono)} />
-            <p className="note">Estas funcionam como antes e vão passar para o layout novo, uma por vez. Tem uma ideia? Use "Sugerir melhoria".</p>
-          </section>
+          </section>}
         </>
       )}
       {feedback && <PedirAjuda email={email} assunto={{ ...FEEDBACK, origem: [FEEDBACK.origem, atual?.chave].filter(Boolean).join(' / ') }} onClose={() => setFeedback(false)} />}

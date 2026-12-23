@@ -820,3 +820,4 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Arquivos do MakerMolde com código no endereço (22/12/2026): evita tela nova com motor antigo guardado no navegador.
 - MakerMolde (22/12/2026, dono): abas de pasta, no padrão do MakerCusto, numa fileira só; botão claro e escuro na barra do topo, que muda o tema do app inteiro. No computador, o painel estica e encolhe pela alça da borda; clicar nela volta ao padrão.
 - Caneca no MakerMolde (22/12/2026): os aros passaram para o layout novo, só na conta do dono, com o lado de fora idêntico ao aprovado. A tela antiga fica até a nova passar na impressão.
+- Ajustar peça no layout novo, aro medidor da caneca e botão de luz e sombra no MakerMolde (22/12/2026, dono).

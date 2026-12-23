@@ -5,19 +5,18 @@ Atualizado em 22/12/2026.
 
 ## MakerMolde: fazer
 1. **Caneca, a segunda parte** (só na conta do dono): a caneca inteira, com os arquivos otimizados para imprimir mais rápido. Os aros já estão no layout novo (22/12/2026). Depende das respostas em "Perguntar ao dono". Quando a tela nova passar na impressão, tirar a "Caneca (tela antiga)".
-2. **Ajustar peça** no layout novo.
-3. **Calcular preço**: mandar a peça para a Calculadora com o peso estimado.
-4. Modelos novos: QR code (Wi-Fi, Pix, Instagram), topo de bolo, tag de pet e mala.
-5. **Meus modelos** (dono, 22/12): lista do que a pessoa já fez. Toca em "Elizabeth" e a peça volta como estava. Detalhes abaixo.
-6. Vender o MakerMolde separado do MakerCusto: acesso por produto, endereço próprio e proteção do gerador.
-7. **Alfabeto, o que ficou:** testar "Até 4 mesas por arquivo" no Anycubic Slicer Next (hoje sai 1 por arquivo; a opção existe, em teste).
-8. **Educativo** (dono, 22/12: usar este nome, não "infantil"). Detalhes abaixo.
-9. **Guardar e organizar, o resto:** porta-joias, organizador com divisórias, porta-canetas, bandeja Gridfinity (conferir a licença antes).
-10. **Todos os outros modelos da lista** (dono, 22/12: "todas eu quero"):
+2. **Calcular preço**: mandar a peça para a Calculadora com o peso estimado.
+3. Modelos novos: QR code (Wi-Fi, Pix, Instagram), topo de bolo, tag de pet e mala.
+4. **Meus modelos** (dono, 22/12): lista do que a pessoa já fez. Toca em "Elizabeth" e a peça volta como estava. Detalhes abaixo.
+5. Vender o MakerMolde separado do MakerCusto: acesso por produto, endereço próprio e proteção do gerador.
+6. **Alfabeto, o que ficou:** testar "Até 4 mesas por arquivo" no Anycubic Slicer Next (hoje sai 1 por arquivo; a opção existe, em teste).
+7. **Educativo** (dono, 22/12: usar este nome, não "infantil"). Detalhes abaixo.
+8. **Guardar e organizar, o resto:** porta-joias, organizador com divisórias, porta-canetas, bandeja Gridfinity (conferir a licença antes).
+9. **Todos os outros modelos da lista** (dono, 22/12: "todas eu quero"):
     - Texto: medalha, ímã, marcador de página, base de troféu, placa de porta.
     - Imagem: cortador de biscoito, carimbo, estêncil, litofania plana e curva, quadro em camadas de cor.
     - Casa: porta-copos, vaso, luminária, etiqueta de rolo de filamento.
-    - Peça pronta: nome em qualquer STL, furar, juntar, esticar, dividir a que não cabe na mesa com pinos de encaixe.
+    - Peça pronta: juntar duas peças, tampar uma área, dividir a que não cabe na mesa com pinos de encaixe. Cortar, esticar, furar e aumentar já estão em Ajustar.
 
 Norte do dono: a pessoa pensar "é ali que eu vou", sem caçar arquivo em outro lugar. Tudo se personaliza, estica, aumenta, salva e imprime.
 

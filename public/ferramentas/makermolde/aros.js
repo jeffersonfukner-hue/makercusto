@@ -121,6 +121,16 @@ export function ajustarAprovado(tipo, { pos: p0, ix }, alvo) {
 export const abertura = (pos) => { let r = 1e9; for (let i = 0; i < pos.length; i += 3) r = Math.min(r, Math.hypot(pos[i], pos[i + 1])); return Math.round(r * 20) / 10; };
 /** Fatia do aro para testar o encaixe: só os primeiros ou os últimos mm, já apoiada na mesa. */
 export function fatia(m, parte, alt) { const b = m.boundingBox(), z = parte === 'topo' ? b.max[2] - alt : b.min[2]; return m.trimByPlane([0, 0, 1], z).trimByPlane([0, 0, -1], -(z + alt)).translate([0, 0, -z]); }
+/** Aro medidor (22/12/2026, dono): anel liso e fino para achar a medida do copo. Com a base do aro, senta na caneca como o aro de verdade. */
+export function perfilMedidor({ medD, medH, medParede, medBase }) {
+  const a = medD / 2, b = a + medParede; if (!medBase) return [[a, 0, 0], [b, 0, 0], [b, medH, 0], [a, medH, 0]];
+  return [[R_REBAIXO, 0, 0], ...BASE_EXT.map(([z, r]) => [r, z, 0]), [b, 3.3, 0], [b, medH, 0], [a, medH, 0], [a, H_REBAIXO, 0], [R_REBAIXO, H_REBAIXO, 0]];
+}
+export function validarMedidor(v) {
+  if (v.medBase && v.medD + v.medPasso * (v.medN - 1) > 84.5) return 'Com a base do aro, o diâmetro vai até 84,5 mm. Desligue a base para medir copo maior.';
+  if (v.medBase && v.medD / 2 + v.medPasso * (v.medN - 1) / 2 + v.medParede > 46.5) return 'A parede passou da base. Diminua a parede.';
+  return '';
+}
 /** Perfil salvo antes de 15/12 não tem diâmetro interno: naquela época era fixo em 82,6 mm. Campo que faltar fica como está. */
 export function dadosDoPerfil(p, atual) {
   const q = { ...atual, bordasDif: false, ...p }; if (!('interno' in p)) { q.interno = 82.6; q.bocaIgual = Math.abs(q.boca - 82.6) < 0.05; }

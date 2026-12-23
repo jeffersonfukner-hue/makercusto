@@ -209,6 +209,12 @@ Sexto lote (22/12/2026), feito:
 - Quem não é o dono não vê o modelo nem baixa os arquivos pela tela. O repositório público continua sendo a brecha (ver FILA).
 - A tela antiga fica em "Outras ferramentas", só para o dono, até a nova ser aprovada em impressão.
 
+Sétimo lote (22/12/2026), feito:
+- **Ajustar:** cortar, esticar, virar cilindro, juntar disco ou anel, furar e aumentar, em ordem, com um plano azul na altura do ajuste. Vai e volta para a Redonda com um toque (pôr nome, ou ajustar a peça enviada). Malha com falha não ajusta: avisa para consertar no fatiador.
+- **Medidor (caneca, só o dono):** anel liso e fino com o diâmetro de dentro e a altura escritos em relevo, da mesma cor. Altura de partida 22 mm, a do aro reto. "Base igual à do aro" faz ele sentar na caneca como o aro. Série de até 16 medidas. "Usar estas medidas no aro" leva os números para o aro. Parede de 1,2 mm: hipótese, sem impressão.
+- **Lâmpada** na barra do topo: apaga a luz de cima e a sombra em todos os modelos.
+- Tudo saiu do layout antigo. Lá só resta a caneca, para o dono, até a nova passar na impressão.
+
 O que falta: `docs/FILA.md`.
 
 ## Depois (dono, 22/12/2026)

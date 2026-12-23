@@ -5,7 +5,7 @@ describe('Personalizador: modalidades (14/12/2026)', () => {
   it('lê a modalidade do endereço e ignora o que não existe', () => {
     expect(modalidadeDoEndereco('#/personalizador')).toBeNull()
     expect(moldeDoEndereco('#/personalizador?m=redondas')).toBe('redonda') // endereço antigo
-    expect(modalidadeDoEndereco('#/personalizador?m=ajustar')).toBe('ajustar')
+    expect(moldeDoEndereco('#/personalizador?m=ajustar')).toBe('ajustar')
     expect(modalidadeDoEndereco('#/personalizador?m=foguete')).toBeNull()
   })
   it('cada modalidade aponta para o próprio endereço', () => {

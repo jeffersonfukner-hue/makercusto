@@ -19,11 +19,13 @@ export function vigiar(w) {
   pc.extrude = function (alt) { const v = this._ToPolygons(), m = w._Extrude(v, alt, 0, 0, { x: 1, y: 1 }); lista(v); return m; };
   pc.toPolygons = function () { const o = []; lista(this._ToPolygons(), (c) => { const q = []; for (let j = 0; j < c.size(); j++) { const t = c.get(j); q.push([t.x, t.y]); } o.push(q); }); return o; };
   const poe = (alvo, nomes) => { for (const n of nomes) { const f = alvo[n]; if (typeof f === 'function') alvo[n] = function (...a) { return anota(f.apply(this, a)); }; } };
-  const M = ['add', 'subtract', 'intersect', 'translate', 'rotate', 'scale', 'mirror', 'decompose', 'refineToLength'];
+  const M = ['add', 'subtract', 'intersect', 'translate', 'rotate', 'scale', 'mirror', 'decompose', 'refineToLength', 'trimByPlane', 'slice'];
   poe(pm, M); poe(pc, [...M, 'offset', 'extrude', 'simplify']);
-  poe(w.Manifold, ['cube', 'union']); poe(w.CrossSection, ['square', 'circle']);
+  poe(w.Manifold, ['cube', 'union', 'cylinder']); poe(w.CrossSection, ['square', 'circle']);
   plana.delete(); amostra.delete(); return w;
 }
+/** Põe na lista de limpeza um sólido criado fora daqui. */
+export const guarda = (o) => anota(o);
 export function limpar(ficam = []) {
   const f = new Set(ficam.flatMap((r) => (r ? r.objs.flatMap((o) => o.partes.map((p) => p.m).filter(Boolean)) : [])));
   for (const o of nascidos) if (!f.has(o)) { if (!o.isDeleted()) o.delete(); nascidos.delete(o); }
@@ -440,6 +442,36 @@ function redonda(w, fontes, v, texto, h, modo, { img, arq }) {
   }
   const objs = [{ id: 'peca', nome: [txt, ...(v.linhas || []).map((x) => x.texto)].filter(Boolean).join(' ') || 'Peça redonda', partes }];
   return { erros: [], avisos, objs, planoNome: 0, letraFinal, crua, redonda: { larg: B.larg, prof: B.prof, H: B.H } };
+}
+
+/* ---------- ajustar peça ---------- */
+const mm = (x) => String(Math.round(x * 10) / 10).replace('.', ',');
+/** Aplica os ajustes em ordem, cada um sobre o resultado do anterior, sempre com a peça apoiada na mesa.
+ *  marcas: para cada ajuste, as alturas dele já no lugar em que ficaram na peça pronta. Ajuste que não dá é pulado, com aviso. */
+export function ajustar(w, peca, passos) {
+  const avisos = [], marcas = []; let m = peca;
+  passos.forEach((p, i) => {
+    const b = m.boundingBox(), H = b.max[2], n = `Ajuste ${i + 1}`, dentro = (z) => z > 0.05 && z < H - 0.05; let novo = null, minhas = [], leva = (z) => z;
+    if (p.t === 'cortar') { if (!dentro(p.z)) return void (avisos.push(`${n}: o corte precisa ficar entre 0 e ${mm(H)} mm.`), marcas.push([]));
+      if (p.lado === 'cima') { novo = m.trimByPlane([0, 0, 1], p.z); minhas = [0]; leva = (z) => z - p.z; } else { novo = m.trimByPlane([0, 0, -1], -p.z); minhas = [p.z]; } }
+    else if (p.t === 'esticar') { if (!dentro(p.z)) return void (avisos.push(`${n}: a altura precisa ficar entre 0 e ${mm(H)} mm.`), marcas.push([]));
+      if (p.mais > 0) novo = w.Manifold.union([m.trimByPlane([0, 0, -1], -p.z), m.slice(p.z).extrude(p.mais + 0.02).translate([0, 0, p.z - 0.01]), m.trimByPlane([0, 0, 1], p.z).translate([0, 0, p.mais])]);
+      minhas = [p.z, p.z + p.mais]; leva = (z) => (z > p.z ? z + p.mais : z); }
+    else if (p.t === 'cilindro') { const a = Math.min(p.z1, p.z2), c = Math.min(H, Math.max(p.z1, p.z2)); if (!(c - a > 0.1)) return void (avisos.push(`${n}: "Até" precisa ser maior que "De".`), marcas.push([]));
+      const ps = [w.Manifold.cylinder(c - a + 0.02, p.d / 2, p.d / 2, 160).translate([0, 0, a - 0.01])]; if (a > 0.05) ps.push(m.trimByPlane([0, 0, -1], -a)); if (c < H - 0.05) ps.push(m.trimByPlane([0, 0, 1], c)); novo = w.Manifold.union(ps); minhas = [a, c]; }
+    else if (p.t === 'disco') { if (p.furo >= p.d - 0.8) return void (avisos.push(`${n}: o furo precisa ser menor que o diâmetro de fora.`), marcas.push([]));
+      let d = w.Manifold.cylinder(p.h + 0.02, p.d / 2, p.d / 2, 160); if (p.furo > 0) d = d.subtract(w.Manifold.cylinder(p.h + 2, p.furo / 2, p.furo / 2, 160).translate([0, 0, -1]));
+      if (p.lado === 'cima') { novo = m.add(d.translate([0, 0, H - 0.02])); minhas = [H]; } else { novo = m.translate([0, 0, p.h]).add(d); minhas = [p.h]; leva = (z) => z + p.h; } }
+    else if (p.t === 'furar') { const f = p.fundo > 0 ? Math.min(p.fundo, H) : H, passa = f >= H - 0.05, z = p.lado === 'baixo' ? -1 : passa ? -1 : H - f, h = passa ? H + 2 : f + 1;
+      novo = m.subtract(w.Manifold.cylinder(h, p.d / 2, p.d / 2, 96).translate([p.x, p.y, z])); if (!passa) minhas = [p.lado === 'baixo' ? f : H - f]; if (Math.abs(novo.volume() - m.volume()) < 0.01) avisos.push(`${n}: o furo não pegou na peça. Mude o lugar dele.`); }
+    else if (p.t === 'tamanho') { const f = p.pct / 100; novo = m.scale([f, f, f]); leva = (z) => z * f; }
+    if (novo && (novo.isEmpty() || !(novo.volume() > 0.01))) { avisos.push(`${n}: não sobrou peça. Confira as medidas.`); marcas.push([]); return; }
+    if (novo) { const z = novo.boundingBox().min[2]; m = Math.abs(z) > 1e-6 ? novo.translate([0, 0, -z]) : novo; }
+    marcas.forEach((l, k) => { marcas[k] = l.map(leva); }); marcas.push(minhas);
+  });
+  const b = m.boundingBox(), soltas = passos.length ? m.decompose().length : 1;
+  if (soltas > 1) avisos.push(`A peça ficou em ${soltas} partes soltas. Confira na prévia se é isso que você quer.`);
+  return { m, avisos, marcas, medida: [b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]] };
 }
 
 /* ---------- alfabeto ---------- */
