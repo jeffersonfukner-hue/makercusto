@@ -197,6 +197,12 @@ Quarto lote (22/12/2026), feito:
 - **Embalagem no formato do chaveiro:** botão no próprio chaveiro. Usa o contorno, a espessura e o relevo dele.
 - 14 texturas em volta da caixa, com emenda. Com tampa, a caixa de cima só apoia.
 
+Quinto lote (22/12/2026), feito:
+- **Peça redonda:** base de troféu (com encaixe em cima, se quiser), pote ou copo, ou a peça da pessoa em .stl ou .3mf. Substitui "Peças redondas" do layout antigo; o endereço `?m=redondas` abre o novo.
+- A peça enviada fica no aparelho. O app acha a maior parte redonda e o centro dela, mesmo com alça, e põe nome, logo e textura ali. "Tombar" e "Girar" acertam a posição. Malha com falha ainda recebe o nome, com aviso.
+- Nome dobrado em volta, até 150° (ajustável), com a letra diminuindo para caber. Costura pintada atrás. Só troca automática de cor ou uma cor: pausa e colar não servem para nome em volta.
+- **Correção:** cada arquivo da página leva um código no endereço (`vite.config.ts`, `carimbar`). Antes, o navegador juntava a tela nova com o motor antigo guardado, e Alfabeto, Caixa e Palavra davam erro.
+
 O que falta: `docs/FILA.md`.
 
 ## Depois (dono, 22/12/2026)

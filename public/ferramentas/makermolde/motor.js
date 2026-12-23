@@ -19,7 +19,7 @@ export function vigiar(w) {
   pc.extrude = function (alt) { const v = this._ToPolygons(), m = w._Extrude(v, alt, 0, 0, { x: 1, y: 1 }); lista(v); return m; };
   pc.toPolygons = function () { const o = []; lista(this._ToPolygons(), (c) => { const q = []; for (let j = 0; j < c.size(); j++) { const t = c.get(j); q.push([t.x, t.y]); } o.push(q); }); return o; };
   const poe = (alvo, nomes) => { for (const n of nomes) { const f = alvo[n]; if (typeof f === 'function') alvo[n] = function (...a) { return anota(f.apply(this, a)); }; } };
-  const M = ['add', 'subtract', 'intersect', 'translate', 'rotate', 'scale', 'mirror', 'decompose'];
+  const M = ['add', 'subtract', 'intersect', 'translate', 'rotate', 'scale', 'mirror', 'decompose', 'refineToLength'];
   poe(pm, M); poe(pc, [...M, 'offset', 'extrude', 'simplify']);
   poe(w.Manifold, ['cube', 'union']); poe(w.CrossSection, ['square', 'circle']);
   plana.delete(); amostra.delete(); return w;
@@ -216,10 +216,20 @@ function relevo(w, chave, cs, z, v, h, solido, pontos) {
   return bloco.intersect(cs.offset(-0.05, 'Round', 2, 32).extrude(v.texProf + 2).translate([0, 0, z - 1]));
 }
 
+/** O relevo por cor: o texto na cor do nome e, com imagem, cada parte dela na cor escolhida. Partes da mesma cor viram uma peça só. */
+function porCor(w, v, l, nome, escala, onde, img) {
+  const o = [], poe = (cs, cor, rot) => { const hex = cor === 'N' ? v.corN : cor, j = o.find((x) => x.hex === hex); if (j) { j.cs = j.cs.add(cs); if (cor === 'N') Object.assign(j, { cor, rot }); } else o.push({ cs, cor, hex, rot }); };
+  if (!img) { poe(nome, 'N', 'Nome'); return o; }
+  if (l.txt) poe(l.txt.scale([escala, escala]).translate(onde), 'N', 'Nome');
+  img.partes.forEach((p, i) => { const e = v.imgAlt * escala, c = anota(new w.CrossSection(p.polis, 'EvenOdd')).scale([e, e]).translate([l.lugar[0] * escala + onde[0], l.lugar[1] * escala + onde[1]]); if (c.area() > 0.05) poe(c, (v.imgCores && v.imgCores[i]) || p.cor || 'N', 'Logo'); });
+  return o;
+}
+
 /* ---------- modelos ---------- */
 /** Monta uma peça. h = função de altura da textura (ou null). modo: 'rapida' (arrastando), 'previa' ou 'final' (partes juntas, prontas para o arquivo).
  *  img = { polis, prop } da pessoa. colar = o nome sai separado, com acento e pingo grudados, e a peça ganha um rebaixo para ele (o rebaixo só no final). */
-export function montar(w, fontes, modelo, v, texto, h, modo = 'previa', { img = null, colar = false } = {}) {
+export function montar(w, fontes, modelo, v, texto, h, modo = 'previa', { img = null, colar = false, arq = null } = {}) {
+  if (modelo === 'redonda') return redonda(w, fontes, v, texto, h, modo, { img, arq });
   const final = modo === 'final', pontos = modo === 'rapida' ? 9000 : 30000;
   const erros = [], avisos = [], txt = (texto || '').trim(), tx = h ? v.texProf : 0, objs = [], lin = JSON.stringify([v.linhas, v.entre]);
   const topo = v.esp + tx; let corpo2d, texChave, tex2d, nome, tab = null, escala = 1, onde = [0, 0];
@@ -296,12 +306,7 @@ export function montar(w, fontes, modelo, v, texto, h, modo = 'previa', { img = 
   const base = modelo === 'letra' || modelo === 'palavra' ? corpo2d.extrude(v.esp) : chanfrado(w, corpo2d, v.esp, 0.4, modo === 'rapida' ? 1 : 4);
   if (!final) { partes.push({ nome: 'Peça', cor: 'P', m: base }); if (h) partes.push({ nome: 'Textura', cor: 'P', pele: relevo(w, texChave, tex2d, v.esp, v, h, false, pontos) }); }
   else partes.push({ nome: 'Peça', cor: 'P', m: h ? base.add(relevo(w, texChave, tex2d, v.esp, v, h, true, pontos)) : base });
-  // O relevo por cor: o texto na cor do nome e, com imagem, cada parte dela na cor escolhida. Partes da mesma cor viram uma peça só.
-  const relevos = []; const poe = (cs, cor, rot) => { const hex = cor === 'N' ? v.corN : cor, j = relevos.find((x) => x.hex === hex); if (j) { j.cs = j.cs.add(cs); if (cor === 'N') Object.assign(j, { cor, rot }); } else relevos.push({ cs, cor, hex, rot }); };
-  if (nome && usaImg && !formaImg && img.partes) {
-    if (l.txt) poe(l.txt.scale([escala, escala]).translate(onde), 'N', 'Nome');
-    img.partes.forEach((p, i) => { const e = v.imgAlt * escala, c = anota(new w.CrossSection(p.polis, 'EvenOdd')).scale([e, e]).translate([l.lugar[0] * escala + onde[0], l.lugar[1] * escala + onde[1]]); if (c.area() > 0.05) poe(c, (v.imgCores && v.imgCores[i]) || p.cor || 'N', 'Logo'); });
-  } else if (nome) poe(nome, 'N', 'Nome');
+  const relevos = nome ? porCor(w, v, l, nome, escala, onde, usaImg && !formaImg && img.partes ? img : null) : [];
   if (nome && final && colar) {
     const fundo = Math.min(1.2, v.esp / 2), zf = v.esp - fundo;
     partes[0].m = partes[0].m.subtract(nome.offset(v.folga, 'Round', 2, 16).extrude(fundo + tx + 1).translate([0, 0, zf]));
@@ -340,12 +345,15 @@ function cinta(w, cs, z0, z1, v, h, pontos) {
   const passo = Math.max(0.4, Math.sqrt(per * alt / pontos)), nu = Math.round(per / passo), nz = Math.max(3, Math.round(alt / passo)), reps = Math.max(2, Math.round(per / v.texTam / 2) * 2);
   const P = []; { let i = 0, acum = 0, L = 0; const tam = (k) => Math.hypot(c[(k + 1) % c.length][0] - c[k][0], c[(k + 1) % c.length][1] - c[k][1]); L = tam(0); for (let u = 0; u < nu; u++) { const s = per * u / nu; while (acum + L < s && i < c.length - 1) { acum += L; i++; L = tam(i); } const f = L ? (s - acum) / L : 0, a = c[i], b = c[(i + 1) % c.length]; P.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]); } }
   const N = P.map((_, i) => { const a = P[(i + nu - 1) % nu], b = P[(i + 1) % nu], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [dy / l, -dx / l]; });
-  const n = nu * (nz + 1), pos = new Float32Array(n * 6), ix = [];
+  return anel(w, nu, nz, reps, z0, z1, v, h, (i, z, d) => [P[i][0] + N[i][0] * (d ?? -0.6), P[i][1] + N[i][1] * (d ?? -0.6)]);
+}
+/** Malha do anel texturizado. fora(i, z, d): ponto i da volta, na altura z, d mm para fora; d nulo = o lado de dentro. */
+function anel(w, nu, nz, reps, z0, z1, v, h, fora) {
+  const alt = z1 - z0, n = nu * (nz + 1), pos = new Float32Array(n * 6), ix = [];
   for (let j = 0, k = 0; j <= nz; j++) for (let i = 0; i < nu; i++, k++) {
     const z = z0 + alt * j / nz, x = reps * i / nu, y = z / v.texTam, borda = Math.min(1, Math.min(z - z0, z1 - z) / 0.8);
     let q = h(x, y); if (x > reps - 1) q += (h(x - reps, y) - q) * (x - reps + 1); // última repetição se mistura com a primeira
-    const d = -0.05 + borda * v.texProf * Math.min(1, Math.max(0, q));
-    pos.set([P[i][0] + N[i][0] * d, P[i][1] + N[i][1] * d, z], k * 3); pos.set([P[i][0] - N[i][0] * 0.6, P[i][1] - N[i][1] * 0.6, z], (n + k) * 3);
+    pos.set([...fora(i, z, -0.05 + borda * v.texProf * Math.min(1, Math.max(0, q))), z], k * 3); pos.set([...fora(i, z, null), z], (n + k) * 3);
   }
   for (let j = 0; j < nz; j++) for (let i = 0; i < nu; i++) { const a = j * nu + i, b = j * nu + (i + 1) % nu, e = a + nu, f = b + nu; ix.push(a, b, f, a, f, e, n + a, n + f, n + b, n + a, n + e, n + f); }
   for (let i = 0; i < nu; i++) { const a = i, b = (i + 1) % nu, T = nz * nu; ix.push(a, n + b, b, a, n + a, n + b, T + a, T + b, n + T + b, T + a, n + T + b, n + T + a); }
@@ -372,6 +380,66 @@ export function caixote(w, v, h, modo = 'previa', peca = null) {
   if (emp && v.tampa) avisos.push('Com a tampa fechada, a caixa de cima apoia sem encaixar.');
   if (h && v.texTam < 3) avisos.push('Desenho da textura abaixo de 3 mm pode sumir na impressão.');
   const bo = O.bounds(); return { erros: [], avisos, objs, dentro: m, fora: [bo.max[0] - bo.min[0], bo.max[1] - bo.min[1], H], passo: H - PE_CAIXA - v.folga, plugue: PLUGUE };
+}
+
+/* ---------- peça redonda ---------- */
+/** Gira um desenho de meia peça em volta do eixo: linha de [raio, altura], do centro embaixo até o centro em cima. */
+function torno(w, linhaR, n = 180) {
+  const m = linhaR.slice(1, -1), k = m.length, pos = [], ix = [];
+  for (const [R, z] of m) for (let i = 0; i < n; i++) pos.push(R * Math.cos(TAU * i / n), R * Math.sin(TAU * i / n), z);
+  const A = k * n, B = A + 1; pos.push(0, 0, linhaR[0][1], 0, 0, linhaR[k + 1][1]);
+  for (let i = 0; i < n; i++) { const g = (i + 1) % n; ix.push(A, g, i, B, (k - 1) * n + i, (k - 1) * n + g); for (let j = 0; j < k - 1; j++) { const a = j * n + i, b = j * n + g; ix.push(a, b, b + n, a, b + n, a + n); } }
+  return anota(new w.Manifold(new w.Mesh({ numProp: 3, vertProperties: new Float32Array(pos), triVerts: new Uint32Array(ix) })));
+}
+/** Base maciça ou pote feitos no app. Devolve as mesmas medidas que a peça da pessoa (peca.js). */
+function pronta(w, v) {
+  const H = v.altP, a = v.diam / 2, b = v.diamT / 2, c = Math.min(0.6, H / 5), ang = (z) => a + (b - a) * z / H;
+  const pts = [[0, 0], [ang(0) - c, 0], [ang(c), c], [ang(H - c), H - c], [ang(H) - c, H]];
+  if (v.peca === 'Pote') { const zf = Math.min(v.fundo, H - 1), i0 = ang(zf) - v.parede, i1 = ang(H) - v.parede; if (Math.min(i0, i1) < 2 || v.parede < c + 0.2 && i1 >= ang(H) - c) return { erro: 'A parede não cabe nesse diâmetro. Diminua a parede ou aumente a peça.' }; pts.push([i1, H], [i0, zf], [0, zf]); }
+  else if (v.encD > 0 && v.encP > 0) { const r = v.encD / 2, f = H - Math.min(v.encP, H - 1); if (r > ang(H) - c - 1.2 || r > ang(f) - 1.2) return { erro: 'O encaixe é largo demais para essa base. Diminua o encaixe ou aumente a base.' }; pts.push([r, H], [r, f], [0, f]); }
+  else pts.push([0, H]);
+  const z = [[c, H - c]]; return { m: torno(w, pts), H, rMax: Math.max(a, b), larg: 2 * Math.max(a, b), prof: 2 * Math.max(a, b), pico: ang, fundo: ang, zonas: z, melhor: z[0] };
+}
+/** Dobra um desenho plano em volta da peça: x vira volta, y vira altura. tras e frente: raio em cada altura. */
+function dobra(w, cs, R, tras, frente) {
+  const g = cs.simplify(0.005).extrude(1).refineToLength(0.9).getMesh(), n = g.numProp, N = g.numVert, pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) { const z = g.vertProperties[i * n + 1], t = g.vertProperties[i * n + 2], a = g.vertProperties[i * n] / R, q = tras(z), r = q + (frente(z) - q) * t; pos.set([r * Math.sin(a), -r * Math.cos(a), z], i * 3); }
+  return anota(new w.Manifold(new w.Mesh({ numProp: 3, vertProperties: pos, triVerts: g.triVerts })));
+}
+/** Nome, logo e textura em volta de uma peça redonda. arq: a peça da pessoa já medida, com o sólido em m (ver peca.js). */
+function redonda(w, fontes, v, texto, h, modo, { img, arq }) {
+  const avisos = [], txt = (texto || '').trim(), final = modo === 'final';
+  if (v.peca === 'Arquivo' && !arq) return { erros: ['Envie a sua peça em .stl ou .3mf.'], avisos, objs: [] };
+  const B = v.peca === 'Arquivo' ? arq : pronta(w, v); if (B.erro) return { erros: [B.erro], avisos, objs: [] };
+  const Z = B.melhor, crua = !!B.crua, partes = []; let corpo = B.m, tz = null;
+  if (!Z) avisos.push('Não achei uma parte redonda nessa peça. Toque em "Tombar" até ela ficar em pé, ou em "Girar" para mudar a frente.');
+  else if (h && B.soFrente) avisos.push('A peça tem uma parte para fora, como uma alça: vai o nome, mas a textura não.');
+  else if (h) { const a = Z[0] + v.lisa, b = Z[1] - v.lisa; if (b - a < 3) avisos.push('Não sobrou altura para a textura. Diminua a borda lisa.'); else tz = [a, b]; }
+  if (tz) {
+    const R = B.pico((tz[0] + tz[1]) / 2), per = TAU * R, alt = tz[1] - tz[0], pontos = modo === 'rapida' ? 7000 : final ? 120000 : 26000, passo = Math.max(0.4, Math.sqrt(per * alt / pontos)), nu = Math.round(per / passo), nz = Math.max(3, Math.round(alt / passo)), reps = Math.max(2, Math.round(per / v.texTam));
+    // Começa atrás, para a emenda ficar do lado contrário ao nome.
+    const an = anel(w, nu, nz, reps, tz[0], tz[1], v, h, (i, z, d) => { const t = Math.PI / 2 + TAU * i / nu, r = d === null ? Math.max(0.5, B.fundo(z) - 0.6) : B.pico(z) + d; return [r * Math.cos(t), r * Math.sin(t)]; });
+    if (crua) partes.push({ nome: 'Textura', cor: 'P', m: an }); else corpo = corpo.add(an);
+    if (v.texTam < 3) avisos.push('Desenho da textura abaixo de 3 mm pode sumir na impressão.');
+  }
+  partes.unshift({ nome: 'Peça', cor: 'P', costura: true, m: corpo });
+  const usaImg = img && v.img, l = bloco(w, fontes, v, txt, usaImg ? img : null); let letraFinal = 0;
+  if (l.faltam.length) avisos.push(`Esta letra não tem: ${l.faltam.join(' ')}. Tire ou escolha outra letra.`);
+  if (!l.cs) avisos.push('Sem texto: a peça sai sem nome.');
+  else if (Z) {
+    const meio = (Z[0] + Z[1]) / 2, zc = Math.max(1, Math.min(B.H - 1, meio + v.dy)), T = B.zonas.find((q) => zc >= q[0] - 0.3 && zc <= q[1] + 0.3);
+    if (!T) avisos.push('Nessa altura a peça não é redonda ou tem um degrau. Suba ou desça o nome.');
+    const [a, b] = T || [0.3, B.H - 0.3], livre = 2 * Math.min(zc - a, b - zc) - 0.6, R = B.pico(zc), arco = R * v.volta * Math.PI / 180, e = Math.min(1, arco / l.w, livre / l.h);
+    if (!(e > 0.05)) return { erros: ['O nome não cabe nessa altura. Use uma peça mais alta ou mude o lugar do nome.'], avisos, objs: [] };
+    if (e < 0.985) avisos.push('letra diminuiu para caber'); letraFinal = l.temTexto ? l.menor * e : 0;
+    const nome = l.cs.scale([e, e]).translate([0, zc]);
+    if (l.temTexto && letraFinal < 4.95) avisos.push(`A letra ficou com ${letraFinal.toFixed(1).replace('.', ',')} mm. Abaixo de 5 mm costuma sair ruim.`);
+    else if (nome.offset(-0.2, 'Round', 2, 16).offset(0.2, 'Round', 2, 16).area() < nome.area() * 0.85) avisos.push('Há traços finos demais para bico de 0,4 mm. Aumente a letra ou use uma mais grossa.');
+    const sobe = tz && zc + l.h * e / 2 > tz[0] && zc - l.h * e / 2 < tz[1] ? v.texProf : 0;
+    for (const q of porCor(w, v, l, nome, e, [0, zc], usaImg && img.partes ? img : null)) partes.push({ nome: q.rot, cor: q.cor, hex: q.hex, m: dobra(w, q.cs, R, (z) => Math.max(0.5, B.fundo(z) - 0.8), (z) => B.pico(z) + sobe + v.relevo) });
+  }
+  const objs = [{ id: 'peca', nome: [txt, ...(v.linhas || []).map((x) => x.texto)].filter(Boolean).join(' ') || 'Peça redonda', partes }];
+  return { erros: [], avisos, objs, planoNome: 0, letraFinal, crua, redonda: { larg: B.larg, prof: B.prof, H: B.H } };
 }
 
 /* ---------- alfabeto ---------- */
@@ -458,11 +526,17 @@ export function distribuir(objs, mesa, vao = 6, margem = 5) {
 
 /* ---------- arquivos ---------- */
 const attr = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-function malhaXML(m) {
+/** costura: pinta de "costura aqui" a faixa de trás da parede de fora, do lado contrário ao nome (Orca, Bambu e Anycubic). */
+function malhaXML(m, costura) {
   const g = m.getMesh(), n = g.numProp, V = [], T = [], q = (x) => +x.toFixed(4);
   for (let i = 0; i < g.numVert; i++) V.push(`<vertex x="${q(g.vertProperties[i * n])}" y="${q(g.vertProperties[i * n + 1])}" z="${q(g.vertProperties[i * n + 2])}"/>`);
-  for (let i = 0; i < g.triVerts.length; i += 3) T.push(`<triangle v1="${g.triVerts[i]}" v2="${g.triVerts[i + 1]}" v3="${g.triVerts[i + 2]}"/>`);
+  for (let i = 0; i < g.triVerts.length; i += 3) T.push(`<triangle v1="${g.triVerts[i]}" v2="${g.triVerts[i + 1]}" v3="${g.triVerts[i + 2]}"${costura && atras(g, n, i) ? ' paint_seam="4"' : ''}/>`);
   return `<mesh><vertices>${V.join('')}</vertices><triangles>${T.join('')}</triangles></mesh>`;
+}
+function atras(g, n, i) {
+  const [A, B, C] = [0, 1, 2].map((k) => { const j = g.triVerts[i + k] * n; return [g.vertProperties[j], g.vertProperties[j + 1], g.vertProperties[j + 2]]; }), x = (A[0] + B[0] + C[0]) / 3, y = (A[1] + B[1] + C[1]) / 3; if (y <= 0 || Math.abs(Math.atan2(x, y)) > 0.06) return false;
+  const u = B.map((q, k) => q - A[k]), v = C.map((q, k) => q - A[k]), N = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  return (N[0] * x + N[1] * y) / ((Math.hypot(...N) || 1) * (Math.hypot(x, y) || 1)) > 0.5;
 }
 /** Chaves do Orca/Bambu/Anycubic por objeto. Velocidade e temperatura ficam com o perfil da pessoa. */
 function chaves(c, troca) {
@@ -482,7 +556,7 @@ export function arquivo3mf(zipSync, texto8, itens, { titulo, cfg, troca, planoNo
   let id = 1; const res = [], build = [], conf = [], feitos = new Map();
   for (const [np, itensP] of placas.entries()) for (const { o, x: x0, y: y0 } of itensP) {
     const x = x0 + (np % col) * mesa * 1.2, y = y0 - Math.floor(np / col) * mesa * 1.2;
-    const ps = o.partes.map((p) => { let i = feitos.get(p.m); if (!i) { i = id++; feitos.set(p.m, i); res.push(`<object id="${i}" type="model">${malhaXML(p.m)}</object>`); } return { i, p }; });
+    const ps = o.partes.map((p) => { let i = feitos.get(p.m); if (!i) { i = id++; feitos.set(p.m, i); res.push(`<object id="${i}" type="model">${malhaXML(p.m, p.costura)}</object>`); } return { i, p }; });
     const oid = id++;
     res.push(`<object id="${oid}" name="${attr(o.nome)}" type="model"><components>${ps.map((q) => `<component objectid="${q.i}"/>`).join('')}</components></object>`);
     build.push(`<item objectid="${oid}" transform="1 0 0 0 1 0 0 0 1 ${x.toFixed(3)} ${y.toFixed(3)} 0"/>`);
@@ -509,7 +583,7 @@ export function stl(m) {
   return new Uint8Array(b);
 }
 /** Junta as partes de um objeto num sólido só (uma cor). */
-export const juntar = (w, o) => (o.partes.length > 1 ? { ...o, partes: [{ nome: 'Peça', cor: 'P', m: w.Manifold.union(o.partes.map((p) => p.m)) }] } : o);
+export const juntar = (w, o) => (o.partes.some((p) => p.m.crua) ? { ...o, partes: o.partes.map((p) => ({ ...p, cor: 'P', hex: undefined })) } : o.partes.length > 1 ? { ...o, partes: [{ nome: 'Peça', cor: 'P', costura: o.partes[0].costura, m: w.Manifold.union(o.partes.map((p) => p.m)) }] } : o);
 /** Triângulos para a prévia, com quina viva acima de 35 graus. */
 export function paraTela(p) {
   if (p.pele) return p.pele;

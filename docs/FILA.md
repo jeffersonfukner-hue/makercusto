@@ -4,23 +4,27 @@ O que falta fazer, em ordem. Ideia nova do dono entra no fim, salvo "faça isso 
 Atualizado em 22/12/2026.
 
 ## MakerMolde: fazer
-1. **Peças redondas** no layout novo, com as texturas em volta.
-2. **Caneca** no layout novo (só na conta do dono por enquanto). Depois: a caneca inteira, com os arquivos otimizados para imprimir mais rápido.
-3. **Ajustar peça** no layout novo.
-4. **Calcular preço**: mandar a peça para a Calculadora com o peso estimado.
-5. Modelos novos: QR code (Wi-Fi, Pix, Instagram), topo de bolo, tag de pet e mala.
-6. **Meus modelos** (dono, 22/12): lista do que a pessoa já fez. Toca em "Elizabeth" e a peça volta como estava. Detalhes abaixo.
-7. Vender o MakerMolde separado do MakerCusto: acesso por produto, endereço próprio e proteção do gerador.
-8. **Alfabeto, o que ficou:** testar "Até 4 mesas por arquivo" no Anycubic Slicer Next (hoje sai 1 por arquivo; a opção existe, em teste).
-9. **Educativo** (dono, 22/12: usar este nome, não "infantil"). Detalhes abaixo.
-10. **Guardar e organizar, o resto:** porta-joias, organizador com divisórias, porta-canetas, bandeja Gridfinity (conferir a licença antes).
-11. **Todos os outros modelos da lista** (dono, 22/12: "todas eu quero"):
+1. **Caneca** no layout novo (só na conta do dono por enquanto). Depois: a caneca inteira, com os arquivos otimizados para imprimir mais rápido.
+2. **Ajustar peça** no layout novo.
+3. **Calcular preço**: mandar a peça para a Calculadora com o peso estimado.
+4. Modelos novos: QR code (Wi-Fi, Pix, Instagram), topo de bolo, tag de pet e mala.
+5. **Meus modelos** (dono, 22/12): lista do que a pessoa já fez. Toca em "Elizabeth" e a peça volta como estava. Detalhes abaixo.
+6. Vender o MakerMolde separado do MakerCusto: acesso por produto, endereço próprio e proteção do gerador.
+7. **Alfabeto, o que ficou:** testar "Até 4 mesas por arquivo" no Anycubic Slicer Next (hoje sai 1 por arquivo; a opção existe, em teste).
+8. **Educativo** (dono, 22/12: usar este nome, não "infantil"). Detalhes abaixo.
+9. **Guardar e organizar, o resto:** porta-joias, organizador com divisórias, porta-canetas, bandeja Gridfinity (conferir a licença antes).
+10. **Todos os outros modelos da lista** (dono, 22/12: "todas eu quero"):
     - Texto: medalha, ímã, marcador de página, base de troféu, placa de porta.
     - Imagem: cortador de biscoito, carimbo, estêncil, litofania plana e curva, quadro em camadas de cor.
     - Casa: porta-copos, vaso, luminária, etiqueta de rolo de filamento.
     - Peça pronta: nome em qualquer STL, furar, juntar, esticar, dividir a que não cabe na mesa com pinos de encaixe.
 
 Norte do dono: a pessoa pensar "é ali que eu vou", sem caçar arquivo em outro lugar. Tudo se personaliza, estica, aumenta, salva e imprime.
+
+### Peça redonda: a segunda parte
+A primeira versão está pronta (22/12/2026, ver DECISOES). Falta imprimir e abrir no Anycubic Slicer Next (costura atrás do nome).
+- Anel ou luva feitos no app ficaram de fora: é parecido com os aros do dono. Só entra se ele quiser.
+- Textura em peça com alça (hoje só vai o nome). Nome em faixa lisa no meio da textura.
 
 ### Meus modelos (dono, 22/12)
 Hoje: cada modelo guarda só o último ajuste, no navegador daquele aparelho. Trocar de aparelho ou limpar o navegador perde. Não usa o banco.

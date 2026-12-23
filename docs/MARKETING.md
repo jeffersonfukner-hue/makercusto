@@ -74,3 +74,4 @@ Lista viva para usar depois em landing page, tutorial e vídeo. Sempre que entra
 - Alfabeto completo (22/12/2026): escolha entre 26 tipos de letra, o tamanho e a textura, e saia com A a Z, números, acentos e pontuação divididos por mesa, com o nome do arquivo dizendo quais letras tem.
 - Logo colorido (22/12/2026): o MakerMolde separa o logo pelas cores e a pessoa troca a cor de cada parte com um toque.
 - Caixas na medida (22/12/2026): diga o tamanho da peça e quantas quer guardar, e o MakerMolde faz a caixa que empilha, com tampa e textura. Um toque no chaveiro faz a embalagem no formato dele.
+- Nome em volta (22/12/2026): envie a base do troféu, o copo ou o pote em STL e o MakerMolde acha a parte redonda e dobra nome, logo e textura em volta. Ou crie a base ali mesmo.

@@ -816,3 +816,5 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - 22/12/2026 (noite, autorizado pelo dono): MakerMolde substitui o Personalizador no app e já gera arquivo para chaveiro, placa de mesa e letra com nome. As ferramentas antigas continuam em "Outras ferramentas" até passarem para o layout novo. Detalhes e roteiro de teste em `docs/PLANO_PERSONALIZADOR.md`.
 - Depois: levar o mesmo padrão de tela para o MakerCusto inteiro, quando o MakerMolde estiver validado e se o sócio ainda não tiver feito o layout.
 - Caixas no MakerMolde (22/12/2026, dono): primeira versão feita (formas, medida pela peça, empilhar, tampa, textura e embalagem no formato do chaveiro). Caixa sai numa cor só.
+- Peça redonda no MakerMolde (22/12/2026): substitui a ferramenta antiga "Peças redondas". No layout antigo restam caneca (só o dono) e ajustar peça.
+- Arquivos do MakerMolde com código no endereço (22/12/2026): evita tela nova com motor antigo guardado no navegador.
