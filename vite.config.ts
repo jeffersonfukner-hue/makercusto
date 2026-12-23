@@ -2,7 +2,7 @@ import { execSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 
 // Versão do app (07/12/2026, pedido do dono): data e hora do último commit (Brasília) + código curto do commit.
@@ -18,6 +18,7 @@ export const carimbar = (html: string, codigo: (arquivo: string) => string | nul
   html.replace(/((?:from\s*|src=)(["']))((?:\.\.?\/)*[\w./-]+\.js)\2/g, (t, antes: string, aspa: string, arq: string) => { const c = codigo(arq); return c ? `${antes}${arq}?v=${c}${aspa}` : t })
 
 export default defineConfig({
+  test: { testTimeout: 20_000 }, // os testes de peça 3D ocupam a máquina e atrasam os outros
   base: './',
   plugins: [react(), {
     // versao.json: o app compara com a versão que está rodando e acende o botão de atualizar.

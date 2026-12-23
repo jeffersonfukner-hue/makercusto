@@ -37,6 +37,9 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;
 .seg button{flex:1;height:38px;border-radius:8px;font-weight:600;font-size:14px;color:var(--mudo);padding:0 6px;white-space:nowrap}
 .seg [aria-pressed=true]{background:var(--papel);color:var(--ink);box-shadow:0 1px 3px #0002}
 #bTema{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:36px;display:grid;place-items:center;border-radius:8px;color:inherit}#bTema svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* Alça para alargar o painel (só no computador). Fica por fora, para não disputar com a barra de rolagem. */
+#estica{position:fixed;z-index:6;width:16px;padding:0;cursor:ew-resize;touch-action:none;display:grid;place-items:center;border-radius:8px}#estica::before{content:"";width:4px;height:44px;border-radius:9px;background:var(--mudo);opacity:.45;transition:opacity .12s,height .12s,background .12s}
+#estica:hover::before,#estica:focus-visible::before,#estica.puxando::before{opacity:1;height:72px;background:var(--cor)}@media(max-width:799px){#estica{display:none}}
 #fecha{width:44px;height:44px;border-radius:10px;color:var(--mudo);flex:none;display:grid;place-items:center}#fecha svg{width:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 /* Abas de pasta, no padrão do MakerCusto (src/styles.css, .tabs): a ativa se liga ao conteúdo. Uma fileira só. */
 #abas{display:flex;gap:2px;overflow-x:auto;overflow-y:hidden;padding:6px 10px 0;background:var(--suave);box-shadow:inset 0 -1px var(--linha);flex:none;scrollbar-width:none}
@@ -111,7 +114,7 @@ select{font:inherit;font-weight:600;font-size:16px;color:var(--ink);background:v
 .avancado .grupo:not(.on){display:none}
 @media(min-width:800px){
  #topo{inset:52px 20px auto}#medida{left:auto;right:24px;top:auto;bottom:18px}#avisos{left:auto;right:20px;top:112px;justify-items:end}#mesas{top:auto;bottom:44px;right:20px}#modelos{top:104px;left:20px}
- #painel,#painel.meia,#painel.cheia{left:20px;right:auto;top:112px;bottom:20px;width:408px;overflow:hidden;height:auto;max-height:none;border-radius:16px;padding-top:12px}
+ #painel,#painel.meia,#painel.cheia{left:20px;right:auto;top:112px;bottom:20px;width:var(--lp,408px);overflow:hidden;height:auto;max-height:none;border-radius:16px;padding-top:12px}
  #painel{box-shadow:0 12px 40px #0002}
  .basico #painel{bottom:auto;max-height:calc(100% - 132px)}
  #puxa,.basico #abas{display:none}#abas{gap:0}#abas button{height:36px;padding:0 4px;font-size:13px}
@@ -146,6 +149,7 @@ select{font:inherit;font-weight:600;font-size:16px;color:var(--ink);background:v
   <div id="abas" role="tablist"></div>
   <div id="corpo"></div>
 </section>
+<button id="estica" type="button" role="separator" aria-orientation="vertical" aria-controls="painel" aria-label="Largura do painel. Arraste ou use as setas. Clique para voltar ao padrão." title="Arraste para mudar a largura. Clique para voltar ao padrão." hidden></button>
 <button class="fab" id="fab" hidden></button>
 <div id="aviso" role="status" hidden></div>
 <div id="dica" role="tooltip" hidden></div>
@@ -409,6 +413,16 @@ function campo(c){
  r.onpointerup=r.onpointercancel=()=>fimViva();r.onchange=()=>{mex=false;fimViva();if(c.cfg)painel()};
  n.onfocus=()=>n.select();n.onchange=()=>{const x=Math.min(c.max,Math.max(c.min,parseFloat(n.value)));marcar();if(!isNaN(x))poe(x);n.value=r.value=le();pinta();refazer();enquadrar(false,true);if(c.cfg)painel()};
  return lin}
+/* Largura do painel: arrastar muda, clicar volta ao padrão, setas ajustam. Fica guardada neste aparelho. */
+{const alca=$('estica'),PAD=408,MIN=320,teto=()=>Math.max(PAD,Math.min(720,Math.round(innerWidth*.5)));let larg=PAD,quer=PAD,ini=null;
+ const poe=(x,grava)=>{larg=Math.round(Math.max(MIN,Math.min(teto(),x)));document.documentElement.style.setProperty('--lp',larg+'px');for(const[k,n]of[['valuemin',MIN],['valuemax',teto()],['valuenow',larg]])alca.setAttribute('aria-'+k,n);if(grava){quer=larg;try{localStorage.setItem('makermolde-largura',larg)}catch{}}};
+ const fim=()=>{enquadrar(false,true);enquadrar(false)};let g=0;try{g=+localStorage.getItem('makermolde-largura')}catch{}quer=g>=MIN&&g<=720?g:PAD;poe(quer);
+ const segue=()=>{const q=painelEl.getBoundingClientRect(),v=largo.matches&&!painelEl.hidden&&q.width>0;alca.hidden=!v;if(v)Object.assign(alca.style,{left:q.right+1+'px',top:q.top+'px',height:q.height+'px'})};new ResizeObserver(segue).observe(painelEl);
+ alca.onpointerdown=e=>{if(e.button)return;e.preventDefault();alca.setPointerCapture(e.pointerId);ini={x:e.clientX,l:larg,moveu:false};alca.classList.add('puxando')};
+ alca.onpointermove=e=>{if(!ini)return;const d=e.clientX-ini.x;if(!ini.moveu&&Math.abs(d)<4)return;ini.moveu=true;poe(ini.l+d)};
+ alca.onpointerup=alca.onpointercancel=e=>{if(!ini)return;const clique=!ini.moveu&&e.type==='pointerup';ini=null;alca.classList.remove('puxando');poe(clique?PAD:larg,true);fim()};
+ alca.onkeydown=e=>{const d={ArrowRight:20,ArrowLeft:-20}[e.key];if(d||e.key==='Enter'||e.key===' '||e.key==='Home'){e.preventDefault();poe(d?larg+d:PAD,true);fim()}};
+ addEventListener('resize',()=>{poe(quer);segue()})}
 $('abas').addEventListener('wheel',e=>{const t=$('abas');if(t.scrollWidth>t.clientWidth&&!e.deltaX){t.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
 $('abas').onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d)return;const b=[...$('abas').children],i=b.findIndex(x=>x.getAttribute('aria-selected')==='true');b[(i+d+b.length)%b.length].click();$('abas').querySelector('[aria-selected=true]').focus()};
 function painel(){
