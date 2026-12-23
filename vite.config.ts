@@ -15,7 +15,7 @@ const quando = git('git log -1 --format=%cd --date=format-local:%Y.%m.%d-%H%M')
 // A página do MakerMolde é copiada pronta de public/, sem a impressão digital que o Vite põe nos arquivos do app. Sem isto, o navegador
 // junta a tela nova com o motor antigo que tinha guardado (22/12/2026: Alfabeto e Caixa davam erro). Cada arquivo leva o próprio código no endereço.
 export const carimbar = (html: string, codigo: (arquivo: string) => string | null) =>
-  html.replace(/((?:from\s*|src=)(["']))((?:\.\.?\/)*[\w./-]+\.js)\2/g, (t, antes: string, aspa: string, arq: string) => { const c = codigo(arq); return c ? `${antes}${arq}?v=${c}${aspa}` : t })
+  html.replace(/((?:from\s*|src=|import\()(["']))((?:\.\.?\/)*[\w./-]+\.js)\2/g, (t, antes: string, aspa: string, arq: string) => { const c = codigo(arq); return c ? `${antes}${arq}?v=${c}${aspa}` : t })
 
 export default defineConfig({
   test: { testTimeout: 20_000 }, // os testes de peça 3D ocupam a máquina e atrasam os outros

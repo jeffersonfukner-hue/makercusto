@@ -203,6 +203,12 @@ Quinto lote (22/12/2026), feito:
 - Nome dobrado em volta, até 150° (ajustável), com a letra diminuindo para caber. Costura pintada atrás. Só troca automática de cor ou uma cor: pausa e colar não servem para nome em volta.
 - **Correção:** cada arquivo da página leva um código no endereço (`vite.config.ts`, `carimbar`). Antes, o navegador juntava a tela nova com o motor antigo guardado, e Alfabeto, Caixa e Palavra davam erro.
 
+Sexto lote (22/12/2026), feito:
+- **Caneca (só o dono):** aros Reto, Cônico e Personalizado no layout novo, com nome, logo, vários nomes de uma vez, textura das canecas, pontinhos, lisa ou uma das 14. Meus aros (perfis da conta) e anel de teste do topo e da base, que não conta no limite.
+- Reto e Cônico com a textura das canecas saem do arquivo aprovado: por fora nada muda, só a parede de dentro. Um teste compara ponto a ponto, e outro confere que as contas são as mesmas da ferramenta antiga.
+- Quem não é o dono não vê o modelo nem baixa os arquivos pela tela. O repositório público continua sendo a brecha (ver FILA).
+- A tela antiga fica em "Outras ferramentas", só para o dono, até a nova ser aprovada em impressão.
+
 O que falta: `docs/FILA.md`.
 
 ## Depois (dono, 22/12/2026)

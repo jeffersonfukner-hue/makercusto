@@ -4,7 +4,7 @@ O que falta fazer, em ordem. Ideia nova do dono entra no fim, salvo "faça isso 
 Atualizado em 22/12/2026.
 
 ## MakerMolde: fazer
-1. **Caneca** no layout novo (só na conta do dono por enquanto). Depois: a caneca inteira, com os arquivos otimizados para imprimir mais rápido.
+1. **Caneca, a segunda parte** (só na conta do dono): a caneca inteira, com os arquivos otimizados para imprimir mais rápido. Os aros já estão no layout novo (22/12/2026). Depende das respostas em "Perguntar ao dono". Quando a tela nova passar na impressão, tirar a "Caneca (tela antiga)".
 2. **Ajustar peça** no layout novo.
 3. **Calcular preço**: mandar a peça para a Calculadora com o peso estimado.
 4. Modelos novos: QR code (Wi-Fi, Pix, Instagram), topo de bolo, tag de pet e mala.

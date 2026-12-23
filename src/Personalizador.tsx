@@ -30,7 +30,7 @@ const FEEDBACK: AssuntoAjuda = {
 }
 
 // Modelos no layout novo: abrem em tela cheia (public/ferramentas/makermolde). Modelo novo = uma linha aqui e em MODELOS da página.
-export type Molde = 'chaveiro' | 'placa' | 'letra' | 'palavra' | 'alfabeto' | 'caixa' | 'redonda'
+export type Molde = 'chaveiro' | 'placa' | 'letra' | 'palavra' | 'alfabeto' | 'caixa' | 'redonda' | 'caneca'
 export const MOLDES: (Atalho & { chave: Molde })[] = [
   { chave: 'chaveiro', nome: 'Chaveiro', sub: 'Com nome, seu logo ou os dois', icone: ICONES.chaveiro, href: '#/personalizador?m=chaveiro' },
   { chave: 'placa', nome: 'Placa de mesa', sub: 'Nome, cargo ou aviso, com pé de encaixe', icone: ICONES.placa, href: '#/personalizador?m=placa' },
@@ -40,18 +40,21 @@ export const MOLDES: (Atalho & { chave: Molde })[] = [
   { chave: 'caixa', nome: 'Caixa', sub: 'Na medida do que vai dentro, para guardar ou embalar', icone: ICONES.caixa, href: '#/personalizador?m=caixa' },
   { chave: 'redonda', nome: 'Peça redonda', sub: 'Nome em volta de base de troféu, pote ou da sua peça', icone: ICONES.aro, href: '#/personalizador?m=redonda' },
 ]
-export const moldeDoEndereco = (hash: string): Molde | null => {
+// Caneca (22/12/2026, dono): os aros são produto dele, então só a conta do dono vê. A página do MakerMolde confere de novo (__makercustoAros).
+export const MOLDE_CANECA: Atalho & { chave: Molde } = { chave: 'caneca', nome: 'Caneca', sub: 'Aro reto, cônico ou personalizado, com o nome', icone: ICONES.aro, href: '#/personalizador?m=caneca', selo: 'Só você' }
+export const moldesDe = (dono: boolean) => (dono ? [MOLDE_CANECA, ...MOLDES] : MOLDES)
+export const moldeDoEndereco = (hash: string, dono = false): Molde | null => {
   const p = new URLSearchParams(hash.split('?')[1] ?? '').get('m')
   const m = p === 'redondas' ? 'redonda' : p // endereço antigo
-  return MOLDES.find((x) => x.chave === m)?.chave ?? null
+  return moldesDe(dono).find((x) => x.chave === m)?.chave ?? null
 }
 // Ferramentas que ainda estão no layout antigo. Cada uma sai daqui quando o MakerMolde fizer tudo o que ela faz.
-export type Modalidade = 'caneca' | 'ajustar'
+export type Modalidade = 'caneca-antiga' | 'ajustar'
 export const MODALIDADES: (Atalho & { chave: Modalidade })[] = [
   { chave: 'ajustar', nome: 'Ajustar peça', sub: 'Cortar, aplainar, esticar ou engrossar a base de um STL', icone: ICONES.ajustar, href: '#/personalizador?m=ajustar' },
 ]
-// Caneca (22/12/2026, dono): os aros são produto dele, então por enquanto só a conta do dono vê. No gerador, a mesma regra (COM_AROS).
-export const MODALIDADE_CANECA: Atalho & { chave: Modalidade } = { chave: 'caneca', nome: 'Caneca', sub: 'Aro reto, cônico ou personalizado, com o nome', icone: ICONES.aro, href: '#/personalizador?m=caneca', selo: 'Só você' }
+// A tela antiga dos aros fica à mão, só para o dono, até a nova ser aprovada em impressão.
+export const MODALIDADE_CANECA: Atalho & { chave: Modalidade } = { chave: 'caneca-antiga', nome: 'Caneca (tela antiga)', sub: 'Fica até a nova passar no teste de impressão', icone: ICONES.aro, href: '#/personalizador?m=caneca-antiga', selo: 'Só você' }
 export const modalidadesDe = (dono: boolean) => (dono ? [MODALIDADE_CANECA, ...MODALIDADES] : MODALIDADES)
 export const modalidadeDoEndereco = (hash: string, dono = false): Modalidade | null => {
   const m = new URLSearchParams(hash.split('?')[1] ?? '').get('m')
@@ -62,14 +65,14 @@ export function Personalizador({ email, dono = false }: { email: string | null; 
   const [feedback, setFeedback] = useState(false)
   const [modalidade, setModalidade] = useState(() => modalidadeDoEndereco(location.hash, dono))
   useEffect(() => {
-    const ler = () => { setModalidade(modalidadeDoEndereco(location.hash, dono)); setMolde(moldeDoEndereco(location.hash)) }
+    const ler = () => { setModalidade(modalidadeDoEndereco(location.hash, dono)); setMolde(moldeDoEndereco(location.hash, dono)) }
     ler()
     addEventListener('hashchange', ler)
     return () => removeEventListener('hashchange', ler)
   }, [dono])
   // O gerador só mostra os aros quando esta marca existe. Vai antes da moldura aparecer.
   ;(window as unknown as { __makercustoAros?: boolean }).__makercustoAros = dono
-  const [molde, setMolde] = useState(() => moldeDoEndereco(location.hash))
+  const [molde, setMolde] = useState(() => moldeDoEndereco(location.hash, dono))
   const atual = modalidadesDe(dono).find((x) => x.chave === modalidade)
   // Perfis na conta: o gerador (na moldura) usa por aqui. Sem conta ou sem nuvem, não aparece a opção de salvar.
   useEffect(() => {
@@ -100,7 +103,7 @@ export function Personalizador({ email, dono = false }: { email: string | null; 
         <>
           <section className="inicio-bloco" aria-labelledby="personalizador-escolha">
             <h2 id="personalizador-escolha">O que você quer criar?</h2>
-            <GradeAtalhos itens={MOLDES} />
+            <GradeAtalhos itens={moldesDe(dono)} />
           </section>
           <section className="inicio-bloco" aria-labelledby="personalizador-outras">
             <h2 id="personalizador-outras">Outras ferramentas</h2>
@@ -140,7 +143,7 @@ function Moldura({ modalidade, titulo }: { modalidade: Modalidade; titulo: strin
     if (el.contentDocument?.readyState === 'complete') aoCarregar()
     return () => { el.removeEventListener('load', aoCarregar); window.removeEventListener('resize', ajustar); ro?.disconnect() }
   }, [modalidade])
-  return <iframe key={modalidade} ref={moldura} className="personalizador-moldura" src={`${ENDERECO}?modo=${modalidade}`} title={`${NOME_PERSONALIZADOR}: ${titulo}`} />
+  return <iframe key={modalidade} ref={moldura} className="personalizador-moldura" src={`${ENDERECO}?modo=${modalidade === 'caneca-antiga' ? 'caneca' : modalidade}`} title={`${NOME_PERSONALIZADOR}: ${titulo}`} />
 }
 
 // MakerMolde em tela cheia, por cima do app. A página pede daqui o limite do dia (__makercustoUso) e o jeito de baixar que não prende
@@ -155,5 +158,5 @@ function MoldeCheio({ molde }: { molde: Molde }) {
   // Vai antes da moldura aparecer: a página lê isto ao abrir.
   ;(window as unknown as { __makercustoBaixar?: typeof baixarArquivo }).__makercustoBaixar = baixarArquivo
   ;(window as unknown as { __makercustoTema?: typeof trocarTema }).__makercustoTema = trocarTema
-  return createPortal(<iframe key={molde} className="molde-cheio" src={`./ferramentas/makermolde/index.html?v=${import.meta.env.VITE_COMMIT ?? ''}&modelo=${molde}`} title={`${NOME_PERSONALIZADOR}: ${MOLDES.find((x) => x.chave === molde)?.nome}`} allow="web-share; fullscreen" />, document.body)
+  return createPortal(<iframe key={molde} className="molde-cheio" src={`./ferramentas/makermolde/index.html?v=${import.meta.env.VITE_COMMIT ?? ''}&modelo=${molde}`} title={`${NOME_PERSONALIZADOR}: ${moldesDe(true).find((x) => x.chave === molde)?.nome}`} allow="web-share; fullscreen" />, document.body)
 }

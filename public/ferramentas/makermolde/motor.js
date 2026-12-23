@@ -414,7 +414,7 @@ function redonda(w, fontes, v, texto, h, modo, { img, arq }) {
   const Z = B.melhor, crua = !!B.crua, partes = []; let corpo = B.m, tz = null;
   if (!Z) avisos.push('Não achei uma parte redonda nessa peça. Toque em "Tombar" até ela ficar em pé, ou em "Girar" para mudar a frente.');
   else if (h && B.soFrente) avisos.push('A peça tem uma parte para fora, como uma alça: vai o nome, mas a textura não.');
-  else if (h) { const a = Z[0] + v.lisa, b = Z[1] - v.lisa; if (b - a < 3) avisos.push('Não sobrou altura para a textura. Diminua a borda lisa.'); else tz = [a, b]; }
+  else if (h) { const [a, b] = B.texZona || [Z[0] + v.lisa, Z[1] - v.lisa]; if (b - a < 3) avisos.push('Não sobrou altura para a textura. Diminua a borda lisa.'); else tz = [a, b]; }
   if (tz) {
     const R = B.pico((tz[0] + tz[1]) / 2), per = TAU * R, alt = tz[1] - tz[0], pontos = modo === 'rapida' ? 7000 : final ? 120000 : 26000, passo = Math.max(0.4, Math.sqrt(per * alt / pontos)), nu = Math.round(per / passo), nz = Math.max(3, Math.round(alt / passo)), reps = Math.max(2, Math.round(per / v.texTam));
     // Começa atrás, para a emenda ficar do lado contrário ao nome.
@@ -427,7 +427,7 @@ function redonda(w, fontes, v, texto, h, modo, { img, arq }) {
   if (l.faltam.length) avisos.push(`Esta letra não tem: ${l.faltam.join(' ')}. Tire ou escolha outra letra.`);
   if (!l.cs) avisos.push('Sem texto: a peça sai sem nome.');
   else if (Z) {
-    const meio = (Z[0] + Z[1]) / 2, zc = Math.max(1, Math.min(B.H - 1, meio + v.dy)), T = B.zonas.find((q) => zc >= q[0] - 0.3 && zc <= q[1] + 0.3);
+    const meio = B.centro ?? (Z[0] + Z[1]) / 2, zc = Math.max(1, Math.min(B.H - 1, meio + v.dy)), T = B.zonas.find((q) => zc >= q[0] - 0.3 && zc <= q[1] + 0.3);
     if (!T) avisos.push('Nessa altura a peça não é redonda ou tem um degrau. Suba ou desça o nome.');
     const [a, b] = T || [0.3, B.H - 0.3], livre = 2 * Math.min(zc - a, b - zc) - 0.6, R = B.pico(zc), arco = R * v.volta * Math.PI / 180, e = Math.min(1, arco / l.w, livre / l.h);
     if (!(e > 0.05)) return { erros: ['O nome não cabe nessa altura. Use uma peça mais alta ou mude o lugar do nome.'], avisos, objs: [] };
@@ -543,7 +543,7 @@ function chaves(c, troca) {
   const k = { extruder: 1, layer_height: c.camada, wall_loops: c.paredes, top_shell_layers: c.topo, top_shell_thickness: 0, sparse_infill_density: `${c.ench}%`, sparse_infill_pattern: 'gyroid', only_one_wall_top: 1, top_surface_pattern: 'monotonicline', ironing_type: c.ferro ? 'top' : 'no ironing' };
   if (c.ferro) Object.assign(k, { ironing_flow: '10%', ironing_spacing: 0.2, ironing_speed: 60 });
   if (troca === 'ams') k.interface_shells = 1;
-  return k;
+  return { ...k, ...c.extra };
 }
 /** Só o modo automático usa o filamento 2; nos outros a pessoa troca à mão. */
 const slot = (p, troca, slots) => (troca !== 'ams' ? 1 : slots && p.hex ? slots.get(p.hex) || 1 : p.cor === 'N' ? 2 : 1);
@@ -588,5 +588,5 @@ export const juntar = (w, o) => (o.partes.some((p) => p.m.crua) ? { ...o, partes
 export function paraTela(p) {
   if (p.pele) return p.pele;
   const g = p.m.getMesh(), n = g.numProp, pos = new Float32Array(g.numVert * 3); for (let i = 0; i < g.numVert; i++) for (let k = 0; k < 3; k++) pos[i * 3 + k] = g.vertProperties[i * n + k];
-  return { pos, ix: g.triVerts, liso: false };
+  return { pos, ix: g.triVerts, liso: g.triVerts.length > 6e5 }; // malha muito fina: sem quina viva, para não pesar no celular
 }
