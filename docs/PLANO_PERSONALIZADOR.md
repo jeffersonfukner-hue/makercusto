@@ -191,6 +191,12 @@ Terceiro lote (22/12/2026), feito:
 - **Arquivos organizados:** todo .zip tem uma pasta com o nome dele, e cada arquivo diz o que tem dentro (`alfabeto-forte-12cm-a-ate-f`, `chaveiro-60x26-ana-ate-teo`). Lote em ordem alfabética.
 - Até 4 mesas num arquivo: opção "em teste". As placas seguem a posição do Orca/Bambu, sem conferência em fatiador.
 
+Quarto lote (22/12/2026), feito:
+- **Caixa:** retângulo, círculo, hexágono ou de 3 a 60 lados. A medida é a de dentro (em polígono, o maior círculo que cabe), com a de fora ao lado. Pode calcular pela peça guardada: tamanho, espessura e quantas empilhadas.
+- **Empilhar e tampa:** a base entra 2,5 mm na caixa de baixo; a tampa entra 4 mm na boca. Folga de 0,2 mm de cada lado, ajustável, sem teste de impressão. Prévia na mesa, fechada ou empilhada.
+- **Embalagem no formato do chaveiro:** botão no próprio chaveiro. Usa o contorno, a espessura e o relevo dele.
+- 14 texturas em volta da caixa, com emenda. Com tampa, a caixa de cima só apoia.
+
 O que falta: `docs/FILA.md`.
 
 ## Depois (dono, 22/12/2026)

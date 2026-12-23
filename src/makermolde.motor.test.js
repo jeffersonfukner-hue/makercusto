@@ -180,6 +180,45 @@ describe('MakerMolde: alfabeto', () => {
   })
 })
 
+describe('MakerMolde: caixas', () => {
+  const cx = { formaC: 'Retângulo', lados: 20, porPeca: false, larg: 60, prof: 50, altI: 40, cantoC: 4, parede: 1.6, fundo: 1.6, empilha: true, tampa: true, folga: 0.2, sobra: 0.8, itL: 50, itA: 50, itE: 4.4, itN: 10, texTam: 6, texProf: 0.6 }
+  const faz = (v, h = null, p = null) => { const r = Motor.caixote(w, v, h, 'final', p); expect(r.erros).toEqual([]); expect(Motor.conferir(r.objs)).toEqual([]); for (const o of r.objs) expect(o.partes[0].m.decompose().length).toBe(1); return r }
+  it('de 3 a 60 lados: fechada, uma peça, e cabe dentro o que foi pedido', () => {
+    for (const v of [cx, { ...cx, formaC: 'Círculo' }, { ...cx, formaC: 'Hexágono' }, ...[3, 4, 5, 8, 20, 60].map((lados) => ({ ...cx, formaC: 'Lados', lados }))]) for (const empilha of [true, false]) {
+      const r = faz({ ...v, empilha, cantoC: 1 }), corpo = r.objs[0].partes[0].m, piso = r.fora[2] - v.altI - 4
+      const item = v.formaC === 'Retângulo' ? w.Manifold.cube([57.9, 47.9, v.altI], false).translate([-28.95, -23.95, 0]) : w.CrossSection.circle(29.5, 60).extrude(v.altI)
+      expect([v.formaC, v.lados, empilha, item.translate([0, 0, piso + 0.01]).intersect(corpo).volume() < 0.5]).toEqual([v.formaC, v.lados, empilha, true])
+    }
+    Motor.limpar()
+  }, 60000)
+  it('uma encaixa na outra, e a tampa fecha, com a folga pedida', () => {
+    for (const formaC of ['Retângulo', 'Hexágono', 'Círculo']) {
+      const r = faz({ ...cx, formaC }), c = r.objs[0].partes[0].m, em = (z) => c.translate([0, 0, z]).intersect(c).volume()
+      expect(em(r.passo + 0.25)).toBeLessThan(0.5); expect(em(r.passo - 0.6)).toBeGreaterThan(1)
+      const t = r.objs[1].partes[0].m.rotate([180, 0, 0]).translate([0, 0, r.fora[2] + 2]); expect(t.translate([0, 0, 0.01]).intersect(c).volume()).toBeLessThan(0.05); expect(t.translate([0.5, 0, 0.01]).intersect(c).volume()).toBeGreaterThan(1)
+    }
+    Motor.limpar()
+  }, 60000)
+  it.each(Array.from({ length: 14 }, (_, i) => i))('textura %i fecha em volta da caixa', (i) => {
+    const lisa = faz(cx).objs[0].partes[0].m.volume(), r = faz(cx, texturas[i].h).objs[0].partes[0].m
+    expect(r.volume()).toBeGreaterThan(lisa + 20); expect(r.genus()).toBe(0)
+    if (!i) faz({ ...cx, formaC: 'Hexágono', cantoC: 0 }, texturas[0].h)
+    Motor.limpar()
+  }, 60000)
+  it('por peça: 10 chaveiros de 50 x 50 x 4,4 cabem empilhados', () => {
+    expect(Motor.medidasCaixa({ ...cx, porPeca: true })).toEqual({ larg: 52, prof: 52, alt: 45 })
+    expect(Motor.medidasCaixa({ ...cx, porPeca: true, formaC: 'Círculo' }).larg).toBeCloseTo(72.7, 1)
+  })
+  it('embalagem no formato do chaveiro: a pilha entra, a parede acompanha e a tampa fecha', () => {
+    for (const forma of ['Pílula', 'Coração', 'Estrela', 'Contorno']) {
+      const q = Motor.montar(w, fontes, 'chaveiro', { ...base, forma, larg: 60, alt: 40 }, 'Ana', null, 'final'), peca = { fora: q.fora(), grosso: q.grosso }, v = { ...cx, formaC: 'Chaveiro', parede: 1.2, empilha: false, itN: 5 }, r = faz(v, null, peca), c = r.objs[0].partes[0].m
+      const item = q.objs[0].partes.reduce((a, p) => a.add(p.m), q.objs[0].partes[0].m); for (let i = 0; i < 5; i++) expect(item.translate([0, 0, 1.61 + i * q.grosso]).intersect(c).volume()).toBeLessThan(0.05)
+      const t = r.objs[1].partes[0].m.rotate([180, 0, 0]).translate([0, 0, r.fora[2] + 2.01]); expect([forma, t.intersect(c).volume() < 0.05]).toEqual([forma, true])
+    }
+    Motor.limpar()
+  }, 60000)
+})
+
 describe('MakerMolde: imagem da pessoa', () => {
   // Desenha direto nos pixels: anel com um ponto separado.
   const desenho = (n, fundo, tinta) => { const px = new Uint8ClampedArray(n * n * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const d = Math.hypot(x - n / 2, y - n / 2), c = (d < n * 0.35 && d > n * 0.2) || Math.hypot(x - n * 0.92, y - n * 0.5) < n * 0.05; px.set(c ? tinta : fundo, (y * n + x) * 4) } return px }

@@ -73,3 +73,4 @@ Lista viva para usar depois em landing page, tutorial e vídeo. Sempre que entra
 - Seu logo no chaveiro (22/12/2026): envie SVG, PNG ou JPG e o MakerMolde transforma em relevo, com o chaveiro no contorno do desenho. Sem IA, sem redesenhar e sem a imagem sair do aparelho.
 - Alfabeto completo (22/12/2026): escolha entre 26 tipos de letra, o tamanho e a textura, e saia com A a Z, números, acentos e pontuação divididos por mesa, com o nome do arquivo dizendo quais letras tem.
 - Logo colorido (22/12/2026): o MakerMolde separa o logo pelas cores e a pessoa troca a cor de cada parte com um toque.
+- Caixas na medida (22/12/2026): diga o tamanho da peça e quantas quer guardar, e o MakerMolde faz a caixa que empilha, com tampa e textura. Um toque no chaveiro faz a embalagem no formato dele.

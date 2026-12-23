@@ -19,7 +19,7 @@ export function vigiar(w) {
   pc.extrude = function (alt) { const v = this._ToPolygons(), m = w._Extrude(v, alt, 0, 0, { x: 1, y: 1 }); lista(v); return m; };
   pc.toPolygons = function () { const o = []; lista(this._ToPolygons(), (c) => { const q = []; for (let j = 0; j < c.size(); j++) { const t = c.get(j); q.push([t.x, t.y]); } o.push(q); }); return o; };
   const poe = (alvo, nomes) => { for (const n of nomes) { const f = alvo[n]; if (typeof f === 'function') alvo[n] = function (...a) { return anota(f.apply(this, a)); }; } };
-  const M = ['add', 'subtract', 'intersect', 'translate', 'rotate', 'scale', 'decompose'];
+  const M = ['add', 'subtract', 'intersect', 'translate', 'rotate', 'scale', 'mirror', 'decompose'];
   poe(pm, M); poe(pc, [...M, 'offset', 'extrude', 'simplify']);
   poe(w.Manifold, ['cube', 'union']); poe(w.CrossSection, ['square', 'circle']);
   plana.delete(); amostra.delete(); return w;
@@ -315,8 +315,65 @@ export function montar(w, fontes, modelo, v, texto, h, modo = 'previa', { img = 
     const pe = chanfrado(w, anota(new w.CrossSection([forma(ret).c], 'NonZero')), PE_ALTURA).subtract(w.Manifold.cube([tab.w + 2 * g, v.esp + 2 * g, PE_ENCAIXE + 1]).translate([-(tab.w / 2 + g), -(v.esp / 2 + g), PE_ALTURA - PE_ENCAIXE - 0.2]));
     objs.push({ id: 'pe', nome: 'Pé', partes: [{ nome: 'Pé', cor: 'P', m: pe }] });
   }
-  return { erros, avisos, objs, planoNome: topo, letraFinal };
+  return { erros, avisos, objs, planoNome: topo, letraFinal, fora: () => semFuros(w, corpo2d).toPolygons(), grosso: topo + (nome ? v.relevo : 0) };
 }
+/* ---------- caixas ---------- */
+const PE_CAIXA = 2.5, PLUGUE = 4; // quanto a base entra na caixa de baixo; quanto a tampa entra na boca
+/** Medidas de dentro. Por peça: o tamanho dela e quantas vão empilhadas, com 1 mm de sobra de cada lado. */
+export function medidasCaixa(v, peca) {
+  if (v.formaC === 'Chaveiro' && peca) { const p = peca.fora.flat(), x = p.map((q) => q[0]), y = p.map((q) => q[1]); return { larg: Math.max(...x) - Math.min(...x) + 2 * v.sobra, prof: Math.max(...y) - Math.min(...y) + 2 * v.sobra, alt: peca.grosso * v.itN + 1 }; }
+  if (!v.porPeca) return { larg: v.larg, prof: v.formaC === 'Retângulo' ? v.prof : v.larg, alt: v.altI };
+  const alt = v.itE * v.itN + 1; if (v.formaC === 'Retângulo') return { larg: v.itL + 2, prof: v.itA + 2, alt };
+  const d = Math.hypot(v.itL, v.itA) + 2; return { larg: d, prof: d, alt };
+}
+/** Contorno de dentro. Em polígono, a medida é a do maior círculo que cabe: o que mede isso entra sempre. */
+function dentroCaixa(w, v, m, peca) {
+  if (v.formaC === 'Chaveiro') return semFuros(w, anota(new w.CrossSection(peca.fora, 'NonZero')).offset(v.sobra, 'Round', 2, 32)).simplify(0.02);
+  if (v.formaC === 'Retângulo') return anota(new w.CrossSection([forma({ forma: 'Retângulo', larg: m.larg, alt: m.prof, canto: v.cantoC }).c], 'NonZero'));
+  const n = v.formaC === 'Círculo' ? 120 : v.formaC === 'Hexágono' ? 6 : Math.round(v.lados), R = m.larg / 2 / Math.cos(Math.PI / n), t0 = -Math.PI / 2 + Math.PI / n;
+  const cs = anota(new w.CrossSection([Array.from({ length: n }, (_, i) => [R * Math.cos(t0 + i * TAU / n), R * Math.sin(t0 + i * TAU / n)])], 'NonZero')), c = Math.min(v.cantoC, m.larg * 0.3);
+  return n > 60 || c < 0.3 ? cs : cs.offset(-c, 'Miter', 4).offset(c, 'Round', 2, 48);
+}
+/** Textura em volta da parede: um anel fechado, com o desenho repetindo um número inteiro de vezes para emendar atrás. */
+function cinta(w, cs, z0, z1, v, h, pontos) {
+  const c = cs.toPolygons()[0], per = c.reduce((s, p, i) => s + Math.hypot(p[0] - c[(i + 1) % c.length][0], p[1] - c[(i + 1) % c.length][1]), 0), alt = z1 - z0;
+  const passo = Math.max(0.4, Math.sqrt(per * alt / pontos)), nu = Math.round(per / passo), nz = Math.max(3, Math.round(alt / passo)), reps = Math.max(2, Math.round(per / v.texTam / 2) * 2);
+  const P = []; { let i = 0, acum = 0, L = 0; const tam = (k) => Math.hypot(c[(k + 1) % c.length][0] - c[k][0], c[(k + 1) % c.length][1] - c[k][1]); L = tam(0); for (let u = 0; u < nu; u++) { const s = per * u / nu; while (acum + L < s && i < c.length - 1) { acum += L; i++; L = tam(i); } const f = L ? (s - acum) / L : 0, a = c[i], b = c[(i + 1) % c.length]; P.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]); } }
+  const N = P.map((_, i) => { const a = P[(i + nu - 1) % nu], b = P[(i + 1) % nu], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [dy / l, -dx / l]; });
+  const n = nu * (nz + 1), pos = new Float32Array(n * 6), ix = [];
+  for (let j = 0, k = 0; j <= nz; j++) for (let i = 0; i < nu; i++, k++) {
+    const z = z0 + alt * j / nz, x = reps * i / nu, y = z / v.texTam, borda = Math.min(1, Math.min(z - z0, z1 - z) / 0.8);
+    let q = h(x, y); if (x > reps - 1) q += (h(x - reps, y) - q) * (x - reps + 1); // última repetição se mistura com a primeira
+    const d = -0.05 + borda * v.texProf * Math.min(1, Math.max(0, q));
+    pos.set([P[i][0] + N[i][0] * d, P[i][1] + N[i][1] * d, z], k * 3); pos.set([P[i][0] - N[i][0] * 0.6, P[i][1] - N[i][1] * 0.6, z], (n + k) * 3);
+  }
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nu; i++) { const a = j * nu + i, b = j * nu + (i + 1) % nu, e = a + nu, f = b + nu; ix.push(a, b, f, a, f, e, n + a, n + f, n + b, n + a, n + e, n + f); }
+  for (let i = 0; i < nu; i++) { const a = i, b = (i + 1) % nu, T = nz * nu; ix.push(a, n + b, b, a, n + a, n + b, T + a, T + b, n + T + b, T + a, n + T + b, n + T + a); }
+  return anota(new w.Manifold(new w.Mesh({ numProp: 3, vertProperties: pos, triVerts: new Uint32Array(ix) })));
+}
+/** Caixa e tampa, na posição de imprimir. peca = { fora, grosso } do chaveiro, para a embalagem no formato dele. */
+export function caixote(w, v, h, modo = 'previa', peca = null) {
+  const avisos = [], m = medidasCaixa(v, peca), passos = modo === 'rapida' ? 3 : 8, pontos = modo === 'rapida' ? 7000 : modo === 'final' ? 120000 : 26000;
+  if (v.formaC === 'Chaveiro' && !peca) return { erros: ['Monte o chaveiro primeiro: a embalagem usa o contorno dele.'], avisos, objs: [] };
+  if (Math.min(m.larg, m.prof) < 8 || m.alt < 3) return { erros: ['A caixa ficou pequena demais. Aumente as medidas.'], avisos, objs: [] };
+  const I = dentroCaixa(w, v, m, peca), O = I.offset(v.parede, 'Round', 2, 48), emp = v.empilha, rampa = v.parede + v.folga, piso = emp ? Math.max(v.fundo, PE_CAIXA + rampa) : v.fundo;
+  const H = piso + m.alt + Math.max(emp ? PE_CAIXA : 0, v.tampa ? PLUGUE : 0), pilha = [], sobe = (cs, z) => pilha.push(cs.extrude(H - z).translate([0, 0, z]));
+  if (emp) { const F = I.offset(-v.folga, 'Round', 2, 48); if (F.isEmpty()) return { erros: ['A caixa é estreita demais para empilhar.'], avisos, objs: [] };
+    sobe(F, 0); for (let i = 1; i < passos; i++) sobe(F.offset(rampa * i / passos, 'Round', 2, 48), PE_CAIXA + rampa * i / passos); sobe(O, PE_CAIXA + rampa); }
+  else { for (let i = 0; i < 4; i++) sobe(O.offset(-0.4 * (1 - i / 4), 'Round', 2, 48), 0.1 * i); sobe(O, 0.4); }
+  let corpo = w.Manifold.union(pilha);
+  if (h && v.formaC !== 'Chaveiro') { const z0 = (emp ? PE_CAIXA + rampa : 0.4) + 0.6, z1 = H - 1; if (z1 - z0 > 4) corpo = corpo.add(cinta(w, O, z0, z1, v, h, pontos)); }
+  corpo = corpo.subtract(I.extrude(H).translate([0, 0, piso]));
+  const objs = [{ id: 'caixa', nome: 'Caixa', partes: [{ nome: 'Caixa', cor: 'P', m: corpo }] }];
+  if (v.tampa) { // Sai de cabeça para baixo; por isso o contorno vai espelhado, para encaixar depois de virar.
+    const o = O.mirror([0, 1]), e = I.offset(-v.folga, 'Round', 2, 48).mirror([0, 1]), miolo = e.offset(-1.6, 'Round', 2, 48);
+    objs.push({ id: 'tampa', nome: 'Tampa', partes: [{ nome: 'Tampa', cor: 'P', m: chanfrado(w, o, 2, 0.4, modo === 'rapida' ? 1 : 4).add((miolo.isEmpty() ? e : e.subtract(miolo)).extrude(PLUGUE + 0.5).translate([0, 0, 1.5])) }] }); }
+  if (v.parede < 0.8) avisos.push('Parede abaixo de 0,8 mm é uma linha só: quebra fácil.');
+  if (emp && v.tampa) avisos.push('Com a tampa fechada, a caixa de cima apoia sem encaixar.');
+  if (h && v.texTam < 3) avisos.push('Desenho da textura abaixo de 3 mm pode sumir na impressão.');
+  const bo = O.bounds(); return { erros: [], avisos, objs, dentro: m, fora: [bo.max[0] - bo.min[0], bo.max[1] - bo.min[1], H], passo: H - PE_CAIXA - v.folga, plugue: PLUGUE };
+}
+
 /* ---------- alfabeto ---------- */
 const AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', ACENTOS = 'ÁÀÂÃÇÉÊÍÓÔÕÚÜ';
 export const CONJUNTOS = { maius: AZ, minus: AZ.toLowerCase(), num: '0123456789', acentos: ACENTOS, pont: '.,;:!?-&@#' };

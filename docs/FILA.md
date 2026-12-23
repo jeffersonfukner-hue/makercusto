@@ -4,18 +4,17 @@ O que falta fazer, em ordem. Ideia nova do dono entra no fim, salvo "faça isso 
 Atualizado em 22/12/2026.
 
 ## MakerMolde: fazer
-1. **Caixas para guardar e embalar** (dono, 22/12: "assim que puder"; é o próximo). Detalhes abaixo.
-2. **Peças redondas** no layout novo, com as texturas em volta.
-3. **Caneca** no layout novo (só na conta do dono por enquanto). Depois: a caneca inteira, com os arquivos otimizados para imprimir mais rápido.
-4. **Ajustar peça** no layout novo.
-5. **Calcular preço**: mandar a peça para a Calculadora com o peso estimado.
-6. Modelos novos: QR code (Wi-Fi, Pix, Instagram), topo de bolo, tag de pet e mala.
-7. Guardar modelos na conta.
-8. Vender o MakerMolde separado do MakerCusto: acesso por produto, endereço próprio e proteção do gerador.
-9. **Alfabeto, o que ficou:** testar "Até 4 mesas por arquivo" no Anycubic Slicer Next (hoje sai 1 por arquivo; a opção existe, em teste).
-10. **Educativo** (dono, 22/12: usar este nome, não "infantil"). Detalhes abaixo.
-11. **Guardar e organizar, o resto:** porta-joias, organizador com divisórias, porta-canetas, bandeja Gridfinity (conferir a licença antes).
-12. **Todos os outros modelos da lista** (dono, 22/12: "todas eu quero"):
+1. **Peças redondas** no layout novo, com as texturas em volta.
+2. **Caneca** no layout novo (só na conta do dono por enquanto). Depois: a caneca inteira, com os arquivos otimizados para imprimir mais rápido.
+3. **Ajustar peça** no layout novo.
+4. **Calcular preço**: mandar a peça para a Calculadora com o peso estimado.
+5. Modelos novos: QR code (Wi-Fi, Pix, Instagram), topo de bolo, tag de pet e mala.
+6. Guardar modelos na conta.
+7. Vender o MakerMolde separado do MakerCusto: acesso por produto, endereço próprio e proteção do gerador.
+8. **Alfabeto, o que ficou:** testar "Até 4 mesas por arquivo" no Anycubic Slicer Next (hoje sai 1 por arquivo; a opção existe, em teste).
+9. **Educativo** (dono, 22/12: usar este nome, não "infantil"). Detalhes abaixo.
+10. **Guardar e organizar, o resto:** porta-joias, organizador com divisórias, porta-canetas, bandeja Gridfinity (conferir a licença antes).
+11. **Todos os outros modelos da lista** (dono, 22/12: "todas eu quero"):
     - Texto: medalha, ímã, marcador de página, base de troféu, placa de porta.
     - Imagem: cortador de biscoito, carimbo, estêncil, litofania plana e curva, quadro em camadas de cor.
     - Casa: porta-copos, vaso, luminária, etiqueta de rolo de filamento.
@@ -23,15 +22,10 @@ Atualizado em 22/12/2026.
 
 Norte do dono: a pessoa pensar "é ali que eu vou", sem caçar arquivo em outro lugar. Tudo se personaliza, estica, aumenta, salva e imprime.
 
-### Caixas para guardar e embalar (dono, 22/12)
-Primeira versão (o básico, já útil para o dono):
-- Forma: retângulo, círculo, hexágono e **quantos lados a pessoa quiser** (de 3 a 60; com 20 já parece um círculo). Cantos arredondados.
-- Medida **de dentro** (o que cabe) com a de fora ao lado, altura, parede e fundo. Textura por fora.
-- **Empilhar:** a base de uma encaixa na boca da outra, com folga ajustável. Pode desligar.
-- Tampa: sem, de encaixe ou solta por cima.
-- Atalho **"Caixa para chaveiro"**: a pessoa diz o tamanho do chaveiro e quantos quer empilhar, e a caixa sai na medida. Partida: 50 × 50 e 70 × 70 mm (média do dono, a confirmar).
+### Caixas: a segunda parte
+A primeira versão está pronta (22/12/2026, ver DECISOES). Falta imprimir para acertar a folga (0,2 mm de cada lado) e o tamanho médio do chaveiro do dono.
 Depois:
-- **Embalagem no formato da peça:** parede fina (1 ou 2 linhas) com o contorno do próprio chaveiro, para uma pilha (ex.: 10 por embalagem; 30 chaveiros = 3 embalagens). Botão "Fazer embalagem" direto no chaveiro, que já sabe forma, espessura e relevo.
+- Tampa que também empilha (hoje, com tampa, a de cima só apoia). Tampa solta por cima.
 - Paredes diferentes: côncava, convexa, em triângulos, torcida, texturizada.
 - Divisórias, gaveta, tampa com nome ou logo, encaixe lateral de uma caixa na outra.
 
@@ -43,6 +37,19 @@ Depois:
 - **Tabuleiro de encaixe do alfabeto:** base com o rebaixo de cada letra e folga ajustável. Usa as mesmas letras do Alfabeto; se não couber na mesa, sai em partes que se ligam.
 - Proposta: o botão fica nos dois lugares (Alfabeto e Educativo) e abre a mesma ferramenta.
 - Ideias do Claude, a confirmar: números e formas de encaixe, quebra-cabeça com o nome, carimbos, móbile e plaquinha de quarto com os enfeites (dinossauro, avião, flores).
+- **Conversar com o dono antes de implementar** (pedido dele, 22/12). Quando chegar a vez, o Claude chama: "vamos ver a parte educativa". Não começar código antes.
+- **Nome do bicho** (ideia do dono, 22/12): o animal impresso e, embaixo, o lugar de cada letra. A criança encaixa as letras até formar o nome (elefante = 8 lugares).
+  - A letra vem em cima de uma pecinha com forma de encaixe, não recortada.
+  - **Por idade:** mais novos, cada letra tem uma forma (triângulo, círculo, elipse) e só entra no lugar certo: a criança vai pela geometria. Mais velhos, todas são quadradinhos: ela precisa saber qual letra vai ali, e pode errar.
+  - Uma mesa com uns quatro animais do mesmo tema e o jogo de letras que completa todos.
+  - Temas: fazenda (trator, celeiro, galinha, porco, vaca), África (leão, zebra, elefante, girafa), aves, mamíferos, répteis. Começar pelos animais mais conhecidos.
+  - Jogo da memória também. Personalização pela pessoa fica bem para depois.
+  - Para a conversa: 1) são 26 letras, então 26 formas bem diferentes, ou a forma muda por posição na palavra? 2) letras repetidas (elefante tem 3 "e") usam a mesma forma; 3) desenho dos animais: silhueta em relevo (dá para fazer aqui, sem IA) ou boneco 3D (não dá); 4) tamanho das pecinhas pela segurança; 5) outros: números e quantidades, formas e cores, sombra do animal, relógio, mapa do Brasil, sílabas, alfabeto em Libras ou Braille.
+- **Quebra-cabeça** (ideia do dono, 22/12). Também conversar antes de implementar.
+  - Vários tamanhos e quantidades de peças, com **tamanho mínimo de peça** para não perder fácil.
+  - 1, 2, 3 ou 4 cores (4 é o que a impressora comum faz).
+  - Encaixe pode ser o tradicional ou **geométrico**: as peças só fecham a moldura se estiverem no lugar certo. O desafio é a imagem e o encaixe.
+  - Para a conversa: moldura com fundo; folga do encaixe; a imagem sai do mesmo leitor de imagem do logo; ideias de corte: triângulos, hexágonos, tangram, animal formado pelas peças.
 - Segurança: avisar sobre peça pequena para menores de 3 anos e evitar ponta fina.
 
 ## MakerMolde: rodada de aprimoramento, um modelo por vez (dono, 22/12)
@@ -54,6 +61,15 @@ Depois de montar o básico de todos, pegar cada modelo, ver o que tirar, acresce
 ## Testar (dono)
 - Chaveiro no Anycubic Slicer Next: nome no filamento 2, camada, paredes, ferro e a pausa. Roteiro em `docs/PLANO_PERSONALIZADOR.md`.
 - Imprimir: chaveiro liso, chaveiro com escamas e placa com pé.
+
+## Conversar com o dono antes de fazer
+Quando chegar a vez, o Claude chama a conversa. Nada de código antes.
+- **Educativo:** nome do bicho, quebra-cabeça e memória (detalhes acima).
+- **Plano de venda do MakerMolde** (ideia do dono, 22/12). Os preços são só exemplo: estudar o mercado e ver o que venderia.
+  - **Por função:** a pessoa paga só pelo que usa (só letras, só alfabeto).
+  - **Por uso:** um pacote pequeno (ex.: 5 usos por R$ 10).
+  - **Tudo por mês:** todas as funções à vontade (ex.: R$ 59,90). O pacote pequeno existe também para mostrar que o mês inteiro compensa.
+  - Levar para a conversa: preço dos concorrentes, inclusive os geradores grátis do MakerWorld; se cobrar por função complica a escolha e o suporte; se o pacote de usos vence; taxa fixa do meio de pagamento, que pesa em R$ 10; o que o plano do MakerCusto já inclui; licença para vender a peça impressa; mensal, anual ou vitalício.
 
 ## Perguntar ao dono
 - Caneca: o cliente baixa o arquivo para imprimir, ou personaliza e compra a caneca pronta? O que ele pode mudar além do nome?
