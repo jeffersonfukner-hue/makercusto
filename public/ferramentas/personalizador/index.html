@@ -105,6 +105,9 @@
   .embed legend { display: flex; align-items: center; gap: 8px; font-family: var(--display, inherit); font-size: 1.02rem; color: var(--ink); }
   .embed form > fieldset > legend::before { counter-increment: passo; content: counter(passo); display: inline-flex; align-items: center; justify-content: center; flex: none;
     width: 24px; height: 24px; border-radius: 999px; background: var(--soft, var(--palco)); color: var(--accent); font: 700 .8rem var(--display, inherit); }
+  .com-caixa { position: relative; }
+  .caixatexto { position: absolute; top: -4px; right: 0; width: 60px; height: 24px; padding: 0 6px; border: 0; border-radius: 8px; background: var(--soft, var(--bg)); color: var(--accent); font-weight: 600; }
+  .caixatexto option { background: var(--card); color: var(--ink); }
   .embed label { color: var(--label, var(--muted)); font-size: .86rem; }
   .embed input[type=text], .embed input[type=number], .embed select, .embed textarea { background: var(--card); border-color: var(--line-strong, var(--line)); border-radius: var(--raio-campo, 6px); }
   .embed button { border-radius: var(--raio, 6px); background: var(--card); border-color: var(--line-strong, var(--line)); font-weight: 600; }
@@ -2179,6 +2182,13 @@ function atualizarLinhas() {
   });
   atualizarAmostra();
 }
+/* Botão "Aa" (maiúsculas e minúsculas): o mesmo do MakerCusto (window.parent.__makercustoCaixa). Fora do app, não aparece. */
+function comCaixa(campo, rotulo) {
+  let montar = null; try { if (window.parent !== window) montar = window.parent.__makercustoCaixa; } catch (e) { montar = null; }
+  if (!montar) return;
+  campo.parentElement.classList.add('com-caixa'); campo.after(montar(campo, rotulo));
+}
+for (const [id, rotulo] of [['nome', 'texto'], ['loteFixo', 'texto fixo'], ['loteLista', 'lista de nomes']]) comCaixa($(id), rotulo);
 function adicionarLinha() {
   const d = document.createElement('div'); d.className = 'aj linha';
   d.innerHTML = `<div class="grid">
@@ -2197,6 +2207,7 @@ function adicionarLinha() {
   d.querySelector('.la').value = Math.max(2, Math.round(alt1 * 0.75 * 10) / 10);
   d.querySelector('.tirar').addEventListener('click', () => { d.remove(); atualizarLinhas(); agendar(); $('maisLinha').focus(); });
   for (const s of d.querySelectorAll('select')) s.addEventListener('change', agendar);
+  comCaixa(d.querySelector('.lt'), 'texto da linha');
   $('linhasExtras').appendChild(d);
   controleNumero(d.querySelector('.la'));
   d.querySelector('.lt').focus();

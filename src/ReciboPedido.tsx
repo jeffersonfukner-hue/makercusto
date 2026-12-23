@@ -22,7 +22,7 @@ export function ReciboPedido({ pedido, whatsapp, onClose }: { pedido: Pedido; wh
   return (
     <Modal titulo={`${d.titulo} do pedido #${pedido.numero}`} onClose={onClose} className="recibo" foco="button.primary">
       <div className="naoimprime">
-        <Fld id="nome-oficina" label="Nome da oficina no documento (opcional)" mode="text" maxLength={60} value={oficina} onChange={setOficina} />
+        <Fld caixa id="nome-oficina" label="Nome da oficina no documento (opcional)" mode="text" maxLength={60} value={oficina} onChange={setOficina} />
       </div>
       <article className="docpedido" aria-label={`${d.titulo} #${d.numero}`}>
         <header><strong>{d.oficina || ' '}</strong><span>{d.titulo} #{d.numero}</span></header>

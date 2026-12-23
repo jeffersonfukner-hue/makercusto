@@ -52,7 +52,7 @@ export function Fornecedores({ list, clientes = [], onAddCliente, onAdd, onUpdat
             <Fld id={c.id('name')} missing={c.falta('name')} label="Nome" info={AJUDA.nomeFornecedor} mode="text" value={f.name} onChange={(v) => setF({ ...f, name: v })} placeholder="Ex.: Masterprint" />
             <Fld id={c.id('site')} missing={c.falta('site')} label="Site (opcional)" info={AJUDA.site} mode="text" value={f.site} onChange={(v) => setF({ ...f, site: v })} placeholder="exemplo.com.br" />
           </div>
-          <Fld id={c.id('notes')} missing={c.falta('notes')} label="Observações (opcional)" info={AJUDA.obs} mode="text" value={f.notes} onChange={(v) => setF({ ...f, notes: v })} placeholder="Prazo, frete, condições" />
+          <Fld caixa id={c.id('notes')} missing={c.falta('notes')} label="Observações (opcional)" info={AJUDA.obs} mode="text" value={f.notes} onChange={(v) => setF({ ...f, notes: v })} placeholder="Prazo, frete, condições" />
           <CamposEmpresa valor={f.dados} onChange={(d) => setF({ ...f, dados: d })} conf={c} />
           <ListaFaltas faltas={c.mostrar} prefixo="forn" />
           <p className="rowacts">

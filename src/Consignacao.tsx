@@ -151,7 +151,7 @@ export function ConsignacaoTela({ list, lojas, prontos, pedidos, imposto, onAdd,
             </Bloco>
           ))}
           <Adicionar onClick={() => setF({ ...f, itens: [...f.itens, { pronto: '', qtd: '', preco: '' }] })}>Adicionar peça</Adicionar>
-          <Fld label="Observações (opcional)" info={AJUDA.obsConsig} mode="text" value={f.obs} onChange={(v) => setF({ ...f, obs: v })} maxLength={300} placeholder="Ex.: expositor no balcão; a loja paga por Pix" />
+          <Fld caixa label="Observações (opcional)" info={AJUDA.obsConsig} mode="text" value={f.obs} onChange={(v) => setF({ ...f, obs: v })} maxLength={300} placeholder="Ex.: expositor no balcão; a loja paga por Pix" />
           {loja && draft.itens.some((i) => i.qtd > 0 && i.precoCents >= 0) && (
             <p className="note">Se vender tudo: {money(draft.itens.reduce((s, i) => s + (i.qtd || 0) * (i.precoCents || 0), 0))} em vendas, você recebe cerca de {money(draft.itens.reduce((s, i) => s + (i.qtd || 0) * Math.round((i.precoCents || 0) * (1 - (loja.faixas[0]?.pct ?? 0) / 100)), 0))}.</p>
           )}

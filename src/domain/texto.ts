@@ -37,3 +37,29 @@ export function titleCase(s: string): string {
     .map((w, i) => w.split(/([-/])/).map((p, j) => (/^[-/]$/.test(p) ? p : cap(p, i === 0 && j === 0))).join(''))
     .join(' ')
 }
+
+// Botão "Aa": a pessoa escolhe a escrita de um texto livre (nome na peça, observação). Diferente do `titleCase`, não protege siglas:
+// faz exatamente o que a opção diz. Só "de", "da", "e"... ficam em minúscula no meio do nome (Maria da Silva).
+export type Caixa = 'inicial' | 'iniciais' | 'maiusculas' | 'minusculas'
+export const OPCOES_CAIXA: { value: Caixa; label: string }[] = [
+  { value: 'inicial', label: 'Inicial maiúscula' },
+  { value: 'iniciais', label: 'Todas Iniciais Maiúsculas' },
+  { value: 'maiusculas', label: 'TUDO MAIÚSCULO' },
+  { value: 'minusculas', label: 'tudo minúsculo' },
+]
+const maiuscula = (s: string) => s.toLocaleUpperCase('pt-BR')
+export function mudarCaixa(texto: string, caixa: Caixa): string {
+  if (caixa === 'maiusculas') return maiuscula(texto)
+  const t = texto.toLocaleLowerCase('pt-BR')
+  if (caixa === 'minusculas') return t
+  // Começo de cada linha (lista de nomes) e de cada frase.
+  if (caixa === 'inicial') return t.replace(/(^|\n|[.!?]\s)([^\p{L}\p{N}\n]*)(\p{L})/gu, (_, a: string, b: string, c: string) => a + b + maiuscula(c))
+  return t.split('\n').map((linha) => {
+    let primeira = true
+    return linha.replace(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*/gu, (p, i: number) => {
+      const inicio = primeira; primeira = false
+      if (!inicio && (CONNECTORS.has(p) || (p.length === 1 && /['’]/.test(linha[i - 1] ?? '')))) return p
+      return maiuscula(p[0]) + p.slice(1)
+    })
+  }).join('\n')
+}

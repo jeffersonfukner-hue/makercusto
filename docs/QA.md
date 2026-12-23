@@ -297,3 +297,10 @@ Para cada falha: tela, o que fez, o que esperava, o que aconteceu e, se possíve
 - [ ] Em Filamentos, Nova compra e Calculadora (Avançado por cor), o campo de cor mostra a mesma lista e deixa cadastrar uma cor nova?
 - [ ] O tipo de filamento (PLA, PETG...) deixa cadastrar um tipo novo, e ele aparece nas outras telas e em Cadastros > Cores e tipos?
 - [ ] Salvar um cadastro rápido (cor, item de estoque) aberto de dentro da Calculadora não recarrega a página?
+
+## 7i. Botão "Aa" (maiúsculas e minúsculas)
+- [ ] Em Pedidos, digitar um nome todo torto em Personalização e escolher "Todas Iniciais Maiúsculas" no "Aa": o nome fica certo e é salvo assim?
+- [ ] Na Caneca do MakerMolde, o "Aa" muda o nome na prévia 3D?
+- [ ] Em "Fazer vários nomes de uma vez", o "Aa" arruma a lista inteira?
+- [ ] "Voltar como estava" traz de volta o que foi digitado?
+- [ ] No iPad, a lista de opções abre e fecha sem travar?

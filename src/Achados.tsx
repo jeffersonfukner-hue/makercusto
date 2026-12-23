@@ -182,7 +182,7 @@ export function Achados({ list, onAdd, onUpdate, onRemove, msg, ler, canais, imp
             <p className="rowacts"><button type="button" onClick={() => void buscar(f, (d) => setF(d))}>Buscar dados de novo</button></p>
           )}
           <Aviso erro={aviso} />
-          <Fld id={c.id('nome')} missing={c.falta('nome')} label="Nome (opcional)" info={AJUDA.nomeAchado} mode="text" value={f.nome} onChange={(v) => setF({ ...f, nome: v })} placeholder="Ex.: Suporte Alexa astronauta" maxLength={80} />
+          <Fld caixa id={c.id('nome')} missing={c.falta('nome')} label="Nome (opcional)" info={AJUDA.nomeAchado} mode="text" value={f.nome} onChange={(v) => setF({ ...f, nome: v })} placeholder="Ex.: Suporte Alexa astronauta" maxLength={80} />
           <Fld id={c.id('obs')} missing={c.falta('obs')} label="Observação (opcional)" info={AJUDA.obsAchado}>
             <textarea rows={2} maxLength={500} value={f.obs} onChange={(e) => setF({ ...f, obs: e.target.value })} placeholder="Preço que viu, quantos vendidos, ideia de cor..." />
           </Fld>

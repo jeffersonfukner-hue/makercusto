@@ -822,3 +822,4 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Caneca no MakerMolde (22/12/2026): os aros passaram para o layout novo, só na conta do dono, com o lado de fora idêntico ao aprovado. A tela antiga fica até a nova passar na impressão.
 - Ajustar peça no layout novo, aro medidor da caneca e botão de luz e sombra no MakerMolde (22/12/2026, dono).
 - Embalagem do chaveiro (22 e 23/12/2026, dono): quantidade até a altura da impressora, divisão sugerida a partir do total e logo da loja na tampa. Arquivo com uma mesa cheia só, com o aviso de quantas vezes imprimir; tampas em outra mesa, se a pessoa quiser.
+- App (23/12/2026, dono): botão "Aa" nos textos livres (inicial maiúscula, todas as iniciais, tudo maiúsculo, tudo minúsculo e voltar), com destaque para o nome da caneca. Nomes de cadastro ficam sem o botão, porque o app já grava em "Título".

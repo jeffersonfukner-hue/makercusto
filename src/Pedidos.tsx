@@ -351,7 +351,7 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, co
                     <Fld id={c.id(`item-${n}-preco`)} missing={c.falta(`item-${n}-preco`)} label="Preço de cada" info={AJUDA.precoPedido} unit="R$" value={it.preco} onChange={(v) => setItem(n, { preco: v })} />
                     <Fld id={c.id(`item-${n}-custo`)} missing={c.falta(`item-${n}-custo`)} label="Custo de cada" info={AJUDA.custoPedido} unit="R$" value={it.custo} onChange={(v) => setItem(n, { custo: v })} />
                   </div>
-                  <Fld label="Personalização (opcional)" info={AJUDA.personalizacaoPedido} mode="text" value={it.personalizacao} onChange={(v) => setItem(n, { personalizacao: v.slice(0, 200) })} placeholder="Ex.: Ana Clara (nome que vai na caneca)" />
+                  <Fld caixa label="Personalização (opcional)" info={AJUDA.personalizacaoPedido} mode="text" value={it.personalizacao} onChange={(v) => setItem(n, { personalizacao: v.slice(0, 200) })} placeholder="Ex.: Ana Clara (nome que vai na caneca)" />
                   {!it.ref && it.nome.trim() && !it.custo.trim() && <p className="note">Produto digitado, sem custo: o lucro deste pedido vai parecer maior que o real. Calcule o custo em Produto (ou na Calculadora), salve e volte para escolher em "Produto salvo", ou digite o custo aqui.</p>}
                 </Bloco>
               ))}

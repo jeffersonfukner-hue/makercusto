@@ -374,11 +374,11 @@ function Lancamentos({ mes, hoje, lancs, contas, contasFin, filamentos, socios, 
                   <option value="">Não informar</option>{FORMAS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </select>
               </Fld>
-              <Fld id={c.id('contraparte')} missing={c.falta('contraparte')} label={f.tipo === 'despesa' ? 'Quem recebeu (opcional)' : 'Quem pagou (opcional)'} mode="text" value={f.contraparte}
+              <Fld caixa id={c.id('contraparte')} missing={c.falta('contraparte')} label={f.tipo === 'despesa' ? 'Quem recebeu (opcional)' : 'Quem pagou (opcional)'} mode="text" value={f.contraparte}
                 onChange={(v) => setF({ ...f, contraparte: v, clienteId: '', fornecedorId: '' })} placeholder="Ex.: Loja do Filamento" maxLength={120} />
               <Fld id={c.id('documento')} missing={c.falta('documento')} label="CPF ou CNPJ (opcional)" mode="text" value={f.documento} onChange={(v) => setF({ ...f, documento: v })} placeholder="00.000.000/0000-00" />
             </>}
-            <Fld id={c.id('descricao')} missing={c.falta('descricao')} label="Descrição (opcional)" info={AJUDA.descricaoLancamento} mode="text" value={f.descricao} onChange={(v) => setF({ ...f, descricao: v })}
+            <Fld caixa id={c.id('descricao')} missing={c.falta('descricao')} label="Descrição (opcional)" info={AJUDA.descricaoLancamento} mode="text" value={f.descricao} onChange={(v) => setF({ ...f, descricao: v })}
               placeholder={f.tipo === 'despesa' ? 'Ex.: caixas para envio' : f.tipo === 'receita' ? 'Ex.: venda na feira' : f.tipo === 'aporte' ? 'Ex.: impressora Bambu A1' : f.tipo === 'devolucao' ? 'Ex.: filamentos do cartão' : 'Ex.: pró-labore de dezembro'} maxLength={80} />
           </div>
           <ListaFaltas faltas={c.mostrar} prefixo="lanc" />

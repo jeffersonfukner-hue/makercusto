@@ -4,6 +4,7 @@
 // Mesmo painel flutuante da calculadora (classe calcrapida).
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { CaixaTexto } from './Campos'
 import { ICONES } from './Icones'
 import { MAX_HISTORICO, MAX_NOTAS, juntarNotas, lerCopiaLocal, ordenar, planoNovaNota, tituloNota, type Nota } from './domain/notas'
 
@@ -117,10 +118,11 @@ export function NotasRapidas({ onFechar, api }: { onFechar: () => void; api: Api
           <p className="calcrapida-acoes"><button type="button" onClick={() => setConfirmar('')}>Cancelar</button><button type="button" className="perigo" onClick={criar}>Apagar e criar</button></p>
         </div>
       )}
-      <textarea ref={ref} className="notasrapidas-texto" aria-label="Nota" value={atual?.texto ?? ''} maxLength={MAX_NOTAS} rows={8}
+      <textarea ref={ref} id="nota-rapida" className="notasrapidas-texto" aria-label="Nota" value={atual?.texto ?? ''} maxLength={MAX_NOTAS} rows={8}
         onChange={(e) => escrever(e.target.value)} placeholder="Anote aqui: medidas, telefone, ideia de produto..." />
       <p className="notasrapidas-info"><span role="status">{ROTULO[estado]}</span><span>{(atual?.texto.length ?? 0)}/{MAX_NOTAS}</span></p>
       <p className="calcrapida-acoes">
+        <CaixaTexto para="nota-rapida" rotulo="Nota" />
         <button type="button" disabled={!atual?.texto} onClick={copiar}>Copiar</button>
         {confirmar === 'apagar'
           ? <button type="button" className="perigo" onClick={apagarAtual}>Apagar esta nota?</button>

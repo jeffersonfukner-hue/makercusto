@@ -138,7 +138,7 @@ export function Canais({ list, sugeridos, produtos, imposto, onImposto, onAdd, o
             </div>
             <div className="pair">
               <DateParts legend="Taxas conferidas em" info={AJUDA.conferidoCanal} value={f.conferidoEm} onChange={(v) => setF({ ...f, conferidoEm: v })} />
-              <Fld id={c.id('obs')} missing={c.falta('obs')} label="Observações (opcional)" info={AJUDA.obsCanal} mode="text" value={f.obs} onChange={(v) => setF({ ...f, obs: v })} maxLength={400} />
+              <Fld caixa id={c.id('obs')} missing={c.falta('obs')} label="Observações (opcional)" info={AJUDA.obsCanal} mode="text" value={f.obs} onChange={(v) => setF({ ...f, obs: v })} maxLength={400} />
             </div>
             {f.tipo === 'loja' && <CamposEmpresa valor={f.dados} onChange={(d) => setF({ ...f, dados: d })} conf={c} />}
             <ListaFaltas faltas={c.mostrar} prefixo="canal" />

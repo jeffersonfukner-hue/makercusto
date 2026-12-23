@@ -137,7 +137,7 @@ export function ContasFin({ hoje, lista, socios, lancs, pedidos, compras, fatura
               </div>
             </>
           )}
-          <Fld id={c.id('nome')} missing={c.falta('nome')} label="Apelido (opcional)" mode="text" value={f.nome} onChange={(v) => set({ nome: v })} placeholder={cartao ? 'Ex.: Cartão do Jeff' : 'Ex.: Conta PJ'} maxLength={40} />
+          <Fld caixa id={c.id('nome')} missing={c.falta('nome')} label="Apelido (opcional)" mode="text" value={f.nome} onChange={(v) => set({ nome: v })} placeholder={cartao ? 'Ex.: Cartão do Jeff' : 'Ex.: Conta PJ'} maxLength={40} />
           {editando && <label className="check"><input type="checkbox" checked={f.ativa} onChange={(e) => set({ ativa: e.target.checked })} /> Em uso (desmarque para não aparecer mais nas escolhas)</label>}
           <ListaFaltas faltas={c.mostrar} prefixo="contafin" />
           <p className="rowacts">

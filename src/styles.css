@@ -1694,3 +1694,12 @@ button.fp-espiar { width: 100%; margin-top: 8px; min-height: 44px; justify-conte
 
 /* MakerMolde (22/12/2026): a ferramenta ocupa a tela inteira, por cima do menu. */
 .molde-cheio { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 900; background: var(--page) }
+
+/* Botão "Aa" (maiúsculas e minúsculas) ao lado da etiqueta. */
+.caixatexto { flex: none; width: 48px; height: 22px; margin-left: auto; padding: 0 4px; border: 0; border-radius: 6px; background: var(--chip); color: var(--main); font: inherit; font-size: .8rem; font-weight: 600; line-height: 1; cursor: pointer }
+.caixatexto:hover { background: var(--main); color: var(--on-main) }
+.caixatexto option { background: var(--panel); color: var(--ink); font-weight: 400 }
+.caixatexto:focus-visible { outline: 3px solid var(--main); outline-offset: 2px }
+.lab .caixatexto + .plus { margin-left: 0 }
+.calcrapida-acoes .caixatexto { height: auto; min-height: 34px; margin-left: 0; width: 56px }
+@media (pointer: coarse) { .caixatexto { width: 60px; height: 34px; font-size: 16px } }

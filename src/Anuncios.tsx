@@ -96,8 +96,8 @@ export function Anuncios({ produtos, list, canais, imposto, plano, onSalvar, msg
         <form onSubmit={(e) => { e.preventDefault(); void salvar(FICHA, ficha) }} noValidate>
           <p className="note">Preencha uma vez: vale para todos os canais e entra no pedido para a IA.</p>
           <div className="pair">
-            <Fld label="Medidas" info="Largura x profundidade x altura, em milímetros. Medida certa evita devolução." mode="text" value={ficha.medidas} onChange={(v) => setFicha({ ...ficha, medidas: v })} placeholder="Ex.: 120 x 40 x 30 mm" maxLength={120} />
-            <Fld label="Material e cores" info="O material (PLA, PETG...) e as cores que você vende." mode="text" value={ficha.material} onChange={(v) => setFicha({ ...ficha, material: v })} placeholder="Ex.: PLA, preto ou branco" maxLength={120} />
+            <Fld caixa label="Medidas" info="Largura x profundidade x altura, em milímetros. Medida certa evita devolução." mode="text" value={ficha.medidas} onChange={(v) => setFicha({ ...ficha, medidas: v })} placeholder="Ex.: 120 x 40 x 30 mm" maxLength={120} />
+            <Fld caixa label="Material e cores" info="O material (PLA, PETG...) e as cores que você vende." mode="text" value={ficha.material} onChange={(v) => setFicha({ ...ficha, material: v })} placeholder="Ex.: PLA, preto ou branco" maxLength={120} />
           </div>
           <Fld label="Cuidados de uso" info="O que o comprador precisa saber: calor, sol, lavar, peso que aguenta.">
             <textarea rows={2} maxLength={400} value={ficha.cuidados} onChange={(e) => setFicha({ ...ficha, cuidados: e.target.value })} placeholder="Ex.: não deixar no sol nem perto de calor; lavar à mão" />
@@ -111,13 +111,13 @@ export function Anuncios({ produtos, list, canais, imposto, plano, onSalvar, msg
           <PromptDica texto={prompt} acao={<a className="btnlink dica-copiar" href={linkClaude(prompt)} target="_blank" rel="noopener noreferrer">Abrir no Claude</a>} />
           <p className="note">Ou cole no ChatGPT ou em outra IA. Ligue a busca na web para ela conferir as regras atuais do canal.</p>
           <h3>2. Cole a resposta</h3>
-          <Fld label="Resposta da IA" info="Cole a resposta inteira. O app separa o título, a descrição e as fotos.">
+          <Fld caixa={false} label="Resposta da IA" info="Cole a resposta inteira. O app separa o título, a descrição e as fotos.">
             <textarea rows={4} value={colado} onChange={(e) => setColado(e.target.value)} placeholder="TÍTULO: ...&#10;DESCRIÇÃO: ...&#10;FOTOS: ..." />
           </Fld>
           <p className="rowacts"><button type="button" onClick={separar} disabled={!colado.trim()}>Separar título e descrição</button></p>
           <h3>3. Anúncio do {canalSel}</h3>
           <form onSubmit={(e) => { e.preventDefault(); void salvar(canalSel, texto) }} noValidate>
-            <Fld label={`Título (${texto.titulo.trim().length} de ${limiteTitulo(canalSel)})`} info={`Limite do ${canalSel}: ${limiteTitulo(canalSel)} caracteres. Comece pelo que o comprador digita na busca.`}
+            <Fld caixa label={`Título (${texto.titulo.trim().length} de ${limiteTitulo(canalSel)})`} info={`Limite do ${canalSel}: ${limiteTitulo(canalSel)} caracteres. Comece pelo que o comprador digita na busca.`}
               mode="text" value={texto.titulo} onChange={(v) => setTexto({ ...texto, titulo: v })} missing={texto.titulo.trim().length > limiteTitulo(canalSel)} />
             <Fld label="Descrição"><textarea rows={6} maxLength={5000} value={texto.descricao} onChange={(e) => setTexto({ ...texto, descricao: e.target.value })} /></Fld>
             <Fld label="Fotos para tirar" info="A lista de fotos que a IA sugeriu. Tire da peça impressa de verdade, com luz de janela."><textarea rows={4} maxLength={2000} value={texto.fotos} onChange={(e) => setTexto({ ...texto, fotos: e.target.value })} /></Fld>

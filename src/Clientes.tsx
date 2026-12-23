@@ -26,7 +26,7 @@ export function Clientes({ list, pedidos, fornecedores = [], onAddFornecedor, on
   useAbrirCadastro('cliente', list, (x) => x.nome, fl.abrir)
   const criarFornecedor = async (x: Cliente) => { if (!onAddFornecedor) return; try { await onAddFornecedor(fornecedorDe(x)); fl.setNota(`${x.nome} também está em Fornecedores, com os mesmos dados.`) } catch (e) { fl.setNota((e as Error).message) } }
   const fld = (k: 'nome' | 'obs', label: string, info: string, placeholder?: string) => (
-    <Fld id={c.id(k)} missing={c.falta(k)} label={label} info={info} mode="text" value={f[k]} onChange={(v) => setF({ ...f, [k]: v })} placeholder={placeholder} />
+    <Fld caixa={k === 'obs'} id={c.id(k)} missing={c.falta(k)} label={label} info={info} mode="text" value={f[k]} onChange={(v) => setF({ ...f, [k]: v })} placeholder={placeholder} />
   )
   const ficha = (x: Cliente) => {
     const h = historicoCliente(pedidos, x.id, x.nome); const par = fornecedorDoCliente(x, fornecedores); const wa = linkWhatsApp(x.telefone); const mapa = linkMapa(x.endereco)

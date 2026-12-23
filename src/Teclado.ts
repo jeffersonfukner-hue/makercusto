@@ -4,7 +4,7 @@
 // Fora de um campo (num botão, no menu) o Tab também é o normal: nada fica inalcançável pelo teclado.
 import { useEffect } from 'react'
 
-const CAMPO = 'input:not([type=hidden]):not([type=button]):not([type=submit]):not([type=reset]):not([disabled]):not([readonly]), select:not([disabled]), textarea:not([disabled]):not([readonly])'
+const CAMPO = 'input:not([type=hidden]):not([type=button]):not([type=submit]):not([type=reset]):not([disabled]):not([readonly]), select:not([disabled]):not(.caixatexto), textarea:not([disabled]):not([readonly])'
 
 export const ehCampo = (el: Element | null): el is HTMLElement => !!el && el.matches(CAMPO)
 
@@ -27,6 +27,12 @@ export function useTabEntreCampos() {
       if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyI' && ehCampo(document.activeElement)) {
         const i = document.activeElement.closest('.field, fieldset')?.querySelector<HTMLButtonElement>('.ibtn')
         if (i) { e.preventDefault(); i.click() }
+        return
+      }
+      // Option+M (Mac) ou Alt+M: vai ao "Aa" (maiúsculas e minúsculas) do campo onde o cursor está.
+      if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyM' && ehCampo(document.activeElement)) {
+        const aa = document.activeElement.closest('.field')?.querySelector<HTMLSelectElement>('.caixatexto')
+        if (aa) { e.preventDefault(); aa.focus() }
         return
       }
       if (e.key !== 'Tab' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return

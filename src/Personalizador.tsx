@@ -5,6 +5,7 @@
 // 14/12/2026: a entrada mostra as modalidades em botões grandes (mesmo componente do Início); cada uma tem endereço próprio
 // (#/personalizador?m=chaveiro) e abre o gerador com ?modo=... . Modalidade nova = mais uma linha em MODALIDADES.
 // Quando sair dos testes, o gerador passa a usar os componentes do app (docs/DECISOES.md, 13/12/2026).
+import { montarCaixa } from './caixa'
 import { trocarTema } from './Temas'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -71,6 +72,8 @@ export function Personalizador({ email, dono = false }: { email: string | null; 
   }, [dono])
   // O gerador só mostra os aros quando esta marca existe. Vai antes da moldura aparecer.
   ;(window as unknown as { __makercustoAros?: boolean }).__makercustoAros = dono
+  // Botão "Aa" dos campos de nome: o gerador usa o mesmo do app.
+  ;(window as unknown as { __makercustoCaixa?: typeof montarCaixa }).__makercustoCaixa = montarCaixa
   const [molde, setMolde] = useState(() => moldeDoEndereco(location.hash, dono))
   const atual = modalidadesDe(dono).find((x) => x.chave === modalidade)
   // Perfis na conta: o gerador (na moldura) usa por aqui. Sem conta ou sem nuvem, não aparece a opção de salvar.

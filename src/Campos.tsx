@@ -4,7 +4,8 @@ import { KINDS, type Kind } from './domain/saved'
 import { Modal } from './Janela'
 import { cloneElement, useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { canonical, searchOptions } from './domain/catalogo'
-import { foldText } from './domain/texto'
+import { foldText, OPCOES_CAIXA } from './domain/texto'
+import { TITULO_CAIXA, trocarCaixa, VOLTAR, type MemoriaCaixa } from './caixa'
 import type { Falta } from './domain/faltas'
 import { ListaFaltas, useConferir } from './Pendencias'
 
@@ -43,23 +44,38 @@ export function Info({ label, text }: { label: string; text: string }) {
   )
 }
 
+// Botão "Aa": troca maiúsculas e minúsculas do campo indicado. Usa a lista do próprio aparelho (boa no celular e no teclado).
+export function CaixaTexto({ para, rotulo }: { para: string; rotulo: string }) {
+  const memoria = useRef<MemoriaCaixa | null>(null)
+  return (
+    <select className="caixatexto" title={TITULO_CAIXA} aria-label={`${TITULO_CAIXA}: ${rotulo}`} aria-keyshortcuts="Alt+M" value=""
+      onChange={(e) => { const campo = document.getElementById(para); if (campo) memoria.current = trocarCaixa(campo as HTMLInputElement, e.target.value, memoria.current) }}>
+      <option value="" hidden>Aa</option>
+      {OPCOES_CAIXA.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      <option value={VOLTAR}>Voltar como estava</option>
+    </select>
+  )
+}
+
 // Etiqueta do campo com "i" de ajuda e "+" de cadastro rápido, tudo na mesma linha.
-export function Label({ htmlFor, children, plus, info }: {
-  htmlFor?: string; children: ReactNode; plus?: { label: string; onClick: () => void }; info?: string
+export function Label({ htmlFor, children, plus, info, caixa }: {
+  htmlFor?: string; caixa?: boolean; children: ReactNode; plus?: { label: string; onClick: () => void }; info?: string
 }) {
   const text = typeof children === 'string' ? children : ''
   return (
     <div className="lab">
       <label htmlFor={htmlFor}>{children}</label>
       {info && <Info label={text} text={info} />}
+      {caixa && htmlFor && <CaixaTexto para={htmlFor} rotulo={text} />}
       {plus && <button type="button" className="plus" aria-label={plus.label} title={plus.label} onClick={plus.onClick}>+</button>}
     </div>
   )
 }
 
 // Campo numérico ou de texto compacto: etiqueta + "i" + (opcional) "+", caixa com unidade à direita.
-export function Fld({ label, info, unit, value, onChange, mode = 'decimal', placeholder, maxLength, plus, children, id: forcedId, missing }: {
-  id?: string; missing?: boolean; label: string; info?: string; unit?: string; value?: string; onChange?: (v: string) => void
+// `caixa`: botão "Aa" para texto livre. Já vem ligado no texto longo; desligar com `caixa={false}`.
+export function Fld({ label, info, unit, value, onChange, mode = 'decimal', placeholder, maxLength, plus, children, id: forcedId, missing, caixa = children != null && (children as ReactElement).type === 'textarea' }: {
+  caixa?: boolean; id?: string; missing?: boolean; label: string; info?: string; unit?: string; value?: string; onChange?: (v: string) => void
   mode?: 'decimal' | 'numeric' | 'text'; placeholder?: string; maxLength?: number
   plus?: { label: string; onClick: () => void }; children?: ReactNode
 }) {
@@ -67,7 +83,7 @@ export function Fld({ label, info, unit, value, onChange, mode = 'decimal', plac
   const id = forcedId ?? auto
   return (
     <div className="field">
-      <Label htmlFor={id} info={info} plus={plus}>{label}</Label>
+      <Label htmlFor={id} info={info} plus={plus} caixa={caixa}>{label}</Label>
       {children ? <span className={missing ? 'input missing' : 'input'}>{cloneElement(children as ReactElement<{ id?: string }>, { id })}</span> : (
         <span className={missing ? 'input missing' : 'input'}>
           <input id={id} aria-invalid={missing || undefined} inputMode={mode === 'text' ? undefined : mode} value={value ?? ''} placeholder={placeholder} maxLength={maxLength}
