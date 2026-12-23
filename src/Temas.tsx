@@ -30,6 +30,12 @@ export function aplicarTemaDaConta(t: string) {
   window.dispatchEvent(new Event(EVENTO))
 }
 
+/** Troca pedida de fora do React (a página do MakerMolde): aplica, avisa os botões do app e guarda na conta. */
+export function trocarTema(t: string) {
+  if (!TEMAS.some((x) => x.id === t)) return
+  aplicarTemaDaConta(t); guardarNaConta?.(t as TemaId)
+}
+
 export function useTema(): [TemaId, (t: TemaId) => void] {
   const [tema, setTemaLocal] = useState<TemaId>(lido)
   useEffect(() => { const on = () => setTemaLocal(lido()); window.addEventListener(EVENTO, on); return () => window.removeEventListener(EVENTO, on) }, [])

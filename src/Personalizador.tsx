@@ -5,6 +5,7 @@
 // 14/12/2026: a entrada mostra as modalidades em botões grandes (mesmo componente do Início); cada uma tem endereço próprio
 // (#/personalizador?m=chaveiro) e abre o gerador com ?modo=... . Modalidade nova = mais uma linha em MODALIDADES.
 // Quando sair dos testes, o gerador passa a usar os componentes do app (docs/DECISOES.md, 13/12/2026).
+import { trocarTema } from './Temas'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { GradeAtalhos, type Atalho } from './GradeAtalhos'
@@ -146,12 +147,13 @@ function Moldura({ modalidade, titulo }: { modalidade: Modalidade; titulo: strin
 // o app no iPhone (__makercustoBaixar); o tema ela copia sozinha. O botão de voltar dela troca o endereço do app.
 function MoldeCheio({ molde }: { molde: Molde }) {
   useEffect(() => {
-    const w = window as unknown as { __makercustoBaixar?: typeof baixarArquivo }
+    const w = window as unknown as { __makercustoBaixar?: typeof baixarArquivo; __makercustoTema?: typeof trocarTema }
     const antes = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    return () => { document.body.style.overflow = antes; delete w.__makercustoBaixar }
+    return () => { document.body.style.overflow = antes; delete w.__makercustoBaixar; delete w.__makercustoTema }
   }, [])
   // Vai antes da moldura aparecer: a página lê isto ao abrir.
   ;(window as unknown as { __makercustoBaixar?: typeof baixarArquivo }).__makercustoBaixar = baixarArquivo
+  ;(window as unknown as { __makercustoTema?: typeof trocarTema }).__makercustoTema = trocarTema
   return createPortal(<iframe key={molde} className="molde-cheio" src={`./ferramentas/makermolde/index.html?v=${import.meta.env.VITE_COMMIT ?? ''}&modelo=${molde}`} title={`${NOME_PERSONALIZADOR}: ${MOLDES.find((x) => x.chave === molde)?.nome}`} allow="web-share; fullscreen" />, document.body)
 }

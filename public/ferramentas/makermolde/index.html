@@ -36,12 +36,15 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;
 .seg{display:flex;background:var(--suave);border-radius:10px;padding:3px;flex:1}
 .seg button{flex:1;height:38px;border-radius:8px;font-weight:600;font-size:14px;color:var(--mudo);padding:0 6px;white-space:nowrap}
 .seg [aria-pressed=true]{background:var(--papel);color:var(--ink);box-shadow:0 1px 3px #0002}
+#bTema{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:36px;display:grid;place-items:center;border-radius:8px;color:inherit}#bTema svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #fecha{width:44px;height:44px;border-radius:10px;color:var(--mudo);flex:none;display:grid;place-items:center}#fecha svg{width:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
-#abas{display:flex;gap:18px;overflow-x:auto;padding:0 18px;border-bottom:1px solid var(--linha);flex:none;scrollbar-width:none}
-#abas button{height:44px;padding:0;color:var(--mudo);font-weight:500;white-space:nowrap;box-shadow:none;flex:none}
-/* Com mouse não dá para arrastar a fileira: as abas quebram de linha e aparecem todas. */
-@media(min-width:800px),(hover:hover) and (pointer:fine){#abas{flex-wrap:wrap;gap:0 16px;overflow:visible}#abas button{height:38px}}
-#abas [aria-selected=true]{color:var(--ink);font-weight:600;box-shadow:inset 0 -2px var(--cor)}
+/* Abas de pasta, no padrão do MakerCusto (src/styles.css, .tabs): a ativa se liga ao conteúdo. Uma fileira só. */
+#abas{display:flex;gap:2px;overflow-x:auto;overflow-y:hidden;padding:6px 10px 0;background:var(--suave);box-shadow:inset 0 -1px var(--linha);flex:none;scrollbar-width:none}
+#abas::-webkit-scrollbar{display:none}
+#abas button{flex:1 0 auto;height:42px;padding:0 10px;color:var(--mudo);font-size:14px;font-weight:500;white-space:nowrap;border:1px solid transparent;border-top-width:2px;border-bottom:0;border-radius:8px 8px 0 0}
+@media(hover:hover){#abas button:hover{color:var(--ink);background:color-mix(in srgb,var(--papel) 55%,transparent)}}
+#abas button:focus-visible{outline-offset:-3px}
+#abas [aria-selected=true],#abas [aria-selected=true]:hover{background:var(--papel);color:var(--cor);font-weight:600;border-color:var(--cor) var(--linha) transparent}
 #corpo{overflow-y:auto;overscroll-behavior:contain;padding:8px 18px 18px;flex:1}
 .basico #corpo{min-height:112px}
 .grupo h2{display:none;font:600 14px var(--tit);margin:0}
@@ -108,10 +111,10 @@ select{font:inherit;font-weight:600;font-size:16px;color:var(--ink);background:v
 .avancado .grupo:not(.on){display:none}
 @media(min-width:800px){
  #topo{inset:52px 20px auto}#medida{left:auto;right:24px;top:auto;bottom:18px}#avisos{left:auto;right:20px;top:112px;justify-items:end}#mesas{top:auto;bottom:44px;right:20px}#modelos{top:104px;left:20px}
- #painel,#painel.meia,#painel.cheia{left:20px;right:auto;top:112px;bottom:20px;width:318px;height:auto;max-height:none;border-radius:16px;padding-top:12px}
+ #painel,#painel.meia,#painel.cheia{left:20px;right:auto;top:112px;bottom:20px;width:408px;overflow:hidden;height:auto;max-height:none;border-radius:16px;padding-top:12px}
  #painel{box-shadow:0 12px 40px #0002}
  .basico #painel{bottom:auto;max-height:calc(100% - 132px)}
- #puxa,.basico #abas{display:none}
+ #puxa,.basico #abas{display:none}#abas{gap:0}#abas button{height:36px;padding:0 4px;font-size:13px}
  .basico .grupo{padding:10px 0 12px}.basico .grupo:nth-child(n+3){border-top:1px solid var(--linha)}.basico .grupo h2{display:block}
  .lin input[type=range]{height:24px}.op{height:38px;padding:0 12px}.fila{flex-wrap:wrap}.fonte{font-size:16px}
  .fab{left:20px;transform:none;bottom:20px}
@@ -124,7 +127,7 @@ select{font:inherit;font-weight:600;font-size:16px;color:var(--ink);background:v
 <body class="basico">
 <canvas id="palco" tabindex="0" aria-label="Peça em 3D. Arraste para girar, use dois dedos ou a roda do mouse para aproximar."></canvas>
 <p id="carga">Montando a peça…</p>
-<div id="obra"><a id="sair" href="../../#/personalizador" aria-label="Voltar ao MakerCusto" hidden>←</a><b>MakerMolde</b>Em construção</div>
+<div id="obra"><a id="sair" href="../../#/personalizador" aria-label="Voltar ao MakerCusto" hidden>←</a><b>MakerMolde</b>Em construção<button id="bTema" type="button"></button></div>
 <div id="topo">
   <button class="pil" id="bModelo" aria-expanded="false"><span id="nModelo">Chaveiro</span><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></button>
   <span id="vao"></span>
@@ -224,7 +227,12 @@ const mesa=new THREE.Mesh(new THREE.BoxGeometry(256,3,256),mesaMat);mesa.positio
 let grade;const peca=new THREE.Group();cena.add(peca);
 const matP=new THREE.MeshStandardMaterial({roughness:.55}),matN=new THREE.MeshStandardMaterial({roughness:.55});
 function escuro(){const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches}
-function tema(){const e=escuro();mesaMat.color.set(e?0x2a3137:0xa9b5b2).convertSRGBToLinear();if(grade)cena.remove(grade);
+/* Claro e escuro: dentro do MakerCusto muda o tema do app inteiro; sozinho, guarda neste aparelho. */
+const SOL='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>',LUA='<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
+const rotTema=()=>{const e=escuro(),b=$('bTema'),t=e?'Mudar para o tema claro':'Mudar para o tema escuro';b.innerHTML=e?SOL:LUA;b.title=t;b.setAttribute('aria-label',t)};
+$('bTema').onclick=()=>{const t=escuro()?'light':'dark';if(pai&&pai.__makercustoTema)pai.__makercustoTema(t==='dark'?'oficina':'normal');else{document.documentElement.dataset.theme=t;try{localStorage.setItem('makermolde-tema',t)}catch{}}};
+if(!pai||!pai.__makercustoBaixar)try{const t=localStorage.getItem('makermolde-tema');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch{}
+function tema(){rotTema();const e=escuro();mesaMat.color.set(e?0x2a3137:0xa9b5b2).convertSRGBToLinear();if(grade)cena.remove(grade);
  grade=new THREE.GridHelper(Math.floor(mesaTam/10)*10||250,Math.floor(mesaTam/10)||25,e?0x55616a:0x3c4745,e?0x3b444b:0x5d6966);grade.position.y=.02;grade.material.transparent=true;grade.material.opacity=.6;cena.add(grade);desenhar()}
 /* ---------- textura em relevo ---------- */
 let minha=null;const TX=Object.fromEntries(TEXTURAS.map(t=>[t.id,t]));
@@ -293,14 +301,14 @@ function grupos(){
    ['imagem','Imagem',[{t:'img'},...(logo?[num('imgAlt','Altura da imagem',5,80,.5)]:[])]],
    ['textura','Textura',[...(tex?[tamTex,...(av?[num('texProf','Altura do relevo',.2,2,.1),num('lisa','Borda lisa em cima e embaixo',0,20,.5),{t:'liga',k:'texInv',rot:'Inverter relevo'}]:[])]:[]),{t:'tex'}]],
    ['cor','Cores',[{t:'cor',k:'corP',rot:'Peça'},{t:'cor',k:'corN',rot:'Nome'},...(logo?[{t:'logo'}]:[])]],...(av?[IMPRESSAO()]:[])]}
- if(a){const letras=['letras','Quais letras',[{t:'conj'},...(S.modo==='avancado'?[num('qtd','Cópias de cada letra',1,20,1,'','Para montar nomes e frases. Escrevendo as letras à mão, as repetidas já contam.'),{t:'liga',k:'gruda',rot:'Acento encostado na letra',i:'Ligado, acento e pingo descem até encostar e a letra sai inteira. Desligado, saem soltos.'}]:[])]],cor=['cor','Cores',[{t:'cor',k:'corP',rot:'Letras'}]];
+ if(a){const letras=['letras','Letras',[{t:'conj'},...(S.modo==='avancado'?[num('qtd','Cópias de cada letra',1,20,1,'','Para montar nomes e frases. Escrevendo as letras à mão, as repetidas já contam.'),{t:'liga',k:'gruda',rot:'Acento encostado na letra',i:'Ligado, acento e pingo descem até encostar e a letra sai inteira. Desligado, saem soltos.'}]:[])]],cor=['cor','Cores',[{t:'cor',k:'corP',rot:'Letras'}]];
   if(S.modo==='basico')return[letras,['estilo','Tipo de letra',[{t:'fonte'}]],['tamanho','Tamanho',[{t:'tam'}]],['textura','Textura',[...(v.textura!=='lisa'?[tamTex]:[]),{t:'tex'}]],cor];
-  return[letras,['estilo','Tipo e tamanho',[{t:'fonte'},num('alt','Altura da letra maiúscula',15,300,1),num('esp','Espessura',2,40,.5)]],['textura','Textura',[...(v.textura!=='lisa'?[tamTex,num('texProf','Altura do relevo',.2,2,.1),{t:'liga',k:'texInv',rot:'Inverter relevo'}]:[]),{t:'tex'}]],cor,IMPRESSAO()]}
+  return[letras,['estilo','Tipo',[{t:'fonte'},num('alt','Altura da letra maiúscula',15,300,1),num('esp','Espessura',2,40,.5)]],['textura','Textura',[...(v.textura!=='lisa'?[tamTex,num('texProf','Altura do relevo',.2,2,.1),{t:'liga',k:'texInv',rot:'Inverter relevo'}]:[]),{t:'tex'}]],cor,IMPRESSAO()]}
  if(ehCx()){const av=S.modo==='avancado',ch=v.formaC==='Chaveiro',rt=v.formaC==='Retângulo';
   const forma=['forma','Forma',[{t:'formaC'},...(v.formaC==='Lados'?[num('lados','Quantos lados',3,60,1,'','De 3 a 60. Com 20 já parece um círculo.')]:[]),...(ch?[{t:'nota',x:`A parede acompanha o contorno do chaveiro que está no app agora: "${S.v.chaveiro.texto}". Mudou o chaveiro, a embalagem muda junto.`}]:av?[num('cantoC','Cantos arredondados',0,30,.5)]:[])]];
   const pilha=num('itN','Quantas peças empilhadas',1,60,1,''),medidas=['medidas','Tamanho',[...(ch?[pilha]:[{t:'liga',k:'porPeca',rot:'Calcular pela peça guardada',i:'Você diz o tamanho da peça e quantas vão empilhadas. O app soma 1 mm de sobra de cada lado, para entrar e sair fácil.'},...(v.porPeca?[{t:'itens'},num('itL','Largura da peça',5,250,.5),num('itA','Comprimento da peça',5,250,.5),num('itE','Espessura da peça',.4,60,.1,'mm','A altura total, contando o relevo do nome. Chaveiro de 3 mm com nome de 1,4 mm tem 4,4 mm.'),pilha]:[num('larg',rt?'Largura por dentro':v.formaC==='Círculo'?'Diâmetro por dentro':'Largura por dentro',10,300,1,'mm',rt||v.formaC==='Círculo'?'':'É a medida do maior círculo que cabe dentro.'),...(rt?[num('prof','Comprimento por dentro',10,300,1)]:[]),num('altI','Altura por dentro',5,300,1)])]),
    ...(av?[...(ch?[num('sobra','Sobra em volta da peça',.2,4,.1)]:[]),num('parede','Parede',.4,6,.1,'mm','Com bico de 0,4 mm, cada volta tem perto de 0,4 mm. De 0,8 a 1,2 serve para embalagem; de 1,6 para cima, para caixa de uso.'),num('fundo','Fundo',.4,6,.2)]:[]),num('qtd','Quantas caixas',1,30,1,'')]];
-  const enc=['encaixe','Empilhar e tampa',[{t:'vista'},{t:'liga',k:'empilha',rot:'Empilhar uma na outra',i:'A base fica um pouco menor e entra na boca da caixa de baixo. O fundo fica mais grosso por causa disso.'},{t:'liga',k:'tampa',rot:'Com tampa',i:'Tampa de encaixe, com uma aba que entra na boca da caixa. Sai já virada, sem precisar de suporte.'},...(av?[num('folga','Folga do encaixe',.05,.6,.05,'mm','Espaço de cada lado. Ficou apertado? Aumente. Ficou solto? Diminua.')]:[])]];
+  const enc=['encaixe','Encaixe',[{t:'vista'},{t:'liga',k:'empilha',rot:'Empilhar uma na outra',i:'A base fica um pouco menor e entra na boca da caixa de baixo. O fundo fica mais grosso por causa disso.'},{t:'liga',k:'tampa',rot:'Com tampa',i:'Tampa de encaixe, com uma aba que entra na boca da caixa. Sai já virada, sem precisar de suporte.'},...(av?[num('folga','Folga do encaixe',.05,.6,.05,'mm','Espaço de cada lado. Ficou apertado? Aumente. Ficou solto? Diminua.')]:[])]];
   return[forma,medidas,enc,...(ch?[]:[['textura','Textura',[...(v.textura!=='lisa'?[tamTex,...(av?[num('texProf','Altura do relevo',.2,2,.1),{t:'liga',k:'texInv',rot:'Inverter relevo'}]:[])]:[]),{t:'tex'}]]]),['cor','Cor',[{t:'cor',k:'corP',rot:'Caixa'}]],...(av?[IMPRESSAO()]:[])]}
  if(S.modo==='basico')return[
   ['texto','Texto',[...(w?[{t:'palavra'}]:[]),{t:'txt'}]],['estilo','Letra',[...(w?[{t:'fonte',k:'palFonte',rot:'Letra da palavra'},{t:'fonte',rot:'Letra da frase'}]:[{t:'fonte'}])]],
@@ -401,6 +409,8 @@ function campo(c){
  r.onpointerup=r.onpointercancel=()=>fimViva();r.onchange=()=>{mex=false;fimViva();if(c.cfg)painel()};
  n.onfocus=()=>n.select();n.onchange=()=>{const x=Math.min(c.max,Math.max(c.min,parseFloat(n.value)));marcar();if(!isNaN(x))poe(x);n.value=r.value=le();pinta();refazer();enquadrar(false,true);if(c.cfg)painel()};
  return lin}
+$('abas').addEventListener('wheel',e=>{const t=$('abas');if(t.scrollWidth>t.clientWidth&&!e.deltaX){t.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
+$('abas').onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d)return;const b=[...$('abas').children],i=b.findIndex(x=>x.getAttribute('aria-selected')==='true');b[(i+d+b.length)%b.length].click();$('abas').querySelector('[aria-selected=true]').focus()};
 function painel(){
  const gs=grupos();if(!gs.some(g=>g[0]===S.aba))S.aba=gs[0][0];
  const fila=$('corpo').querySelector('.grupo.on .fila'),sx=fila?fila.scrollLeft:0,sy=$('corpo').scrollTop,ant=$('corpo').dataset.k,foco=document.activeElement&&document.activeElement.getAttribute('aria-label')||document.activeElement&&document.activeElement.textContent;
