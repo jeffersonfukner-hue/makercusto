@@ -1,6 +1,6 @@
 // @vitest-environment node
 // Motor do MakerMolde: gera as peças de verdade (com a biblioteca Manifold) e confere se dá para imprimir.
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import * as Motor from '../public/ferramentas/makermolde/motor.js'
@@ -10,10 +10,11 @@ import { strFromU8, strToU8, unzipSync, zipSync } from '../public/ferramentas/pe
 
 const pasta = resolve(process.cwd(), 'public/ferramentas/makermolde')
 const janela = {}
-let w, fontes, texturas
+let w, fontes, todas, texturas
 beforeAll(async () => {
-  for (const f of ['fontes.js', 'texturas.js']) new Function('window', readFileSync(resolve(pasta, f), 'utf8'))(janela)
-  fontes = janela.FONTES; texturas = janela.TEXTURAS
+  new Function('window', readFileSync(resolve(pasta, 'texturas.js'), 'utf8'))(janela)
+  todas = Object.fromEntries(readdirSync(resolve(pasta, 'fontes')).map((f) => [f.replace('.json', ''), JSON.parse(readFileSync(resolve(pasta, 'fontes', f), 'utf8'))]))
+  fontes = Object.fromEntries(['Pacifico', 'Fredoka', 'Anton', 'Righteous', 'Montserrat', 'Lobster'].map((k) => [k, todas[k]])); texturas = janela.TEXTURAS
   w = await carregar({ wasmBinary: readFileSync(resolve(pasta, '../personalizador/lib/manifold.wasm')) }); w.setup(); Motor.vigiar(w)
 })
 const base = { fonte: 'Fredoka', larg: 60, alt: 26, esp: 3, canto: 7, letra: 10, espaco: 0, relevo: 1.4, furo: true, furoD: 4.5, forma: 'Pílula', texTam: 5, texProf: 0.6, borda: 2, folga: 0.15, furoPos: 'auto', linhas: [], entre: 2, margem: 2.5, img: false, imgAlt: 14, imgPos: 'cima' }
@@ -126,7 +127,7 @@ describe('MakerMolde: motor', () => {
 
 describe('MakerMolde: acento e pingo', () => {
   it('encostam na letra em todas as fontes, sem sumir dentro dela', () => {
-    for (const [nome, f] of Object.entries(fontes)) for (const c of 'ijÁÀÂÃÉÊÍÓÔÕÚÜÑÇáàâãéêíóôõúüñç!?') {
+    for (const [nome, f] of Object.entries(todas).filter(([k]) => k !== 'BlackOps')) for (const c of 'ijÁÀÂÃÉÊÍÓÔÕÚÜÑÇáàâãéêíóôõúüñç!?') {
       const g = Motor.linha(w, f, c, 100, 0, true), solta = Motor.linha(w, f, c, 100, 0)
       expect([nome, c, g.cs.decompose().length]).toEqual([nome, c, 1])
       expect([nome, c, g.cs.area() > solta.cs.area() * 0.93]).toEqual([nome, c, true])
@@ -140,6 +141,45 @@ describe('MakerMolde: acento e pingo', () => {
   }, 60000)
 })
 
+describe('MakerMolde: alfabeto', () => {
+  const alf = { ...base, fonte: 'Fredoka', alt: 80, esp: 8, maius: true, minus: false, num: false, acentos: false, pont: false, letras: '', qtd: 1, gruda: true }
+  const tudo = { ...alf, maius: true, minus: true, num: true, acentos: true, pont: true }
+  it('conjuntos, cópias e letras escolhidas saem em ordem', () => {
+    expect(Motor.letrasDe(alf).map((x) => x.c).join('')).toBe('ABCDEFGHIJKLMNOPQRSTUVWXYZ')
+    expect(Motor.letrasDe({ ...alf, qtd: 2 })).toHaveLength(52)
+    expect(Motor.letrasDe({ ...alf, letras: 'natal NÃO 2!' }).map((x) => x.c).join('')).toBe('NOÃaalnt2!')
+    expect(Motor.letrasDe({ ...alf, maius: false })).toHaveLength(0)
+    expect(Motor.alfabeto(w, todas, { ...alf, maius: false }, null, 256).erros).toHaveLength(1)
+  })
+  it('as 26 fontes têm todas as letras, e cada letra sai fechada e inteira', () => {
+    expect(Object.keys(todas)).toHaveLength(26)
+    for (const fonte of Object.keys(todas)) {
+      const q = Motor.alfabeto(w, todas, { ...tudo, fonte }, null, 256, 'final'); expect([fonte, q.erros, q.avisos]).toEqual([fonte, [], []])
+      for (const { c } of Motor.letrasDe(tudo)) { const p = q.fazer(c); expect([fonte, c, Motor.conferir([{ partes: p }]), p[0].m.decompose().length]).toEqual([fonte, c, [], 1]) }
+      Motor.limpar()
+    }
+  }, 240000)
+  it('com textura, a letra continua fechada; sem grudar, o acento fica solto', () => {
+    const q = Motor.alfabeto(w, todas, alf, texturas[0].h, 256, 'final'); for (const c of 'AGÃ') expect(Motor.conferir([{ partes: q.fazer(c) }])).toEqual([])
+    expect(Motor.alfabeto(w, todas, { ...alf, gruda: false }, null, 256, 'final').fazer('Ã')[0].m.decompose().length).toBe(2); Motor.limpar()
+  })
+  it('letra gigante vai uma por mesa; a que não cabe é recusada', () => {
+    expect(Motor.alfabeto(w, todas, { ...alf, alt: 200, letras: 'ABCDE' }, null, 256).mesas).toHaveLength(5)
+    expect(Motor.alfabeto(w, todas, { ...alf, alt: 280 }, null, 256).erros[0]).toContain('não cabe'); Motor.limpar()
+  })
+  it('o nome do arquivo diz a faixa de letras', () => {
+    const f = (t, conj = 'maius') => [...t].map((nome) => ({ o: { nome, conj } }))
+    expect(Motor.faixa(f('ABCDEF'))).toBe('a-ate-f'); expect(Motor.faixa(f('Z'))).toBe('z'); expect(Motor.faixa(f('GGHH'))).toBe('g-ate-h')
+    expect(Motor.faixa([...f('YZ'), ...f('ÁÇÜ', 'acentos'), ...f('ab', 'minus'), ...f('012', 'num'), ...f('.,', 'pont')])).toBe('y-ate-z-acentos-minusculas-a-ate-b-numeros-0-ate-2-pontuacao'); expect(Motor.faixa(f('ÁÀÇ', 'acentos'))).toBe('acentos-a-ate-c')
+  })
+  it('várias mesas no mesmo arquivo: cada uma no seu lugar, com a lista de peças', () => {
+    const q = Motor.alfabeto(w, todas, { ...alf, letras: 'ABCDE', alt: 150 }, null, 256, 'final'); for (const { o } of q.mesas.flat()) o.partes = q.fazer(o.nome)
+    expect(q.mesas.length).toBeGreaterThan(2); const z = unzipSync(Motor.arquivo3mf(zipSync, strToU8, q.mesas, { titulo: 't', cfg, troca: 'uma', planoNome: 0, mesa: 256 })), c = strFromU8(z['Metadata/model_settings.config']), m = strFromU8(z['3D/3dmodel.model'])
+    expect(c.match(/<plate>/g)).toHaveLength(q.mesas.length); expect(c.match(/<model_instance>/g)).toHaveLength(5)
+    const xs = [...m.matchAll(/<item [^>]*transform="1 0 0 0 1 0 0 0 1 ([-\d.]+) ([-\d.]+) 0"/g)].map((k) => [Math.floor(+k[1] / 307.2), Math.floor(+k[2] / 307.2)].join()); expect(new Set(xs).size).toBe(q.mesas.length); Motor.limpar()
+  })
+})
+
 describe('MakerMolde: imagem da pessoa', () => {
   // Desenha direto nos pixels: anel com um ponto separado.
   const desenho = (n, fundo, tinta) => { const px = new Uint8ClampedArray(n * n * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const d = Math.hypot(x - n / 2, y - n / 2), c = (d < n * 0.35 && d > n * 0.2) || Math.hypot(x - n * 0.92, y - n * 0.5) < n * 0.05; px.set(c ? tinta : fundo, (y * n + x) * 4) } return px }
@@ -148,6 +188,19 @@ describe('MakerMolde: imagem da pessoa', () => {
       const r = contornoDaImagem(desenho(200, f, t), 200, 200); expect(r.erro).toBeUndefined(); expect(r.polis).toHaveLength(3)
       const cs = new w.CrossSection(r.polis, 'EvenOdd'), H = 200 * 0.7; expect(cs.area() * H * H).toBeGreaterThan(Math.PI * 200 * 200 * (0.35 ** 2 - 0.2 ** 2) * 0.97); expect(cs.area() * H * H).toBeLessThan(Math.PI * 200 * 200 * (0.35 ** 2 - 0.2 ** 2 + 0.05 ** 2) * 1.03)
     }
+  })
+  it('separa por cor e por parte solta, sem sobrar nem faltar pedaço', () => {
+    const n = 240, px = new Uint8ClampedArray(n * n * 4).fill(255), cor = (x, y, c) => px.set([...c, 255], (y * n + x) * 4)
+    for (let y = 40; y < 200; y++) for (let x = 30; x < 170; x++) cor(x, y, x < 100 ? [220, 30, 30] : [20, 90, 200]) // vermelho colado no azul
+    for (let y = 80; y < 120; y++) for (let x = 190; x < 225; x++) cor(x, y, [220, 30, 30]) // vermelho solto
+    const r = contornoDaImagem(px, n, n); expect(r.partes).toHaveLength(3); expect(new Set(r.partes.map((p) => p.cor)).size).toBe(2)
+    const a = (polis) => new w.CrossSection(polis, 'EvenOdd').area(); expect(r.partes.reduce((s, p) => s + a(p.polis), 0)).toBeCloseTo(a(r.polis), 1)
+    const uma = contornoDaImagem(desenho(200, [255, 255, 255, 255], [0, 0, 0, 255]), 200, 200); expect(uma.partes.map((p) => p.cor)).toEqual([null, null]); expect(uma.partes[0].polis).toHaveLength(2)
+    // Na peça: cada cor vira uma parte e um filamento; trocar a cor de uma parte vale só para ela.
+    const v = { ...base, img: true, imgPos: 'cima', corP: '#2f6fd0', corN: '#f3f1ea', imgCores: [] }, q = final('chaveiro', v, 'Ana', null, { img: r }); expect(q.objs[0].partes).toHaveLength(4)
+    expect([...Motor.filamentos(q.objs, v.corP).values()]).toEqual([1, 2, 3, 4])
+    const t = final('chaveiro', { ...v, imgCores: ['#f3f1ea', '#f3f1ea', null] }, 'Ana', null, { img: r }); expect(t.objs[0].partes).toHaveLength(3); expect(t.objs[0].partes[1].cor).toBe('N')
+    const c = final('chaveiro', v, 'Ana', null, { img: r, colar: true }); expect(c.objs.filter((o) => o.id === 'nome')).toHaveLength(3); Motor.limpar()
   })
   it('recusa foto e imagem lisa, com explicação', () => {
     const n = 200, ruido = new Uint8ClampedArray(n * n * 4).map((_, i) => (i % 4 === 3 ? 255 : (Math.sin(i * 12.9898) * 43758.5453 % 1 + 1) * 127)); expect(contornoDaImagem(ruido, n, n).erro).toContain('foto')

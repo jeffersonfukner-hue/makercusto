@@ -184,6 +184,13 @@ Segundo lote (22/12/2026, "Continue" do dono), feito:
 - Os endereços antigos `?m=chaveiro` e `?m=palavra` abrem o layout novo.
 Acento e pingo (22/12/2026, dono): na palavra grande, na inicial e no nome para colar, eles descem até encostar na letra. Na palavra, letra que não alcança a vizinha é puxada até ela, e palavras separadas por espaço ganham uma tira no pé (com "Base reta").
 
+Terceiro lote (22/12/2026), feito:
+- **Alfabeto:** A a Z, minúsculas, números, acentos e pontuação, ou só as letras escritas pela pessoa. A prévia mostra cada mesa como vai para a impressora. Dois-pontos e ponto e vírgula ganham uma ponte baixa atrás; a letra Militar (estêncil) também.
+- **26 letras** no layout novo, em todos os modelos. Cada uma só é baixada quando escolhida.
+- **Logo com cor por parte:** o app separa pelas cores do desenho (até 4) e pelas partes soltas; tocar numa parte e escolher a cor. No fim diz qual filamento vai em qual número. Avisa acima de 4 cores. Com pausa, o relevo sai todo numa cor.
+- **Arquivos organizados:** todo .zip tem uma pasta com o nome dele, e cada arquivo diz o que tem dentro (`alfabeto-forte-12cm-a-ate-f`, `chaveiro-60x26-ana-ate-teo`). Lote em ordem alfabética.
+- Até 4 mesas num arquivo: opção "em teste". As placas seguem a posição do Orca/Bambu, sem conferência em fatiador.
+
 O que falta: `docs/FILA.md`.
 
 ## Depois (dono, 22/12/2026)

@@ -63,7 +63,9 @@ function maisPerto(A, B) {
 function grudada(w, fonte, letra) {
   const k = fonte.familyName + letra; if (grudadas.has(k)) return grudadas.get(k);
   const c0 = contornos(fonte, letra); let r = c0;
-  if (/[\p{L}!?]/u.test(letra) && c0.length > 1) {
+  // Letra de estêncil (Militar) já é feita de pedaços: nela não mexe, senão perde o desenho.
+  const nua = letra.normalize('NFD')[0], estencil = /\p{L}/u.test(nua) && !/[ij]/.test(nua) && anota(new w.CrossSection(contornos(fonte, nua), 'NonZero')).decompose().length > 1;
+  if ((letra.normalize('NFD').length > 1 || /[ij!?]/.test(letra)) && c0.length > 1 && !estencil) {
     const ps = anota(new w.CrossSection(c0, 'NonZero')).decompose().sort((a, b) => b.area() - a.area());
     if (ps.length > 1) {
       let tudo = ps[0]; const H = alturaH(fonte), fundo = H * 0.035; // quanto entra na letra: firme, sem perder o desenho
@@ -72,7 +74,7 @@ function grudada(w, fonte, letra) {
         // De preferência reto, para cima ou para baixo. Se assim não encosta logo, vai pelo caminho mais curto.
         const sobe = dy > 0 ? 1 : -1; let m = null;
         for (let i = 1; i <= Math.ceil(dist * 1.5 / (H * 0.01)) + 2; i++) if (p.translate([0, sobe * i * H * 0.01]).intersect(tudo).area() > 0) { m = p.translate([0, sobe * (i * H * 0.01 + fundo)]); break; }
-        if (!m) { const e = (dist + fundo * 1.4) / (dist || 1); m = p.translate([dx * e, dy * e]); }
+        for (let f = 1.4; f < 5 && (!m || m.intersect(tudo).area() < fundo * fundo * 0.3); f += 0.8) { const e = (dist + fundo * f) / (dist || 1); m = p.translate([dx * e, dy * e]); }
         tudo = tudo.add(m); }
       // Mesmo sentido de giro dos contornos da fonte: misturado, o encontro de duas letras viraria buraco.
       const giro = (cs) => cs.reduce((t, c) => t + c.reduce((s, q, i) => { const n = c[(i + 1) % c.length]; return s + q[0] * n[1] - n[0] * q[1]; }, 0), 0);
@@ -100,13 +102,15 @@ export function bloco(w, fontes, v, texto, img, gruda = false) {
   let menor = Infinity, y = 0; const partes = [];
   for (const l of ls) { const t = (l.texto || '').trim(); if (!t) continue; const q = linha(w, fontes[l.fonte] || fontes[v.fonte], t, l.letra, v.espaco, gruda); for (const c of q.faltam) if (!faltam.includes(c)) faltam.push(c);
     if (!q.cs) continue; menor = Math.min(menor, l.letra); partes.push(q.cs.translate([0, y - q.h / 2])); y -= q.h + v.entre; }
-  let cs = partes.length ? partes.reduce((a, b) => a.add(b)) : null; const temTexto = !!cs;
-  const centra = (c) => { const b = c.bounds(); return { cs: c.translate([-(b.min[0] + b.max[0]) / 2, -(b.min[1] + b.max[1]) / 2]), w: b.max[0] - b.min[0], h: b.max[1] - b.min[1] }; };
+  let cs = partes.length ? partes.reduce((a, b) => a.add(b)) : null, txt = cs, lugar = null; const temTexto = !!cs;
+  const meio = (c) => { const b = c.bounds(); return { x: (b.min[0] + b.max[0]) / 2, y: (b.min[1] + b.max[1]) / 2, w: b.max[0] - b.min[0], h: b.max[1] - b.min[1] }; };
   if (img) {
-    const d = anota(new w.CrossSection(img.polis, 'EvenOdd')).scale([v.imgAlt, v.imgAlt]);
-    if (!cs) cs = d; else { const c = centra(cs); cs = v.imgPos === 'lado' ? c.cs.add(d.translate([-(c.w + img.prop * v.imgAlt) / 2 - 3, 0])) : c.cs.add(d.translate([0, (c.h + v.imgAlt) / 2 + Math.max(2, v.entre)])); }
+    const d = anota(new w.CrossSection(img.polis, 'EvenOdd')).scale([v.imgAlt, v.imgAlt]); lugar = [0, 0];
+    if (!cs) cs = d; else { const c = meio(cs); txt = cs.translate([-c.x, -c.y]); lugar = v.imgPos === 'lado' ? [-(c.w + img.prop * v.imgAlt) / 2 - 3, 0] : [0, (c.h + v.imgAlt) / 2 + Math.max(2, v.entre)]; cs = txt.add(d.translate(lugar)); }
   }
-  return cs ? { ...centra(cs), faltam, menor, temTexto } : { cs: null, w: 0, h: 0, faltam, menor, temTexto };
+  if (!cs) return { cs: null, w: 0, h: 0, faltam, menor, temTexto };
+  const c = meio(cs), t = [-c.x, -c.y]; // txt e lugar: onde ficaram o texto e a imagem dentro do bloco, para cada um ter a sua cor
+  return { cs: cs.translate(t), w: c.w, h: c.h, faltam, menor, temTexto, txt: txt && txt.translate(t), lugar: lugar && [lugar[0] + t[0], lugar[1] + t[1]] };
 }
 /** Tira os furos de dentro: fica só o contorno de fora. */
 function semFuros(w, cs) { const f = cs.toPolygons().filter((c) => c.reduce((s, p, i) => { const q = c[(i + 1) % c.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) > 0); return anota(new w.CrossSection(f, 'NonZero')); }
@@ -175,11 +179,11 @@ export function chanfrado(w, cs, esp, b = 0.4, n = 4) {
     const m = w.Manifold.union(pilha); if (m.isEmpty()) throw 0; return m;
   } catch { return cs.extrude(esp); }
 }
-let masc = {};
-/** Distância de cada ponto da grade até a borda (negativo = fora). Guarda a última, porque só muda com a forma. */
+const mascs = new Map();
+/** Distância de cada ponto da grade até a borda (negativo = fora). Guarda as últimas, porque só mudam com a forma. */
 function mascara(chave, polis, pontos) {
   chave += '|' + pontos;
-  if (masc.chave === chave) return masc;
+  if (mascs.has(chave)) return mascs.get(chave);
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const s = [];
   for (const c of polis) for (let i = 0; i < c.length; i++) { const a = c[i], b = c[(i + 1) % c.length]; if (a[0] === b[0] && a[1] === b[1]) continue; s.push(a[0], a[1], b[0], b[1]); x0 = Math.min(x0, a[0]); x1 = Math.max(x1, a[0]); y0 = Math.min(y0, a[1]); y1 = Math.max(y1, a[1]); }
   const p = Math.max(0.3, Math.sqrt((x1 - x0) * (y1 - y0) / pontos)), nx = Math.ceil((x1 - x0) / p) + 1, ny = Math.ceil((y1 - y0) / p) + 1, d = new Float32Array(nx * ny);
@@ -190,7 +194,8 @@ function mascara(chave, polis, pontos) {
       const t = Math.max(0, Math.min(1, ((x - ax) * ux + (y - ay) * uy) / (ux * ux + uy * uy))), qx = ax + t * ux - x, qy = ay + t * uy - y, q = qx * qx + qy * qy; if (q < m) m = q; }
     d[j * nx + i] = dentro ? Math.sqrt(m) : -1;
   }
-  return (masc = { chave, x0, y0, x1, y1, p, nx, ny, d });
+  if (mascs.size > 60) mascs.clear();
+  const m = { x0, y0, x1, y1, p, nx, ny, d }; mascs.set(chave, m); return m;
 }
 /** Relevo da textura. solido=false: só a pele, para a prévia. solido=true: bloco fechado, para juntar na peça. */
 function relevo(w, chave, cs, z, v, h, solido, pontos) {
@@ -217,7 +222,7 @@ function relevo(w, chave, cs, z, v, h, solido, pontos) {
 export function montar(w, fontes, modelo, v, texto, h, modo = 'previa', { img = null, colar = false } = {}) {
   const final = modo === 'final', pontos = modo === 'rapida' ? 9000 : 30000;
   const erros = [], avisos = [], txt = (texto || '').trim(), tx = h ? v.texProf : 0, objs = [], lin = JSON.stringify([v.linhas, v.entre]);
-  const topo = v.esp + tx; let corpo2d, texChave, tex2d, nome, tab = null, escala = 1;
+  const topo = v.esp + tx; let corpo2d, texChave, tex2d, nome, tab = null, escala = 1, onde = [0, 0];
   const usaImg = img && v.img && (modelo === 'chaveiro' || modelo === 'placa'), formaImg = usaImg && v.imgPos === 'forma' && modelo === 'chaveiro';
   const l = bloco(w, fontes, v, txt, usaImg && !formaImg ? img : null, colar);
   if (l.faltam.length) avisos.push(`Esta letra não tem: ${l.faltam.join(' ')}. Tire ou escolha outra letra.`);
@@ -271,7 +276,7 @@ export function montar(w, fontes, modelo, v, texto, h, modo = 'previa', { img = 
       if (!(e > 0.05)) return { erros: ['A peça é pequena demais para o nome. Aumente a largura ou a altura.'], avisos, objs };
       // Canto arredondado pode comer a ponta de um bloco alto: aperta até ficar tudo a 1 mm da borda.
       const dentro = cs.offset(-1, 'Round', 2, 16); for (let n = 0; ; n++) { nome = l.cs.scale([e, e]).translate([cx, cy]); if (n > 24 || nome.subtract(dentro).area() < 0.01) break; e *= 0.96; }
-      escala = e; }
+      escala = e; onde = [cx, cy]; }
     corpo2d = tex2d = cs;
     if (modelo === 'placa') {
       const plano = v.forma === 'Pílula' ? v.larg - v.alt : v.larg - 2 * Math.min(v.canto, v.alt / 2), tw = Math.min(v.larg * 0.6, plano - 2);
@@ -291,12 +296,18 @@ export function montar(w, fontes, modelo, v, texto, h, modo = 'previa', { img = 
   const base = modelo === 'letra' || modelo === 'palavra' ? corpo2d.extrude(v.esp) : chanfrado(w, corpo2d, v.esp, 0.4, modo === 'rapida' ? 1 : 4);
   if (!final) { partes.push({ nome: 'Peça', cor: 'P', m: base }); if (h) partes.push({ nome: 'Textura', cor: 'P', pele: relevo(w, texChave, tex2d, v.esp, v, h, false, pontos) }); }
   else partes.push({ nome: 'Peça', cor: 'P', m: h ? base.add(relevo(w, texChave, tex2d, v.esp, v, h, true, pontos)) : base });
+  // O relevo por cor: o texto na cor do nome e, com imagem, cada parte dela na cor escolhida. Partes da mesma cor viram uma peça só.
+  const relevos = []; const poe = (cs, cor, rot) => { const hex = cor === 'N' ? v.corN : cor, j = relevos.find((x) => x.hex === hex); if (j) { j.cs = j.cs.add(cs); if (cor === 'N') Object.assign(j, { cor, rot }); } else relevos.push({ cs, cor, hex, rot }); };
+  if (nome && usaImg && !formaImg && img.partes) {
+    if (l.txt) poe(l.txt.scale([escala, escala]).translate(onde), 'N', 'Nome');
+    img.partes.forEach((p, i) => { const e = v.imgAlt * escala, c = anota(new w.CrossSection(p.polis, 'EvenOdd')).scale([e, e]).translate([l.lugar[0] * escala + onde[0], l.lugar[1] * escala + onde[1]]); if (c.area() > 0.05) poe(c, (v.imgCores && v.imgCores[i]) || p.cor || 'N', 'Logo'); });
+  } else if (nome) poe(nome, 'N', 'Nome');
   if (nome && final && colar) {
     const fundo = Math.min(1.2, v.esp / 2), zf = v.esp - fundo;
     partes[0].m = partes[0].m.subtract(nome.offset(v.folga, 'Round', 2, 16).extrude(fundo + tx + 1).translate([0, 0, zf]));
-    objs.push({ id: 'nome', nome: `${txt || 'Imagem'} (nome)`, partes: [{ nome: 'Nome', cor: 'N', m: nome.extrude(fundo + tx + v.relevo) }] });
+    for (const q of relevos) objs.push({ id: 'nome', nome: `${txt || 'Imagem'} (${q.rot.toLowerCase()})`, partes: [{ nome: q.rot, cor: q.cor, hex: q.hex, m: q.cs.extrude(fundo + tx + v.relevo) }] });
     const n = nome.decompose().length; if (n > 1) avisos.push(`O nome para colar sai em ${n} pedaços. Letra cursiva sai inteira.`);
-  } else if (nome) partes.push({ nome: 'Nome', cor: 'N', m: nome.extrude(AFUNDA + tx + v.relevo).translate([0, 0, v.esp - AFUNDA]) });
+  } else for (const q of relevos) partes.push({ nome: q.rot, cor: q.cor, hex: q.hex, m: q.cs.extrude(AFUNDA + tx + v.relevo).translate([0, 0, v.esp - AFUNDA]) });
   objs.unshift({ id: 'peca', nome: [txt, ...(v.linhas || []).map((x) => x.texto)].filter(Boolean).join(' ') || 'Sem nome', partes });
   if (modelo === 'placa') {
     const pw = tab.w + 14, pd = Math.max(30, v.alt * 0.6), g = v.folga;
@@ -306,14 +317,64 @@ export function montar(w, fontes, modelo, v, texto, h, modo = 'previa', { img = 
   }
   return { erros, avisos, objs, planoNome: topo, letraFinal };
 }
-/** Caixa (min/max) de um objeto pronto. */
-export function caixa(obj) { const a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (const p of obj.partes) { const q = p.m.boundingBox(); for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], q.min[k]); b[k] = Math.max(b[k], q.max[k]); } } return { min: a, max: b }; }
+/* ---------- alfabeto ---------- */
+const AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', ACENTOS = 'ÁÀÂÃÇÉÊÍÓÔÕÚÜ';
+export const CONJUNTOS = { maius: AZ, minus: AZ.toLowerCase(), num: '0123456789', acentos: ACENTOS, pont: '.,;:!?-&@#' };
+/** As letras pedidas, em ordem. Com `letras` escrito, saem só elas, e as repetidas contam. */
+export function letrasDe(v) {
+  const o = []; const poe = (c, conj) => { for (let i = 0; i < v.qtd; i++) o.push({ c, conj }); };
+  const so = [...(v.letras || '')].filter((c) => c.trim());
+  if (so.length) { const qual = (c) => Object.keys(CONJUNTOS).find((k) => CONJUNTOS[k].includes(c)) || (/\p{Ll}/u.test(c) && ACENTOS.includes(c.toUpperCase()) ? 'acentosmin' : 'pont'), ord = ['maius', 'acentos', 'minus', 'acentosmin', 'num', 'pont'];
+    so.map((c) => ({ c, conj: qual(c) })).sort((a, b) => ord.indexOf(a.conj) - ord.indexOf(b.conj) || a.c.localeCompare(b.c, 'pt')).forEach((x) => poe(x.c, x.conj)); return o; }
+  for (const k of ['maius', 'acentos', 'minus', 'acentosmin', 'num', 'pont']) {
+    const liga = k === 'acentos' ? v.acentos && (v.maius || !v.minus) : k === 'acentosmin' ? v.acentos && v.minus : v[k];
+    if (liga) for (const c of k === 'acentosmin' ? ACENTOS.toLowerCase() : CONJUNTOS[k]) poe(c, k);
+  }
+  return o;
+}
+/** Uma letra inteira, deitada, com a base em (0,0). pontos: detalhe da textura. */
+function umaLetra(w, fonte, v, c, h, modo, pontos) {
+  const l = linha(w, fonte, c, v.alt, 0, v.gruda); if (!l.cs) return null;
+  let m = modo === 'final' && h ? l.cs.extrude(v.esp).add(relevo(w, [fonte.familyName, c, v.alt, v.gruda].join('|'), l.cs, v.esp, v, h, true, pontos)) : l.cs.extrude(v.esp);
+  // Sinal de duas partes (: ;) ou letra de estêncil: uma ponte baixa, só nos vãos e na face de trás, segura tudo junto.
+  if ((v.gruda || c === ':' || c === ';') && l.cs.decompose().length > 1) for (let f = 0.02; f < 0.6; f += 0.03) { const d = v.alt * f, p = l.cs.offset(d, 'Round', 2, 24).offset(-d * 0.98, 'Round', 2, 24).add(l.cs); if (p.decompose().length === 1) { m = m.add(p.extrude(Math.min(v.esp / 3, 2.4))); break; } }
+  const partes = [{ nome: 'Letra', cor: 'P', m }];
+  if (modo !== 'final' && h) partes.push({ nome: 'Textura', cor: 'P', pele: relevo(w, [fonte.familyName, c, v.alt, v.gruda].join('|'), l.cs, v.esp, v, h, false, pontos) });
+  return partes;
+}
+/** Alfabeto: distribui pelas mesas só com o contorno (rápido) e monta de verdade as letras da mesa pedida, ou todas no final. */
+export function alfabeto(w, fontes, v, h, mesa, modo = 'previa', qual = 0) {
+  const fonte = fontes[v.fonte], itens = [], faltam = [], medidas = new Map(), avisos = [];
+  for (const { c, conj } of letrasDe(v)) {
+    if (!fonte.glyphs[c] || !contornos(fonte, c).length) { if (!faltam.includes(c)) faltam.push(c); continue; }
+    if (!medidas.has(c)) { const l = linha(w, fonte, c, v.alt, 0, v.gruda); medidas.set(c, { min: [-l.w / 2, -l.h / 2, 0], max: [l.w / 2, l.h / 2, v.esp], fino: l.cs.offset(-0.4, 'Round', 2, 16).isEmpty() }); }
+    itens.push({ id: 'letra', nome: c, conj, caixa: medidas.get(c) });
+  }
+  if (!itens.length) return { erros: ['Escolha pelo menos um conjunto de letras.'], avisos, objs: [], mesas: [] };
+  if (faltam.length) avisos.push(`Esta letra não tem: ${faltam.join(' ')}. Eles ficam de fora.`);
+  if (h && v.texTam < 3) avisos.push('Desenho da textura abaixo de 3 mm pode sumir na impressão.');
+  if (v.alt < 30) avisos.push('Letra pequena: para menores de 3 anos, peça pequena é perigo de engasgo.');
+  const d = distribuir(itens, mesa); if (d.erro) return { erros: [d.erro + ' Diminua a letra.'], avisos, objs: [], mesas: [] };
+  const n = Math.min(qual, d.mesas.length - 1), quais = modo === 'final' ? d.mesas.flat() : d.mesas[n], prontas = new Map();
+  const pontos = modo === 'final' ? 20000 : Math.max(1200, (modo === 'rapida' ? 9000 : 40000) / new Set(quais.map((i) => i.o.nome)).size);
+  if (modo !== 'final' || !quais.length) for (const { o } of quais) { if (!prontas.has(o.nome)) prontas.set(o.nome, umaLetra(w, fonte, v, o.nome, h, modo, pontos)); o.partes = prontas.get(o.nome); }
+  return { erros: [], avisos, mesas: d.mesas, qual: n, total: itens.length, fazer: (c) => umaLetra(w, fonte, v, c, h, 'final', pontos) };
+}
+/** Faixa de letras para o nome do arquivo: "a-ate-f", "minusculas-a-ate-f", "numeros-0-ate-5", "acentos", "pontuacao". */
+export function faixa(itens) {
+  const NOME = { maius: '', minus: 'minusculas', acentos: 'acentos', acentosmin: 'acentos-minusculas', num: 'numeros', pont: 'pontuacao' }, nu = (c) => c.normalize('NFD')[0], g = [];
+  for (const { o } of itens) { const u = g[g.length - 1]; if (u && u.k === o.conj) u.b = o.nome; else g.push({ k: o.conj, a: o.nome, b: o.nome }); }
+  return g.map(({ k, a, b }) => (k === 'pont' || (k.startsWith('acentos') && /[Áá]/.test(a) && /[Üü]/.test(b)) ? NOME[k] : [NOME[k], nu(a) === nu(b) ? nu(a) : `${nu(a)}-ate-${nu(b)}`].filter(Boolean).join('-'))).join('-').toLowerCase();
+}
+
+/** Caixa (min/max) de um objeto. Peça ainda não montada já traz a sua. */
+export function caixa(obj) { if (obj.caixa) return obj.caixa; const a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (const p of obj.partes) { const q = p.m.boundingBox(); for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], q.min[k]); b[k] = Math.max(b[k], q.max[k]); } } return { min: a, max: b }; }
 /** Confere antes de entregar: malha fechada, com volume, e sem parte solta no corpo. */
 export function conferir(objs) {
   const e = [];
   for (const o of objs) for (const p of o.partes) {
     if (p.m.status().value) e.push(`${p.nome}: a malha não fechou.`);
-    else if (p.m.isEmpty() || !(p.m.volume() > 1)) e.push(`${p.nome}: saiu vazio.`);
+    else if (p.m.isEmpty() || !(p.m.volume() > 0.01)) e.push(`${p.nome}: saiu vazio.`);
   }
   return e;
 }
@@ -331,7 +392,9 @@ export function distribuir(objs, mesa, vao = 6, margem = 5) {
     if (y + H > util) nova();
     m.push({ o, x: x - c.min[0], y: y - c.min[1], W, H }); x += W + vao; alt = Math.max(alt, H);
   }
-  // Centraliza cada mesa.
+  // A primeira fileira fica em cima, para ler na ordem. Depois centraliza cada mesa.
+  for (const g of mesas) for (const i of g) { const c = caixa(i.o); i.y = -(i.y + c.min[1]) - i.H - c.min[1]; }
+  for (const g of mesas) { const b = Math.min(...g.map((i) => i.y + caixa(i.o).min[1])); for (const i of g) i.y -= b; }
   for (const g of mesas) { const w = Math.max(...g.map((i) => i.x + caixa(i.o).max[0])), h = Math.max(...g.map((i) => i.y + caixa(i.o).max[1])); for (const i of g) { i.x += (mesa - w) / 2; i.y += (mesa - h) / 2; } }
   return { mesas };
 }
@@ -352,27 +415,32 @@ function chaves(c, troca) {
   return k;
 }
 /** Só o modo automático usa o filamento 2; nos outros a pessoa troca à mão. */
-const slot = (p, troca) => (p.cor === 'N' && troca === 'ams' ? 2 : 1);
+const slot = (p, troca, slots) => (troca !== 'ams' ? 1 : slots && p.hex ? slots.get(p.hex) || 1 : p.cor === 'N' ? 2 : 1);
+/** Cada cor num filamento: 1 = peça, 2 = nome, 3 em diante = as outras cores do logo. */
+export function filamentos(objs, corP) { const m = new Map([[corP, 1]]); for (const pri of ['N', null]) for (const o of objs) for (const p of o.partes) if (p.hex && (pri ? p.cor === pri : true) && !m.has(p.hex)) m.set(p.hex, m.size + 1); return m; }
 /** Um .3mf de uma mesa. troca: 'ams' (nome no filamento 2), 'pausa' (pausa na altura do nome) ou 'uma' (uma cor). */
-export function arquivo3mf(zipSync, texto8, itens, { titulo, cfg, troca, planoNome }) {
+export function arquivo3mf(zipSync, texto8, itens, { titulo, cfg, troca, planoNome, slots, mesa = 256 }) {
+  // itens: uma mesa, ou uma lista de mesas. Com mais de uma, cada mesa fica no lugar em que o Orca/Bambu/Anycubic desenha as placas (passo de 1,2 × a mesa).
+  const placas = Array.isArray(itens[0]) ? itens : [itens], col = Math.ceil(Math.sqrt(placas.length)), donos = placas.map(() => []);
   let id = 1; const res = [], build = [], conf = [], feitos = new Map();
-  for (const { o, x, y } of itens) {
+  for (const [np, itensP] of placas.entries()) for (const { o, x: x0, y: y0 } of itensP) {
+    const x = x0 + (np % col) * mesa * 1.2, y = y0 - Math.floor(np / col) * mesa * 1.2;
     const ps = o.partes.map((p) => { let i = feitos.get(p.m); if (!i) { i = id++; feitos.set(p.m, i); res.push(`<object id="${i}" type="model">${malhaXML(p.m)}</object>`); } return { i, p }; });
     const oid = id++;
     res.push(`<object id="${oid}" name="${attr(o.nome)}" type="model"><components>${ps.map((q) => `<component objectid="${q.i}"/>`).join('')}</components></object>`);
     build.push(`<item objectid="${oid}" transform="1 0 0 0 1 0 0 0 1 ${x.toFixed(3)} ${y.toFixed(3)} 0"/>`);
     const md = (k, v) => `<metadata key="${k}" value="${attr(v)}"/>`;
-    conf.push(`<object id="${oid}">${md('name', o.nome)}${Object.entries(chaves(cfg, troca)).map(([k, v]) => md(k, v)).join('')}${ps.map((q) => `<part id="${q.i}" subtype="normal_part">${md('name', q.p.nome)}${md('extruder', slot(q.p, troca))}</part>`).join('')}</object>`);
+    conf.push(`<object id="${oid}">${md('name', o.nome)}${Object.entries(chaves(cfg, troca)).map(([k, v]) => md(k, v)).join('')}${ps.map((q) => `<part id="${q.i}" subtype="normal_part">${md('name', q.p.nome)}${md('extruder', slot(q.p, troca, slots))}</part>`).join('')}</object>`); donos[np].push(oid);
   }
   const X = '<?xml version="1.0" encoding="UTF-8"?>\n';
   const a = {
     '[Content_Types].xml': `${X}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>`,
     '_rels/.rels': `${X}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>`,
     '3D/3dmodel.model': `${X}<model unit="millimeter" xml:lang="pt-BR" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021">\n<metadata name="Title">${attr(titulo)}</metadata>\n<metadata name="Application">BambuStudio-02.00.00.00 (MakerMolde)</metadata>\n<metadata name="BambuStudio:3mfVersion">1</metadata>\n<resources>${res.join('')}</resources>\n<build>${build.join('')}</build>\n</model>`,
-    'Metadata/model_settings.config': `${X}<config>${conf.join('')}</config>`,
+    'Metadata/model_settings.config': `${X}<config>${conf.join('')}${placas.length > 1 ? donos.map((ids, i) => `<plate><metadata key="plater_id" value="${i + 1}"/><metadata key="plater_name" value=""/><metadata key="locked" value="false"/>${ids.map((o) => `<model_instance><metadata key="object_id" value="${o}"/><metadata key="instance_id" value="0"/></model_instance>`).join('')}</plate>`).join('') : ''}</config>`,
   };
   if (troca === 'pausa') { const z = 0.2 + Math.ceil((planoNome - 0.2) / cfg.camada - 1e-6) * cfg.camada + cfg.camada;
-    a['Metadata/custom_gcode_per_layer.xml'] = `${X}<custom_gcodes_per_layer><plate><plate_info id="1"/><layer top_z="${z.toFixed(2)}" type="1" extruder="1" color="" extra="" gcode="M601"/><mode value="SingleExtruder"/></plate></custom_gcodes_per_layer>`; }
+    a['Metadata/custom_gcode_per_layer.xml'] = `${X}<custom_gcodes_per_layer>${placas.map((_, i) => `<plate><plate_info id="${i + 1}"/><layer top_z="${z.toFixed(2)}" type="1" extruder="1" color="" extra="" gcode="M601"/><mode value="SingleExtruder"/></plate>`).join('')}</custom_gcodes_per_layer>`; }
   return zipSync(Object.fromEntries(Object.entries(a).map(([k, v]) => [k, texto8(v)])), { level: 6 });
 }
 /** STL binário de um sólido. */

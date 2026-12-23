@@ -29,12 +29,13 @@ const FEEDBACK: AssuntoAjuda = {
 }
 
 // Modelos no layout novo: abrem em tela cheia (public/ferramentas/makermolde). Modelo novo = uma linha aqui e em MODELOS da página.
-export type Molde = 'chaveiro' | 'placa' | 'letra' | 'palavra'
+export type Molde = 'chaveiro' | 'placa' | 'letra' | 'palavra' | 'alfabeto'
 export const MOLDES: (Atalho & { chave: Molde })[] = [
   { chave: 'chaveiro', nome: 'Chaveiro', sub: 'Com nome, seu logo ou os dois', icone: ICONES.chaveiro, href: '#/personalizador?m=chaveiro' },
   { chave: 'placa', nome: 'Placa de mesa', sub: 'Nome, cargo ou aviso, com pé de encaixe', icone: ICONES.placa, href: '#/personalizador?m=placa' },
   { chave: 'palavra', nome: 'Palavra decorativa', sub: 'Palavra grande com uma frase na frente', icone: ICONES.palavra, href: '#/personalizador?m=palavra' },
   { chave: 'letra', nome: 'Letra com nome', sub: 'Inicial grande com o nome na frente', icone: ICONES.letra, href: '#/personalizador?m=letra' },
+  { chave: 'alfabeto', nome: 'Alfabeto', sub: 'Letras soltas, números, acentos e pontuação', icone: ICONES.alfabeto, href: '#/personalizador?m=alfabeto' },
 ]
 export const moldeDoEndereco = (hash: string): Molde | null => {
   const m = new URLSearchParams(hash.split('?')[1] ?? '').get('m')

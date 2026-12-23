@@ -33,7 +33,25 @@ function simplifica(c, tol) {
   const dp = (a, b) => { let m = 0, k = -1; const [x0, y0] = c[a], [x1, y1] = c[b % c.length], L = Math.hypot(x1 - x0, y1 - y0) || 1e-9; for (let i = a + 1; i < b; i++) { const d = L < 1e-6 ? Math.hypot(c[i][0] - x0, c[i][1] - y0) : Math.abs((x1 - x0) * (y0 - c[i][1]) - (x0 - c[i][0]) * (y1 - y0)) / L; if (d > m) { m = d; k = i; } } return m > tol ? [...dp(a, k), ...dp(k, b)] : [c[a]]; };
   const meio = c.length >> 1; return [...dp(0, meio), ...dp(meio, c.length)];
 }
-/** px = RGBA. Devolve { polis, prop } (prop = largura ÷ altura) ou { erro }. */
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+/** Cores principais do desenho (até 4), da mais usada para a menos. */
+function coresDe(px, m, n) {
+  const h = new Map(); let tot = 0;
+  for (let i = 0; i < n; i++) if (m[i] > 0.95) { tot++; const k = (px[i * 4] >> 4) << 8 | (px[i * 4 + 1] >> 4) << 4 | px[i * 4 + 2] >> 4; let e = h.get(k); if (!e) h.set(k, (e = [0, 0, 0, 0])); e[0]++; for (let c = 0; c < 3; c++) e[c + 1] += px[i * 4 + c]; }
+  const c = []; for (const e of [...h.values()].sort((a, b) => b[0] - a[0])) { const rgb = [e[1] / e[0], e[2] / e[0], e[3] / e[0]], j = c.find((q) => dist(q.rgb, rgb) < 75); if (j) j.n += e[0]; else if (c.length < 8) c.push({ rgb, n: e[0] }); }
+  return c.filter((q) => q.n > tot * 0.02).sort((a, b) => b.n - a.n).slice(0, 4).map((q) => q.rgb);
+}
+/** Rótulo da cor de cada pixel do desenho (-1 = fundo), sem os fiapos que a borda suavizada cria entre duas cores. */
+function rotular(px, m, w, h, cores) {
+  let r = new Int8Array(w * h).fill(-1); for (let i = 0; i < w * h; i++) if (m[i] > 0.5) { let b = 0, d = 1e9; cores.forEach((c, k) => { const q = dist(c, [px[i * 4], px[i * 4 + 1], px[i * 4 + 2]]); if (q < d) { d = q; b = k; } }); r[i] = b; }
+  for (let v = 0; v < 3; v++) { const o = r.slice(); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (r[i] < 0) continue; const n = [0, 0, 0, 0]; for (let b = Math.max(0, y - 2); b <= Math.min(h - 1, y + 2); b++) for (let a = Math.max(0, x - 2); a <= Math.min(w - 1, x + 2); a++) if (r[b * w + a] >= 0) n[r[b * w + a]]++; let k = r[i]; for (let q = 0; q < 4; q++) if (n[q] > n[k]) k = q; o[i] = k; } r = o; }
+  return r;
+}
+const dentro = (p, c) => { let d = false; for (let i = 0, j = c.length - 1; i < c.length; j = i++) if ((c[i][1] > p[1]) !== (c[j][1] > p[1]) && p[0] < (c[j][0] - c[i][0]) * (p[1] - c[i][1]) / (c[j][1] - c[i][1]) + c[i][0]) d = !d; return d; };
+/** Separa os contornos em ilhas: cada parte solta com os furos dela. */
+function ilhas(cs) { const n = cs.map((c) => cs.filter((o) => o !== c && Math.abs(area(o)) > Math.abs(area(c)) && dentro(c[0], o))); return cs.map((c, i) => (n[i].length % 2 ? null : [c, ...cs.filter((o, j) => n[j].length === n[i].length + 1 && n[j].includes(c))])).filter(Boolean); }
+const MAX_PARTES = 40;
+/** px = RGBA. Devolve { polis, prop, partes: [{ polis, cor }] } (prop = largura ÷ altura; cor null = a do nome) ou { erro }. */
 export function contornoDaImagem(px, w, h, inverter = false) {
   let m = cobertura(px, w, h); if (inverter) m = m.map((x) => 1 - x);
   const todos = tracar(m, w, h), min = w * h * 0.00004, cs = todos.filter((c) => Math.abs(area(c)) > min);
@@ -43,5 +61,15 @@ export function contornoDaImagem(px, w, h, inverter = false) {
   for (const c of polis) for (const [x, y] of c) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   const H = y1 - y0, r = (n) => Math.round(n * 1e4) / 1e4;
   if (H < 4 || x1 - x0 < 4) return { erro: 'O desenho ficou pequeno demais na imagem. Recorte a sobra em volta e envie de novo.' };
-  return { polis: polis.map((c) => c.map(([x, y]) => [r((x - (x0 + x1) / 2) / H), r(-(y - (y0 + y1) / 2) / H)])), prop: r((x1 - x0) / H) };
+  const norma = (cs) => cs.map((c) => c.map(([x, y]) => [r((x - (x0 + x1) / 2) / H), r(-(y - (y0 + y1) / 2) / H)]));
+  // Mais de uma cor no desenho: cada cor vira partes próprias, já com a cor original. Uma cor só: as partes soltas, na cor do nome.
+  const cores = inverter ? [] : coresDe(px, m, w * h), n = w * h; let partes = [];
+  if (cores.length > 1) { const rot = rotular(px, m, w, h, cores);
+    cores.forEach((cor, k) => { const f = new Float32Array(n); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const X = x + a, Y = y + b; if (X >= 0 && Y >= 0 && X < w && Y < h && rot[Y * w + X] === k) s++; } f[y * w + x] = s / 9; }
+      const hex = '#' + cor.map((c) => Math.round(c).toString(16).padStart(2, '0')).join('');
+      for (const i of ilhas(tracar(f, w, h).filter((c) => Math.abs(area(c)) > min).map((c) => simplifica(c, 0.35)).filter((c) => c.length > 2))) partes.push({ polis: i, cor: hex }); }); }
+  if (new Set(partes.map((p) => p.cor)).size < 2) partes = ilhas(polis).map((i) => ({ polis: i, cor: null }));
+  partes.sort((a, b) => Math.abs(area(b.polis[0])) - Math.abs(area(a.polis[0])));
+  if (partes.length > MAX_PARTES) { const resto = partes.splice(MAX_PARTES - 1); for (const c of new Set(resto.map((p) => p.cor))) partes.push({ polis: resto.filter((p) => p.cor === c).flatMap((p) => p.polis), cor: c }); }
+  return { polis: norma(polis), prop: r((x1 - x0) / H), partes: partes.map((p) => ({ polis: norma(p.polis), cor: p.cor })) };
 }

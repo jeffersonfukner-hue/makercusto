@@ -87,7 +87,9 @@ dialog details{font-size:14px;margin-bottom:14px}dialog summary{cursor:pointer;m
 .acoes{display:flex;flex-wrap:wrap;gap:8px}.acoes button{flex:1 1 130px;height:46px;border-radius:12px;border:1px solid var(--linha);font-weight:600;padding:0 12px}.acoes .p{background:var(--cor);color:var(--sobre);border-color:var(--cor)}
 #avisos{position:fixed;left:16px;top:117px;z-index:4;pointer-events:none;display:grid;gap:4px;max-width:min(340px,calc(100% - 32px));justify-items:start}#avisos p{margin:0;font-size:13px;padding:4px 9px;border-radius:8px;background:light-dark(#fdf2d3,#3a2f0e);color:light-dark(#5c4200,#ffe29a)}#avisos .e{background:#b3261e;color:#fff}
 .txt.lista{display:block;margin-top:6px;font-weight:500;font-size:16px;height:auto;min-height:92px;resize:none;padding:8px 0;line-height:1.5}
-.linSel{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 14px;align-items:center;font-size:14px;color:var(--mudo);border-bottom:1px solid var(--linha)}.linha2{border-bottom:1px solid var(--linha);padding-bottom:4px;margin-bottom:4px}.linha2 .txt{border:0;font-size:16px}.l1,.l2{display:flex;align-items:center;gap:8px}.l2 select{width:auto;height:36px;font-size:14px;text-align:left;text-align-last:left;color:var(--mudo)}.l2 .val input{width:44px}.tira{width:44px;height:44px}.tira::before{content:'×';font-size:17px;border:0;width:auto;height:auto;line-height:1}.vimg{width:84px;height:56px;border-radius:8px;background:var(--suave);flex:none}
+.linSel{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 14px;align-items:center;font-size:14px;color:var(--mudo);border-bottom:1px solid var(--linha)}.vlogo{width:100%;max-width:280px;height:auto;border-radius:10px;background:var(--suave);cursor:pointer;display:block;margin:4px 0}.apagado{opacity:.45}.conj{display:flex;flex-wrap:wrap;gap:8px;padding:4px 2px}
+#mesas{position:fixed;z-index:4;right:12px;top:98px;display:flex;align-items:center;background:var(--papel);border-radius:10px;box-shadow:0 1px 2px #0002,0 6px 20px #0001;font-size:13px;font-weight:600}#mesas button{width:40px;height:40px;font-size:20px}#mesas button:disabled{opacity:.3}
+.linha2{border-bottom:1px solid var(--linha);padding-bottom:4px;margin-bottom:4px}.linha2 .txt{border:0;font-size:16px}.l1,.l2{display:flex;align-items:center;gap:8px}.l2 select{width:auto;height:36px;font-size:14px;text-align:left;text-align-last:left;color:var(--mudo)}.l2 .val input{width:44px}.tira{width:44px;height:44px}.tira::before{content:'×';font-size:17px;border:0;width:auto;height:auto;line-height:1}.vimg{width:84px;height:56px;border-radius:8px;background:var(--suave);flex:none}
 select{font:inherit;font-weight:600;font-size:16px;color:var(--ink);background:var(--papel);border:0;height:44px;text-align:right;text-align-last:right;width:100%;max-width:100%}
 .erro{color:light-dark(#b3261e,#ff9d8f);font-size:14px;margin:0 0 10px}.erro:empty{display:none}
 .acoes button:disabled{opacity:.6;cursor:wait}
@@ -103,7 +105,7 @@ select{font:inherit;font-weight:600;font-size:16px;color:var(--ink);background:v
 @media(max-width:799px){.basico .grupo:not(.on){display:none}}
 .avancado .grupo:not(.on){display:none}
 @media(min-width:800px){
- #topo{inset:52px 20px auto}#medida{left:auto;right:24px;top:auto;bottom:18px}#avisos{left:auto;right:20px;top:112px;justify-items:end}#modelos{top:104px;left:20px}
+ #topo{inset:52px 20px auto}#medida{left:auto;right:24px;top:auto;bottom:18px}#avisos{left:auto;right:20px;top:112px;justify-items:end}#mesas{top:auto;bottom:44px;right:20px}#modelos{top:104px;left:20px}
  #painel,#painel.meia,#painel.cheia{left:20px;right:auto;top:112px;bottom:20px;width:318px;height:auto;max-height:none;border-radius:16px;padding-top:12px}
  #painel{box-shadow:0 12px 40px #0002}
  .basico #painel{bottom:auto;max-height:calc(100% - 132px)}
@@ -131,6 +133,7 @@ select{font:inherit;font-weight:600;font-size:16px;color:var(--ink);background:v
 <div id="modelos" hidden></div>
 <div id="medida"></div>
 <div id="avisos" role="status"></div>
+<div id="mesas" hidden><button id="mAnt" aria-label="Mesa anterior">‹</button><span id="qMesa" role="status"></span><button id="mProx" aria-label="Próxima mesa">›</button></div>
 <section id="painel" aria-label="Configurações da peça">
   <button id="puxa" aria-label="Abrir mais ou menos o painel"></button>
   <div id="cab"><div class="seg" role="group" aria-label="Modo"><button id="mB">Básico</button><button id="mA">Avançado</button></div>
@@ -146,7 +149,6 @@ select{font:inherit;font-weight:600;font-size:16px;color:var(--ink);background:v
 <input type="file" id="arqTex" accept="image/png,image/jpeg,image/webp" hidden>
 <script src="three.min.js"></script>
 <script src="OrbitControls.js"></script>
-<script src="fontes.js"></script>
 <script src="texturas.js"></script>
 <script type="module">
 import * as Motor from './motor.js';
@@ -155,6 +157,11 @@ import CarregarManifold from '../personalizador/lib/manifold.js';
 import { zipSync, strToU8 } from '../personalizador/lib/fflate.js';
 // Página do MakerMolde. A tela mora aqui; as contas da peça e do arquivo, em motor.js (com teste).
 // Dentro do MakerCusto abre numa moldura em tela cheia e usa dele: tema, limite por dia e o jeito de baixar no celular.
+/* Letras: [nome no app, arquivo da amostra]. O desenho de cada uma (fontes/*.json) só é baixado quando a pessoa escolhe. As 6 primeiras aparecem direto. */
+const LETRAS={Pacifico:['Cursiva','pacifico-400'],Fredoka:['Redonda','fredoka-700'],Anton:['Alta','anton-400'],Righteous:['Retrô','righteous-400'],Montserrat:['Forte','montserrat-900'],Lobster:['Clássica','lobster-400'],
+ BebasNeue:['Bebas','bebas-neue-400'],Oswald:['Oswald','oswald-700'],Teko:['Teko','teko-600'],Staatliches:['Staatliches','staatliches-400'],PassionOne:['Passion','passion-one-700'],Roboto:['Roboto','roboto-900'],Poppins:['Poppins','poppins-800'],Rubik:['Rubik','rubik-800'],ArchivoBlack:['Archivo','archivo-black-400'],LilitaOne:['Lilita','lilita-one-400'],RussoOne:['Russo','russo-one-400'],BlackOps:['Militar','black-ops-one-400'],AlfaSlab:['Alfa','alfa-slab-one-400'],Bowlby:['Bowlby','bowlby-one-sc-400'],Bangers:['Quadrinho','bangers-400'],LuckiestGuy:['Divertida','luckiest-guy-400'],PermanentMarker:['Canetão','permanent-marker-400'],Kaushan:['Pincel','kaushan-script-400'],DancingScript:['Dançante','dancing-script-700'],Satisfy:['Suave','satisfy-400']};
+const FONTES={},PRIM=Object.keys(LETRAS).slice(0,6);
+async function carregaFonte(k){if(FONTES[k])return true;try{const q=await fetch(`fontes/${k}.json`);if(!q.ok)throw 0;FONTES[k]=await q.json();return true}catch{return false}}
 let W=null;const pai=(()=>{try{return window.parent!==window&&window.parent.document?window.parent:null}catch{return null}})();
 const $=i=>document.getElementById(i),largo=matchMedia('(min-width:800px)');
 const CORES=['#23272b','#f3f1ea','#c62a2f','#e8762b','#f2c230','#2f8f4e','#2f6fd0','#6b45b5','#ec7ba8','#8b929a'];
@@ -169,8 +176,10 @@ const MODELOS={
   ini:{texto:'Helena',fonte:'Pacifico',larg:120,alt:120,esp:16,canto:0,letra:38,espaco:0,relevo:5,furo:false,furoD:4,forma:'',corP:'#ec7ba8',corN:'#f3f1ea',textura:'flores',texTam:15,texProf:1,texInv:false,cfg:null,borda:2,folga:.15}},
  palavra:{nome:'Palavra decorativa',sub:'Palavra grande com frase na frente',tam:{P:[120,60],M:[180,90],G:[220,110]},formas:[],
   ini:{texto:'e confie',fonte:'Pacifico',larg:180,alt:90,esp:20,canto:0,letra:26,espaco:0,relevo:3,furo:false,furoD:4,forma:'',corP:'#f3f1ea',corN:'#c62a2f',textura:'lisa',texTam:14,texProf:.8,texInv:false,cfg:null,borda:2,folga:.15}}};
-for(const k in MODELOS)MODELOS[k].ini={...EXTRA,...MODELOS[k].ini,...(k==='palavra'?{giro:8,dx:18,dy:-4}:k==='placa'?{imgAlt:30,imgPos:'lado'}:{})};
-let S={salvo:{},mesa:0,troca:'ams',formato:'3mf',lote:false,lista:'',modelo:'chaveiro',modo:'basico',aba:'texto',painel:'meia',v:Object.fromEntries(Object.entries(MODELOS).map(([k,m])=>[k,structuredClone(m.ini)]))};
+MODELOS.alfabeto={nome:'Alfabeto',sub:'Letras soltas, números e acentos',tam:{P:[50,50],M:[80,80],G:[120,120],GG:[160,160]},formas:[],
+  ini:{texto:'',fonte:'Fredoka',larg:80,alt:80,esp:8,canto:0,letra:80,espaco:0,relevo:1,furo:false,furoD:4,forma:'',corP:'#e8762b',corN:'#f3f1ea',textura:'lisa',texTam:8,texProf:.6,texInv:false,cfg:null,borda:2,folga:.15,maius:true,minus:false,num:false,acentos:false,pont:false,letras:'',qtd:1,gruda:true}};
+for(const k in MODELOS)MODELOS[k].ini={...EXTRA,imgCores:[],...MODELOS[k].ini,...(k==='palavra'?{giro:8,dx:18,dy:-4}:k==='placa'?{imgAlt:30,imgPos:'lado'}:{})};
+let S={salvo:{},mesa:0,troca:'ams',formato:'3mf',porArq:1,lote:false,lista:'',modelo:'chaveiro',modo:'basico',aba:'texto',painel:'meia',v:Object.fromEntries(Object.entries(MODELOS).map(([k,m])=>[k,structuredClone(m.ini)]))};
 try{const g=JSON.parse(localStorage.getItem('makermolde-1'));if(g&&g.v&&MODELOS[g.modelo])S=g}catch{}
 /* Configuração sugerida: "Topo liso" usa os valores aprovados pelo dono na Kobra X; o resto vem de pesquisa e ainda falta testar. */
 const CFG=[['camada','Altura da camada',.08,.28,.02,'mm','Camada mais fina mostra mais detalhe e demora mais.'],['paredes','Paredes',2,6,1,'','Quantas voltas de contorno. Mais paredes deixam a peça mais forte do que aumentar o preenchimento.'],['topo','Camadas de topo',3,8,1,'','Camadas cheias em cima. Poucas deixam o preenchimento aparecer.'],['ench','Preenchimento',0,100,5,'%','O recheio da peça. Para decoração, de 10 a 15% costuma bastar.']];
@@ -179,9 +188,10 @@ const cfgAtual=()=>V().cfg||sugerida();
 /* Mesa em mm: medidas do catálogo do MakerCusto (src/domain/printers.ts) e Bambu 256. */
 const MESAS=[[180,'Bambu A1 mini'],[256,'Bambu A1, P1S, X1'],[260,'Anycubic Kobra X'],[220,'Ender-3 V3, Kobra 2, AD5M'],[225,'Neptune 4 Pro'],[320,'Kobra 2 Plus'],[420,'Kobra 2 Max']];
 const TROCAS={ams:'Automática (AMS, ACE)',pausa:'Pausa para trocar à mão',colar:'Imprimir à parte e colar',uma:'Uma cor só'};
+const ehAlf=()=>S.modelo==='alfabeto',deitado=()=>S.modelo==='chaveiro'||ehAlf(),emLote=()=>S.lote&&!ehAlf();
 const nomesLote=()=>S.lista.split('\n').map(t=>t.trim()).filter(Boolean);
 /** Texto que aparece na prévia: no lote, o nome mais comprido. */
-const textoVista=()=>S.lote?nomesLote().sort((a,b)=>b.length-a.length)[0]||V().texto:V().texto;
+const textoVista=()=>emLote()?nomesLote().sort((a,b)=>b.length-a.length)[0]||V().texto:V().texto;
 const V=()=>S.v[S.modelo],M=()=>MODELOS[S.modelo],hist=[];
 const guardar=()=>{try{localStorage.setItem('makermolde-1',JSON.stringify(S))}catch{}};
 const marcar=()=>{hist.push(JSON.stringify([S.modelo,S.v]));if(hist.length>60)hist.shift();$('bVoltar').disabled=false};
@@ -199,34 +209,38 @@ let grade;const peca=new THREE.Group();cena.add(peca);
 const matP=new THREE.MeshStandardMaterial({roughness:.55}),matN=new THREE.MeshStandardMaterial({roughness:.55});
 function escuro(){const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches}
 function tema(){const e=escuro();mesaMat.color.set(e?0x2a3137:0xa9b5b2).convertSRGBToLinear();if(grade)cena.remove(grade);
- grade=new THREE.GridHelper(250,25,e?0x55616a:0x3c4745,e?0x3b444b:0x5d6966);grade.position.y=.02;grade.material.transparent=true;grade.material.opacity=.6;cena.add(grade);desenhar()}
+ grade=new THREE.GridHelper(Math.floor(mesaTam/10)*10||250,Math.floor(mesaTam/10)||25,e?0x55616a:0x3c4745,e?0x3b444b:0x5d6966);grade.position.y=.02;grade.material.transparent=true;grade.material.opacity=.6;cena.add(grade);desenhar()}
 /* ---------- textura em relevo ---------- */
 let minha=null;const TX=Object.fromEntries(TEXTURAS.map(t=>[t.id,t]));
 const altura=v=>{const f=v.textura==='minha'?minha:TX[v.textura]&&TX[v.textura].h;return f&&(v.texInv?(x,y)=>1-f(x,y):f)};
 let alvo=new THREE.Vector3(),raio=40;
-function malha(p){const t=Motor.paraTela(p);let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(t.pos,3));g.setIndex(t.ix instanceof Array?t.ix:new THREE.BufferAttribute(t.ix,1));if(!t.liso)g=g.toNonIndexed();g.computeVertexNormals();const m=new THREE.Mesh(g,p.cor==='N'?matN:matP);m.castShadow=m.receiveShadow=true;return m}
-let falha=[],ultima=[0,0];
+function malha(p){const t=Motor.paraTela(p);let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(t.pos,3));g.setIndex(t.ix instanceof Array?t.ix:new THREE.BufferAttribute(t.ix,1));if(!t.liso)g=g.toNonIndexed();g.computeVertexNormals();const m=new THREE.Mesh(g,p.cor==='N'?matN:p.cor==='P'?matP:matDe(p.cor));m.castShadow=m.receiveShadow=true;return m}
+const mats={},matDe=h=>{if(!mats[h]){mats[h]=new THREE.MeshStandardMaterial({roughness:.55});mats[h].color.set(h).convertSRGBToLinear()}return mats[h]};
+let falha=[],ultima=[0,0],mesaVista=0,mesaTam=0;
 /* Enquanto o arquivo é gerado, a prévia espera: as duas dividem a memória da biblioteca, e a prévia apagaria peças em uso. */
 let gerando=false,ficou=false;
 function montar(modo='previa'){
  if(gerando){ficou=true;return}
  const v=V();matP.color.set(v.corP).convertSRGBToLinear();matN.color.set(v.corN).convertSRGBToLinear();
- let q;try{q=Motor.montar(W,FONTES,S.modelo,v,textoVista(),altura(v),modo,{img:S.img,colar:S.troca==='colar'})}catch(e){console.error(e);q={erros:['Não consegui montar com essas medidas. Desfaça o último ajuste.'],avisos:[],objs:[]}}
+ let q;try{q=ehAlf()?Motor.alfabeto(W,FONTES,v,altura(v),S.mesa||256,modo,mesaVista):Motor.montar(W,FONTES,S.modelo,v,textoVista(),altura(v),modo,{img:S.img,colar:S.troca==='colar'})}catch(e){console.error(e);q={erros:['Não consegui montar com essas medidas. Desfaça o último ajuste.'],avisos:[],objs:[]}}
  falha=q.erros;const av=q.avisos;$('avisos').replaceChildren(...falha.map(t=>el('p',{className:'e',textContent:t})),...(falha.length?[]:av.filter(t=>t!=='letra diminuiu para caber').slice(0,2).map(t=>el('p',{textContent:t}))));
- if(falha.length){Motor.limpar();return}
+ pagina(q);if(falha.length){Motor.limpar();return}
+ if(q.mesas){const l=q.mesas[q.qual];q.objs=l.map(i=>({...i.o,em:[i.x-(S.mesa||256)/2,i.y-(S.mesa||256)/2]}))}
  peca.traverse(o=>o.geometry&&o.geometry.dispose());peca.clear();
  for(const o of q.objs){const g=new THREE.Group();o.partes.forEach(p=>g.add(malha(p)));
-  if(S.modelo==='chaveiro'||o.id==='pe')g.rotation.x=-Math.PI/2;else if(S.modelo==='placa')g.position.set(0,Motor.PE_ALTURA+v.alt/2,-v.esp/2);else g.position.y=v.alt/2;
+  if(deitado()||o.id==='pe'){g.rotation.x=-Math.PI/2;if(o.em)g.position.set(o.em[0],0,-o.em[1])}else if(S.modelo==='placa')g.position.set(0,Motor.PE_ALTURA+v.alt/2,-v.esp/2);else g.position.y=v.alt/2;
   peca.add(g)}
  Motor.limpar();peca.updateMatrixWorld(true);
  let b=new THREE.Box3().setFromObject(peca);if(S.modelo==='letra'||S.modelo==='palavra'){peca.children[0].position.y-=b.min.y;peca.updateMatrixWorld(true);b=new THREE.Box3().setFromObject(peca)}
  const t=b.getSize(new THREE.Vector3());b.getCenter(alvo);raio=t.length()/2;
  const L=raio*1.6;Object.assign(sol.shadow.camera,{left:-L,right:L,top:L,bottom:-L,near:1,far:900});sol.shadow.camera.updateProjectionMatrix();
  sol.position.set(alvo.x-130,alvo.y+260,alvo.z+150);sol.target.position.copy(alvo);
- const f=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:1});ultima=[t.x,S.modelo==='chaveiro'?t.z:t.y].map(Math.round);
- $('medida').textContent=(S.modelo==='chaveiro'?`${f(t.x)} × ${f(t.z)} × ${f(t.y)} mm`:`${f(t.x)} × ${f(t.y)} × ${f(t.z)} mm`)+(av.includes('letra diminuiu para caber')?' · letra diminuiu para caber':'');
+ const f=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:1});ultima=[t.x,deitado()?t.z:t.y].map(Math.round);
+ $('medida').textContent=(q.mesas?`${q.total} ${q.total>1?'letras':'letra'} de ${f(v.alt/10)} cm · ${q.mesas.length} ${q.mesas.length>1?'mesas':'mesa'}`:S.modelo==='chaveiro'?`${f(t.x)} × ${f(t.z)} × ${f(t.y)} mm`:`${f(t.x)} × ${f(t.y)} × ${f(t.z)} mm`)+(av.includes('letra diminuiu para caber')?' · letra diminuiu para caber':'');
  const sv=S.salvo[S.modelo],mu=sv&&sv!==JSON.stringify(V());$('bBaixar').classList.toggle('novo',!!mu);$('bBaixar').title=mu?'Há alterações que ainda não foram salvas':'';if(mu)$('medida').textContent+=' · não salvo'}
-let zoom=1;
+/* Alfabeto: a prévia mostra uma mesa de cada vez, como vai para a impressora. */
+function pagina(q){const n=q.mesas?q.mesas.length:0;if(q.mesas&&n)mesaVista=q.qual;$('mesas').hidden=n<2;$('avisos').style.marginTop=n>1&&!largo.matches?'28px':'';if(n>1){$('qMesa').textContent=`Mesa ${mesaVista+1} de ${n}`;$('mAnt').disabled=!mesaVista;$('mProx').disabled=mesaVista>=n-1}
+ const m=S.mesa||256;if(m!==mesaTam){mesaTam=m;mesa.geometry.dispose();mesa.geometry=new THREE.BoxGeometry(m,3,m);if(grade)tema()}}
 function livre(){const W=innerWidth,H=innerHeight,p=$('painel').hidden?null:$('painel').getBoundingClientRect();
  if(largo.matches)return p?[p.right,106,W,H]:[0,106,W,H];
  return!p||S.painel==='cheia'&&S.modo==='avancado'?[0,112,W,H-84]:[0,112,W,p.top]}
@@ -235,9 +249,9 @@ function enquadrar(repor,soSeSair){
  const [x0,y0,x1,y1]=livre(),lw=Math.max(80,x1-x0),lh=Math.max(80,y1-y0);
  cam.setViewOffset(W,H,W/2-(x0+x1)/2,H/2-(y0+y1)/2,W,H);
  const b=new THREE.Box3().setFromObject(peca).getSize(new THREE.Vector3()),tan=Math.tan(cam.fov*Math.PI/360)*2;
- const altv=S.modelo==='chaveiro'?b.z+b.y:b.y+b.z*.3,dist=Math.max(b.x*1.22*H/lw,altv*1.3*H/lh)/tan+raio*.4;
+ const altv=deitado()?b.z+b.y:b.y+b.z*.3,dist=Math.max(b.x*1.22*H/lw,altv*1.3*H/lh)/tan+raio*.4;
  if(soSeSair&&cam.position.distanceTo(ctl.target)>=dist*.98){desenhar();return}
- const dir=repor?new THREE.Vector3(...(S.modelo==='chaveiro'?[-.22,1.25,.95]:[-.42,.3,1])).normalize():cam.position.clone().sub(ctl.target).normalize();
+ const dir=repor?new THREE.Vector3(...(ehAlf()?[0,1.5,.75]:S.modelo==='chaveiro'?[-.22,1.25,.95]:[-.42,.3,1])).normalize():cam.position.clone().sub(ctl.target).normalize();
  ctl.target.copy(alvo);cam.position.copy(alvo).addScaledVector(dir,dist);ctl.minDistance=dist*.35;ctl.maxDistance=dist*2.5;ctl.update();desenhar()}
 let pedido=0;function desenhar(){if(!pedido)pedido=requestAnimationFrame(()=>{pedido=0;R.render(cena,cam)})}
 ctl.addEventListener('change',desenhar);
@@ -247,14 +261,18 @@ let leve=0;const refazLeve=()=>{if(!leve)leve=requestAnimationFrame(()=>{leve=0;
 
 /* ---------- painel ---------- */
 const num=(k,rot,min,max,passo,un='mm',i)=>({t:'num',k,rot,min,max,passo,un,i});
+const IMPRESSAO=()=>['imprimir','Impressão',[{t:'cfg'},...CFG.map(([k,rot,a,b,p,un,i])=>({...num(k,rot,a,b,p,un,i),cfg:true})),{t:'liga',k:'ferro',rot:'Passar a ferro',cfg:true,i:'O bico passa de novo por cima da última camada e alisa. Só funciona em topo plano: com textura, fica desligado.'}]];
 const RIMG='O desenho entra em relevo, na cor do nome. Funciona com logo ou desenho simples, de fundo liso ou transparente: SVG, PNG ou JPG. Foto não funciona. A imagem não sai do seu aparelho. Use só imagem sua ou que você pode usar.';
 function grupos(){
  const m=M(),w=S.modelo==='palavra',l=S.modelo==='letra',c=S.modelo==='chaveiro',v=V(),med=v.forma!=='Contorno',sil=c&&v.img&&S.img&&v.imgPos==='forma';
- const imagem=l||w?[]:[['imagem','Imagem',[{t:'img'},...(v.img&&S.img&&!sil?[num('imgAlt','Altura da imagem',5,c?60:80,.5)]:[])]]];
+ const a=ehAlf();const imagem=l||w||a?[]:[['imagem','Imagem',[{t:'img'},...(v.img&&S.img&&!sil?[num('imgAlt','Altura da imagem',5,c?60:80,.5)]:[])]]];
  const tamTex=num('texTam','Tamanho do desenho',2,l?50:30,.5,'mm','Tamanho de uma repetição. Desenho muito miúdo some na impressão: com bico de 0,4 mm, comece em 4 mm ou mais.');
+ if(a){const letras=['letras','Quais letras',[{t:'conj'},...(S.modo==='avancado'?[num('qtd','Cópias de cada letra',1,20,1,'','Para montar nomes e frases. Escrevendo as letras à mão, as repetidas já contam.'),{t:'liga',k:'gruda',rot:'Acento encostado na letra',i:'Ligado, acento e pingo descem até encostar e a letra sai inteira. Desligado, saem soltos.'}]:[])]],cor=['cor','Cores',[{t:'cor',k:'corP',rot:'Letras'}]];
+  if(S.modo==='basico')return[letras,['estilo','Tipo de letra',[{t:'fonte'}]],['tamanho','Tamanho',[{t:'tam'}]],['textura','Textura',[...(v.textura!=='lisa'?[tamTex]:[]),{t:'tex'}]],cor];
+  return[letras,['estilo','Tipo e tamanho',[{t:'fonte'},num('alt','Altura da letra maiúscula',15,300,1),num('esp','Espessura',2,40,.5)]],['textura','Textura',[...(v.textura!=='lisa'?[tamTex,num('texProf','Altura do relevo',.2,2,.1),{t:'liga',k:'texInv',rot:'Inverter relevo'}]:[]),{t:'tex'}]],cor,IMPRESSAO()]}
  if(S.modo==='basico')return[
   ['texto','Texto',[...(w?[{t:'palavra'}]:[]),{t:'txt'}]],['estilo','Letra',[...(w?[{t:'fonte',k:'palFonte',rot:'Letra da palavra'},{t:'fonte',rot:'Letra da frase'}]:[{t:'fonte'}])]],
-  ...imagem,...(m.formas.length&&!sil?[['forma','Forma',[{t:'forma'}]]]:[]),['tamanho','Tamanho',[{t:'tam'}]],['textura','Textura',[...(v.textura!=='lisa'?[tamTex]:[]),{t:'tex'}]],['cor','Cores',[{t:'cor',k:'corP',rot:'Peça'},{t:'cor',k:'corN',rot:'Nome'}]]];
+  ...imagem,...(m.formas.length&&!sil?[['forma','Forma',[{t:'forma'}]]]:[]),['tamanho','Tamanho',[{t:'tam'}]],['textura','Textura',[...(v.textura!=='lisa'?[tamTex]:[]),{t:'tex'}]],['cor','Cores',[{t:'cor',k:'corP',rot:'Peça'},{t:'cor',k:'corN',rot:'Nome'},...(v.img&&S.img&&!sil&&!l&&!w?[{t:'logo'}]:[])]]];
  return[
   ...(w?[['palavra','Palavra',[{t:'palavra'},{t:'fonte',k:'palFonte'},num('larg','Largura total',60,300,1),num('esp','Espessura',6,40,1),num('junta','Aperto das letras',-20,10,1,'%','Negativo junta mais. Se faltar pouco para uma letra encostar na outra, o app aperta sozinho para a palavra sair inteira.'),{t:'liga',k:'baseReta',rot:'Base reta',i:'Corta o que passa da linha de baixo, para a palavra ficar em pé.'}]]]:[]),
   ['texto',w?'Frase':'Letra',[{t:'txt'},{t:'fonte'},num('letra','Altura da letra',4,l||w?70:40,.5),num('espaco','Espaço entre letras',-3,8,.1,'mm','Negativo junta as letras. Bom para letra cursiva, que precisa ficar encostada.'),num('relevo','Relevo',.4,l||w?12:4,.2,'mm','Quanto o nome sobe da peça. Com textura, conta a partir do ponto mais alto dela.'),...(v.linhas.length?[num('entre','Espaço entre linhas',0,12,.5)]:[]),...(w?[num('dx','Mover para o lado',-120,120,1),num('dy','Subir ou descer',-60,60,1),num('giro','Girar',-45,45,1,'°'),num('borda','Fundo atrás da frase',1,8,.5,'mm','Faixa da cor da palavra em volta da frase. Apoia a frase onde ela passa por um vazio e segura tudo numa peça só.')]:[])]],
@@ -262,8 +280,8 @@ function grupos(){
   ...(w?[]:[['forma','Forma',[...(m.formas.length&&!sil?[{t:'forma'}]:[]),...(l?[num('alt','Altura da inicial',50,200,1),num('borda','Contorno atrás do nome',1,8,.5,'mm','Faixa da cor da peça em volta do nome. Segura as letras que passam da inicial, para nada sair solto nem imprimir no ar. Cresce sozinha se precisar.')]:sil?[num('larg','Largura',30,220,1)]:med?[num('larg',v.forma==='Estrela'?'Tamanho':'Largura',c?30:80,220,1),...(v.forma==='Coração'||v.forma==='Estrela'?[]:[num('alt','Altura',14,90,1)])]:[num('margem','Borda em volta',1.5,10,.5,'mm','A peça acompanha o contorno do nome e da imagem. O tamanho dela vem da altura da letra e da imagem.')]),num('esp','Espessura',l?6:2,l?40:8,.2),...(v.forma==='Retângulo'?[num('canto','Cantos arredondados',0,20,.5)]:[]),...(!l&&!c?[num('folga','Folga do encaixe do pé',0,.5,.05,'mm','Espaço de cada lado entre a placa e o pé. Ficou apertado? Aumente. Ficou solto? Diminua.')]:[])]]]),
   ...(c?[['furo','Furo',[{t:'liga',k:'furo',rot:'Furo para a argola'},...(v.furo?[{t:'furoPos'},num('furoD','Diâmetro do furo',2.5,8,.5)]:[])]]]:[]),
   ['textura','Textura',[...(v.textura!=='lisa'?[tamTex,num('texProf','Altura do relevo',.2,2,.1,'mm','Quanto a textura sobe. De 0,4 a 0,8 mm já aparece bem.'),{t:'liga',k:'texInv',rot:'Inverter relevo',i:'O que era alto fica baixo, e o contrário.'}]:[]),{t:'tex'}]],
-  ['cor','Cores',[{t:'cor',k:'corP',rot:'Peça'},{t:'cor',k:'corN',rot:'Nome'}]],
-  ['imprimir','Impressão',[{t:'cfg'},...CFG.map(([k,rot,a,b,p,un,i])=>({...num(k,rot,a,b,p,un,i),cfg:true})),{t:'liga',k:'ferro',rot:'Passar a ferro',cfg:true,i:'O bico passa de novo por cima da última camada e alisa. Só funciona em topo plano: com textura, fica desligado.'}]]]}
+  ['cor','Cores',[{t:'cor',k:'corP',rot:'Peça'},{t:'cor',k:'corN',rot:'Nome'},...(v.img&&S.img&&!sil&&!l&&!w?[{t:'logo'}]:[])]],
+  IMPRESSAO()]}
 const pt=n=>typeof n==='number'?n.toLocaleString('pt-BR',{maximumFractionDigits:2}):n;
 const el=(t,p={},...f)=>{const e=document.createElement(t);for(const k in p)k in e?e[k]=p[k]:e.setAttribute(k,p[k]);e.append(...f);return e};
 const opcao=(rot,on,fn,extra={})=>{const b=el('button',{className:'op',type:'button',textContent:rot,onclick:()=>{marcar();fn();refazer();painel()},...extra});b.setAttribute('aria-pressed',on);return b};
@@ -282,24 +300,38 @@ const mini={};function miniatura(f,k){if(mini[k])return mini[k];const n=96,c=el(
  for(let j=0,q=0;j<c.height;j++)for(let i=0;i<n;i++,q+=4){const s=(g(i+1,j)-g(i-1,j)+g(i,j+1)-g(i,j-1)),L=Math.max(0,Math.min(255,95+70*g(i,j)+s*190));m.data[q]=L*.93;m.data[q+1]=L*.98;m.data[q+2]=L;m.data[q+3]=255}
  x.putImageData(m,0,0);return mini[k]=`url(${c.toDataURL()})`}
 const TXTTEX='Desenho em relevo na superfície da peça. Para usar a sua, toque em "Minha imagem" e envie um PNG ou JPG em tons de cinza: o claro fica alto e o escuro fica baixo. Funciona melhor com imagem quadrada, de bom contraste, cujas bordas se encaixam quando ela se repete. A imagem não sai do seu aparelho.';
-const NFONTE={Pacifico:'Cursiva',Fredoka:'Redonda',Anton:'Alta',Righteous:'Retrô',Montserrat:'Forte',Lobster:'Clássica'};
+const NFONTE=Object.fromEntries(Object.entries(LETRAS).map(([k,q])=>[k,q[0]]));
 /* Linhas a mais, iguais em todas as peças do lote. A fonte e a altura de cada uma só aparecem no Avançado. */
 function maisLinhas(){const v=V();return[...v.linhas.map((n,i)=>{const muda=(k,x)=>{V().linhas=V().linhas.map((q,j)=>j===i?{...q,[k]:x}:q);refazer();enquadrar(false,true)};
   const t=el('input',{id:'linha-'+i,className:'txt',value:n.texto,maxLength:40,autocomplete:'off',spellcheck:false,placeholder:'Outra linha'});t.setAttribute('aria-label',`Linha ${i+2}`);t.onfocus=()=>marcar();t.oninput=()=>muda('texto',t.value);
   const x=el('button',{type:'button',className:'ib tira',onclick:()=>{marcar();V().linhas=V().linhas.filter((_,j)=>j!==i);refazer();painel()}});x.setAttribute('aria-label',`Tirar a linha ${i+2}`);
   const s=(id,rot,ops,val,fn)=>{const q=el('select',{id});q.setAttribute('aria-label',rot);q.append(...ops.map(([a,b])=>el('option',{value:a,textContent:b})));q.value=val;q.onchange=()=>{marcar();fn(q.value)};return q};
   const h=el('input',{type:'number',id:'alt-linha-'+i,min:4,max:60,step:.5,value:n.letra,inputMode:'decimal'});h.setAttribute('aria-label',`Altura da linha ${i+2}`);h.onchange=()=>{const y=Math.min(60,Math.max(4,parseFloat(h.value)||n.letra));marcar();h.value=y;muda('letra',y)};
-  return el('div',{className:'linha2'},el('div',{className:'l1'},t,x),el('div',{className:'l2'},s('pos-linha-'+i,`Lugar da linha ${i+2}`,[['0','Embaixo'],['1','Em cima']],n.acima?'1':'0',y=>muda('acima',y==='1')),...(S.modo==='avancado'?[s('fonte-linha-'+i,`Letra da linha ${i+2}`,Object.entries(NFONTE),n.fonte,y=>muda('fonte',y)),el('span',{className:'val'},h,'mm')]:[])))}),
+  return el('div',{className:'linha2'},el('div',{className:'l1'},t,x),el('div',{className:'l2'},s('pos-linha-'+i,`Lugar da linha ${i+2}`,[['0','Embaixo'],['1','Em cima']],n.acima?'1':'0',y=>muda('acima',y==='1')),...(S.modo==='avancado'?[s('fonte-linha-'+i,`Letra da linha ${i+2}`,Object.entries(NFONTE),n.fonte,async y=>{if(await carregaFonte(y))muda('fonte',y);else avisa('Não consegui baixar essa letra. Confira a internet.')}),el('span',{className:'val'},h,'mm')]:[])))}),
  ...(v.linhas.length<3?[el('button',{type:'button',className:'elo',style:'margin-right:18px',textContent:'+ Linha',onclick:()=>{marcar();const z=V();z.linhas=[...z.linhas,{texto:'',fonte:z.fonte,letra:Math.max(5,Math.round(z.letra*1.4)/2),acima:false}];refazer();painel();enquadrar(false);$('linha-'+(z.linhas.length-1))?.focus()}})]:[])]}
+let tSo,parteSel=-1;
+const nomeCor=h=>{const n=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16)),a=n(h);let m=0,d=1e9;CORES.forEach((c,i)=>{const b=n(c),q=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);if(q<d){d=q;m=i}});return NCOR[m]};
+const corParte=i=>V().imgCores[i]||S.img.partes[i].cor||V().corN;
+/* Logo por partes: toque numa parte do desenho e escolha a cor. Sem tocar em nenhuma, a cor vale para todas. */
+function coresLogo(){const P=S.img.partes;if(parteSel>=P.length)parteSel=-1;const L=560,e=Math.min((L-40)/S.img.prop,300),A=Math.round(e+40),n=el('canvas',{width:L,height:A,className:'vlogo'}),x=n.getContext('2d');n.setAttribute('role','img');n.setAttribute('aria-label','Seu desenho, com as cores de cada parte');
+ const cam=p=>{const c=new Path2D();for(const q of p.polis){q.forEach(([a,b],i)=>c[i?'lineTo':'moveTo'](L/2+a*e,A/2-b*e));c.closePath()}return c},cs=P.map(cam);x.fillStyle=V().corP;x.fillRect(0,0,L,A);
+ cs.forEach((c,i)=>{x.fillStyle=corParte(i);x.fill(c,'evenodd')});if(parteSel>=0){x.lineWidth=9;x.strokeStyle='#000';x.stroke(cs[parteSel]);x.lineWidth=4;x.strokeStyle='#fff';x.stroke(cs[parteSel])}
+ n.onclick=ev=>{const q=n.getBoundingClientRect(),a=(ev.clientX-q.left)*L/q.width,b=(ev.clientY-q.top)*A/q.height;let k=cs.findIndex(c=>x.isPointInPath(c,a,b,'evenodd'));if(k<0){x.lineWidth=30;k=cs.findIndex(c=>x.isPointInStroke(c,a,b))}parteSel=k===parteSel?-1:k;painel()};
+ const pinta=h=>{marcar();const c=P.map((_,i)=>V().imgCores[i]||null);P.forEach((_,i)=>{if(parteSel<0||parteSel===i)c[i]=h});V().imgCores=c;refazer();painel()},usa=new Set(P.map((_,i)=>corParte(i)));
+ const g=el('div',{className:'cores'},...CORES.map((q,i)=>{const b=el('button',{type:'button',onclick:()=>pinta(q)},el('i'));b.firstChild.style.background=q;b.setAttribute('aria-label',`Logo: ${NCOR[i]}`);b.setAttribute('aria-pressed',parteSel>=0?corParte(parteSel)===q:usa.size===1&&usa.has(q));return b}));
+ return el('div',{style:'margin-top:8px'},...cabe('Cores do logo','Toque numa parte do desenho para escolher só ela. Sem nenhuma marcada, a cor vale para o logo todo. Cada cor é um filamento: o AMS comum tem 4 lugares, contando a peça e o nome.'),n,
+  P.length>1?el('div',{className:'fila',style:'align-items:center'},el('button',{type:'button',className:'elo',style:'padding:0 6px',textContent:'‹ Parte',onclick:()=>{parteSel=(parteSel<=0?P.length:parteSel)-1;painel()}}),el('span',{className:'nota',style:'margin:0',textContent:parteSel<0?`Todas as ${P.length} partes`:`Parte ${parteSel+1} de ${P.length}`}),el('button',{type:'button',className:'elo',style:'padding:0 6px',textContent:'Parte ›',onclick:()=>{parteSel=(parteSel+1)%P.length;painel()}}),...(parteSel>=0?[el('button',{type:'button',className:'elo',style:'padding:0 6px',textContent:'Todas',onclick:()=>{parteSel=-1;painel()}})]:[])):'',g,
+  ...(V().imgCores.some(Boolean)&&P.some(p=>p.cor)?[el('button',{type:'button',className:'elo',textContent:'Voltar às cores do desenho',onclick:()=>{marcar();V().imgCores=[];refazer();painel()}})]:[]))}
 function campoImagem(){const v=V(),tem=v.img&&S.img,c=S.modelo==='chaveiro';
  const env=el('button',{type:'button',className:'op',textContent:S.img?'Trocar imagem':'Enviar imagem',onclick:()=>$('arqImg').click()});
  const vis=S.img&&(()=>{const n=el('canvas',{width:120,height:80,className:'vimg'}),x=n.getContext('2d'),e=Math.min(108/S.img.prop,70);x.fillStyle=getComputedStyle(document.body).color;x.beginPath();for(const q of S.img.polis){q.forEach(([a,b],i)=>x[i?'lineTo':'moveTo'](60+a*e,40-b*e));x.closePath()}x.fill('evenodd');return n})();
  return el('div',{},...cabe('Logo ou desenho',RIMG),el('div',{className:'fila',style:'align-items:center;flex-wrap:wrap'},...(vis?[vis]:[]),env,...(S.img?[opcao(tem?'Tirar da peça':'Usar na peça',false,()=>{V().img=!V().img})]:[])),
+  ...(tem&&v.imgPos!=='forma'?[coresLogo()]:[]),
   ...(tem?[el('div',{className:'fila',style:'flex-wrap:wrap'},...[['cima','Em cima do nome'],['lado','Ao lado do nome'],...(c?[['forma','Formato da peça']]:[])].map(([k,n])=>opcao(n,v.imgPos===k,()=>V().imgPos=k))),el('button',{type:'button',className:'elo',textContent:'Inverter o desenho',onclick:()=>{if(!ultimaImg)return avisa('Envie a imagem de novo para inverter.');lerImagem(ultimaImg,!S.imgInv)}})]:[]))}
 const trocaLote=()=>el('button',{type:'button',className:'elo',textContent:S.lote?'Voltar para um nome só':'Fazer vários nomes de uma vez',onclick:()=>{S.lote=!S.lote;if(S.lote&&!S.lista)S.lista=V().texto;refazer();painel();enquadrar(false);$('texto')&&$('texto').focus()}});
 function campo(c){
  const v=V();
- if(c.t==='tex'){const troca=(k,t)=>{marcar();const z=V();z.textura=k;if(t)z.texTam=t*(S.modelo==='letra'?1.7:S.modelo==='placa'?1.4:1);refazer();enquadrar(false,true);painel()};
+ if(c.t==='tex'){const troca=(k,t)=>{marcar();const z=V();z.textura=k;if(t)z.texTam=t*(S.modelo==='letra'||S.modelo==='palavra'?1.7:S.modelo==='placa'||ehAlf()?1.4:1);refazer();enquadrar(false,true);painel()};
   const bt=(k,nome,img,fn)=>{const i=el('i');if(img)i.style.backgroundImage=img;const b=el('button',{type:'button',onclick:fn},i,nome);b.setAttribute('aria-pressed',v.textura===k);return b};
   const m=bt('minha',minha?'Minha':'Minha imagem',minha&&miniatura(minha,'minha'),()=>{if(minha&&V().textura!=='minha')troca('minha',12);else $('arqTex').click()});if(!minha)m.firstChild.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 16V5m-4 4 4-4 4 4M5 19h14"/></svg>';
   return el('div',{},...cabe('Tipo de textura',TXTTEX),el('div',{className:'tex'},bt('lisa','Lisa',null,()=>troca('lisa')),...TEXTURAS.map(t=>bt(t.id,t.nome,miniatura(t.h,t.id),()=>troca(t.id,t.tam))),m))}
@@ -308,10 +340,14 @@ function campo(c){
  if(c.t==='txt'){const i=el('input',{id:'texto',className:'txt',value:v.texto,maxLength:24,autocomplete:'off',spellcheck:false});i.setAttribute('aria-label','Texto da peça');i.onfocus=()=>marcar();i.oninput=()=>{V().texto=i.value;refazer()};i.onkeydown=e=>{if(e.key==='Enter')i.blur()};return el('div',{className:'bl'},i,...maisLinhas(),trocaLote())}
  if(c.t==='palavra'){const i=el('input',{id:'palavra',className:'txt',value:v.palavra,maxLength:14,autocomplete:'off',spellcheck:false});i.setAttribute('aria-label','Palavra grande');i.onfocus=()=>marcar();i.oninput=()=>{V().palavra=i.value;refazer();enquadrar(false,true)};i.onkeydown=e=>{if(e.key==='Enter')i.blur()};return el('div',{},el('span',{className:'nota',textContent:'Palavra grande'}),i,...(S.modo==='basico'?[el('p',{className:'nota',style:'margin-top:12px',textContent:'Frase na frente'})]:[]))}
  if(c.t==='furoPos')return el('div',{className:'fila'},...[['auto','Automático'],['esquerda','Esquerda'],['topo','Em cima'],['direita','Direita']].map(([k,n])=>opcao(n,v.furoPos===k,()=>V().furoPos=k)));
- if(c.t==='img')return campoImagem()
- if(c.t==='fonte'){const kf=c.k||'fonte';return el('div',{},...(c.rot?[el('span',{className:'nota',textContent:c.rot})]:[]),el('div',{className:'fila'},...Object.keys(FONTES).map(f=>{const b=opcao(f==='Montserrat'?'Forte':f==='Anton'?'Alta':f==='Fredoka'?'Redonda':f==='Pacifico'?'Cursiva':f==='Lobster'?'Clássica':'Retrô',v[kf]===f,()=>V()[kf]=f);b.classList.add('fonte');b.style.fontFamily=`"P ${f}",Inter,sans-serif`;return b})))}
+ if(c.t==='img')return campoImagem();
+ if(c.t==='logo')return coresLogo();
+ if(c.t==='conj'){const so=el('input',{id:'letras',className:'txt',value:v.letras,maxLength:120,autocomplete:'off',spellcheck:false,placeholder:'Ex.: FELIZ NATAL'});so.oninput=()=>{V().letras=so.value;mesaVista=0;clearTimeout(tSo);tSo=setTimeout(()=>{refazer();enquadrar(false,true)},250);cj.classList.toggle('apagado',!!so.value.trim())};so.onfocus=()=>marcar();
+  const cj=el('div',{className:'conj'+(v.letras.trim()?' apagado':'')},...[['maius','A a Z'],['minus','a a z'],['num','0 a 9'],['acentos','Acentos e Ç'],['pont','Pontuação']].map(([k,n])=>opcao(n,v[k],()=>{V()[k]=!V()[k];V().letras='';mesaVista=0})));
+  return el('div',{},...cabe('O que vai no alfabeto','Marque os conjuntos que quer. Cada letra sai solta, deitada na mesa. Se não couber tudo numa mesa, o app divide e o nome do arquivo diz quais letras tem.'),cj,el('label',{htmlFor:'letras',className:'nota',textContent:'Ou escreva só as letras que precisa'}),so)}
+ if(c.t==='fonte'){const kf=c.k||'fonte';return el('div',{},...(c.rot?[el('span',{className:'nota',textContent:c.rot})]:[]),el('div',{className:'fila'},...Object.keys(LETRAS).filter(f=>S.todas||PRIM.includes(f)||f===v[kf]).map(f=>{const b=opcao(LETRAS[f][0],v[kf]===f,()=>{});b.onclick=async()=>{b.disabled=true;if(!await carregaFonte(f)){b.disabled=false;return avisa('Não consegui baixar essa letra. Confira a internet e tente de novo.')}marcar();V()[kf]=f;refazer();painel();enquadrar(false,true)};b.classList.add('fonte');b.style.fontFamily=`"P ${f}",Inter,sans-serif`;return b})),el('button',{type:'button',className:'elo',textContent:S.todas?'Mostrar menos':`Ver todas as letras (${Object.keys(LETRAS).length})`,onclick:()=>{S.todas=!S.todas;painel();guardar()}}))}
  if(c.t==='forma')return el('div',{className:'fila'},...M().formas.map(f=>opcao(f,v.forma===f,()=>V().forma=f)));
- if(c.t==='tam')return el('div',{className:'fila'},...Object.entries(M().tam).map(([k,[w,h]])=>opcao(`${k==='P'?'Pequeno':k==='M'?'Médio':'Grande'} ${S.modelo==='letra'?h/10+' cm':w/10+' cm'}`.replace('.',','),v.alt===h&&(S.modelo==='letra'||v.larg===w)&&v.letra===Math.round(M().ini.letra*h/M().ini.alt*2)/2,()=>{const z=V(),r=h/M().ini.alt;z.imgAlt=Math.round(M().ini.imgAlt*r*2)/2;z.linhas=z.linhas.map(q=>({...q,letra:Math.max(4,Math.round(q.letra*r*M().ini.letra/z.letra*2)/2)}));if(S.modelo==='palavra'){z.dx=Math.round(M().ini.dx*r);z.dy=Math.round(M().ini.dy*r)}z.larg=w;z.alt=h;z.letra=Math.round(M().ini.letra*r*2)/2;montar();enquadrar(false)})));
+ if(c.t==='tam')return el('div',{className:'fila'},...Object.entries(M().tam).map(([k,[w,h]])=>opcao(`${{P:'Pequeno',M:'Médio',G:'Grande',GG:'Gigante'}[k]} ${S.modelo==='letra'?h/10+' cm':w/10+' cm'}`.replace('.',','),v.alt===h&&(S.modelo==='letra'||v.larg===w)&&v.letra===Math.round(M().ini.letra*h/M().ini.alt*2)/2,()=>{const z=V(),r=h/M().ini.alt;z.imgAlt=Math.round(M().ini.imgAlt*r*2)/2;z.linhas=z.linhas.map(q=>({...q,letra:Math.max(4,Math.round(q.letra*r*M().ini.letra/z.letra*2)/2)}));if(S.modelo==='palavra'){z.dx=Math.round(M().ini.dx*r);z.dy=Math.round(M().ini.dy*r)}z.larg=w;z.alt=h;z.letra=Math.round(M().ini.letra*r*2)/2;montar();enquadrar(false)})));
  if(c.t==='cor'){const g=el('div',{className:'cores'},...CORES.map((q,i)=>{const b=el('button',{type:'button',onclick:()=>{marcar();V()[c.k]=q;refazer();painel()}},el('i'));b.firstChild.style.background=q;b.setAttribute('aria-label',`${c.rot}: ${NCOR[i]}`);b.setAttribute('aria-pressed',v[c.k]===q);return b}));return el('div',{},el('span',{className:'nota',textContent:c.rot}),g)}
  if(c.t==='liga'){const b=el('button',{type:'button',className:'liga',onclick:()=>{marcar();if(c.cfg)V().cfg={...cfgAtual(),[c.k]:!cfgAtual()[c.k]};else V()[c.k]=!V()[c.k];refazer();painel()}},el('i'));b.setAttribute('role','switch');b.setAttribute('aria-checked',!!(c.cfg?cfgAtual():v)[c.k]);b.setAttribute('aria-label',c.rot);return el('div',{className:'lin'},el('div',{},el('span',{className:'rot',textContent:c.rot}),...(c.i?[izinho(c.rot,c.i)]:[])),b,...explica(c.rot,c.i))}
  if(c.t==='nota')return el('p',{className:'nota',textContent:c.x});
@@ -349,7 +385,7 @@ $('fab').onclick=()=>estado(S.painel==='fechado'?'meia':'fechado');
  p.onclick=()=>{if(p.dataset.arr){delete p.dataset.arr;return}if(S.modo==='basico')return estado('fechado');estado(S.painel==='cheia'?'meia':'cheia')}}
 {let a=null;$('palco').addEventListener('pointerdown',e=>{a=[e.clientX,e.clientY];$('modelos').hidden=true;$('bModelo').setAttribute('aria-expanded',false)});
  addEventListener('pointerup',e=>{if(a&&e.target===$('palco')&&Math.hypot(e.clientX-a[0],e.clientY-a[1])<6&&S.modo==='avancado'&&!painelEl.hidden&&!largo.matches)estado('fechado');a=null})}
-$('modelos').replaceChildren(...Object.entries(MODELOS).map(([k,m])=>{const b=el('button',{type:'button',onclick:()=>{S.modelo=k;$('modelos').hidden=true;$('bModelo').setAttribute('aria-expanded',false);montar();painel();enquadrar(true);guardar();lista()}},el('b',{textContent:m.nome}),el('span',{textContent:m.sub}));b.dataset.k=k;return b}));
+$('modelos').replaceChildren(...Object.entries(MODELOS).map(([k,m])=>{const b=el('button',{type:'button',onclick:()=>{S.modelo=k;mesaVista=0;$('modelos').hidden=true;$('bModelo').setAttribute('aria-expanded',false);montar();painel();enquadrar(true);guardar();lista()}},el('b',{textContent:m.nome}),el('span',{textContent:m.sub}));b.dataset.k=k;return b}));
 const lista=()=>$('modelos').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===S.modelo));lista();
 $('bModelo').onclick=()=>{const a=$('modelos').hidden;$('modelos').hidden=!a;$('bModelo').setAttribute('aria-expanded',a)};
 $('bCentro').onclick=()=>enquadrar(true);
@@ -359,33 +395,34 @@ addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='z'&&!/^(texto
 let ta;const avisa=t=>{$('aviso').textContent=t;$('aviso').hidden=false;clearTimeout(ta);ta=setTimeout(()=>$('aviso').hidden=true,4500)};
 /* ---------- salvar: nome sugerido, resumo e aviso ---------- */
 const limpo=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-const nomeSug=()=>{const v=V(),n=x=>String(x).replace('.','-'),med=S.modelo==='letra'?`h${n(v.alt)}`:v.forma==='Círculo'&&!(v.img&&v.imgPos==='forma')?`d${n(v.alt*1.5)}`:S.modelo==='placa'||(['Retângulo','Pílula'].includes(v.forma)&&!(v.img&&S.img&&v.imgPos==='forma'))?`${n(v.larg)}x${n(v.alt)}`:ultima.join('x');return[S.modelo==='placa'?'placa-de-mesa':S.modelo,med,S.modelo==='palavra'?limpo(v.palavra):'',S.lote?'':limpo(v.texto),v.img&&S.img&&S.modelo!=='letra'&&S.modelo!=='palavra'?'com-imagem':'',v.textura==='lisa'?'':v.textura==='minha'?'textura-minha':limpo(TX[v.textura].nome)].filter(Boolean).join('-')};
+const nomeSug=(dentro=false)=>{const v=V(),n=x=>String(x).replace('.','-');if(ehAlf())return['alfabeto',limpo(LETRAS[v.fonte][0]),n(v.alt/10)+'cm',dentro?'':v.letras.trim()?limpo(v.letras).slice(0,24):v.maius&&!v.minus&&!v.num&&!v.acentos&&!v.pont?'':[['maius','maiusculas'],['minus','minusculas'],['num','numeros'],['acentos','acentos'],['pont','pontuacao']].filter(([k])=>v[k]).map(q=>q[1]).join('-'),v.textura==='lisa'?'':v.textura==='minha'?'textura-minha':limpo(TX[v.textura].nome)].filter(Boolean).join('-');const med=S.modelo==='letra'?`h${n(v.alt)}`:v.forma==='Círculo'&&!(v.img&&v.imgPos==='forma')?`d${n(v.alt*1.5)}`:S.modelo==='placa'||(['Retângulo','Pílula'].includes(v.forma)&&!(v.img&&S.img&&v.imgPos==='forma'))?`${n(v.larg)}x${n(v.alt)}`:ultima.join('x');return[S.modelo==='placa'?'placa-de-mesa':S.modelo,med,S.modelo==='palavra'?limpo(v.palavra):'',emLote()?'':limpo(v.texto),v.img&&S.img&&S.modelo!=='letra'&&S.modelo!=='palavra'?'com-imagem':'',v.textura==='lisa'?'':v.textura==='minha'?'textura-minha':limpo(TX[v.textura].nome)].filter(Boolean).join('-')};
 const ROT={larg:'Largura',alt:'Altura',esp:'Espessura',canto:'Cantos',letra:'Altura da letra',espaco:'Espaço entre letras',relevo:'Relevo',furoD:'Furo',texTam:'Tamanho do desenho',texProf:'Altura da textura',imgAlt:'Altura da imagem',margem:'Borda em volta',junta:'Aperto das letras',dx:'Frase para o lado',dy:'Frase para cima',giro:'Giro da frase'};
 function salvar(){
  const v=V(),i=M().ini,g=sugerida(),c=cfgAtual(),cg=v.cfg?[...CFG.filter(q=>c[q[0]]!==g[q[0]]).map(q=>`${q[1]}: de ${pt(g[q[0]])} para ${pt(c[q[0]])} ${q[5]}`),...(c.ferro!==g.ferro?[`Passar a ferro: ${c.ferro?'ligado':'desligado'}`]:[])]:[];
  const pc=Object.keys(ROT).filter(k=>v[k]!==i[k]&&!(k==='texTam'||k==='texProf')||(/^tex/.test(k)&&v.textura!=='lisa'&&v[k]!==i[k])).map(k=>`${ROT[k]}: de ${pt(i[k])} para ${pt(v[k])} mm`);
  const j=$('jan'),lista=(t,a)=>a.length?[el('b',{textContent:t}),el('ul',{},...a.map(x=>el('li',{textContent:x})))]:[];
- const sug=()=>S.lote?`${nomeSug()}-${nomesLote().length}-nomes`:nomeSug(),ext=()=>S.formato==='stl'?'.zip (STL)':'.3mf';
+ const sug=()=>emLote()?`${nomeSug()}-${nomesLote().length}-nomes`:nomeSug(),ext=()=>S.formato==='stl'?'.zip (STL)':'.3mf';
  const nome=el('input',{id:'nomeArq',value:sug(),maxLength:80,spellcheck:false,autocomplete:'off'}),volta=el('button',{type:'button',className:'elo',textContent:'Voltar ao nome sugerido',hidden:true,onclick:()=>{nome.value=sug();volta.hidden=true}}),fim=el('span',{textContent:ext()});nome.oninput=()=>volta.hidden=nome.value===sug();
  const erro=el('p',{className:'erro',role:'alert'}),sel=(id,rot,ops,val,fn)=>{const q=el('select',{id});q.append(...ops.map(([a,b])=>el('option',{value:a,textContent:b})));q.value=val;q.onchange=()=>{fn(q.value);guardar();erro.textContent=''};return el('div',{className:'linSel'},el('label',{htmlFor:id,textContent:rot}),q)};
  const ok=async()=>{
   if(falha.length)return erro.textContent=falha[0];
-  if(S.lote&&!nomesLote().length)return erro.textContent='A lista de nomes está vazia.';
+  if(emLote()&&!nomesLote().length)return erro.textContent='A lista de nomes está vazia.';
   if(!S.mesa){erro.textContent='Escolha a sua impressora. Só precisa uma vez.';$('sMesa').focus();return}
   const bs=[...j.querySelectorAll('button,input,select')];bs.forEach(b=>b.disabled=true);const p=j.querySelector('.p'),rot=p.textContent;
   gerando=true;
   try{const a=await gerar(limpo(nome.value)||sug(),t=>p.textContent=t);gerando=false;
    if(a.erro){erro.textContent=a.erro;return}
-   const pronto=async()=>{const q=await entregar(a);if(q==='cancelado'){if(a.motivo){j.querySelector('.erro')?.remove();j.querySelector('.acoes').before(el('p',{className:'erro',role:'alert',textContent:a.motivo}))}return}S.salvo[S.modelo]=JSON.stringify(V());montar();desenhar();guardar();j.close();avisa(q==='prova'?`Arquivo ${a.nome} gerado e conferido. Aqui é só a vitrine: para baixar, abra o MakerMolde dentro do MakerCusto.`:`Salvo: ${a.nome}${a.uso?`. ${a.uso}`:''}`)};
+   const pronto=async()=>{const q=await entregar(a);if(q==='cancelado'){if(a.motivo){j.querySelector('.erro')?.remove();j.querySelector('.acoes').before(el('p',{className:'erro',role:'alert',textContent:a.motivo}))}return}S.salvo[S.modelo]=JSON.stringify(V());montar();desenhar();guardar();j.close();avisa(q==='prova'?`Arquivo ${a.nome} gerado e conferido. Aqui é só a vitrine: para baixar, abra o MakerMolde dentro do MakerCusto.`:`Salvo: ${a.nome}.${a.fil||''}${a.uso?` ${a.uso}`:''}`)};
    if(matchMedia('(pointer:coarse)').matches||a.notas.length){j.replaceChildren(el('h2',{id:'janT',textContent:'Arquivo pronto'}),el('p',{textContent:a.nome,style:'font-weight:600;overflow-wrap:anywhere;margin:0 0 4px'}),el('p',{className:'nota',textContent:a.resumo}),...(a.notas.length?[el('ul',{style:'font-size:14px'},...a.notas.slice(0,8).map(t=>el('li',{textContent:t})))]:[]),el('div',{className:'acoes',style:'margin-top:16px'},el('button',{type:'button',textContent:'Fechar',onclick:()=>j.close()}),el('button',{type:'button',className:'p',textContent:'Guardar arquivo',onclick:pronto})));j.querySelector('.p').focus()}else await pronto()
   }catch(e){console.error(e);erro.textContent='Não consegui gerar com essas medidas. Nada foi salvo. Mude a última medida e tente de novo.'}
   finally{gerando=false;Motor.limpar();if(ficou){ficou=false;refazer()}if(p.isConnected){bs.forEach(b=>b.disabled=false);p.textContent=rot}}};
  const tot=cg.length+pc.length;
  j.replaceChildren(el('h2',{id:'janT',textContent:'Salvar arquivo'}),el('label',{htmlFor:'nomeArq',textContent:'Nome do arquivo'}),el('div',{className:'nomeArq'},nome,fim),volta,
-  el('dl',{className:'res'},...[['Peça',`${M().nome}, ${$('medida').textContent.split(' · ')[0]}`],...(S.lote?[['Quantidade',`${nomesLote().length} nomes`]]:[]),['Textura',v.textura==='lisa'?'Lisa':v.textura==='minha'?'Minha imagem':TX[v.textura].nome],['Impressão',cg.length?'Minha':`Sugerida: ${g.nome}`]].flatMap(([a,b])=>[el('dt',{textContent:a}),el('dd',{textContent:b})])),
-  sel('sMesa','Impressora',[...(S.mesa?[]:[['','Escolher']]),...MESAS.map(([a,b])=>[a,`${b} (${a} mm)`])],S.mesa||'',x=>S.mesa=+x),
-  sel('sTroca','Troca de cor',Object.entries(TROCAS),S.troca,x=>{S.troca=x;montar();desenhar()}),
+  el('dl',{className:'res'},...[['Peça',ehAlf()?`Alfabeto, letra ${LETRAS[v.fonte][0]}`:`${M().nome}, ${$('medida').textContent.split(' · ')[0]}`],...(ehAlf()?[['Letras',$('medida').textContent.split(' · ').slice(0,2).join(', ')]]:emLote()?[['Quantidade',`${nomesLote().length} nomes`]]:[]),['Textura',v.textura==='lisa'?'Lisa':v.textura==='minha'?'Minha imagem':TX[v.textura].nome],['Impressão',cg.length?'Minha':`Sugerida: ${g.nome}`]].flatMap(([a,b])=>[el('dt',{textContent:a}),el('dd',{textContent:b})])),
+  sel('sMesa','Impressora',[...(S.mesa?[]:[['','Escolher']]),...MESAS.map(([a,b])=>[a,`${b} (${a} mm)`])],S.mesa||'',x=>{S.mesa=+x;mesaVista=0;if(ehAlf()){montar();enquadrar(false);salvar()}else{montar();desenhar()}}),
+  ...(ehAlf()?[]:[sel('sTroca','Troca de cor',Object.entries(TROCAS),S.troca,x=>{S.troca=x;montar();desenhar()})]),
   sel('sForm','Formato',[['3mf','.3mf, com a configuração'],['stl','STL, só a peça']],S.formato,x=>{S.formato=x;fim.textContent=ext()}),
+  ...(ehAlf()||emLote()?[sel('sPor','Mesas por arquivo',[[1,'1 (mais leve)'],[4,'Até 4 (em teste)']],S.porArq,x=>S.porArq=+x)]:[]),
   el('div',{style:'height:14px'}),
   ...(cg.length?[el('p',{className:'alerta',textContent:`Você mudou ${cg.length} ${cg.length>1?'itens':'item'} da impressão sugerida. Quer manter assim?`})]:[]),
   ...(tot?[el('details',{},el('summary',{textContent:`Ver o que mudou (${tot})`}),...lista('Peça',pc),...lista('Impressão',cg))]:[]),erro,
@@ -394,27 +431,48 @@ function salvar(){
 const respira=()=>new Promise(f=>setTimeout(f,20));
 /** Monta tudo na qualidade final, confere, distribui nas mesas e devolve o arquivo. Se algo não fechar, devolve o motivo e nenhum arquivo. */
 async function gerar(nomeArq,passo){
- const v=V(),h=altura(v),cfg=cfgAtual(),colar=S.troca==='colar',op={img:S.img,colar},repete=!colar&&S.modelo!=='letra'&&S.modelo!=='palavra'&&(v.forma!=='Contorno'||v.img&&v.imgPos==='forma'),nomes=S.lote?nomesLote():[v.texto],objs=[],notas=[];let base=null,plano=0;
- for(let i=0;i<nomes.length;i++){
-  passo(nomes.length>1?`Gerando ${i+1} de ${nomes.length}`:'Gerando…');await respira();
-  // No lote, a peça que não muda com o nome é feita uma vez e repetida.
-  const q=Motor.montar(W,FONTES,S.modelo,v,nomes[i],h,base?'rapida':'final',op);if(q.erros.length)return{erro:(nomes.length>1?nomes[i]+': ':'')+q.erros[0]};
-  if(base){q.objs[0].partes=[base[0].partes[0],...q.objs[0].partes.filter(p=>p.cor==='N')];if(q.objs[1])q.objs[1]=base[1]}else if(repete)base=q.objs;
-  const e=Motor.conferir(q.objs);if(e.length)return{erro:`${nomes[i]}: ${e[0]} O arquivo não foi gerado.`};
-  q.avisos.forEach(a=>nomes.length>1?notas.push(`${nomes[i]}: ${a}`):a==='letra diminuiu para caber'||notas.push(a));plano=q.planoNome;
-  objs.push(...(S.troca==='uma'?q.objs.map(o=>Motor.juntar(W,o)):q.objs))}
- // Uma peça só: tira da peça o lugar do nome, para as duas partes não ocuparem o mesmo espaço. No lote fica sobreposto (o fatiador resolve), senão o arquivo pesa demais.
- if(nomes.length===1&&S.troca!=='uma'&&!colar&&objs[0].partes.length>1)objs[0].partes[0]={...objs[0].partes[0],m:objs[0].partes[0].m.subtract(objs[0].partes[1].m)};
+ const v=V(),h=altura(v),cfg=cfgAtual(),notas=[],alf=ehAlf(),colar=!alf&&S.troca==='colar';let mesas=[],plano=0,qtd,objs=[],slots=null,fil='';
+ if(alf){const q=Motor.alfabeto(W,FONTES,v,h,S.mesa,'final');if(q.erros.length)return{erro:q.erros[0]};notas.push(...q.avisos);qtd=1;const feitas=new Map(),todas=q.mesas.flat(),dif=[...new Set(todas.map(i=>i.o.nome))];
+  for(const[n,c]of dif.entries()){passo(`Letra ${n+1} de ${dif.length}`);await respira();const p=q.fazer(c),e=Motor.conferir([{partes:p}]);if(e.length)return{erro:`Letra ${c}: ${e[0]} O arquivo não foi gerado.`};feitas.set(c,p)}
+  for(const{o}of todas)o.partes=feitas.get(o.nome);objs=dif.map(c=>({nome:c,partes:feitas.get(c)}));mesas=q.mesas.map(m=>[m,'uma'])}
+ else{const op={img:S.img,colar},repete=!colar&&S.modelo!=='letra'&&S.modelo!=='palavra'&&(v.forma!=='Contorno'||v.img&&v.imgPos==='forma'),nomes=emLote()?nomesLote().sort((a,b)=>a.localeCompare(b,'pt')):[v.texto];let base=null;qtd=nomes.length;
+  for(let i=0;i<nomes.length;i++){
+   passo(nomes.length>1?`Gerando ${i+1} de ${nomes.length}`:'Gerando…');await respira();
+   // No lote, a peça que não muda com o nome é feita uma vez e repetida.
+   const q=Motor.montar(W,FONTES,S.modelo,v,nomes[i],h,base?'rapida':'final',op);if(q.erros.length)return{erro:(nomes.length>1?nomes[i]+': ':'')+q.erros[0]};
+   if(base){q.objs[0].partes=[base[0].partes[0],...q.objs[0].partes.filter(p=>p.cor!=='P')];if(q.objs[1])q.objs[1]=base[1]}else if(repete)base=q.objs;
+   const e=Motor.conferir(q.objs);if(e.length)return{erro:`${nomes[i]}: ${e[0]} O arquivo não foi gerado.`};
+   q.avisos.forEach(a=>nomes.length>1?notas.push(`${nomes[i]}: ${a}`):a==='letra diminuiu para caber'||notas.push(a));plano=q.planoNome;q.objs.forEach(o=>o.de=nomes[i]);
+   objs.push(...(S.troca==='uma'?q.objs.map(o=>Motor.juntar(W,o)):q.objs))}
+  // Uma peça só: tira da peça o lugar do nome, para as partes não ocuparem o mesmo espaço. No lote fica sobreposto (o fatiador resolve), senão o arquivo pesa demais.
+  if(nomes.length===1&&S.troca!=='uma'&&!colar&&objs[0].partes.length>1)objs[0].partes[0]={...objs[0].partes[0],m:objs[0].partes.slice(1).reduce((m,p)=>m.subtract(p.m),objs[0].partes[0].m)};
+  const cores=[...new Set(objs.flatMap(o=>o.partes).filter(p=>p.cor!=='P').map(p=>p.hex))];
+  if(S.troca==='ams'&&S.formato!=='stl'){slots=Motor.filamentos(objs,v.corP);if(slots.size>1)fil=' Filamentos: '+[...slots].map(([c,n],i,t)=>`${n} ${nomeCor(c)}${t.slice(0,i).some(q=>nomeCor(q[0])===nomeCor(c))?' do logo':''}`).join(', ')+'.';if(slots.size>4)notas.push(`São ${slots.size} cores. O AMS comum tem 4 lugares: junte cores se precisar.`)}
+  if(S.troca==='pausa'&&cores.length>1)notas.push('Com pausa, o nome e o logo saem na mesma cor, porque ficam na mesma altura.');
+  if(S.formato!=='stl'){
+   // Com pausa, o pé vai em mesa separada: senão ele trocaria de cor junto. Para colar, cada cor vai na mesa dela.
+   const grupos=colar?[objs.filter(o=>o.id!=='nome'),...cores.map(c=>objs.filter(o=>o.id==='nome'&&o.partes[0].hex===c))].filter(g=>g.length).map(g=>[g,'uma']):S.troca==='pausa'&&S.modelo==='placa'?[[objs.filter(o=>o.id!=='pe'),'pausa'],[objs.filter(o=>o.id==='pe'),'uma']]:[[objs,S.troca]];
+   for(const[g,tr]of grupos){const d=Motor.distribuir(g,S.mesa);if(d.erro)return{erro:d.erro};d.mesas.forEach(m=>mesas.push([m,tr]))}}}
  passo('Montando o arquivo…');await respira();
- if(S.formato==='stl'){const f={},us=new Set();for(const o of objs)for(const p of o.partes){let b=limpo(`${o.nome} ${o.partes.length>1?p.nome:''}`)||'peca',n=b,k=2;if(o.id==='pe'&&us.has('pe'))continue;while(us.has(n))n=`${b}-${k++}`;us.add(n);f[n+'.stl']=Motor.stl(p.m)}
-  return{nome:nomeArq+'.zip',tipo:'application/zip',dados:zipSync(f,{level:6}),notas,qtd:nomes.length,resumo:`${Object.keys(f).length} arquivos STL dentro do .zip. O STL não leva cor nem configuração.`}}
- // Com pausa, o pé vai em mesa separada: senão ele trocaria de cor junto. Para colar, os nomes vão na mesa deles, que é a da outra cor.
- const grupos=colar?[[objs.filter(o=>o.id!=='nome'),'uma'],[objs.filter(o=>o.id==='nome'),'uma']].filter(g=>g[0].length):S.troca==='pausa'&&S.modelo==='placa'?[[objs.filter(o=>o.id!=='pe'),'pausa'],[objs.filter(o=>o.id==='pe'),'uma']]:[[objs,S.troca]],mesas=[];
- for(const[g,tr]of grupos){const d=Motor.distribuir(g,S.mesa);if(d.erro)return{erro:d.erro};d.mesas.forEach(m=>mesas.push([m,tr]))}
- const fs=mesas.map(([m,tr])=>Motor.arquivo3mf(zipSync,strToU8,m,{titulo:nomeArq,cfg,troca:tr,planoNome:plano}));
- if(fs.length===1)return{nome:nomeArq+'.3mf',tipo:'model/3mf',dados:fs[0],notas,qtd:nomes.length,resumo:nomes.length>1?`${nomes.length} nomes numa mesa.`:'Abra no fatiador, confira e imprima.'};
- const z={},lt=[];fs.forEach((b,i)=>{const n=`mesa-${String(i+1).padStart(2,'0')}-de-${String(fs.length).padStart(2,'0')}.3mf`;z[n]=b;lt.push(n,...mesas[i][0].map(x=>'  - '+x.o.nome),'')});z['nomes-por-mesa.txt']=strToU8(lt.join('\n')+(notas.length?'\nConferir:\n'+notas.map(n=>'  - '+n).join('\n')+'\n':''));
- return{nome:nomeArq+'.zip',tipo:'application/zip',dados:zipSync(z,{level:0}),notas,qtd:nomes.length,resumo:`${fs.length} mesas, um .3mf para cada, e a lista de nomes por mesa.`}}
+ // Todo .zip leva os arquivos dentro de uma pasta com o nome dele.
+ const pasta=nomeArq+'/',usados=new Set(),unico=n=>{let q=n,k=2;while(usados.has(q))q=`${n}-${k++}`;usados.add(q);return q};
+ if(S.formato==='stl'){const f={};let pe=false;for(const o of objs){if(o.id==='pe'){if(pe)continue;pe=true}for(const p of o.partes)f[pasta+unico(alf?nomeLetra(o.nome):limpo(`${o.nome} ${o.partes.length>1?p.nome+(p.cor==='N'||p.cor==='P'?'':' '+nomeCor(p.hex)):''}`)||'peca')+'.stl']=Motor.stl(p.m)}
+  return{nome:nomeArq+'.zip',tipo:'application/zip',dados:zipSync(f,{level:6}),notas,qtd,resumo:`${Object.keys(f).length} arquivos STL dentro do .zip. O STL não leva cor nem configuração.`}}
+ // Junta até S.porArq mesas do mesmo tipo em cada arquivo.
+ const arqs=[],por=alf||emLote()?S.porArq:1;for(const[m,tr]of mesas){const u=arqs[arqs.length-1];if(u&&u.tr===tr&&u.ms.length<por)u.ms.push(m);else arqs.push({tr,ms:[m]})}
+ const fs=[];for(const[i,a]of arqs.entries()){if(arqs.length>1){passo(`Arquivo ${i+1} de ${arqs.length}`);await respira()}fs.push(Motor.arquivo3mf(zipSync,strToU8,a.ms,{titulo:nomeArq,cfg,troca:a.tr,planoNome:plano,slots,mesa:S.mesa}))}
+ const quantos=alf?`${mesas.flatMap(m=>m[0]).length} letras`:`${qtd} nomes`;
+ if(fs.length===1)return{nome:nomeArq+'.3mf',tipo:'model/3mf',dados:fs[0],notas,qtd,fil,resumo:(alf||qtd>1?`${quantos} em ${mesas.length} ${mesas.length>1?'mesas':'mesa'}, num arquivo só.`:'Abra no fatiador, confira e imprima.')+fil};
+ // O nome de cada arquivo diz o que tem dentro, para achar sem abrir.
+ const z={},lt=[],diz=its=>{if(alf)return Motor.faixa(its).replace(/[^a-z0-9-]/g,c=>limpo(c)||'sinal');const ns=[...new Set(its.map(x=>x.o.de))],a=limpo(ns[0]||'')||'peca',b=limpo(ns[ns.length-1]||'')||'peca',id=its[0].o.id,tipo=its.every(x=>x.o.id==='pe')?'-pe':id==='nome'?'-para-colar-'+limpo(nomeCor(its[0].o.partes[0].hex)):'';return qtd===1?tipo.slice(1)||'peca':(a===b?a:`${a}-ate-${b}`)+tipo};
+ // Dentro da pasta o nome fica curto: a faixa já diz o que tem. Se a pessoa deu outro nome, vale o dela.
+ const comeco=nomeArq===(emLote()?`${nomeSug()}-${nomesLote().length}-nomes`:nomeSug())?nomeSug(true):nomeArq;
+ fs.forEach((b,i)=>{const its=arqs[i].ms.flat(),n=unico(`${comeco}-${diz(its)}`)+'.3mf';z[pasta+n]=b;lt.push(n);arqs[i].ms.forEach((m,k)=>lt.push(`  ${arqs[i].ms.length>1?`mesa ${k+1}: `:''}${m.map(x=>x.o.nome).join(alf?' ':', ')}`));lt.push('')});
+ z[pasta+'o-que-tem-em-cada-arquivo.txt']=strToU8(lt.join('\n')+(notas.length?'\nConferir:\n'+notas.map(n=>'  - '+n).join('\n')+'\n':''));
+ return{nome:nomeArq+'.zip',tipo:'application/zip',dados:zipSync(z,{level:0}),notas,qtd,fil,resumo:`${alf||qtd>1?quantos+' em ':''}${fs.length} arquivos, numa pasta. O nome de cada um diz o que tem dentro.${fil}`}}
+/* Nome de arquivo para uma letra: maiúscula e minúscula não podem se confundir no Windows e no Mac. */
+const NSINAL={'.':'ponto',',':'virgula',';':'ponto-e-virgula',':':'dois-pontos','!':'exclamacao','?':'interrogacao','-':'hifen','&':'e-comercial','@':'arroba','#':'cerquilha'},NACENTO={'\u0301':'agudo','\u0300':'crase','\u0302':'circunflexo','\u0303':'til','\u0308':'trema','\u0327':'cedilha'};
+const nomeLetra=c=>{if(NSINAL[c])return NSINAL[c];const[b,m]=c.normalize('NFD');return`${b.toLowerCase()}${m?'-'+(NACENTO[m]||'acento'):''}${/\p{L}/u.test(c)?b===b.toUpperCase()?'-maiuscula':'-minuscula':''}`};
 /** Limite do dia e download ficam com o MakerCusto. */
 async function entregar(a){
  if(!pai||!pai.__makercustoBaixar){if(window.claude)return'prova'}
@@ -428,7 +486,7 @@ let ultimaImg=null;
 async function lerImagem(f,inv=false){
  try{const u=URL.createObjectURL(f),im=new Image();im.src=u;await im.decode();const a=im.naturalWidth||600,b=im.naturalHeight||600,e=720/Math.max(a,b),w=Math.max(1,Math.round(a*e)),h=Math.max(1,Math.round(b*e)),c=el('canvas',{width:w,height:h}),x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(im,0,0,w,h);URL.revokeObjectURL(u);
   const q=contornoDaImagem(x.getImageData(0,0,w,h).data,w,h,inv);if(q.erro)return avisa(q.erro);
-  ultimaImg=f;S.imgInv=inv;S.img=q;marcar();V().img=true;refazer();painel();enquadrar(false)}catch(e){console.error(e);avisa('Não consegui abrir essa imagem. Use SVG, PNG ou JPG.')}}
+  ultimaImg=f;S.imgInv=inv;S.img=q;parteSel=-1;for(const k in S.v)S.v[k].imgCores=[];marcar();V().img=true;refazer();painel();enquadrar(false)}catch(e){console.error(e);avisa('Não consegui abrir essa imagem. Use SVG, PNG ou JPG.')}}
 $('arqImg').onchange=()=>{const f=$('arqImg').files[0];$('arqImg').value='';if(f)lerImagem(f)};
 /* textura da pessoa */
 $('arqTex').onchange=async()=>{const f=$('arqTex').files[0];$('arqTex').value='';if(!f)return;
@@ -441,16 +499,19 @@ if(!window.claude||pai&&pai.__makercustoBaixar)$('sair').hidden=false;
 if(pai&&pai.__makercustoBaixar){$('sair').onclick=e=>{e.preventDefault();pai.location.hash='#/personalizador'};
  const t=()=>{document.documentElement.dataset.theme=pai.document.documentElement.dataset.tema==='oficina'?'dark':'light'};t();new pai.MutationObserver(t).observe(pai.document.documentElement,{attributes:true,attributeFilter:['data-tema']})}
 /* fontes dos botões */
-{const arq={Pacifico:'pacifico-400',Fredoka:'fredoka-700',Anton:'anton-400',Righteous:'righteous-400',Montserrat:'montserrat-900',Lobster:'lobster-400'},st=document.createElement('style');
- st.textContent=Object.entries(arq).map(([f,q],i)=>`@font-face{font-family:"P ${f}";src:url(${q}.woff);font-display:swap}`).join('');document.head.append(st)}
+{const st=document.createElement('style');st.textContent=Object.entries(LETRAS).map(([f,[,q]])=>`@font-face{font-family:"P ${f}";src:url(../personalizador/fontes/${q}.woff);font-display:swap}`).join('');document.head.append(st)}
 let ti;addEventListener('resize',()=>{clearTimeout(ti);ti=setTimeout(()=>{painel();enquadrar(false)},60)});
 const ro=new MutationObserver(tema);ro.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',tema);
 /* Dados guardados por uma versão anterior podem não ter campos novos: completa com o padrão e descarta valor do tipo errado. */
-const arruma=d=>{const v={};for(const k in MODELOS){const i=MODELOS[k].ini,g=d.v&&d.v[k]||{};v[k]=structuredClone(i);for(const c in i)if(c in g&&(c==='linhas'?Array.isArray(g.linhas)&&g.linhas.length<4&&g.linhas.every(q=>q&&typeof q.texto==='string'&&FONTES[q.fonte]&&Number.isFinite(q.letra)):c==='cfg'?g.cfg&&typeof g.cfg==='object'&&CFG.every(q=>Number.isFinite(g.cfg[q[0]])):typeof g[c]===typeof i[c]&&(typeof g[c]!=='number'||Number.isFinite(g[c]))))v[k][c]=g[c];
-  const z=v[k];if(z.textura!=='lisa'&&!TX[z.textura]&&!(z.textura==='minha'&&minha))z.textura='lisa';if(!FONTES[z.fonte])z.fonte=i.fonte;if(!FONTES[z.palFonte])z.palFonte=i.palFonte;if(MODELOS[k].formas.length&&!MODELOS[k].formas.includes(z.forma))z.forma=i.forma}
- return{modelo:MODELOS[d.modelo]?d.modelo:'chaveiro',modo:d.modo==='avancado'?'avancado':'basico',aba:d.aba||'texto',painel:['meia','cheia','fechado'].includes(d.painel)?d.painel:'meia',salvo:d.salvo&&typeof d.salvo==='object'?d.salvo:{},mesa:MESAS.some(m=>m[0]===d.mesa)?d.mesa:0,troca:TROCAS[d.troca]?d.troca:'ams',formato:d.formato==='stl'?'stl':'3mf',lote:!!d.lote,lista:typeof d.lista==='string'?d.lista.slice(0,8000):'',imgInv:!!d.imgInv,img:d.img&&Number.isFinite(d.img.prop)&&Array.isArray(d.img.polis)&&d.img.polis.every(c=>Array.isArray(c)&&c.length>2&&c.every(q=>Number.isFinite(q[0])&&Number.isFinite(q[1])))?d.img:null,v}};
+const polisBoas=a=>Array.isArray(a)&&a.length>0&&a.every(c=>Array.isArray(c)&&c.length>2&&c.every(q=>Number.isFinite(q[0])&&Number.isFinite(q[1])));
+const imgBoa=i=>i&&Number.isFinite(i.prop)&&polisBoas(i.polis)?{...i,partes:Array.isArray(i.partes)&&i.partes.length&&i.partes.every(p=>p&&polisBoas(p.polis)&&(p.cor===null||/^#[0-9a-f]{6}$/i.test(p.cor)))?i.partes:[{polis:i.polis,cor:null}]}:null;
+const arruma=d=>{const v={};for(const k in MODELOS){const i=MODELOS[k].ini,g=d.v&&d.v[k]||{};v[k]=structuredClone(i);for(const c in i)if(c in g&&(c==='imgCores'?Array.isArray(g.imgCores)&&g.imgCores.length<=60&&g.imgCores.every(q=>q===null||/^#[0-9a-f]{6}$/i.test(q)):c==='linhas'?Array.isArray(g.linhas)&&g.linhas.length<4&&g.linhas.every(q=>q&&typeof q.texto==='string'&&LETRAS[q.fonte]&&Number.isFinite(q.letra)):c==='cfg'?g.cfg&&typeof g.cfg==='object'&&CFG.every(q=>Number.isFinite(g.cfg[q[0]])):typeof g[c]===typeof i[c]&&(typeof g[c]!=='number'||Number.isFinite(g[c]))))v[k][c]=g[c];
+  const z=v[k];if(z.textura!=='lisa'&&!TX[z.textura]&&!(z.textura==='minha'&&minha))z.textura='lisa';if(!LETRAS[z.fonte])z.fonte=i.fonte;if(!LETRAS[z.palFonte])z.palFonte=i.palFonte;if(MODELOS[k].formas.length&&!MODELOS[k].formas.includes(z.forma))z.forma=i.forma}
+ return{modelo:MODELOS[d.modelo]?d.modelo:'chaveiro',modo:d.modo==='avancado'?'avancado':'basico',aba:d.aba||'texto',painel:['meia','cheia','fechado'].includes(d.painel)?d.painel:'meia',salvo:d.salvo&&typeof d.salvo==='object'?d.salvo:{},mesa:MESAS.some(m=>m[0]===d.mesa)?d.mesa:0,porArq:d.porArq===4?4:1,todas:!!d.todas,troca:TROCAS[d.troca]?d.troca:'ams',formato:d.formato==='stl'?'stl':'3mf',lote:!!d.lote,lista:typeof d.lista==='string'?d.lista.slice(0,8000):'',imgInv:!!d.imgInv,img:imgBoa(d.img),v}};
 const pedida=new URLSearchParams(location.search).get('modelo');
 const inicia=async()=>{S=arruma(S);if(MODELOS[pedida])S.modelo=pedida;lista();
+ const pre=[...new Set(['Montserrat','Fredoka',...Object.values(S.v).flatMap(v=>[v.fonte,v.palFonte,...v.linhas.map(l=>l.fonte)])])],ok=await Promise.all(pre.map(carregaFonte));if(!ok.every(Boolean)){$('carga').textContent='Não consegui baixar as letras. Confira a internet e recarregue a página.';return}
+ $('mAnt').onclick=()=>{mesaVista--;montar();enquadrar(false)};$('mProx').onclick=()=>{mesaVista++;montar();enquadrar(false)};
  try{W=Motor.vigiar(await CarregarManifold().then(w=>{w.setup();return w}))}catch(e){console.error(e);$('carga').textContent='Não consegui abrir o gerador. Confira a internet e recarregue a página.';return}
 montar();painel();tema();enquadrar(true);$('carga').remove()};
 const hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=>S);
