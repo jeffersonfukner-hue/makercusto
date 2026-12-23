@@ -9,7 +9,7 @@ Atualizado em 22/12/2026.
 3. **Ajustar peça** no layout novo.
 4. **Calcular preço**: mandar a peça para a Calculadora com o peso estimado.
 5. Modelos novos: QR code (Wi-Fi, Pix, Instagram), topo de bolo, tag de pet e mala.
-6. Guardar modelos na conta.
+6. **Meus modelos** (dono, 22/12): lista do que a pessoa já fez. Toca em "Elizabeth" e a peça volta como estava. Detalhes abaixo.
 7. Vender o MakerMolde separado do MakerCusto: acesso por produto, endereço próprio e proteção do gerador.
 8. **Alfabeto, o que ficou:** testar "Até 4 mesas por arquivo" no Anycubic Slicer Next (hoje sai 1 por arquivo; a opção existe, em teste).
 9. **Educativo** (dono, 22/12: usar este nome, não "infantil"). Detalhes abaixo.
@@ -21,6 +21,13 @@ Atualizado em 22/12/2026.
     - Peça pronta: nome em qualquer STL, furar, juntar, esticar, dividir a que não cabe na mesa com pinos de encaixe.
 
 Norte do dono: a pessoa pensar "é ali que eu vou", sem caçar arquivo em outro lugar. Tudo se personaliza, estica, aumenta, salva e imprime.
+
+### Meus modelos (dono, 22/12)
+Hoje: cada modelo guarda só o último ajuste, no navegador daquele aparelho. Trocar de aparelho ou limpar o navegador perde. Não usa o banco.
+- **Voltar ao padrão:** botão que devolve o modelo ao começo. O último ajuste continua sendo o que abre.
+- **Lista "Meus modelos":** ao baixar, guardar a configuração (não o arquivo), com nome, data e miniatura. Tocar carrega. Renomear, duplicar e apagar.
+- Ideia do dono: perguntar antes de guardar, para poupar banco. Contraproposta do Claude: a configuração ocupa pouco, então guardar sozinho, avisar "Guardado em Meus modelos" e deixar desfazer. Limite por plano. Logo enviado pesa mais: medir antes.
+- Mesmo banco do MakerCusto, com tabela própria. **Mudança de banco precisa da autorização do dono.** O botão e a lista no aparelho não precisam.
 
 ### Caixas: a segunda parte
 A primeira versão está pronta (22/12/2026, ver DECISOES). Falta imprimir para acertar a folga (0,2 mm de cada lado) e o tamanho médio do chaveiro do dono.
@@ -70,12 +77,14 @@ Quando chegar a vez, o Claude chama a conversa. Nada de código antes.
   - **Por uso:** um pacote pequeno (ex.: 5 usos por R$ 10).
   - **Tudo por mês:** todas as funções à vontade (ex.: R$ 59,90). O pacote pequeno existe também para mostrar que o mês inteiro compensa.
   - Levar para a conversa: preço dos concorrentes, inclusive os geradores grátis do MakerWorld; se cobrar por função complica a escolha e o suporte; se o pacote de usos vence; taxa fixa do meio de pagamento, que pesa em R$ 10; o que o plano do MakerCusto já inclui; licença para vender a peça impressa; mensal, anual ou vitalício.
+  - **MakerCusto em módulos também** (dono, 22/12): só a calculadora com os cálculos guardados, ou mais partes. O que depende um do outro vira pacote. O completo tem preço que faz o módulo sozinho não valer a pena, e ainda dá mais lucro que ele. Quem quiser só um módulo continua comprando.
+  - Um sistema só e um banco só; a venda é que é por módulo.
+- **Nome do produto** (dono, 22/12): "MakerMolde" não está grudando e é difícil de falar. "Maker" pode ficar; "Molde" está em dúvida. Fazer uma rodada de nomes. Até lá, continua MakerMolde. INPI e domínio só depois de escolher.
 
 ## Perguntar ao dono
 - Caneca: o cliente baixa o arquivo para imprimir, ou personaliza e compra a caneca pronta? O que ele pode mudar além do nome?
 - Educativo e Inmetro: trocar a palavra "infantil" não muda a regra. O que costuma contar é a peça ser feita para criança brincar. Quem vende a peça é que responde. Conferir a regra e pôr um aviso curto no app.
 - Repositório público: tornar privado? É o que protege os arquivos dos aros.
-- Nome MakerMolde: consultar INPI e domínio.
 
 ## MakerCusto: depois
 - Levar o padrão de tela do MakerMolde para o sistema inteiro, quando ele estiver validado e se o sócio ainda não tiver feito o layout.
