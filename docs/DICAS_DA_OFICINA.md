@@ -73,3 +73,12 @@ Como usar:
 - Erros no caminho: mudar o tamanho com o conjunto inteiro selecionado distorceu a peça (selecionar só o cilindro); depois de mudar o cilindro, desligar e ligar "Use Surface" para a letra colar de novo; centralizar antes de criar o texto.
 - Conferir: na prévia, a primeira camada das letras tem que sair grudada no aro, sem contorno solto.
 - Falta: foto do antes e do depois.
+
+### 2026-12-24 · Troféu que quebrava na queda: o suporte virou uma peça só, impressa deitada
+- Situação: a testar (`4 Clientes e pedidos/One Voice/Troféu/trofeu-one-voice-v6.3mf`)
+- Tipo sugerido: Peças funcionais (formato caso real). Complementa `peca-mais-resistente` e `folga-de-encaixe`.
+- Caso real: o microfone do troféu se apoiava numa lingueta de 1,5 mm impressa em pé. O encaixe funcionou, mas quebrava com qualquer batida.
+- Causa: seção de uns 4,5 mm² com as camadas atravessadas no sentido da força.
+- Ajustes: suporte único de 7,5 × 6,5 mm, da base até dentro do microfone, impresso deitado e com 100%; travas de 0,07 mm além da folga de 0,15 mm por lado; orelhas e parafusos só de acabamento.
+- Microfone: de 0,12 para 0,16 mm de camada, 4 para 2 paredes, 20% para 10%, reforço só em volta do encaixe, suporte só embaixo da ponta. Estimativa: de 2h25 para cerca de 1h. A confirmar.
+- Falta: foto da peça quebrada e da nova.
