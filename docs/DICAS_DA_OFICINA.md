@@ -38,7 +38,7 @@ Como usar:
 - Ajuste que fechou o branco 100%: fluxo do branco 1,00 e passar ferro só no topo mais alto ("topmost"). Com "top" o tempo foi para 34 min.
 
 ### 2026-12-22 · Fio e sobra de filamento na mesa entre a torre e a peça
-- Situação: impresso (sumiu a sobra; fio fino ainda sai com o maçarico)
+- Situação: a testar (corrigido em 24/12/2026: não há confirmação do dono de que a sobra sumiu; o fio fino sai com o maçarico)
 - Complementa: `fios-stringing` ou `peca-como-torre-de-purga`
 - Caso real: torre de purga longe da peça; na volta, o bico arrastava filamento pela mesa e deixava sobra em cima da base.
 - Ajustes: torre colada na peça (ex.: X 165, Y 115 com a peça no centro) e "sem camadas vazias na torre" (`wipe_tower_no_sparse_layers`).
