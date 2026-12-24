@@ -824,3 +824,7 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Embalagem do chaveiro (22 e 23/12/2026, dono): quantidade até a altura da impressora, divisão sugerida a partir do total e logo da loja na tampa. Arquivo com uma mesa cheia só, com o aviso de quantas vezes imprimir; tampas em outra mesa, se a pessoa quiser.
 - App (23/12/2026, dono): botão "Aa" nos textos livres (inicial maiúscula, todas as iniciais, tudo maiúsculo, tudo minúsculo e voltar), com destaque para o nome da caneca. Nomes de cadastro ficam sem o botão, porque o app já grava em "Título".
 - "Calcular preço" no MakerMolde (23/12/2026): a janela de salvar mostra o peso estimado e manda nome, peso e quantidade para a Calculadora. O peso é conta própria (paredes, topo, base e preenchimento), comparada com o PrusaSlicer em chaveiro, placa, letra, palavra, caixa, peça redonda, alfabeto e aro: diferença de até uns 15%. O tempo continua vindo do fatiador.
+
+## Registros que o sistema ainda não guarda (24/12/2026, dono)
+- Depois: **produto "em desenvolvimento"**, sem custo nem preço. Hoje a ficha exige partes para calcular, e os Achados exigem link. Primeiro caso: caneca nova para latas, em estudo e ainda não modelada. Conceito, tamanho da lata, peso, custo e preço: pendentes.
+- Depois: **compra pendente** (quero comprar, ainda não comprei), fora do Financeiro. Hoje toda compra vira lançamento. Primeiro caso: placa PEI lisa da Kobra X, código S010329, Anycubic Brasil, versão "Kobra S1", R$ 229,00 com frete grátis. Precisa chegar até 2 ou 4/01/2027. Não comprada.

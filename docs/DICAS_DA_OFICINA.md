@@ -55,3 +55,10 @@ Como usar:
 - Caso real: o microfone do troféu leva 1h34 e o encaixe com o conector era a parte que dava problema. Em vez de imprimir tudo para descobrir, o arquivo ganhou uma plate só com os 10 mm de cima do microfone (o garfo) e um conector: 11 min e 1 g.
 - Como fazer: cortar a peça na mesma posição em que ela vai ser impressa (o corte vira a base plana na mesa), manter só a região do encaixe e imprimir junto com a outra peça. Assim o teste sai com a mesma orientação, camada e folga da peça final.
 - Ajustes da peça final que o teste valida: microfone com o garfo para cima e 15° de inclinação (faces do encaixe quase verticais, saem como parede), camada 0,12, suporte em árvore só a partir da mesa embaixo da ponta, interface de 3 camadas e distância de 0,24 mm; conector em pé, sem suporte, 4 paredes, 100%.
+
+## Claude 3D Builds: criar a peça na conversa e baixar o 3MF (sugestão de 24/12/2026, a testar)
+- Título sugerido: "Claude no 3D: crie a peça na conversa e baixe pronta para o fatiador". Tipo: Criar e vender com IA. Complementa o passo 3 (STL com código), não substitui.
+- Quando: peça funcional simples (gancho, suporte, caixa) e você não sabe usar CAD.
+- Passos: 1) pedir "use o 3D Builds" e dizer para que serve, as medidas e o material; 2) "Change" para mudar um ponto, "Parts" para digitar uma medida exata, "Measure" para conferir; 3) "Build it", escolher a impressora e "Download 3MF"; 4) abrir no fatiador e conferir configurações e suportes.
+- Avisos: beta, só nos planos Pro, Max e Ultra; gasta mais do limite que uma conversa comum; botões em inglês; no iPad precisa do iOS 26.2 ou mais novo; os testes de força são estimativa.
+- Fonte: https://support.claude.com/en/articles/19151300 (lida em 24/12/2026). O dono ainda não testou: não publicar antes.

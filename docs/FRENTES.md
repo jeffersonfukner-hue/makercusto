@@ -40,4 +40,5 @@ Chat técnico de impressão do dono (preparo de arquivos, fatiador, Kobra X). Ma
 ## Recados entre frentes
 Pedido de uma frente para a outra. Quem resolver apaga a linha e cita no commit.
 - App → Dicas (21/12/2026, dono: "as dicas não estão muito corretas"): nas dicas "superficie-lisa-relevo" e "topo-liso-ironing", conferir com o que o dono aprovou na impressão em `logos-flamengo-v1-teste.3mf` (clones, Kobra X): Ironing type "Top surfaces" (`top`, não "All top surfaces"), fluxo 10%, espaçamento 0,2 mm, velocidade 60 mm/s; Interface shells ligado; topo 5 camadas / 1 mm; uma parede só no topo; camada 0,18 mm; parede interna 150 e externa 60 mm/s. Valores completos em `docs/PLANO_PERSONALIZADOR.md` (fase 3).
+- App → Dicas (24/12/2026): sugestão nova no fim de `docs/DICAS_DA_OFICINA.md` (Claude 3D Builds), a testar pelo dono. Não publicar antes.
 - Oficina → Dicas (22/12/2026): 5 entradas novas em `docs/DICAS_DA_OFICINA.md` (IA como especialista em preparo, encaixe com nervuras, branco por cima, torre colada, PETG com fluxo baixo). Só virar dica as aprovadas; as "a testar" esperam o dono.
