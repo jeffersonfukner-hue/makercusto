@@ -75,7 +75,7 @@ Como usar:
 - Falta: foto do antes e do depois.
 
 ### 2026-12-24 · Troféu que quebrava na queda: o suporte virou uma peça só, impressa deitada
-- Situação: a testar (`4 Clientes e pedidos/One Voice/Troféu/trofeu-one-voice-v6.3mf`)
+- Situação: a testar (`4 Clientes e pedidos/One Voice/Troféu/trofeu-one-voice.3mf`)
 - Tipo sugerido: Peças funcionais (formato caso real). Complementa `peca-mais-resistente` e `folga-de-encaixe`.
 - Caso real: o microfone do troféu se apoiava numa lingueta de 1,5 mm impressa em pé. O encaixe funcionou, mas quebrava com qualquer batida.
 - Causa: seção de uns 4,5 mm² com as camadas atravessadas no sentido da força.
