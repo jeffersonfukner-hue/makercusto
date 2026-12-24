@@ -6,7 +6,7 @@ Atualizado em 24/12/2026.
 ## Foco (dono, 24/12/2026): vender o MakerCusto com o MakerMolde
 O MakerMolde tem que estar o mais funcional possível. A caneca e a pasta de peças esperam. Ordem:
 1. **Imprimir uma peça de cada modelo** (dono) e corrigir o que aparecer. Enquanto isso não passar, a tela diz "Em construção".
-2. **Meus modelos na conta**, para abrir em outro aparelho: precisa de tabela nova (autorização do dono).
+2. **Aplicar no banco, nesta ordem** (o dono liberou em 24/12; falta confirmar na janela do Supabase): `20261224120000_modelos_makermolde.sql` (Meus modelos na conta) e `20261213020000_lancamento_e_uso_diario.sql` (lançamento como Pro e limites por dia: conferido em 24/12, **nunca foi aplicada**, então hoje o Grátis não tem limite no MakerMolde).
 3. **Cobrança:** conta no Asaas (dono) e o botão Assinar (Claude), ver `docs/PLANO_COBRANCA.md`, seção 7.
 4. **Plano de venda e nome:** conversa com o dono (abaixo).
 5. Página de venda com fotos das peças impressas e vídeo curto. O período de lançamento acaba em 31/01/2027.
@@ -14,7 +14,7 @@ O MakerMolde tem que estar o mais funcional possível. A caneca e a pasta de pe�
 ## MakerMolde: fazer
 1. **Caneca, a segunda parte** (só na conta do dono; não é a hora, dono, 24/12): a caneca inteira, com os arquivos otimizados para imprimir mais rápido. Os aros já estão no layout novo (22/12/2026). Depende das respostas em "Perguntar ao dono". Quando a tela nova passar na impressão, tirar a "Caneca (tela antiga)".
 2. Modelos novos: QR code (Wi-Fi, Pix, Instagram), topo de bolo, tag de pet e mala.
-3. **Meus modelos, o que ficou:** guardar na conta. No aparelho está pronto (24/12/2026).
+3. **Meus modelos na conta:** código pronto (24/12/2026), falta aplicar a tabela.
 4. Vender o MakerMolde separado do MakerCusto: acesso por produto, endereço próprio e proteção do gerador.
 5. **Alfabeto, o que ficou:** testar "Até 4 mesas por arquivo" no Anycubic Slicer Next (hoje sai 1 por arquivo; a opção existe, em teste).
 6. **Educativo** (dono, 22/12: usar este nome, não "infantil"). Detalhes abaixo.
@@ -33,7 +33,7 @@ A primeira versão está pronta (22/12/2026, ver DECISOES). Falta imprimir e abr
 - Textura em peça com alça (hoje só vai o nome). Nome em faixa lisa no meio da textura.
 
 ### Meus modelos na conta
-Pronto: a lista no aparelho (até 200), com abrir, renomear, duplicar, excluir e "Voltar este modelo ao começo". Falta, com tabela própria no banco do MakerCusto: abrir em outro aparelho e limite por plano. A configuração ocupa pouco; imagem e peça da pessoa pesam mais, medir antes. **Mudança de banco precisa da autorização do dono.**
+Código pronto e testado (24/12/2026). Assim que a tabela existir, a lista de cada aparelho sobe sozinha. A decidir com o dono: quantos modelos o Grátis guarda (hoje 200 para todos).
 
 ### Caixas: a segunda parte
 A primeira versão está pronta (22/12/2026, ver DECISOES). Falta imprimir para acertar a folga (0,2 mm de cada lado) e o tamanho médio do chaveiro do dono.

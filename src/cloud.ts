@@ -41,6 +41,7 @@ export type Db = { from: (table: string) => any; rpc?: (fn: string, args?: objec
 const limitMsg = (what: string, max: number, e: { message?: string }, fallback: string) =>
   /^Plano /.test(e.message ?? '') ? e.message! : /limite/i.test(e.message ?? '') ? `Limite de ${max} ${what} na nuvem. Exclua algum.` : fallback
 
+const erroModelos = (e: { code?: string; message?: string }) => Object.assign(new Error('Não foi possível falar com a conta.'), { semTabela: e.code === '42P01' || e.code === 'PGRST205' })
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 // Cliente com id do aparelho (não é da nuvem) vai sem vínculo; o nome fica no pedido.
 const pedidoParaLinha = (p: PedidoDraft) => ({
@@ -920,6 +921,31 @@ export function createCloud(db: Db) {
       async remove(id: string): Promise<void> {
         const { error } = await db.from('perfis_personalizador').delete().eq('id', id)
         if (error) throw new Error('Não foi possível excluir o perfil na nuvem.')
+      },
+    },
+    // Meus modelos do MakerMolde (24/12/2026). A regra de quem vale (a mudança mais nova) fica em public/ferramentas/makermolde/modelos.js.
+    // Enquanto a tabela não existir no banco, o erro leva semTabela e a lista segue só no aparelho.
+    modelosMolde: {
+      async indice(): Promise<{ id: string; mudou: number; excluido: boolean }[]> {
+        const { data, error } = await db.from('modelos_makermolde').select('id, mudou, excluido')
+        if (error) throw erroModelos(error)
+        return data ?? []
+      },
+      async baixar(ids: string[]): Promise<Record<string, unknown>[]> {
+        const { data, error } = await db.from('modelos_makermolde').select('id, modelo, nome, medida, mini, cfg, marca, em, mudou, tem_anexo, fora').in('id', ids)
+        if (error) throw erroModelos(error)
+        return data ?? []
+      },
+      async anexo(id: string): Promise<string | null> {
+        const { data, error } = await db.from('modelos_makermolde').select('anexo').eq('id', id)
+        if (error) throw erroModelos(error)
+        return data?.[0]?.anexo ?? null
+      },
+      /** 'fora': a conta guardou sem a imagem ou a peça, por falta de espaço. 'recusado': o banco não aceita esse modelo; os outros seguem. */
+      async enviar(linha: Record<string, unknown>): Promise<'ok' | 'fora' | 'cheio' | 'recusado'> {
+        const { data, error } = await db.from('modelos_makermolde').upsert(linha, { onConflict: 'user_id,id' }).select('fora')
+        if (error) { if (/Limite de/.test(error.message ?? '')) return 'cheio'; if (error.code === '23514') return 'recusado'; throw erroModelos(error) }
+        return data?.[0]?.fora ? 'fora' : 'ok'
       },
     },
     // Teste guiado (QA): uma linha por item, gravada por upsert. Lida também pelo agente, para saber o que corrigir.

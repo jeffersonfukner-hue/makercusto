@@ -843,3 +843,7 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - "Voltar este modelo ao começo" no fim do painel, também com desfazer.
 - Contas em `modelos.js` (teste: `src/makermolde.modelos.test.js`). O depósito do navegador ficou num lugar só (`deposito`, em `pasta.js`), usado também por "Minha pasta".
 - Conferido no Chrome: os 7 modelos de criar baixam em .3mf e STL. Falta imprimir.
+- **Na conta (24/12/2026):** tabela `modelos_makermolde` (teste: `supabase/rls23.test.ts`). O aparelho continua sendo a primeira cópia; `sincronizar` (em `modelos.js`) iguala com a conta ao abrir a lista e ao guardar. Mudou em dois aparelhos: vale a mudança mais nova. Sem a tabela ou sem internet, tudo segue no aparelho.
+- Imagem, textura e peça vão comprimidas, até 200 KB por modelo e 10 MB por conta, para caber no plano gratuito. Maior que isso, fica só no aparelho em que foi feita, e a tela avisa.
+- A equipe da oficina vê os mesmos modelos. Duas contas no mesmo navegador não se misturam.
+- Mudança no banco: o dono liberou em 24/12/2026 "quando necessária".

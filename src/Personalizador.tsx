@@ -81,16 +81,18 @@ export function Personalizador({ email, dono = false, onPreco }: { email: string
   const atual = modalidadesDe(dono).find((x) => x.chave === modalidade)
   // Perfis na conta: o gerador (na moldura) usa por aqui. Sem conta ou sem nuvem, não aparece a opção de salvar.
   useEffect(() => {
-    const w = window as unknown as { __makercustoPerfis?: unknown }
+    const w = window as unknown as { __makercustoPerfis?: unknown; __makercustoModelos?: unknown }
     const nuvem = cloud
-    if (!nuvem || !email) { delete w.__makercustoPerfis; return }
+    if (!nuvem || !email) { delete w.__makercustoPerfis; delete w.__makercustoModelos; return }
+    // Meus modelos na conta. "conta" separa o que é de cada pessoa quando duas usam o mesmo navegador.
+    w.__makercustoModelos = { conta: email, ...nuvem.modelosMolde }
     w.__makercustoPerfis = {
       listar: (tipo: string) => nuvem.perfisPersonalizador.list(tipo),
       salvar: (tipo: string, nome: string, dados: Record<string, unknown>) => nuvem.perfisPersonalizador.save(tipo, nome, dados),
       excluir: (id: string) => nuvem.perfisPersonalizador.remove(id),
       sugerirNome: nomeSugeridoAro,
     }
-    return () => { delete w.__makercustoPerfis }
+    return () => { delete w.__makercustoPerfis; delete w.__makercustoModelos }
   }, [email])
   if (molde) return <MoldeCheio molde={molde} onPreco={onPreco} />
   return (
