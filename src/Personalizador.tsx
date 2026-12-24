@@ -31,7 +31,7 @@ const FEEDBACK: AssuntoAjuda = {
 }
 
 // Modelos no layout novo: abrem em tela cheia (public/ferramentas/makermolde). Modelo novo = uma linha aqui e em MODELOS da página.
-export type Molde = 'chaveiro' | 'placa' | 'letra' | 'palavra' | 'alfabeto' | 'caixa' | 'redonda' | 'ajustar' | 'caneca'
+export type Molde = 'chaveiro' | 'placa' | 'letra' | 'palavra' | 'alfabeto' | 'caixa' | 'redonda' | 'ajustar' | 'caneca' | 'pasta'
 export const MOLDES: (Atalho & { chave: Molde })[] = [
   { chave: 'chaveiro', nome: 'Chaveiro', sub: 'Com nome, seu logo ou os dois', icone: ICONES.chaveiro, href: '#/personalizador?m=chaveiro' },
   { chave: 'placa', nome: 'Placa de mesa', sub: 'Nome, cargo ou aviso, com pé de encaixe', icone: ICONES.placa, href: '#/personalizador?m=placa' },
@@ -44,7 +44,9 @@ export const MOLDES: (Atalho & { chave: Molde })[] = [
 ]
 // Caneca (22/12/2026, dono): os aros são produto dele, então só a conta do dono vê. A página do MakerMolde confere de novo (__makercustoAros).
 export const MOLDE_CANECA: Atalho & { chave: Molde } = { chave: 'caneca', nome: 'Caneca', sub: 'Aro reto, cônico ou personalizado, com o nome', icone: ICONES.aro, href: '#/personalizador?m=caneca', selo: 'Só você' }
-export const moldesDe = (dono: boolean) => (dono ? [MOLDE_CANECA, ...MOLDES] : MOLDES)
+// Minha pasta (24/12/2026, dono): catálogo dos arquivos que já estão no computador. Página própria (pasta.html), por enquanto só para o dono.
+export const MOLDE_PASTA: Atalho & { chave: Molde } = { chave: 'pasta', nome: 'Minha pasta', sub: 'Veja e organize os STL e 3MF do computador', icone: ICONES.arquivo, href: '#/personalizador?m=pasta', selo: 'Só você' }
+export const moldesDe = (dono: boolean) => (dono ? [MOLDE_PASTA, MOLDE_CANECA, ...MOLDES] : MOLDES)
 export const moldeDoEndereco = (hash: string, dono = false): Molde | null => {
   const p = new URLSearchParams(hash.split('?')[1] ?? '').get('m')
   const m = p === 'redondas' ? 'redonda' : p // endereço antigo
@@ -167,5 +169,5 @@ function MoldeCheio({ molde, onPreco }: { molde: Molde; onPreco?: (p: PecaParaPr
   // Vai antes da moldura aparecer: a página lê isto ao abrir.
   ;(window as unknown as { __makercustoBaixar?: typeof baixarArquivo }).__makercustoBaixar = baixarArquivo
   ;(window as unknown as { __makercustoTema?: typeof trocarTema }).__makercustoTema = trocarTema
-  return createPortal(<iframe key={molde} className="molde-cheio" src={`./ferramentas/makermolde/index.html?v=${import.meta.env.VITE_COMMIT ?? ''}&modelo=${molde}`} title={`${NOME_PERSONALIZADOR}: ${moldesDe(true).find((x) => x.chave === molde)?.nome}`} allow="web-share; fullscreen" />, document.body)
+  return createPortal(<iframe key={molde} className="molde-cheio" src={`./ferramentas/makermolde/${molde === 'pasta' ? 'pasta' : 'index'}.html?v=${import.meta.env.VITE_COMMIT ?? ''}&modelo=${molde}`} title={`${NOME_PERSONALIZADOR}: ${moldesDe(true).find((x) => x.chave === molde)?.nome}`} allow="web-share; fullscreen" />, document.body)
 }

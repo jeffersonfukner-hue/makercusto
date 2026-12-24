@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MakerMolde: Minha pasta</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--chao:light-dark(#dfe5e4,#101417);--papel:light-dark(#fff,#1a1f24);--ink:light-dark(#14171b,#eef1f3);--mudo:light-dark(#56616a,#a3adb5);--linha:light-dark(#dde3e6,#2e363d);--cor:light-dark(#0b7a5e,#2dd4a7);--sobre:light-dark(#fff,#0b1512);--suave:light-dark(#edf2f1,#262d33);--ruim:light-dark(#b3261e,#ff9d8f);--tit:"Space Grotesk",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--chao);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--cor);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#obra{height:36px;background:#f2c230;color:#1b1600;display:flex;align-items:center;justify-content:center;gap:10px;font-size:14px;font-weight:600;position:relative}
+#obra b{font:700 16px var(--tit)}#obra button{position:absolute;left:0;width:44px;height:36px;font-size:20px}
+main{max-width:1320px;margin:auto;padding:16px 16px 90px}
+h1{font:700 26px/1.1 var(--tit);margin:0 0 6px}p{margin:0 0 12px}.mudo{color:var(--mudo);font-size:14px}
+.bt{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--linha);background:var(--papel);font-weight:600}.bt.p{background:var(--cor);color:var(--sobre);border-color:var(--cor)}
+.fila{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#entrada{background:var(--papel);border-radius:16px;padding:24px;max-width:640px;margin:24px auto}
+#barra{position:sticky;top:0;z-index:3;background:var(--chao);padding:8px 0 10px;display:grid;gap:8px}
+#q{flex:1 1 200px;height:44px;border-radius:12px;border:1px solid var(--linha);background:var(--papel);padding:0 14px;font-size:16px}
+#fc,.campo select,.campo input,.campo textarea{height:44px;border-radius:10px;border:1px solid var(--linha);background:var(--papel);padding:0 10px;font-size:16px;max-width:100%}
+#filtros{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}#filtros button{flex:none;min-height:38px;padding:0 12px;border-radius:99px;background:var(--papel);font-size:14px;font-weight:500;color:var(--mudo)}#filtros [aria-pressed=true]{background:var(--ink);color:var(--papel)}
+#grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}
+.card{background:var(--papel);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;border:2px solid transparent}.card.fica{border-color:var(--cor)}.card.sai{opacity:.55}.card.duvida{border-color:#d9a514}
+.ver{display:flex;flex-direction:column;justify-content:flex-start;text-align:left;width:100%;padding:0;flex:1}.foto{aspect-ratio:1;width:100%;flex:none;background:light-dark(#eceef1,#232a30);display:grid;place-items:center;color:var(--mudo);font-size:13px;position:relative;text-align:center}.foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.tx{padding:8px 10px}.tx b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.25;overflow-wrap:anywhere}.tx span{font-size:13px;color:var(--mudo)}
+.dec{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--linha)}.dec button{min-height:44px;font-size:13px;font-weight:600;color:var(--mudo);padding:0 2px}.dec button+button{border-left:1px solid var(--linha)}
+.dec [aria-pressed=true]{background:var(--cor);color:var(--sobre)}.dec [data-d=duvida][aria-pressed=true]{background:#d9a514;color:#1b1600}.dec [data-d=sai][aria-pressed=true]{background:var(--ruim);color:var(--papel)}
+.selo{position:absolute;left:6px;top:6px;background:#1b1600d9;color:#ffe29a;border-radius:6px;padding:2px 7px;font-size:12px;font-weight:600;z-index:1}
+dialog{border:0;border-radius:18px;background:var(--papel);color:var(--ink);padding:0;width:min(900px,calc(100% - 16px));max-height:calc(100dvh - 16px)}dialog::backdrop{background:#0009}
+#det{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#tela{background:light-dark(#eceef1,#232a30);min-height:340px;position:relative;display:grid;place-items:center}#tela img,#tela canvas{width:100%;height:calc(100% - 44px);object-fit:contain;position:absolute;inset:0 0 auto;touch-action:none}#tela{grid-template-rows:minmax(0,1fr) auto}#tela p{position:absolute;bottom:0;left:0;right:0;margin:0;padding:4px 10px;min-height:44px;display:grid;place-items:center;font-size:13px;color:var(--mudo);background:var(--papel);text-align:center}#lado .bt{flex:none}
+#lado{padding:18px;display:grid;gap:12px;align-content:start;overflow:auto}.campo{display:grid;gap:4px;font-size:13px;color:var(--mudo)}.campo>*{color:var(--ink);width:100%}.campo textarea{height:64px;padding:8px 10px;resize:vertical}
+#lado .dec{border:1px solid var(--linha);border-radius:12px;overflow:hidden}#partes{max-height:120px;overflow:auto;font-size:13px;color:var(--mudo);margin:0;padding:0;list-style:none;overflow-wrap:anywhere}#partes button{color:var(--cor);text-align:left;padding:6px 0;min-height:32px}
+#aviso{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--papel);padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;max-width:calc(100% - 32px)}
+@media(max-width:700px){#det{grid-template-columns:minmax(0,1fr)}#tela{min-height:0;aspect-ratio:4/3}#lado{padding:14px}}
+@media(max-width:380px){#grade{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}main{padding-inline:10px}.dec button{font-size:12px}}
+</style>
+</head>
+<body>
+<div id="obra"><button id="sair" type="button" aria-label="Voltar aos modelos">←</button><b>MakerMolde</b>Minha pasta</div>
+<main>
+  <section id="entrada" hidden>
+    <h1>Veja suas peças sem abrir o fatiador</h1>
+    <p>Escolha a pasta onde ficam os seus STL e 3MF. Tudo aparece com foto, e nada sai do seu computador.</p>
+    <p class="mudo" id="exp"></p>
+    <div class="fila" id="ini"></div>
+  </section>
+  <section id="lista" hidden>
+    <h1 id="tit"></h1><p class="mudo" id="conta" role="status"></p>
+    <div id="barra"><div class="fila"><input id="q" type="search" placeholder="Buscar peça" aria-label="Buscar peça"><select id="fc" aria-label="Categoria"></select></div><div id="filtros" role="group" aria-label="Mostrar"></div></div>
+    <div id="grade"></div><div id="fim"></div>
+    <p id="nada" class="mudo" hidden>Nenhuma peça com esse filtro.</p>
+  </section>
+</main>
+<dialog id="jan" aria-labelledby="jn"><div id="det"><div id="tela"></div><div id="lado"></div></div></dialog>
+<div id="aviso" role="status" hidden></div>
+<input id="arqs" type="file" multiple hidden>
+<script src="three.min.js"></script>
+<script src="OrbitControls.js"></script>
+<script type="module">
+import * as P from './pasta.js';
+import { lerArquivo } from './peca.js';
+import { inflateSync, unzipSync, strFromU8 } from '../personalizador/lib/fflate.js';
+const $=i=>document.getElementById(i),pai=(()=>{try{return window.parent!==window&&window.parent.document?window.parent:null}catch{return null}})();
+const el=(t,p={},...f)=>{const e=document.createElement(t);for(const k in p)k in e?e[k]=p[k]:e.setAttribute(k,p[k]);e.append(...f);return e};
+let ta;const avisa=t=>{$('aviso').textContent=t;$('aviso').hidden=false;clearTimeout(ta);ta=setTimeout(()=>$('aviso').hidden=true,4500)};
+$('sair').onclick=()=>{if(pai)pai.location.hash='#/personalizador'};
+if(pai&&pai.MutationObserver){const t=()=>{document.documentElement.dataset.theme=pai.document.documentElement.dataset.tema==='oficina'?'dark':'light'};t();new pai.MutationObserver(t).observe(pai.document.documentElement,{attributes:true,attributeFilter:['data-tema']})}
+
+let raiz=null,arqs=[],cat={},mudou=new Set(),G=[],filtro='falta',mostra=60;
+const FILTROS={falta:['Falta decidir',g=>!g.dec&&!g.rep],tudo:['Todas',g=>!g.rep],fica:['Fica',g=>g.dec==='fica'],duvida:['Em dúvida',g=>g.dec==='duvida'],sai:['Não fica',g=>g.dec==='sai'],rep:['Repetidos',g=>g.rep],marca:['Com marca',g=>g.marca&&!g.rep]};
+
+/* ---- Entrada ---- */
+const podePasta='showDirectoryPicker'in window;
+async function comeca(){const antiga=podePasta?await P.guardado('raiz'):null,b=(t,fn,p)=>el('button',{type:'button',className:'bt'+(p?' p':''),textContent:t,onclick:fn});
+ $('exp').textContent=podePasta?`O Chrome vai perguntar se pode editar a pasta. É só para guardar suas escolhas em um arquivo (${P.ARQ_CATALOGO}). O MakerMolde não move nem apaga nada.`:'Este navegador não deixa abrir uma pasta inteira. Escolha os arquivos, ou use o Chrome no computador. As escolhas ficam guardadas só neste aparelho.';
+ $('ini').replaceChildren(...(antiga?[b(`Continuar em "${antiga.name}"`,()=>abrePasta(antiga),true)]:[]),...(podePasta?[b(antiga?'Escolher outra pasta':'Abrir pasta',async()=>{try{abrePasta(await showDirectoryPicker({id:'makermolde',mode:'readwrite'}))}catch(e){if(e.name!=='AbortError')avisa('Não consegui abrir essa pasta.')}},!antiga)]:[]),b('Escolher arquivos',()=>$('arqs').click(),!podePasta));$('entrada').hidden=false}
+async function abrePasta(h){try{if(await h.requestPermission({mode:'readwrite'})!=='granted'&&await h.requestPermission({mode:'read'})!=='granted')return avisa('Sem a permissão não dá para ver a pasta.');raiz=h;await P.guarda('raiz',h);abre(h.name);arqs=[];cat=await leCatalogo();await varre(h,'');pronto()}
+ catch(e){console.error(e);$('lista').hidden=true;$('entrada').hidden=false;avisa('Não consegui ler essa pasta. O disco está ligado?')}}
+const abre=n=>{$('entrada').hidden=true;$('lista').hidden=false;$('tit').textContent=n;$('conta').textContent='Procurando peças…'};
+async function varre(d,cam){const subs=[];for await(const[n,h]of d.entries()){if(n.startsWith('.'))continue;if(h.kind==='directory')subs.push([h,cam+n+'/']);else if(P.TIPOS.test(n)){arqs.push({nome:n,caminho:(cam+n).normalize('NFC'),pega:()=>h.getFile()});if(arqs.length%100===0)$('conta').textContent=`Procurando peças… ${arqs.length}`}}for(const[h,c]of subs)await varre(h,c)}
+$('arqs').onchange=async()=>{const l=[...$('arqs').files].filter(f=>P.TIPOS.test(f.name));if(!l.length)return avisa('Escolha arquivos .stl ou .3mf.');raiz=null;cat=await P.guardado('catalogo')||{};arqs=l.map(f=>({nome:f.name,caminho:(f.webkitRelativePath||f.name).normalize('NFC'),pega:async()=>f}));abre('Arquivos escolhidos');pronto()};
+async function leCatalogo(){try{const f=await(await raiz.getFileHandle(P.ARQ_CATALOGO)).getFile(),j=JSON.parse(await f.text());return j&&typeof j.pecas==='object'&&j.pecas||{}}catch(e){if(e.name!=='NotFoundError')throw e;return{}}}
+let ts,gravando=Promise.resolve();const salva=()=>{clearTimeout(ts);ts=setTimeout(()=>gravando=gravando.then(grava),500)};
+async function grava(){const m=[...mudou];if(!m.length)return;try{if(!raiz)await P.guarda('catalogo',cat);else{const j=P.juntar({pecas:await leCatalogo()},cat,m),w=await(await raiz.getFileHandle(P.ARQ_CATALOGO,{create:true})).createWritable();await w.write(JSON.stringify(j,null,1));await w.close()}m.forEach(k=>mudou.delete(k))}catch(e){console.error(e);avisa('Não consegui guardar a escolha na pasta. Confira se o disco está ligado.')}}
+addEventListener('beforeunload',e=>{if(mudou.size)e.preventDefault()});
+
+/* ---- Lista ---- */
+const refaz=()=>{G=P.agrupar(arqs,cat).sort((a,b)=>a.nome.localeCompare(b.nome,'pt'))};
+function pronto(){refaz();if(!G.some(FILTROS.falta[1]))filtro='tudo';const u=[...new Set(G.map(g=>g.cat))].sort((a,b)=>P.CATEGORIAS.indexOf(a)-P.CATEGORIAS.indexOf(b));$('fc').replaceChildren(el('option',{value:'',textContent:'Todas as categorias'}),...u.map(c=>el('option',{value:c,textContent:c})));if(!arqs.length)$('conta').textContent='Não achei .stl nem .3mf nesta pasta.';lista()}
+const visiveis=()=>G.filter(g=>FILTROS[filtro][1](g)&&(!$('fc').value||g.cat===$('fc').value)&&(!$('q').value.trim()||P.busca(g,$('q').value.trim())));
+function contas(){const n=G.filter(g=>!g.rep),d=n.filter(g=>g.dec).length;if(arqs.length)$('conta').textContent=`${n.length} peças em ${arqs.length} arquivos. ${d} já decididas.`;$('filtros').replaceChildren(...Object.entries(FILTROS).map(([k,[t,f]])=>el('button',{type:'button',textContent:`${t} ${G.filter(f).length}`,ariaPressed:String(k===filtro),onclick:()=>{filtro=k;mostra=60;lista()}})))}
+function lista(){contas();const v=visiveis();olho.disconnect();fila.length=0;$('grade').replaceChildren(...v.slice(0,mostra).map(cartao));$('nada').hidden=v.length>0;$('fim').hidden=v.length<=mostra}
+new IntersectionObserver(e=>{if(e[0].isIntersecting&&!$('lista').hidden){const v=visiveis(),a=mostra;if(v.length<=a)return;mostra+=60;$('grade').append(...v.slice(a,mostra).map(cartao));$('fim').hidden=v.length<=mostra}},{rootMargin:'600px'}).observe($('fim'));$('fim').style.minHeight='1px';
+$('q').oninput=$('fc').onchange=()=>{mostra=60;lista()};
+const botoes=(g,fn)=>el('div',{className:'dec',role:'group',ariaLabel:'O que fazer com '+g.nome},...Object.entries(P.DECISOES).map(([k,t])=>el('button',{type:'button',textContent:t,'data-d':k,ariaPressed:String(g.dec===k),onclick:()=>fn(k)})));
+function muda(g,o){for(const a of g.itens){cat[a.caminho]={...cat[a.caminho],...o};mudou.add(a.caminho)}Object.assign(g,o);salva()}
+function cartao(g){const f=el('div',{className:'foto'},el('i',{textContent:'Carregando…'})),c=el('article',{className:'card '+g.dec});
+ if(g.marca)f.append(el('span',{className:'selo',textContent:'Marca',title:'Tem marca registrada: só para uso seu'}));
+ const pinta=()=>{c.className='card '+g.dec;c.lastChild.replaceWith(botoes(g,k=>{muda(g,{dec:g.dec===k?'':k});pinta();contas()}))};
+ c.append(el('button',{type:'button',className:'ver',onclick:()=>detalhe(g,()=>{c.querySelector('b').textContent=g.nome;c.querySelector('.tx span').textContent=sub(g);pinta();contas()})},f,el('div',{className:'tx'},el('b',{textContent:g.nome}),el('span',{textContent:sub(g)}))),el('div'));pinta();f.g=g;olho.observe(f);return c}
+const sub=g=>g.cat+(g.itens.length>1?`, ${g.itens.length} arquivos`:'');
+
+/* ---- Fotos: a de dentro do 3MF, ou desenhada aqui para o STL. Ficam guardadas, então da segunda vez é na hora. ---- */
+const fila=[];let trab=0;const olho=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){olho.unobserve(e.target);fila.push(e.target)}anda()},{rootMargin:'300px'});
+const anda=async()=>{while(trab<3&&fila.length){const f=fila.shift();if(!f.isConnected)continue;trab++;poe(f).finally(()=>{trab--;anda()})}};
+async function poe(f){try{const b=await foto(f.g.capa),i=f.querySelector('i');if(!b){i.textContent='Toque para ver';return}const u=URL.createObjectURL(b),m=el('img',{alt:'',src:u});m.onload=()=>URL.revokeObjectURL(u);i.replaceWith(m)}catch(e){console.warn(f.g.capa.caminho,e);f.querySelector('i').textContent='Sem foto'}}
+async function foto(a){const q=await a.pega(),k=`${a.caminho}|${q.size}|${q.lastModified}`,g=await P.guardado(k,'fotos');if(g)return g;let b=null;
+ if(/\.3mf$/i.test(a.nome)){const L=await P.indiceZip(q),e=P.fotoDo3mf(L);if(e){const d=await P.abrirEntrada(q,e,x=>inflateSync(x));b=await reduz(new Blob([d]))}}
+ if(!b){if(q.size>45e6)return null;b=await desenha(await q.arrayBuffer(),a.nome)}if(b)P.guarda(k,b,'fotos');return b}
+async function reduz(b){const i=await createImageBitmap(b),n=Math.min(1,360/Math.max(i.width,i.height)),c=el('canvas',{width:Math.round(i.width*n),height:Math.round(i.height*n)});c.getContext('2d').drawImage(i,0,0,c.width,c.height);i.close();return new Promise(ok=>c.toBlob(ok,'image/webp',.8))}
+const T=window.THREE;let rd=null;
+function cena(l){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(l.pos,3));g.setIndex(new T.BufferAttribute(l.ix,1));g.computeBoundingBox();const c=g.boundingBox.getCenter(new T.Vector3());g.translate(-c.x,-c.y,-c.z);g.computeBoundingSphere();const s=new T.Scene();s.add(new T.Mesh(g,new T.MeshStandardMaterial({color:0x2f8f78,roughness:.65,flatShading:true,side:T.DoubleSide})),new T.HemisphereLight(0xffffff,0x778088,.85));const u=new T.DirectionalLight(0xffffff,.75);u.position.set(-1,-2,3);s.add(u);
+ const R=g.boundingSphere.radius||1,k=new T.PerspectiveCamera(35,1,R/50,R*20);k.up.set(0,0,1);k.position.set(R*1.3,-R*2.6,R*1.8);k.lookAt(0,0,0);return{s,k,R,tam:g.boundingBox.getSize(new T.Vector3()),fim:()=>g.dispose()}}
+async function desenha(buf,nome){const l=lerArquivo(nome,buf,{unzipSync,texto:strFromU8});if(l.erro)return null;if(!rd){rd=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});rd.setSize(320,320)}const c=cena(l);rd.render(c.s,c.k);const b=await new Promise(ok=>rd.domElement.toBlob(ok,'image/webp',.85));c.fim();return b}
+
+/* ---- Uma peça ---- */
+let limpa3d=()=>{};
+function detalhe(g,aoMudar){let atual=g.capa;const lado=$('lado'),campo=(t,e)=>el('label',{className:'campo'},t,e);
+ const decs=()=>{const d=botoes(g,k=>{muda(g,{dec:g.dec===k?'':k});d2.replaceWith(d2=decs());aoMudar()});return d};let d2=decs();
+ const nome=el('input',{value:g.nome,maxLength:80,onchange:()=>{const n=nome.value.trim();if(!n)return nome.value=g.nome;muda(g,g.conj?{conj:n}:{nome:n});g.nome=n;$('jn').textContent=n;aoMudar()}});
+ const sel=(o,v,fn)=>{const s=el('select',{onchange:()=>{fn(s.value);aoMudar()}},...o.map(([k,t])=>el('option',{value:k,textContent:t})));s.value=v;return s},obs=el('textarea',{value:g.obs,maxLength:300,placeholder:'Ex.: usar para o kit de Natal',onchange:()=>muda(g,{obs:obs.value.trim()})});
+ const partes=el('ul',{id:'partes'},...g.itens.map(a=>el('li',{},g.itens.length>1?el('button',{type:'button',textContent:a.caminho,onclick:()=>{atual=a;mostra1(a)}}):a.caminho)));
+ lado.replaceChildren(el('div',{className:'fila',style:'justify-content:space-between;flex-wrap:nowrap'},el('h1',{id:'jn',textContent:g.nome,style:'font-size:20px;overflow-wrap:anywhere'}),el('button',{type:'button',className:'bt',textContent:'Fechar',onclick:()=>$('jan').close()})),
+  d2,campo('Nome em português',nome),campo('Vai para',sel(P.CATEGORIAS.map(c=>[c,c]),g.cat,c=>muda(g,{cat:c}))),campo('Teste de impressão',sel(Object.entries(P.TESTES),g.teste,c=>muda(g,{teste:c}))),campo('Anotação',obs),
+  ...(g.marca?[el('p',{className:'mudo',textContent:'Tem marca registrada: fica só para você e não entra no sistema de outras pessoas.'})]:[]),
+  ...(g.autor||g.lic?[el('p',{className:'mudo',textContent:[g.autor&&'Autor: '+g.autor,g.lic].filter(Boolean).join('. ')})]:[]),...(g.rep?[el('p',{className:'mudo',textContent:'Cópia igual a: '+g.rep})]:[]),partes,
+  el('button',{type:'button',className:'bt p',textContent:'Cortar, esticar ou furar',onclick:async()=>{try{const f=await atual.pega();if(f.size>80e6)return avisa('Esse arquivo passa de 80 MB. Simplifique no fatiador primeiro.');avisa('Levando a peça…');await gravando;await grava();await P.mandar(f.name,await f.arrayBuffer());if(pai)pai.location.hash='#/personalizador?m=ajustar'}catch(e){console.error(e);avisa('Não consegui abrir essa peça.')}}}));
+ mostra1(atual);$('jan').showModal()}
+async function mostra1(a){limpa3d();const t=$('tela'),p=el('p',{textContent:'Abrindo…'});t.replaceChildren(p);const vez=t.vez=Symbol();try{const q=await a.pega(),b=await foto(a);if(t.vez!==vez)return;if(b)t.prepend(el('img',{alt:'',src:URL.createObjectURL(b)}));
+  const em3d=async()=>{p.textContent='Montando em 3D…';await new Promise(r=>setTimeout(r,30));const l=lerArquivo(a.nome,await q.arrayBuffer(),{unzipSync,texto:strFromU8});if(t.vez!==vez)return;if(l.erro){p.textContent=l.erro;return}const c=cena(l),r=new T.WebGLRenderer({antialias:true,alpha:true}),o=new T.OrbitControls(c.k,r.domElement),m=()=>{const w=t.clientWidth,h=t.clientHeight-44;r.setSize(w,h,false);r.setPixelRatio(Math.min(2,devicePixelRatio));c.k.aspect=w/h;c.k.updateProjectionMatrix();r.render(c.s,c.k)};o.addEventListener('change',()=>r.render(c.s,c.k));const ob=new ResizeObserver(m);t.replaceChildren(r.domElement,p);ob.observe(t);m();const n=x=>x.toLocaleString('pt-BR',{maximumFractionDigits:1});p.textContent=`${n(c.tam.x)} x ${n(c.tam.y)} x ${n(c.tam.z)} mm. Arraste para girar.${l.varios?` O arquivo tem ${l.varios} peças; esta é a primeira.`:''}`;limpa3d=()=>{ob.disconnect();o.dispose();c.fim();r.dispose();r.forceContextLoss();limpa3d=()=>{}}};
+  if(/\.stl$/i.test(a.nome)&&q.size<45e6)return em3d();p.textContent='';p.append(el('button',{type:'button',className:'bt',textContent:'Ver em 3D',onclick:()=>em3d().catch(e=>{console.error(e);p.textContent='Não consegui montar em 3D.'})}))}catch(e){console.error(e);p.textContent='Não consegui abrir. O arquivo ainda está na pasta?'}}
+$('jan').addEventListener('close',()=>{limpa3d();$('tela').vez=null});$('jan').addEventListener('click',e=>{if(e.target===$('jan'))$('jan').close()});
+
+if(pai&&!pai.__makercustoAros){$('entrada').hidden=false;$('exp').textContent='Esta área ainda não está liberada para a sua conta.'}else comeca();
+</script>
+</body>
+</html>

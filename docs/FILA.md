@@ -1,7 +1,7 @@
 # Fila de trabalho
 
 O que falta fazer, em ordem. Ideia nova do dono entra no fim, salvo "faça isso primeiro". Feito sai daqui e vai para `docs/DECISOES.md`.
-Atualizado em 23/12/2026.
+Atualizado em 24/12/2026.
 
 ## MakerMolde: fazer
 1. **Caneca, a segunda parte** (só na conta do dono): a caneca inteira, com os arquivos otimizados para imprimir mais rápido. Os aros já estão no layout novo (22/12/2026). Depende das respostas em "Perguntar ao dono". Quando a tela nova passar na impressão, tirar a "Caneca (tela antiga)".
@@ -82,6 +82,13 @@ Quando chegar a vez, o Claude chama a conversa. Nada de código antes.
   - **MakerCusto em módulos também** (dono, 22/12): só a calculadora com os cálculos guardados, ou mais partes. O que depende um do outro vira pacote. O completo tem preço que faz o módulo sozinho não valer a pena, e ainda dá mais lucro que ele. Quem quiser só um módulo continua comprando.
   - Um sistema só e um banco só; a venda é que é por módulo.
 - **Nome do produto** (dono, 22/12): "MakerMolde" não está grudando e é difícil de falar. "Maker" pode ficar; "Molde" está em dúvida. Fazer uma rodada de nomes. Até lá, continua MakerMolde. INPI e domínio só depois de escolher.
+
+## Pedidos de 24/12/2026 (dono)
+- **Organizar a pasta de STL**: catálogo sugerido já está na pasta do dono (nomes em português, categorias, cópias, licenças). Falta ele marcar Fica, Em dúvida ou Não fica em "Minha pasta". Depois, o Claude move e renomeia pela lista aprovada, sem apagar.
+- **Caneca atual, versão limpa**: base refeita sem o cilindro que tapa um logo antigo, na altura do copo novo, com a borda reta padrão. Falta a altura e os diâmetros do copo.
+- **Suporte de bebida multiuso** (latas e garrafinha): uma cor só, sem cola, desenho vazado, com a brincadeira de soltar a lata vazia. Falta escolher o conceito e as medidas.
+- **Faixa lisa atrás do nome** no aro, como opção.
+- Minha pasta para todos: só depois de aprovada pelo dono. Times e marcas nunca vão para o sistema de outras pessoas sem licença.
 
 ## Perguntar ao dono
 - **Sulcos no nome do aro ao fatiar** (dono, 23/12): ao trocar a cor do objeto inteiro no Anycubic Slicer Next aparecem linhas afundadas, diferentes a cada vez. Não reproduziu no PrusaSlicer 2.7.2 nem no OrcaSlicer 2.1.1 e 2.3.1 (perfil Kobra 3, classic e Arachne), e a malha não tem aresta aberta. Falta o projeto (.3mf) salvo pelo fatiador dele. Enquanto isso, usar "Uma cor só" ao salvar.

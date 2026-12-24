@@ -169,6 +169,7 @@ select{font:inherit;font-weight:600;font-size:16px;color:var(--ink);background:v
 import * as Motor from './motor.js';
 import { contornoDaImagem } from './imagem.js';
 import * as Peca from './peca.js';
+import { receber } from './pasta.js';
 import CarregarManifold from '../personalizador/lib/manifold.js';
 import { zipSync, strToU8, unzipSync, strFromU8, gunzipSync } from '../personalizador/lib/fflate.js';
 // Página do MakerMolde. A tela mora aqui; as contas da peça e do arquivo, em motor.js (com teste).
@@ -680,8 +681,9 @@ async function lerImagem(f,inv=false){
   ultimaImg=f;S.imgInv=inv;S.img=q;parteSel=-1;for(const k in S.v)S.v[k].imgCores=[];marcar();V().img=true;refazer();painel();enquadrar(false)}catch(e){console.error(e);avisa('Não consegui abrir essa imagem. Use SVG, PNG ou JPG.')}}
 $('arqImg').onchange=()=>{const f=$('arqImg').files[0];$('arqImg').value='';if(f)lerImagem(f)};
 /* peça redonda da pessoa. Sem filtro de tipo: o iPhone e o iPad não reconhecem .stl e .3mf e deixariam o arquivo apagado na lista. */
-$('arqPeca').onchange=async()=>{const f=$('arqPeca').files[0];$('arqPeca').value='';if(!f)return;if(f.size>80e6)return avisa('Esse arquivo passa de 80 MB e trava o celular. Simplifique a peça no fatiador e envie de novo.');avisa('Lendo a peça…');await respira();
- try{const l=Peca.lerArquivo(f.name,await f.arrayBuffer(),{unzipSync,texto:strFromU8});if(l.erro)return avisa(l.erro);usaPeca(l,f.name);marcar();V().peca='Arquivo';V().dy=0;if(ehAj()){V().passos=[];passoAt=-1}montar();painel();enquadrar(true);guardar();if(l.varios||minhaPeca.melhor||ehAj())avisa(l.varios?`O arquivo tem ${l.varios} peças. Usei a primeira.`:'Peça pronta. Não está em pé? Use "Tombar".')}catch(e){console.error(e);avisa(e.message==='pequena'?'Essa peça é pequena demais para um nome. Ela foi exportada em milímetros?':'Não consegui abrir essa peça. Use .stl ou .3mf.')}};
+$('arqPeca').onchange=()=>{const f=$('arqPeca').files[0];$('arqPeca').value='';if(f)abrePeca(f)};
+async function abrePeca(f){if(f.size>80e6)return avisa('Esse arquivo passa de 80 MB e trava o celular. Simplifique a peça no fatiador e envie de novo.');avisa('Lendo a peça…');await respira();
+ try{const l=Peca.lerArquivo(f.name,await f.arrayBuffer(),{unzipSync,texto:strFromU8});if(l.erro)return avisa(l.erro);usaPeca(l,f.name);marcar();V().peca='Arquivo';V().dy=0;if(ehAj()){V().passos=[];passoAt=-1}montar();painel();enquadrar(true);guardar();if(l.varios||minhaPeca.melhor||ehAj())avisa(l.varios?`O arquivo tem ${l.varios} peças. Usei a primeira.`:'Peça pronta. Não está em pé? Use "Tombar".')}catch(e){console.error(e);avisa(e.message==='pequena'?'Essa peça é pequena demais para um nome. Ela foi exportada em milímetros?':'Não consegui abrir essa peça. Use .stl ou .3mf.')}}
 /* textura da pessoa */
 $('arqTex').onchange=async()=>{const f=$('arqTex').files[0];$('arqTex').value='';if(!f)return;
  try{const u=URL.createObjectURL(f),im=new Image();im.src=u;await im.decode();URL.revokeObjectURL(u);const n=256,c=el('canvas',{width:n,height:n}),x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,n,n);x.drawImage(im,0,0,n,n);
@@ -707,7 +709,8 @@ const inicia=async()=>{S=arruma(S);if(MODELOS[pedida])S.modelo=pedida;lista();
  const pre=[...new Set(['Montserrat','Fredoka',...Object.values(S.v).flatMap(v=>[v.fonte,v.palFonte,...v.linhas.map(l=>l.fonte)])])],ok=await Promise.all(pre.map(carregaFonte));if(!ok.every(Boolean)){$('carga').textContent='Não consegui baixar as letras. Confira a internet e recarregue a página.';return}
  $('mAnt').onclick=()=>{mesaVista--;montar();enquadrar(false)};$('mProx').onclick=()=>{mesaVista++;montar();enquadrar(false)};
  try{W=Motor.vigiar(await CarregarManifold().then(w=>{w.setup();return w}))}catch(e){console.error(e);$('carga').textContent='Não consegui abrir o gerador. Confira a internet e recarregue a página.';return}
-montar();painel();tema();enquadrar(true);$('carga').remove()};
+montar();painel();tema();enquadrar(true);$('carga').remove();
+ if(ehAj()){const p=await receber();if(p)abrePeca(new File([p.dados],p.nome))}};
 const hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=>S);
 const volta=d=>{if(d&&d.v&&MODELOS[d.modelo])S=d;inicia()};
 if(hot&&hot.ready)hot.ready(volta);else volta(hot&&hot.data);

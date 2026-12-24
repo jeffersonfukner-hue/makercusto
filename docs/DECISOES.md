@@ -828,3 +828,9 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 ## Registros que o sistema ainda não guarda (24/12/2026, dono)
 - Depois: **produto "em desenvolvimento"**, sem custo nem preço. Hoje a ficha exige partes para calcular, e os Achados exigem link. Primeiro caso: caneca nova para latas, em estudo e ainda não modelada. Conceito, tamanho da lata, peso, custo e preço: pendentes.
 - Depois: **compra pendente** (quero comprar, ainda não comprei), fora do Financeiro. Hoje toda compra vira lançamento. Primeiro caso: placa PEI lisa da Kobra X, código S010329, Anycubic Brasil, versão "Kobra S1", R$ 229,00 com frete grátis. Precisa chegar até 2 ou 4/01/2027. Não comprada.
+
+## Minha pasta, no MakerMolde (24/12/2026, pedido do dono)
+- Só na conta do dono por enquanto. Página `public/ferramentas/makermolde/pasta.html`; contas em `pasta.js` (teste: `src/makermolde.pasta.test.js`).
+- Abre uma pasta do computador (Chrome e Edge no computador) e mostra cada STL e 3MF com foto: a de dentro do 3MF ou uma desenhada na hora. Nada é enviado. No iPad e no celular, só "Escolher arquivos".
+- As escolhas (fica, em dúvida, não fica, nome, categoria, teste, anotação) ficam em `catalogo-makermolde.json`, dentro da própria pasta. A tela não move nem apaga arquivo.
+- Peça com marca registrada recebe o selo "Marca": uso só do dono.

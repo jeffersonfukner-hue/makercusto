@@ -27,8 +27,8 @@ export default defineConfig({
   }, {
     name: 'carimbo-makermolde', apply: 'build',
     closeBundle() {
-      const pagina = resolve('dist/ferramentas/makermolde/index.html'); if (!existsSync(pagina)) return
-      writeFileSync(pagina, carimbar(readFileSync(pagina, 'utf8'), (arq) => { const f = resolve(dirname(pagina), arq); return existsSync(f) ? createHash('sha1').update(readFileSync(f)).digest('hex').slice(0, 10) : null }))
+      for (const nome of ['index', 'pasta']) { const pagina = resolve(`dist/ferramentas/makermolde/${nome}.html`); if (!existsSync(pagina)) continue
+      writeFileSync(pagina, carimbar(readFileSync(pagina, 'utf8'), (arq) => { const f = resolve(dirname(pagina), arq); return existsSync(f) ? createHash('sha1').update(readFileSync(f)).digest('hex').slice(0, 10) : null })) }
     },
   }],
   define: { 'import.meta.env.VITE_VERSAO': JSON.stringify(quando), 'import.meta.env.VITE_COMMIT': JSON.stringify(commit) },
