@@ -12,7 +12,7 @@ describe('MakerMolde: Minha pasta', () => {
   })
   it('limpa o nome, sugere categoria e reconhece marca', () => {
     expect(nomeLimpo('Dog+Paw_v2 (1).3mf')).toBe('Dog Paw v2'); expect(nomeLimpo('chaveiro-articulado-cruz.3mf')).toBe('Chaveiro articulado cruz')
-    expect(sugerirCategoria('Natal/helixtree.3mf')).toBe('Natal'); expect(sugerirCategoria('x/Heart+Key+Ring+Spinner.3mf')).toBe('Chaveiros'); expect(sugerirCategoria('a/zzz.stl')).toBe('Outros')
+    expect(sugerirCategoria('Natal/helixtree.3mf')).toBe('🎄 Natal'); expect(sugerirCategoria('x/Heart+Key+Ring+Spinner.3mf')).toBe('🔑 Chaveiros'); expect(sugerirCategoria('a/zzz.stl')).toBe('❓ Sem nome')
     expect(temMarca('CANECAS/Grêmio Logo v1')).toBe(true); expect(temMarca('caixa-de-joias')).toBe(false)
     expect(licenca('Standard Digital File License')).toBe('Só uso pessoal'); expect(licenca('BY-NC-SA')).toBe('Não pode vender'); expect(licenca('BY')).toBe('Pode vender com crédito')
   })
@@ -21,6 +21,10 @@ describe('MakerMolde: Minha pasta', () => {
     const g = agrupar(['n/corpo.stl', 'n/tudo.3mf', 'a/cao.3mf', 'b/cao.3mf'].map(a), cat)
     expect(g).toHaveLength(3); expect(g[0]).toMatchObject({ nome: 'Gnomo', cat: 'Natal' }); expect(g[0].capa.caminho).toBe('n/tudo.3mf'); expect(g.filter((x) => x.rep)).toHaveLength(1)
     expect(busca(g[0], 'natál corpo')).toBe(true); expect(busca(g[0], 'carro')).toBe(false)
+  })
+  it('o aviso de venda vem do catálogo ou do nome do arquivo', () => {
+    const [a, b, c] = agrupar(['SEM LICENÇA - Polvo.3mf', 'Flamengo.3mf', 'MARCA - Sonic.3mf'].map((n) => ({ caminho: n, nome: n })), { 'MARCA - Sonic.3mf': { aviso: '', etapa: '1 À venda' } })
+    expect(a).toMatchObject({ nome: 'Polvo', aviso: 'licenca' }); expect(b.aviso).toBe('marca'); expect(c).toMatchObject({ aviso: '', etapa: '1 À venda' })
   })
   it('guardar só mexe no que a pessoa mudou', () => {
     const r = juntar({ pecas: { a: { nome: 'A novo', dec: 'fica' }, b: { nome: 'B' } } }, { a: { nome: 'A velho' }, b: { nome: 'B', dec: 'sai' } }, ['b'])

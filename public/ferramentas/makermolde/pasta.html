@@ -22,15 +22,17 @@ h1{font:700 26px/1.1 var(--tit);margin:0 0 6px}p{margin:0 0 12px}.mudo{color:var
 #entrada{background:var(--papel);border-radius:16px;padding:24px;max-width:640px;margin:24px auto}
 #barra{position:sticky;top:0;z-index:3;background:var(--chao);padding:8px 0 10px;display:grid;gap:8px}
 #q{flex:1 1 200px;height:44px;border-radius:12px;border:1px solid var(--linha);background:var(--papel);padding:0 14px;font-size:16px}
-#fc,.campo select,.campo input,.campo textarea{height:44px;border-radius:10px;border:1px solid var(--linha);background:var(--papel);padding:0 10px;font-size:16px;max-width:100%}
-#filtros{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}#filtros button{flex:none;min-height:38px;padding:0 12px;border-radius:99px;background:var(--papel);font-size:14px;font-weight:500;color:var(--mudo)}#filtros [aria-pressed=true]{background:var(--ink);color:var(--papel)}
+#fd,.campo select,.campo input,.campo textarea{height:44px;border-radius:10px;border:1px solid var(--linha);background:var(--papel);padding:0 10px;font-size:16px;max-width:100%}
+#etapas{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:12px}#etapas button{flex:none;min-height:44px;padding:0 14px;border-radius:12px;background:var(--papel);font-weight:600;font-size:14px}#etapas [aria-pressed=true]{background:var(--ink);color:var(--papel)}
+#tipos{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-bottom:6px}#tipos button{background:var(--papel);border-radius:12px;padding:10px 6px 8px;min-height:92px;font-size:13px;font-weight:600;line-height:1.2;display:grid;justify-items:center;align-content:start;gap:4px;text-align:center;border:2px solid transparent}#tipos i{font-style:normal;font-size:26px;line-height:1.1}#tipos span{color:var(--mudo);font-weight:500}#tipos [aria-pressed=true]{border-color:var(--cor)}
+@media(max-width:700px){#tipos{display:flex;overflow-x:auto;scrollbar-width:none}#tipos button{flex:0 0 100px}}
 #grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}
 .card{background:var(--papel);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;border:2px solid transparent}.card.fica{border-color:var(--cor)}.card.sai{opacity:.55}.card.duvida{border-color:#d9a514}
 .ver{display:flex;flex-direction:column;justify-content:flex-start;text-align:left;width:100%;padding:0;flex:1}.foto{aspect-ratio:1;width:100%;flex:none;background:light-dark(#eceef1,#232a30);display:grid;place-items:center;color:var(--mudo);font-size:13px;position:relative;text-align:center}.foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .tx{padding:8px 10px}.tx b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.25;overflow-wrap:anywhere}.tx span{font-size:13px;color:var(--mudo)}
 .dec{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--linha)}.dec button{min-height:44px;font-size:13px;font-weight:600;color:var(--mudo);padding:0 2px}.dec button+button{border-left:1px solid var(--linha)}
 .dec [aria-pressed=true]{background:var(--cor);color:var(--sobre)}.dec [data-d=duvida][aria-pressed=true]{background:#d9a514;color:#1b1600}.dec [data-d=sai][aria-pressed=true]{background:var(--ruim);color:var(--papel)}
-.selo{position:absolute;left:6px;top:6px;background:#1b1600d9;color:#ffe29a;border-radius:6px;padding:2px 7px;font-size:12px;font-weight:600;z-index:1}
+.selo{position:absolute;left:0;top:0;color:#fff;background:#5b6670;border-radius:0 0 8px 0;padding:3px 9px;font-size:13px;font-weight:600;z-index:1}.selo.licenca{background:#b3401e}.selo.marca{background:#6b45b5}
 dialog{border:0;border-radius:18px;background:var(--papel);color:var(--ink);padding:0;width:min(900px,calc(100% - 16px));max-height:calc(100dvh - 16px)}dialog::backdrop{background:#0009}
 #det{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#tela{background:light-dark(#eceef1,#232a30);min-height:340px;position:relative;display:grid;place-items:center}#tela img,#tela canvas{width:100%;height:calc(100% - 44px);object-fit:contain;position:absolute;inset:0 0 auto;touch-action:none}#tela{grid-template-rows:minmax(0,1fr) auto}#tela p{position:absolute;bottom:0;left:0;right:0;margin:0;padding:4px 10px;min-height:44px;display:grid;place-items:center;font-size:13px;color:var(--mudo);background:var(--papel);text-align:center}#lado .bt{flex:none}
 #lado{padding:18px;display:grid;gap:12px;align-content:start;overflow:auto}.campo{display:grid;gap:4px;font-size:13px;color:var(--mudo)}.campo>*{color:var(--ink);width:100%}.campo textarea{height:64px;padding:8px 10px;resize:vertical}
@@ -51,7 +53,9 @@ dialog{border:0;border-radius:18px;background:var(--papel);color:var(--ink);padd
   </section>
   <section id="lista" hidden>
     <h1 id="tit"></h1><p class="mudo" id="conta" role="status"></p>
-    <div id="barra"><div class="fila"><input id="q" type="search" placeholder="Buscar peça" aria-label="Buscar peça"><select id="fc" aria-label="Categoria"></select></div><div id="filtros" role="group" aria-label="Mostrar"></div></div>
+    <div id="etapas" role="group" aria-label="Etapa"></div>
+    <div id="tipos" role="group" aria-label="Tipo de peça"></div>
+    <div id="barra"><div class="fila"><input id="q" type="search" placeholder="Buscar peça" aria-label="Buscar peça"><select id="fd" aria-label="Mostrar"></select></div></div>
     <div id="grade"></div><div id="fim"></div>
     <p id="nada" class="mudo" hidden>Nenhuma peça com esse filtro.</p>
   </section>
@@ -71,8 +75,8 @@ let ta;const avisa=t=>{$('aviso').textContent=t;$('aviso').hidden=false;clearTim
 $('sair').onclick=()=>{if(pai)pai.location.hash='#/personalizador'};
 if(pai&&pai.MutationObserver){const t=()=>{document.documentElement.dataset.theme=pai.document.documentElement.dataset.tema==='oficina'?'dark':'light'};t();new pai.MutationObserver(t).observe(pai.document.documentElement,{attributes:true,attributeFilter:['data-tema']})}
 
-let raiz=null,arqs=[],cat={},mudou=new Set(),G=[],filtro='falta',mostra=60;
-const FILTROS={falta:['Falta decidir',g=>!g.dec&&!g.rep],tudo:['Todas',g=>!g.rep],fica:['Fica',g=>g.dec==='fica'],duvida:['Em dúvida',g=>g.dec==='duvida'],sai:['Não fica',g=>g.dec==='sai'],rep:['Repetidos',g=>g.rep],marca:['Com marca',g=>g.marca&&!g.rep]};
+let raiz=null,arqs=[],cat={},mudou=new Set(),G=[],filtro='tudo',etapa='',tipo='',mostra=60;
+const FILTROS={tudo:['Todas as peças',g=>!g.rep],falta:['Falta decidir',g=>!g.dec&&!g.rep],fica:['Fica',g=>g.dec==='fica'],duvida:['Em dúvida',g=>g.dec==='duvida'],sai:['Não fica',g=>g.dec==='sai'],vende:['Sem aviso',g=>!g.aviso&&!g.rep],licenca:['Sem licença',g=>g.aviso==='licenca'&&!g.rep],marca:['Com marca',g=>g.aviso==='marca'&&!g.rep],conferir:['Conferir origem',g=>g.aviso==='conferir'&&!g.rep],rep:['Repetidos',g=>g.rep]};
 
 /* ---- Entrada ---- */
 const podePasta='showDirectoryPicker'in window;
@@ -91,16 +95,22 @@ addEventListener('beforeunload',e=>{if(mudou.size)e.preventDefault()});
 
 /* ---- Lista ---- */
 const refaz=()=>{G=P.agrupar(arqs,cat).sort((a,b)=>a.nome.localeCompare(b.nome,'pt'))};
-function pronto(){refaz();if(!G.some(FILTROS.falta[1]))filtro='tudo';const u=[...new Set(G.map(g=>g.cat))].sort((a,b)=>P.CATEGORIAS.indexOf(a)-P.CATEGORIAS.indexOf(b));$('fc').replaceChildren(el('option',{value:'',textContent:'Todas as categorias'}),...u.map(c=>el('option',{value:c,textContent:c})));if(!arqs.length)$('conta').textContent='Não achei .stl nem .3mf nesta pasta.';lista()}
-const visiveis=()=>G.filter(g=>FILTROS[filtro][1](g)&&(!$('fc').value||g.cat===$('fc').value)&&(!$('q').value.trim()||P.busca(g,$('q').value.trim())));
-function contas(){const n=G.filter(g=>!g.rep),d=n.filter(g=>g.dec).length;if(arqs.length)$('conta').textContent=`${n.length} peças em ${arqs.length} arquivos. ${d} já decididas.`;$('filtros').replaceChildren(...Object.entries(FILTROS).map(([k,[t,f]])=>el('button',{type:'button',textContent:`${t} ${G.filter(f).length}`,ariaPressed:String(k===filtro),onclick:()=>{filtro=k;mostra=60;lista()}})))}
+function pronto(){refaz();etapa=G.some(g=>g.etapa==='1 À venda')?'1 À venda':'';tipo='';if(!arqs.length)$('conta').textContent='Não achei .stl nem .3mf nesta pasta.';lista()}
+const naEtapa=g=>FILTROS[filtro][1](g)&&(!etapa||g.etapa===etapa),visiveis=()=>G.filter(g=>naEtapa(g)&&(!tipo||g.cat===tipo)&&(!$('q').value.trim()||P.busca(g,$('q').value.trim())));
+const partido=c=>{const i=c.indexOf(' ');return/^[a-z0-9]/i.test(c)||i<0?['',c]:[c.slice(0,i),c.slice(i+1)]};
+function contas(){const n=G.filter(g=>!g.rep),d=n.filter(g=>g.dec).length;if(arqs.length)$('conta').textContent=`${n.length} peças em ${arqs.length} arquivos. ${d} já decididas.`;
+ const op=(t,q,on,fn)=>el('button',{type:'button',textContent:`${t} ${q}`,ariaPressed:String(on),onclick:()=>{fn();mostra=60;lista()}}),E=[...new Set(G.map(g=>g.etapa).filter(Boolean))].sort();
+ $('etapas').hidden=!E.length;$('etapas').replaceChildren(op('Tudo',G.filter(FILTROS[filtro][1]).length,!etapa,()=>{etapa='';tipo=''}),...E.map(e=>op(e.replace(/^\d+ /,''),G.filter(g=>g.etapa===e&&FILTROS[filtro][1](g)).length,etapa===e,()=>{etapa=e;tipo=''})));
+ const pos=c=>{const i=P.CATEGORIAS.indexOf(c);return i<0?99:i},L=G.filter(naEtapa),C=[...new Set(L.map(g=>g.cat))].sort((a,b)=>pos(a)-pos(b));
+ $('tipos').replaceChildren(...C.map(c=>{const[s,t]=partido(c);return el('button',{type:'button',ariaPressed:String(tipo===c),onclick:()=>{tipo=tipo===c?'':c;mostra=60;lista()}},el('i',{textContent:s,'aria-hidden':'true'}),t,el('span',{textContent:L.filter(g=>g.cat===c).length}))}));
+ $('fd').replaceChildren(...Object.entries(FILTROS).map(([k,[t,f]])=>el('option',{value:k,textContent:`${t} (${G.filter(f).length})`})));$('fd').value=filtro}
 function lista(){contas();const v=visiveis();olho.disconnect();fila.length=0;$('grade').replaceChildren(...v.slice(0,mostra).map(cartao));$('nada').hidden=v.length>0;$('fim').hidden=v.length<=mostra}
 new IntersectionObserver(e=>{if(e[0].isIntersecting&&!$('lista').hidden){const v=visiveis(),a=mostra;if(v.length<=a)return;mostra+=60;$('grade').append(...v.slice(a,mostra).map(cartao));$('fim').hidden=v.length<=mostra}},{rootMargin:'600px'}).observe($('fim'));$('fim').style.minHeight='1px';
-$('q').oninput=$('fc').onchange=()=>{mostra=60;lista()};
+$('q').oninput=()=>{mostra=60;lista()};$('fd').onchange=()=>{filtro=$('fd').value;etapa='';tipo='';mostra=60;lista()};
 const botoes=(g,fn)=>el('div',{className:'dec',role:'group',ariaLabel:'O que fazer com '+g.nome},...Object.entries(P.DECISOES).map(([k,t])=>el('button',{type:'button',textContent:t,'data-d':k,ariaPressed:String(g.dec===k),onclick:()=>fn(k)})));
 function muda(g,o){for(const a of g.itens){cat[a.caminho]={...cat[a.caminho],...o};mudou.add(a.caminho)}Object.assign(g,o);salva()}
 function cartao(g){const f=el('div',{className:'foto'},el('i',{textContent:'Carregando…'})),c=el('article',{className:'card '+g.dec});
- if(g.marca)f.append(el('span',{className:'selo',textContent:'Marca',title:'Tem marca registrada: só para uso seu'}));
+ if(g.aviso)f.append(el('span',{className:'selo '+g.aviso,textContent:P.AVISOS[g.aviso][0]}));
  const pinta=()=>{c.className='card '+g.dec;c.lastChild.replaceWith(botoes(g,k=>{muda(g,{dec:g.dec===k?'':k});pinta();contas()}))};
  c.append(el('button',{type:'button',className:'ver',onclick:()=>detalhe(g,()=>{c.querySelector('b').textContent=g.nome;c.querySelector('.tx span').textContent=sub(g);pinta();contas()})},f,el('div',{className:'tx'},el('b',{textContent:g.nome}),el('span',{textContent:sub(g)}))),el('div'));pinta();f.g=g;olho.observe(f);return c}
 const sub=g=>g.cat+(g.itens.length>1?`, ${g.itens.length} arquivos`:'');
@@ -126,8 +136,8 @@ function detalhe(g,aoMudar){let atual=g.capa;const lado=$('lado'),campo=(t,e)=>e
  const sel=(o,v,fn)=>{const s=el('select',{onchange:()=>{fn(s.value);aoMudar()}},...o.map(([k,t])=>el('option',{value:k,textContent:t})));s.value=v;return s},obs=el('textarea',{value:g.obs,maxLength:300,placeholder:'Ex.: usar para o kit de Natal',onchange:()=>muda(g,{obs:obs.value.trim()})});
  const partes=el('ul',{id:'partes'},...g.itens.map(a=>el('li',{},g.itens.length>1?el('button',{type:'button',textContent:a.caminho,onclick:()=>{atual=a;mostra1(a)}}):a.caminho)));
  lado.replaceChildren(el('div',{className:'fila',style:'justify-content:space-between;flex-wrap:nowrap'},el('h1',{id:'jn',textContent:g.nome,style:'font-size:20px;overflow-wrap:anywhere'}),el('button',{type:'button',className:'bt',textContent:'Fechar',onclick:()=>$('jan').close()})),
-  d2,campo('Nome em português',nome),campo('Vai para',sel(P.CATEGORIAS.map(c=>[c,c]),g.cat,c=>muda(g,{cat:c}))),campo('Teste de impressão',sel(Object.entries(P.TESTES),g.teste,c=>muda(g,{teste:c}))),campo('Anotação',obs),
-  ...(g.marca?[el('p',{className:'mudo',textContent:'Tem marca registrada: fica só para você e não entra no sistema de outras pessoas.'})]:[]),
+  d2,campo('Nome em português',nome),campo('Tipo',sel([...new Set([...P.CATEGORIAS,g.cat])].map(c=>[c,c]),g.cat,c=>muda(g,{cat:c}))),campo('Teste de impressão',sel(Object.entries(P.TESTES),g.teste,c=>muda(g,{teste:c}))),campo('Anotação',obs),
+  ...(g.aviso?[el('p',{className:'mudo',textContent:{licenca:'Sem licença de venda: fale com o autor antes de anunciar.',marca:'Tem marca registrada: fica só para você e não entra no sistema de outras pessoas.',conferir:'O arquivo não diz quem fez. Descubra a origem antes de vender.'}[g.aviso]})]:[]),
   ...(g.autor||g.lic?[el('p',{className:'mudo',textContent:[g.autor&&'Autor: '+g.autor,g.lic].filter(Boolean).join('. ')})]:[]),...(g.rep?[el('p',{className:'mudo',textContent:'Cópia igual a: '+g.rep})]:[]),partes,
   el('button',{type:'button',className:'bt p',textContent:'Cortar, esticar ou furar',onclick:async()=>{try{const f=await atual.pega();if(f.size>80e6)return avisa('Esse arquivo passa de 80 MB. Simplifique no fatiador primeiro.');avisa('Levando a peça…');await gravando;await grava();await P.mandar(f.name,await f.arrayBuffer());if(pai)pai.location.hash='#/personalizador?m=ajustar'}catch(e){console.error(e);avisa('Não consegui abrir essa peça.')}}}));
  mostra1(atual);$('jan').showModal()}

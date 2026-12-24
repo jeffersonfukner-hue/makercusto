@@ -834,3 +834,4 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Abre uma pasta do computador (Chrome e Edge no computador) e mostra cada STL e 3MF com foto: a de dentro do 3MF ou uma desenhada na hora. Nada é enviado. No iPad e no celular, só "Escolher arquivos".
 - As escolhas (fica, em dúvida, não fica, nome, categoria, teste, anotação) ficam em `catalogo-makermolde.json`, dentro da própria pasta. A tela não move nem apaga arquivo.
 - Peça com marca registrada recebe o selo "Marca": uso só do dono.
+- Organização das peças (24/12/2026, dono): a pasta diz a etapa (À venda, Próximas a vender, Falta licença, Clientes e pedidos, Só meu, Arquivo, Artes e fontes); dentro dela, o tipo da peça com um símbolo; o aviso de venda (SEM LICENÇA, MARCA, CONFERIR) fica no começo do nome do arquivo. "Minha pasta" lê isso do catálogo e mostra etapa, tipo e selo.

@@ -3,7 +3,11 @@
 // Teste: src/makermolde.pasta.test.js
 export const ARQ_CATALOGO = 'catalogo-makermolde.json';
 export const TIPOS = /\.(3mf|stl)$/i;
-export const CATEGORIAS = ['Canecas e copos', 'Chaveiros', 'Times e marcas', 'Natal', 'Religioso', 'Troféus', 'Brinquedos', 'Personagens e temas', 'Decoração', 'Casa e cozinha', 'Organização e suportes', 'Oficina e impressora', 'Letras e placas', 'Clientes e pedidos', 'Testes', 'Outros'];
+// Tipo da peça, com um símbolo para reconhecer de relance. São os mesmos nomes das pastas (24/12/2026, dono).
+export const CATEGORIAS = ['🔑 Chaveiros', '🐙 Articulados', '🎲 Brinquedos e antiestresse', '🚀 Lançadores e voadores', '🍺 Canecas e porta-latas', '🧲 Suportes', '📦 Caixas e organizadores', '🖼️ Quadros e placas', '🌿 Vasos e decoração', '🍪 Cozinha e casa', '🎄 Natal', '🙏 Religioso', '🏆 Troféus', '⚽ Times', '🎬 Personagens', '👤 Clientes', '🔧 Oficina', '🧪 Testes', '💡 Meus projetos', '🏠 Pessoal', '❓ Sem nome', '🗄️ Arquivo'];
+/** Aviso de venda, lido do catálogo ou do começo do nome do arquivo. */
+export const AVISOS = { licenca: ['Sem licença', /^SEM LICENÇA - /], marca: ['Marca', /^MARCA - /], conferir: ['Conferir origem', /^CONFERIR - /] };
+export const avisoDoNome = (n) => Object.keys(AVISOS).find((k) => AVISOS[k][1].test(n.normalize('NFC'))) || '';
 export const DECISOES = { fica: 'Fica', duvida: 'Em dúvida', sai: 'Não fica' };
 export const TESTES = { '': 'Ainda não testei', bom: 'Imprimiu bem', ajustar: 'Precisa de ajuste' };
 
@@ -13,16 +17,16 @@ const MARCAS = /flamengo|adidas|\bcrf\b|corinth?ian|palmeiras|palestra|\bsantos\
 export const temMarca = (s) => MARCAS.test(semAcento(s).replace(/[_+]/g, ' '));
 
 const REGRAS = [
-  ['Clientes e pedidos', /(^|\/)(clientes|pedidos|personalizados)\//], ['Testes', /(^|\/)(testes?( de impress\w*)?|_testes|torre de purga[^/]*)\/|ironing|anel-teste/],
-  ['Canecas e copos', /caneca|koozie|camisinha|copo|\bmug\b|\baro-|emblema/], ['Natal', /natal|christmas|snowman|presepio|gnom|twistm|helix.?tree/], ['Religioso', /religios|jesus|maria\b|holy|senhora|aparecida|cruz\b|rogai|ore\b.*confie|noe\b/],
-  ['Troféus', /trofe|trophy/], ['Times e marcas', /times? de futebol|flamengo|campeonato/], ['Chaveiros', /chaveiro|keychain|key.?ring|llavero/], ['Brinquedos', /brinquedo|infantil|fidget|flexi|articulad|\btoy/],
-  ['Personagens e temas', /tematicos|star wars|\bgta|harry|stranger|pokemon/], ['Oficina e impressora', /utilitario|filament|marcenaria|furadeira|esquadro|kobra|spool|glue|\bpoop/], ['Letras e placas', /letras|\bsign\b|placa/],
-  ['Decoração', /decora|vaso|vase|planter|flower|incens|litho/], ['Organização e suportes', /suporte|holder|organizador|stand|porta|cable|cabo|bandeja|acessorio/], ['Casa e cozinha', /utensilio|bolacha|cookie|bottle|garrafa|coaster|towel/],
+  ['👤 Clientes', /(^|\/)(clientes|pedidos|personalizados)\//], ['🧪 Testes', /(^|\/)(testes?( de impress\w*)?|_testes|torre de purga[^/]*)\/|ironing|anel-teste/],
+  ['🍺 Canecas e porta-latas', /caneca|koozie|camisinha|copo|\bmug\b|\baro-|emblema/], ['🎄 Natal', /natal|christmas|snowman|presepio|gnom|twistm|helix.?tree/], ['🙏 Religioso', /religios|jesus|maria\b|holy|senhora|aparecida|cruz\b|rogai|ore\b.*confie|noe\b/],
+  ['🏆 Troféus', /trofe|trophy/], ['⚽ Times', /times? de futebol|flamengo|campeonato/], ['🔑 Chaveiros', /chaveiro|keychain|key.?ring|llavero/], ['🐙 Articulados', /articulad|flexi/], ['🎲 Brinquedos e antiestresse', /brinquedo|infantil|fidget|\btoy/],
+  ['🎬 Personagens', /tematicos|star wars|\bgta|harry|stranger|pokemon/], ['🔧 Oficina', /utilitario|filament|marcenaria|furadeira|esquadro|kobra|spool|glue|\bpoop/], ['🖼️ Quadros e placas', /letras|\bsign\b|placa/],
+  ['🌿 Vasos e decoração', /decora|vaso|vase|planter|flower|incens|litho/], ['🧲 Suportes', /suporte|holder|organizador|stand|porta|cable|cabo|bandeja|acessorio/], ['🍪 Cozinha e casa', /utensilio|bolacha|cookie|bottle|garrafa|coaster|towel/],
 ];
-export const sugerirCategoria = (caminho) => { const c = semAcento(caminho).replace(/[_+]/g, ' '); return (REGRAS.find(([, r]) => r.test(c)) || ['Outros'])[0]; };
+export const sugerirCategoria = (caminho) => { const c = semAcento(caminho).replace(/[_+]/g, ' '); return (REGRAS.find(([, r]) => r.test(c)) || ['❓ Sem nome'])[0]; };
 /** Nome legível a partir do arquivo: "Dog+Paw_v2 (1).3mf" vira "Dog Paw v2". */
 export function nomeLimpo(arquivo) {
-  const n = arquivo.replace(/(\.(3mf|stl|step))+$/i, '').replace(/[_+]+/g, ' ').replace(/\s*\(\d+\)$/, '').replace(/^obj \d+ /i, '').replace(/([a-zà-ú\d])-(?=[a-zà-ú\d])/gi, '$1 ').replace(/\s+/g, ' ').trim();
+  const n = arquivo.normalize('NFC').replace(/^(SEM LICENÇA|MARCA|CONFERIR) - /, '').replace(/(\.(3mf|stl|step))+$/i, '').replace(/[_+]+/g, ' ').replace(/\s*\(\d+\)$/, '').replace(/^obj \d+ /i, '').replace(/([a-zà-ú\d])-(?=[a-zà-ú\d])/gi, '$1 ').replace(/\s+/g, ' ').trim();
   return n ? n[0].toUpperCase() + n.slice(1) : arquivo;
 }
 export const licenca = (l) => (!l ? '' : /exclusive/i.test(l) ? 'Só uso pessoal (MakerWorld)' : /standard digital/i.test(l) ? 'Só uso pessoal' : /nc/i.test(l) ? 'Não pode vender' : /cc0/i.test(l) ? 'Livre' : /^(cc )?by(-sa|-nd)?$/i.test(l.trim()) ? 'Pode vender com crédito' : l.slice(0, 40));
@@ -53,9 +57,9 @@ export function agrupar(arqs, cat) {
   const G = new Map();
   for (const a of arqs) { const c = cat[a.caminho] || {}, k = c.conj ? 'c:' + c.conj : a.caminho, g = G.get(k); if (g) g.itens.push(a); else G.set(k, { id: k, conj: c.conj || '', itens: [a] }); }
   return [...G.values()].map((g) => { const capa = g.itens.find((a) => cat[a.caminho]?.capa) || g.itens.find((a) => /\.3mf$/i.test(a.caminho)) || g.itens[0], c = cat[capa.caminho] || {};
-    return { ...g, capa, nome: g.conj || c.nome || nomeLimpo(capa.nome), cat: c.cat || sugerirCategoria(capa.caminho), dec: c.dec || '', teste: c.teste || '', obs: c.obs || '', autor: c.autor || '', lic: c.lic || '', rep: g.itens.every((a) => cat[a.caminho]?.rep) ? c.rep : '', marca: c.marca ?? temMarca(capa.caminho + ' ' + (c.nome || '')) }; });
+    return { ...g, capa, nome: g.conj || c.nome || nomeLimpo(capa.nome), cat: c.cat || sugerirCategoria(capa.caminho), dec: c.dec || '', teste: c.teste || '', obs: c.obs || '', autor: c.autor || '', lic: c.lic || '', rep: g.itens.every((a) => cat[a.caminho]?.rep) ? c.rep : '', etapa: c.etapa || '', aviso: c.aviso ?? (avisoDoNome(capa.nome) || (temMarca(capa.caminho + ' ' + (c.nome || '')) ? 'marca' : '')) }; });
 }
-export const busca = (g, q) => { const t = semAcento(`${g.nome} ${g.cat} ${g.obs} ${g.autor} ${g.itens.map((a) => a.caminho).join(' ')}`); return semAcento(q).split(/\s+/).every((p) => t.includes(p)); };
+export const busca = (g, q) => { const t = semAcento(`${g.nome} ${g.cat} ${g.obs} ${g.autor} ${g.aviso ? AVISOS[g.aviso][0] : ''} ${g.itens.map((a) => a.caminho).join(' ')}`); return semAcento(q).split(/\s+/).every((p) => t.includes(p)); };
 
 /* Guardado neste navegador: a pasta escolhida, as fotos prontas e a peça a caminho da tela Ajustar. */
 let banco = null;
