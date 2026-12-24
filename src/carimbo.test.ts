@@ -8,5 +8,5 @@ import { carimbar } from '../vite.config'
 it('todo .js da página do MakerMolde leva o código da versão no endereço', () => {
   const pagina = resolve('public/ferramentas/makermolde/index.html'), vistos: string[] = []
   const html = carimbar(readFileSync(pagina, 'utf8'), (a) => { vistos.push(a); return existsSync(resolve(dirname(pagina), a)) ? 'abc' : null })
-  for (const a of ['./motor.js', './peca.js', './imagem.js', './aros.js', 'texturas.js', 'three.min.js', '../personalizador/lib/manifold.js']) { expect(vistos).toContain(a); expect(html).toContain(`${a}?v=abc`) }
+  for (const a of ['./motor.js', './peca.js', './imagem.js', './aros.js', './modelos.js', './pasta.js', 'texturas.js', 'three.min.js', '../personalizador/lib/manifold.js']) { expect(vistos).toContain(a); expect(html).toContain(`${a}?v=abc`) }
 })

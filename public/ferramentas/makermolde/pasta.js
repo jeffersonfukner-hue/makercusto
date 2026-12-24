@@ -62,11 +62,20 @@ export function agrupar(arqs, cat) {
 export const busca = (g, q) => { const t = semAcento(`${g.nome} ${g.cat} ${g.obs} ${g.autor} ${g.aviso ? AVISOS[g.aviso][0] : ''} ${g.itens.map((a) => a.caminho).join(' ')}`); return semAcento(q).split(/\s+/).every((p) => t.includes(p)); };
 
 /* Guardado neste navegador: a pasta escolhida, as fotos prontas e a peça a caminho da tela Ajustar. */
-let banco = null;
-const abre = () => (banco ??= new Promise((ok, no) => { const r = indexedDB.open('makermolde-pasta', 1); r.onupgradeneeded = () => { r.result.createObjectStore('geral'); r.result.createObjectStore('fotos'); }; r.onsuccess = () => ok(r.result); r.onerror = () => { banco = null; no(r.error); }; }));
-const pede = async (loja, modo, fn) => { try { const b = await abre(); return await new Promise((ok, no) => { const r = fn(b.transaction(loja, modo).objectStore(loja)); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); } catch { return undefined; } };
-export const guardado = (k, loja = 'geral') => pede(loja, 'readonly', (s) => s.get(k));
-export const guarda = (k, v, loja = 'geral') => pede(loja, 'readwrite', (s) => (v === undefined ? s.delete(k) : s.put(v, k)));
+/** Depósito no navegador (IndexedDB) com uma ou mais lojas. Sem espaço ou sem permissão, tudo devolve undefined e a tela segue. */
+export function deposito(nome, lojas) {
+  let banco = null;
+  const abre = () => (banco ??= new Promise((ok, no) => { const r = indexedDB.open(nome, 1); r.onupgradeneeded = () => lojas.forEach((l) => r.result.createObjectStore(l)); r.onsuccess = () => ok(r.result); r.onerror = () => { banco = null; no(r.error); }; }));
+  const pede = async (loja, modo, fn) => { try { const b = await abre(); return await new Promise((ok, no) => { const t = b.transaction(loja, modo), r = fn(t.objectStore(loja)); t.oncomplete = () => ok(r.result); t.onabort = t.onerror = () => no(t.error); }); } catch { return undefined; } };
+  return {
+    le: (k, loja = lojas[0]) => pede(loja, 'readonly', (s) => s.get(k)),
+    poe: (k, v, loja = lojas[0]) => pede(loja, 'readwrite', (s) => (v === undefined ? s.delete(k) : s.put(v, k))),
+    todos: (loja = lojas[0]) => pede(loja, 'readonly', (s) => s.getAll()),
+  };
+}
+const geral = deposito('makermolde-pasta', ['geral', 'fotos']);
+export const guardado = geral.le;
+export const guarda = geral.poe;
 /** Peça mandada para a tela Ajustar. Vale por um minuto, para não reabrir sozinha depois. */
 export const mandar = (nome, dados) => guarda('passe', { nome, dados, em: Date.now() });
 export async function receber() { const p = await guardado('passe'); if (!p) return null; await guarda('passe', undefined); return Date.now() - p.em < 60000 ? p : null; }

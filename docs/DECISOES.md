@@ -835,3 +835,11 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - As escolhas (fica, em dúvida, não fica, nome, categoria, teste, anotação) ficam em `catalogo-makermolde.json`, dentro da própria pasta. A tela não move nem apaga arquivo.
 - Peça com marca registrada recebe o selo "Marca": uso só do dono.
 - Organização das peças (24/12/2026, dono): a pasta diz a etapa (À venda, Próximas a vender, Falta licença, Clientes e pedidos, Só meu, Arquivo, Artes e fontes); dentro dela, o tipo da peça com um símbolo; o aviso de venda (SEM LICENÇA, MARCA, CONFERIR) fica no começo do nome do arquivo. "Minha pasta" lê isso do catálogo e mostra etapa, tipo e selo.
+
+## Meus modelos no MakerMolde (24/12/2026)
+- Foco do dono: vender o MakerCusto com o MakerMolde, com o MakerMolde o mais funcional possível. Caneca e pasta de peças esperam.
+- Ao baixar, a configuração é guardada sozinha neste aparelho (IndexedDB `makermolde-modelos`): textos, medidas, cores, lista de nomes e, quando usados, a imagem, a textura e a peça da pessoa. Não guarda o arquivo gerado. Também dá para guardar sem baixar.
+- Lista em "Meus modelos" (menu de modelos e tela de entrada), com miniatura, abrir, renomear, duplicar e excluir. Até 200; cheio, avisa e não apaga nada. Configuração igual não repete. Abrir pode ser desfeito.
+- "Voltar este modelo ao começo" no fim do painel, também com desfazer.
+- Contas em `modelos.js` (teste: `src/makermolde.modelos.test.js`). O depósito do navegador ficou num lugar só (`deposito`, em `pasta.js`), usado também por "Minha pasta".
+- Conferido no Chrome: os 7 modelos de criar baixam em .3mf e STL. Falta imprimir.

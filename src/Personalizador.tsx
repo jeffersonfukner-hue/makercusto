@@ -31,7 +31,7 @@ const FEEDBACK: AssuntoAjuda = {
 }
 
 // Modelos no layout novo: abrem em tela cheia (public/ferramentas/makermolde). Modelo novo = uma linha aqui e em MODELOS da página.
-export type Molde = 'chaveiro' | 'placa' | 'letra' | 'palavra' | 'alfabeto' | 'caixa' | 'redonda' | 'ajustar' | 'caneca' | 'pasta'
+export type Molde = 'chaveiro' | 'placa' | 'letra' | 'palavra' | 'alfabeto' | 'caixa' | 'redonda' | 'ajustar' | 'caneca' | 'pasta' | 'meus'
 export const MOLDES: (Atalho & { chave: Molde })[] = [
   { chave: 'chaveiro', nome: 'Chaveiro', sub: 'Com nome, seu logo ou os dois', icone: ICONES.chaveiro, href: '#/personalizador?m=chaveiro' },
   { chave: 'placa', nome: 'Placa de mesa', sub: 'Nome, cargo ou aviso, com pé de encaixe', icone: ICONES.placa, href: '#/personalizador?m=placa' },
@@ -41,6 +41,7 @@ export const MOLDES: (Atalho & { chave: Molde })[] = [
   { chave: 'caixa', nome: 'Caixa', sub: 'Na medida do que vai dentro, para guardar ou embalar', icone: ICONES.caixa, href: '#/personalizador?m=caixa' },
   { chave: 'redonda', nome: 'Peça redonda', sub: 'Nome em volta de base de troféu, pote ou da sua peça', icone: ICONES.aro, href: '#/personalizador?m=redonda' },
   { chave: 'ajustar', nome: 'Ajustar peça', sub: 'Cortar, esticar, furar ou aumentar um STL seu', icone: ICONES.ajustar, href: '#/personalizador?m=ajustar' },
+  { chave: 'meus', nome: 'Meus modelos', sub: 'O que você já fez, para abrir de novo como estava', icone: ICONES.produtos, href: '#/personalizador?m=meus' },
 ]
 // Caneca (22/12/2026, dono): os aros são produto dele, então só a conta do dono vê. A página do MakerMolde confere de novo (__makercustoAros).
 export const MOLDE_CANECA: Atalho & { chave: Molde } = { chave: 'caneca', nome: 'Caneca', sub: 'Aro reto, cônico ou personalizado, com o nome', icone: ICONES.aro, href: '#/personalizador?m=caneca', selo: 'Só você' }
