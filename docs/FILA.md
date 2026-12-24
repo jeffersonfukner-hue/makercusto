@@ -84,7 +84,7 @@ Quando chegar a vez, o Claude chama a conversa. Nada de código antes.
 - **Nome do produto** (dono, 22/12): "MakerMolde" não está grudando e é difícil de falar. "Maker" pode ficar; "Molde" está em dúvida. Fazer uma rodada de nomes. Até lá, continua MakerMolde. INPI e domínio só depois de escolher.
 
 ## Pedidos de 24/12/2026 (dono)
-- **Pasta de STL**: organizada em 24/12/2026 (7 etapas e, dentro, o tipo da peça). Falta abrir os 21 zips em "3 Falta licença", conferir a origem das peças "CONFERIR" e aplicar o que o dono marcar em "Minha pasta".
+- **Pasta de STL**: organizada em 24/12/2026 (7 etapas e, dentro, o tipo da peça). Os 21 zips fechados foram abertos no mesmo dia. Falta conferir a origem das peças "CONFERIR" e aplicar o que o dono marcar em "Minha pasta".
 - **Caneca atual, versão limpa**: base refeita sem o cilindro que tapa um logo antigo, na altura do copo novo, com a borda reta padrão. Falta a altura e os diâmetros do copo.
 - **Suporte de bebida multiuso** (latas e garrafinha): uma cor só, sem cola, desenho vazado, com a brincadeira de soltar a lata vazia. Falta escolher o conceito e as medidas.
 - **Faixa lisa atrás do nome** no aro, como opção.
