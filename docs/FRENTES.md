@@ -29,8 +29,9 @@ Versão nova das telas, para o app poder ser vendido a quem não é técnico. Ab
 4. Ler "Pedidos para o app" em `src/lab/NOTAS.md` e contar ao dono o que foi pedido.
 O deploy continua manual, feito pelo dono.
 
-## Frente Oficina (projeto Vovô do 3D, desde 22/12/2026)
-Chat técnico de impressão do dono (preparo de arquivos, fatiador, Kobra X). Manda aprendizados para virar dica.
+## Frente Oficina (desde 24/12/2026, dentro do projeto MakerCusto; antes, projeto Vovô do 3D)
+Impressão do dono (preparo de arquivos, fatiador, Kobra X). O problema resolvido aqui vira artigo em Dicas, no formato caso real.
+- Ao resolver um problema: registrar o caso na fila, com valores reais, sem esperar o dono pedir. Antes, procurar em `src/dicas.ts` se já existe dica do assunto, para complementar em vez de repetir.
 - Arquivo: só `docs/DICAS_DA_OFICINA.md` (fila). Não mexe em `src/`.
 - A frente Dicas lê a fila, transforma em dica "A testar" e apaga a entrada.
 

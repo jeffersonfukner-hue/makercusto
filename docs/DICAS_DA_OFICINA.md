@@ -1,10 +1,10 @@
 # Dicas da oficina (entrada para a frente Dicas)
 
-Fila de aprendizados que saem da oficina do dono (projeto "Vovô do 3D": preparo de arquivos, fatiador, impressão na Kobra X).
+Fila de aprendizados que saem da oficina do dono (preparo de arquivos, fatiador, impressão na Kobra X). Desde 24/12/2026 a oficina fica no projeto MakerCusto; antes era o projeto "Vovô do 3D".
 O chat da oficina só escreve aqui. A frente Dicas transforma cada entrada em dica no `src/dicas.ts` (nasce "A testar", o dono publica).
 
 Como usar:
-- Oficina: cada entrada nova no fim da fila, com data, situação e valores reais do arquivo. Nunca mexe em `src/`.
+- Oficina: cada entrada nova no fim da fila, com data, situação, o que aconteceu, a pista, a causa, o que resolveu, valores reais do arquivo e as fotos ou prints que existem. Nunca mexe em `src/`.
 - Dicas: ao virar dica (nova ou complemento de uma existente), apaga a entrada daqui e cita no commit ("Dicas: entrada da oficina ...").
 - Situação: **aprovado** (impresso e aprovado pelo dono), **impresso** (saiu, falta validar algum ponto), **a testar** (ainda não impresso). Dica com situação "a testar" só vira dica depois de aprovada.
 
@@ -62,3 +62,14 @@ Como usar:
 - Passos: 1) pedir "use o 3D Builds" e dizer para que serve, as medidas e o material; 2) "Change" para mudar um ponto, "Parts" para digitar uma medida exata, "Measure" para conferir; 3) "Build it", escolher a impressora e "Download 3MF"; 4) abrir no fatiador e conferir configurações e suportes.
 - Avisos: beta, só nos planos Pro, Max e Ultra; gasta mais do limite que uma conversa comum; botões em inglês; no iPad precisa do iOS 26.2 ou mais novo; os testes de força são estimativa.
 - Fonte: https://support.claude.com/en/articles/19151300 (lida em 24/12/2026). O dono ainda não testou: não publicar antes.
+
+### 2026-12-24 · Nome em relevo soltando fio: a letra estava imprimindo no ar
+- Situação: a testar (ajuste feito em 08/12/2026; falta o dono confirmar como a peça saiu)
+- Tipo sugerido: Acabamento (formato caso real). Não há dica desse assunto em `src/dicas.ts`.
+- Caso real: aro de caneca com textura e nome em alto relevo. Para a letra sair lisa, o texto foi criado num cilindro liso usado como molde, depois apagado. As letras saíram com fios e escorridas.
+- Pista: o cilindro tinha a mesma medida do aro, 94,5 mm. Essa medida é tomada na ponta da textura; nos vales sobra espaço embaixo da letra.
+- Causa: a letra só encostava nas pontas da textura e começava no ar.
+- Ajustes: cilindro 2 mm menor no diâmetro (92,5 mm, com "Uniform scale" desmarcado) e texto com 2 mm de altura em vez de 1 mm. Entra 1 mm no aro e sobra 1 mm para fora.
+- Erros no caminho: mudar o tamanho com o conjunto inteiro selecionado distorceu a peça (selecionar só o cilindro); depois de mudar o cilindro, desligar e ligar "Use Surface" para a letra colar de novo; centralizar antes de criar o texto.
+- Conferir: na prévia, a primeira camada das letras tem que sair grudada no aro, sem contorno solto.
+- Falta: foto do antes e do depois.

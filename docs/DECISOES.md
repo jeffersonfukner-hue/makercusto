@@ -847,3 +847,4 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Imagem, textura e peça vão comprimidas, até 200 KB por modelo e 10 MB por conta, para caber no plano gratuito. Maior que isso, fica só no aparelho em que foi feita, e a tela avisa.
 - A equipe da oficina vê os mesmos modelos. Duas contas no mesmo navegador não se misturam.
 - Mudança no banco: o dono liberou em 24/12/2026 "quando necessária".
+- 24/12/2026 (Oficina, dono): o trabalho de impressão 3D sai do projeto "Vovô do 3D" e passa para o projeto MakerCusto, para os problemas dele virarem artigos em Dicas. O caminho é o que já existia: caso na fila `docs/DICAS_DA_OFICINA.md`, depois dica "A testar", e o dono publica.
