@@ -1,12 +1,13 @@
 import { useId, useRef, useState } from 'react'
 import { consumirUso } from './usoDiario'
-import { dividirPlaca, parseGcode, projectFromFile, type GcodeResult, type GrupoObjeto } from './domain/gcode'
+import { dividirPlaca, parseGcode, projectFromFile, resumoPlaca, type GcodeResult, type GrupoObjeto } from './domain/gcode'
 import { Modal } from './Janela'
 import { Info } from './Campos'
 import { AJUDA } from './ajuda'
 import { listarZip, placasDoZip, textoDaEntrada } from './domain/zip'
 
 type Pendente = { arquivo: string; r: GcodeResult; grupos: GrupoObjeto[] }
+type Lido = { ok: GcodeResult[]; pend: Pendente[]; projectName?: string; base: string }
 
 // Botão "Importar do fatiador": lê um ou vários .gcode no próprio navegador (nada é enviado) e entrega os resultados.
 // Placa com objetos diferentes (ex.: 2 emblemas do Remo e 1 da Adidas): pergunta se separa uma parte por tipo de objeto.
@@ -16,13 +17,20 @@ export function ImportGcode({ multiple, onResults, label, uma }: { multiple?: bo
   const input = useRef<HTMLInputElement>(null)
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
-  const [fila, setFila] = useState<{ ok: GcodeResult[]; pend: Pendente[]; projectName?: string; base: string } | null>(null)
+  const [fila, setFila] = useState<Lido | null>(null)
+  const [mesas, setMesas] = useState<Lido | null>(null) // `uma`: o arquivo trouxe várias mesas, a pessoa escolhe qual usar
 
   const entregar = (ok: GcodeResult[], projectName: string | undefined, base: string) => {
     setFila(null)
     if (ok.length || projectName) onResults(ok, { projectName })
     const div = ok.some((r) => r.splitIsEstimate)
     setMsg([base, div ? 'Tempo, torre e purga da placa foram divididos pelo peso de cada objeto (estimativa): confira.' : ''].filter(Boolean).join(' '))
+  }
+  const seguir = (l: Lido) => { if (l.pend.length) setFila(l); else entregar(l.ok, l.projectName, l.base) }
+  const escolherMesa = (r: GcodeResult) => {
+    if (!mesas) return
+    const l = mesas; setMesas(null)
+    seguir({ ...l, ok: [r], pend: l.pend.filter((p) => p.r === r), base: `Usei só a mesa "${r.name}". ${l.base}`.trim() })
   }
   // Resolve a próxima placa com vários objetos; quando não sobra nenhuma, entrega tudo.
   const decidir = (escolha: GcodeResult[]) => {
@@ -65,8 +73,10 @@ export function ImportGcode({ multiple, onResults, label, uma }: { multiple?: bo
     }
     if (input.current) input.current.value = ''
     setBusy(false)
-    const base = [projectName && !ok.length ? 'O .3mf é o projeto sem fatiamento: usei só o nome. Exporte já fatiado (.gcode.3mf) ou importe os .gcode para trazer tempo e gramas.' : '', ok.length ? `${ok.length} ${ok.length === 1 ? 'arquivo importado' : 'arquivos importados'}.` : '', bad.length ? `Não consegui ler: ${bad.join(', ')}. Use o .gcode fatiado.` : '', uso.texto].filter(Boolean).join(' ')
-    if (pend.length) setFila({ ok, pend, projectName, base }); else entregar(ok, projectName, base)
+    const varias = !!uma && ok.length > 1
+    const base = [projectName && !ok.length ? 'O .3mf é o projeto sem fatiamento: usei só o nome. Exporte já fatiado (.gcode.3mf) ou importe os .gcode para trazer tempo e gramas.' : '', ok.length && !varias ? `${ok.length} ${ok.length === 1 ? 'arquivo importado' : 'arquivos importados'}.` : '', bad.length ? `Não consegui ler: ${bad.join(', ')}. Use o .gcode fatiado.` : '', uso.texto].filter(Boolean).join(' ')
+    const lido = { ok, pend, projectName, base }
+    if (varias) setMesas(lido); else seguir(lido)
   }
 
   const p = fila?.pend[0]
@@ -84,6 +94,7 @@ export function ImportGcode({ multiple, onResults, label, uma }: { multiple?: bo
       </span>
       {msg && <small role="status">{msg}</small>}
       <ComoNomear />
+      {mesas && <EscolherMesa mesas={mesas.ok} onEscolher={escolherMesa} onClose={() => { setMesas(null); setMsg('Nada foi importado: nenhuma mesa escolhida.') }} />}
       {p && (
         <Modal titulo="Esta placa tem mais de um objeto" onClose={() => decidir([p.r])} foco="button.primary">
           <p>{p.r.name || p.arquivo}: <strong>{resumo}</strong>.</p>
@@ -112,6 +123,20 @@ export function ImportGcode({ multiple, onResults, label, uma }: { multiple?: bo
         </Modal>
       )}
     </div>
+  )
+}
+
+/** Arquivo com várias mesas numa tela que recebe uma só: mostra o que há em cada mesa para a pessoa escolher. */
+export function EscolherMesa({ mesas, onEscolher, onClose }: { mesas: GcodeResult[]; onEscolher: (r: GcodeResult) => void; onClose: () => void }) {
+  return (
+    <Modal titulo={`Este arquivo tem ${mesas.length} mesas`} onClose={onClose}>
+      <p className="note">Aqui entra uma mesa por vez. Qual delas usar?</p>
+      <div className="escolhas">
+        {mesas.map((r, i) => <button type="button" key={i} onClick={() => onEscolher(r)}>{r.name || `Mesa ${i + 1}`} <small>({resumoPlaca(r)})</small></button>)}
+        <button type="button" onClick={onClose}>Cancelar</button>
+      </div>
+      <p className="note">Para trazer todas de uma vez, use "Importar G-code (vira parte nova)" na tela do Produto.</p>
+    </Modal>
   )
 }
 

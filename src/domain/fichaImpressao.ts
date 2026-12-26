@@ -95,6 +95,8 @@ export function lerFicha(texto: string, slot = 0): FichaImpressao | null {
     if (c.un && /^-?\d+(\.\d+)?$/.test(v)) v = `${v.replace('.', ',')} ${c.un}`
     dados[c.chave] = v
   }
+  // O bloco de configuração é o geral do arquivo: ajuste feito só em uma peça não aparece nele. O brim dá para ver no próprio G-code.
+  if (dados.brim === 'Sem brim' && /^;\s?(?:TYPE:|FEATURE: )Brim\s*$/m.test(texto)) dados.brim = 'Com brim (ajustado na peça)'
   const ajustados = [...new Set((cfg.get('different_settings_to_system') ?? '').split(';').map((x) => x.trim()).filter(Boolean)
     .map((k) => ROTULO_POR_CHAVE_FATIADOR.get(k) ?? OUTROS_ROTULOS[k] ?? '').filter(Boolean))]
   return { v: 1, dados, ajustados }

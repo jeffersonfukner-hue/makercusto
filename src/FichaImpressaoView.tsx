@@ -18,6 +18,7 @@ export function FichaImpressaoView({ ficha, titulo = 'Como imprimir (do G-code)'
         ))}
       </div>
       {ficha.ajustados.length > 0 && <p className="fichaimp-ajustes"><b>Ajustado no perfil:</b> {ficha.ajustados.join(', ')}.</p>}
+      <p className="fichaimp-ajustes">Esta é a configuração geral do arquivo. Se você mudou algo só em uma peça no fatiador, confira lá: o G-code não informa.</p>
     </details>
   )
 }

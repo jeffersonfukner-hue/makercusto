@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { colorName, nameFromFile, namesFromFile, parseDuration, parseGcode } from './gcode'
+import { colorName, nameFromFile, namesFromFile, parseDuration, parseGcode, resumoPlaca } from './gcode'
 
 // Gcode mínimo com 2 cores: T0 preto (peça), troca para T1 vermelho com purga em macro e torre.
 const sample = [
@@ -99,6 +99,19 @@ describe('gramas por cor do cabeçalho', () => {
     expect(r.tools[0].purgeG).toBeCloseTo(30 * k, 1)
     expect(r.tools[1].purgeG).toBeCloseTo(100 * k, 1)
     expect(r.totalG).toBeCloseTo(290 * k, 1)
+  })
+  it('cabeçalho com as cores trocadas (purga no preenchimento): a soma não passa do total do fatiador', () => {
+    // Caso real: galinha do ovo porta-cascas, 26/12/2026. A peça preta gasta 110 mm e o cabeçalho diz que a cor gastou só 40.
+    const k = (Math.PI * 0.875 ** 2) / 1000 * 1.24
+    const r = parseGcode(sample + `\n; filament used [g] = ${(40 * k).toFixed(4)}, ${(250 * k).toFixed(4)}`)!
+    expect(r.tools.reduce((s, t) => s + t.modelG + t.towerG + t.purgeG, 0)).toBeCloseTo(r.totalG, 1)
+    expect(r.totalG).toBeCloseTo(290 * k, 1)
+    expect(r.tools[0].modelG).toBeCloseTo(100 * k, 1)
+    expect(r.purgeIsEstimate).toBe(true)
+  })
+  it('resume a placa em uma linha', () => {
+    const r = parseGcode('EXCLUDE_OBJECT_START NAME=Tampa_id_0_copy_0\n' + sample)!
+    expect(resumoPlaca({ ...r, totalG: 110.88 })).toBe('Tampa · 1h 2min · 110,9 g')
   })
   it('nome com prefixo de 8 letras do envio', () => {
     expect(nameFromFile('85bf55a8-emblema-remo_adidas.gcode')).toBe('Emblema-Remo Adidas')

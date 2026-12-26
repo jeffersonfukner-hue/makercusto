@@ -176,25 +176,43 @@ export function parseGcode(text: string, fileName = ''): GcodeResult | null {
   const r2 = (n: number) => Math.round(n * 100) / 100
   // Com os gramas por cor no cabeçalho, a purga de cada cor é exata: total da cor menos peça e torre.
   const exato = usedGPorCor.length > 0 && used.every((t) => usedGPorCor[t] !== undefined)
+  const totalExato = exato ? used.reduce((s, t) => s + usedGPorCor[t], 0) : 0
+  // 26/12: com purga no preenchimento, o Anycubic Slicer Next troca parte dos gramas de uma cor por outra no cabeçalho (o total está certo).
+  // Sinal: alguma cor com menos gramas no cabeçalho do que a peça e a torre dela. Aí vale o total, e a purga é dividida pelos macros de troca.
+  const gasto = (t: number) => (net.get(t)!.model + net.get(t)!.tower) * gPerMm(t)
+  const trocado = exato && used.some((t) => usedGPorCor[t] < gasto(t) - Math.max(0.05, gasto(t) * 0.02))
+  const purgaExata = Math.max(0, totalExato - activeG)
+  const purga = (t: number) => {
+    if (exato && !trocado) return Math.max(0, usedGPorCor[t] - gasto(t))
+    const total = trocado ? purgaExata : purgeTotal
+    return wsum > 0 ? (total * weight(t)) / wsum : trocado ? total / used.length : 0
+  }
   const tools: GcodeTool[] = used.map((t) => {
     const hex = colors[t] ?? ''
     const modelG = net.get(t)!.model * gPerMm(t); const towerG = net.get(t)!.tower * gPerMm(t)
     return {
       index: t, hex, name: hex ? colorName(hex) : `Cor ${t + 1}`,
       modelG: r2(modelG), towerG: r2(towerG),
-      purgeG: exato ? r2(Math.max(0, usedGPorCor[t] - modelG - towerG)) : wsum > 0 ? r2((purgeTotal * weight(t)) / wsum) : 0,
+      purgeG: r2(purga(t)),
     }
   })
   const objects = [...objs.values()].filter((o) => Object.values(o.mm).some((v) => v > 0))
-  const totalExato = exato ? used.reduce((s, t) => s + usedGPorCor[t], 0) : 0
   const ficha = lerFicha(text, tools[0]?.index ?? 0)
-  return { hours, totalG: r2(exato ? totalExato : Math.max(totalFromHeader, activeG)), tools, purgeIsEstimate: !exato && purgeTotal > 0, name: nameFromFile(fileName), product: namesFromFile(fileName).product, objects, ...(ficha ? { ficha } : {}) }
+  return { hours, totalG: r2(exato ? totalExato : Math.max(totalFromHeader, activeG)), tools, purgeIsEstimate: trocado ? purgaExata > 0 : !exato && purgeTotal > 0, name: nameFromFile(fileName), product: namesFromFile(fileName).product, objects, ...(ficha ? { ficha } : {}) }
 }
 
 // Nome do objeto sem extensão e sem marca de cópia: "Escudo.stl id:0 copy 1", "Escudo.stl_id_1_copy_0", "Escudo (2)" viram "Escudo".
 export function nomeObjeto(n: string): string {
   return titleCase(n.replace(/\s+id:\d+\s+copy\s+\d+$/i, '').replace(/_id_\d+_copy_\d+$/i, '')
     .replace(/\.(stl|3mf|obj|step|stp)\b/gi, '').replace(/\s*\(\d+\)$/, '').replace(/[ _-]+\d+$/, '').replace(/_+/g, ' ').trim())
+}
+
+/** O que há na placa, em uma linha: objetos, tempo e gramas. Ex.: "Tampa · 3h 14min · 110,9 g". */
+export function resumoPlaca(r: GcodeResult): string {
+  const min = Math.round(r.hours * 60)
+  const nomes = [...new Set(r.objects.map((o) => nomeObjeto(o.name)).filter(Boolean))]
+  return [nomes.length > 2 ? `${nomes.slice(0, 2).join(', ')} e mais ${nomes.length - 2}` : nomes.join(', '), min < 60 ? `${min}min` : `${Math.floor(min / 60)}h ${min % 60}min`,
+    `${r.totalG.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} g`].filter(Boolean).join(' · ')
 }
 
 export interface GrupoObjeto { nome: string; qtd: number; resultado: GcodeResult }

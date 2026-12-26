@@ -848,3 +848,8 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - A equipe da oficina vê os mesmos modelos. Duas contas no mesmo navegador não se misturam.
 - Mudança no banco: o dono liberou em 24/12/2026 "quando necessária".
 - 24/12/2026 (Oficina, dono): o trabalho de impressão 3D sai do projeto "Vovô do 3D" e passa para o projeto MakerCusto, para os problemas dele virarem artigos em Dicas. O caminho é o que já existia: caso na fila `docs/DICAS_DA_OFICINA.md`, depois dica "A testar", e o dono publica.
+
+## Importação do G-code (26/12/2026, teste real com o ovo porta-cascas)
+- Purga: quando o cabeçalho do fatiador troca gramas entre as cores (purga no preenchimento), a soma das cores passa a bater com o total do fatiador. A purga de cada cor fica como estimativa.
+- Arquivo com várias mesas dentro de uma parte ou na Calculadora: o app pergunta qual mesa usar. Antes, usava a primeira sem avisar.
+- Ficha "Como imprimir": o arquivo fatiado só traz a configuração geral. O brim ligado só na peça é detectado; o resto leva um aviso na tela.

@@ -20,6 +20,11 @@ describe('ficha de impressão lida do G-code', () => {
     })
     expect(f.ajustados).toEqual(expect.arrayContaining(['Largura da 1ª camada', 'Tipo de parede', 'Ventoinha máxima', 'Temperatura: bico na 1ª camada']))
   })
+  it('vê o brim ligado só na peça, que a configuração geral não mostra', () => {
+    const geral = '; CONFIG_BLOCK_START\n; layer_height = 0.28\n; brim_type = no_brim\n'
+    expect(lerFicha(geral)!.dados.brim).toBe('Sem brim')
+    expect(lerFicha(';TYPE:Brim\nG1 X1 E1\n' + geral)!.dados.brim).toBe('Com brim (ajustado na peça)')
+  })
   it('sem bloco de configuração, não inventa ficha', () => {
     expect(lerFicha(';TIME:3600\nG1 X1 Y1\n')).toBeNull()
   })
