@@ -853,3 +853,8 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Purga: quando o cabeçalho do fatiador troca gramas entre as cores (purga no preenchimento), a soma das cores passa a bater com o total do fatiador. A purga de cada cor fica como estimativa.
 - Arquivo com várias mesas dentro de uma parte ou na Calculadora: o app pergunta qual mesa usar. Antes, usava a primeira sem avisar.
 - Ficha "Como imprimir": o arquivo fatiado só traz a configuração geral. O brim ligado só na peça é detectado; o resto leva um aviso curto, que abre a explicação ao clicar (`AvisoDetalhe`).
+
+## Frentes de chat (26/12/2026)
+- Os chats do projeto passam a ser 7 frentes, a pedido do dono: Criação de Peças 3D, Dicas e SEO, Financeiro, App e Layout, MakerMolde, Marketplaces e Anúncios, Central. O Laboratório do sócio não muda.
+- Motivo: juntar os assuntos em comum e evitar que dois chats mexam nos mesmos arquivos. Lista de arquivos em `docs/FRENTES.md`.
+- O recurso "Deixe o Claude coordenar este projeto" foi avaliado e não será usado por enquanto.
