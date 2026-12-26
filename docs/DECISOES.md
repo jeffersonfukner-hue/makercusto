@@ -861,7 +861,7 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 
 ## Layout palco (26/12/2026, pedido do dono: aplicar o desenho e deixar o outro arquivado)
 - O padrão de tela do MakerMolde no app: menu no topo, painel de ajustes à esquerda e o resultado grande no centro. Desenho visto antes pelo dono em https://claude.ai/artifact/RfoDHUJtvmc2jKFmncomHa.
-- O layout anterior (`classico`) continua inteiro no app. Trocar: Mais > "Usar o layout novo" ou "Voltar ao layout anterior". A escolha fica no aparelho. Cópia do código de antes: tag `layout-classico-2026-12-26`.
+- O layout anterior (`classico`) continua inteiro no app. Trocar: Mais > "Usar o layout novo" ou "Voltar ao layout anterior". A escolha fica no aparelho. O código de antes dele é o commit `a63a450`.
 - Uma chave só (`Layout.tsx`, `data-layout` no `<html>`): telas, formulários, cálculos e banco são os mesmos. Não criar tela duplicada para um dos layouts.
 - Quem vê: o dono (começa no palco) e quem tem o Laboratório (começa no clássico). Os outros continuam no clássico, sem o botão. Para liberar a todos: `acessoAoLayout`, em `Layout.tsx`.
 - Peças: `Palco.tsx` (topo com número grande, preço em camadas, caminho do dinheiro, quadro por etapa, fila por impressora, controle de arrastar), contas em `domain/palco.ts` (com teste), estilo em `palco.css`.
