@@ -46,6 +46,7 @@ Regra do projeto: **cada coisa existe em um lugar só.** Mudou ali, muda em tudo
 | Baixar arquivo | `baixarArquivo.ts` (celular: compartilhar; computador: download). Nunca `<a download>` direto: prende o app instalado no iPhone | Calculadora, Conferir extrato |
 | Financeiro: abas e lançar | Resumo, Movimentos, A pagar, Bancos e cartões, Sócios. Lançar sempre pelos botões de Movimentos (um só lugar); compra de material abre `Compras.tsx` dentro de Movimentos | Financeiro |
 | Conferência de extrato (OFX, conta reconhecida, vínculo, alertas) | `domain/conciliacao/*` (`analise.ts` junta o motor com o banco), `ConferirExtrato.tsx`, `cloud.extrato`; regras em `docs/CONCILIACAO.md` | Financeiro > Conferir extrato |
+| Layout palco e clássico | `Layout.tsx` (`usePalco`, `trocarLayout`), `Palco.tsx`, `domain/palco.ts`, `palco.css`; menu em `Menu.tsx` (`MenuPalco`, `TOPO`) | o app inteiro. Mudança de tela vale nos dois: o palco só troca a arrumação |
 | Tema claro e escuro (botão lua/sol) | `Temas.tsx` + bloco `:root[data-tema="oficina"]` em `styles.css` | o app inteiro |
 
 ## Checklist de todo formulário novo (conferir ANTES de entregar)

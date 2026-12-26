@@ -1,4 +1,5 @@
 import { CampoCor } from './CampoCor'
+import { usePalco } from './Layout'
 import { Adicionar, Bloco } from './Repetir'
 import { Aviso } from './Aviso'
 import { EscolherFilamento, EscolherImpressora } from './Escolher'
@@ -387,6 +388,16 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
     </section>
   )
 
+  // Palco: ao entrar, mostra o produto mais novo (uma vez só). Quem chega para cadastrar ou editar não é interrompido.
+  const palco = usePalco()
+  const chegou = useRef(false)
+  const primeiroProduto = gProdutos[0]?.latest.id
+  useEffect(() => {
+    if (!palco || chegou.current || !primeiroProduto) return
+    chegou.current = true
+    if (!ed && !verId && !cad.nome) setVerId(primeiroProduto)
+  }, [palco, primeiroProduto]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // ---------- Ficha (só leitura) ----------
   const fichaVer = (() => {
     const l = verId ? linhas.find((x) => x.id === verId) : undefined
@@ -570,7 +581,7 @@ export function Produto({ filaments, printers, supplies = [], linhas, onSave, on
     <>
     <Cabecalho titulo="Produto" semBusca acoes={ed ? <button type="button" onClick={() => setPend('busca')}>{ICONES.lupa}<span>Buscar campo</span></button> : undefined}
       ajuda="Cadastre o produto e diga como ele é impresso. Por partes: nomeie as partes no cadastro e calcule uma de cada vez (importe o G-code ou copie tempo e peso). Cada parte pode ir para uma impressora." />
-    <FormComLista larga form={ed ? <form className="form" onSubmit={(e) => e.preventDefault()} noValidate>
+    <FormComLista larga inverte={palco} form={ed ? <form className="form" onSubmit={(e) => e.preventDefault()} noValidate>
       {soLeitura && <div className="consulta" role="status"><p><strong>Só consulta:</strong> custo salvo de {ed.nome}. Para mudar algum número, toque em Editar.</p>
         <button type="button" className="primary" onClick={() => setSoLeitura(false)}>{ICONES.editar}<span>Editar</span></button></div>}
       <fieldset className="semborda" disabled={soLeitura}>{editor}</fieldset></form> : fichaVer ?? cadastro} lista={ed ? <>{listaSecoes}{listaProdutos}</> : listaProdutos} />

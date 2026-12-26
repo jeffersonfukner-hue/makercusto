@@ -101,4 +101,4 @@ Quando chegar a vez, o Claude chama a conversa. Nada de código antes.
 - Repositório público: tornar privado? É o que protege os arquivos dos aros.
 
 ## MakerCusto: depois
-- Levar o padrão de tela do MakerMolde para o sistema inteiro, quando ele estiver validado e se o sócio ainda não tiver feito o layout.
+- **Layout palco** (padrão do MakerMolde no sistema, feito em 26/12/2026, só para o dono): usar com os dados reais e anotar o que incomoda. Depois decidir: liberar a todos, combinar com o sócio (Laboratório) e dar palco próprio às outras telas (Clientes, Canais, Painel).

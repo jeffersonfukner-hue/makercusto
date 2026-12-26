@@ -4,7 +4,7 @@
 // Fora de um campo (num botão, no menu) o Tab também é o normal: nada fica inalcançável pelo teclado.
 import { useEffect } from 'react'
 
-const CAMPO = 'input:not([type=hidden]):not([type=button]):not([type=submit]):not([type=reset]):not([disabled]):not([readonly]), select:not([disabled]):not(.caixatexto), textarea:not([disabled]):not([readonly])'
+const CAMPO = 'input:not([type=hidden]):not([type=range]):not([type=button]):not([type=submit]):not([type=reset]):not([disabled]):not([readonly]), select:not([disabled]):not(.caixatexto), textarea:not([disabled]):not([readonly])'
 
 export const ehCampo = (el: Element | null): el is HTMLElement => !!el && el.matches(CAMPO)
 

@@ -8,9 +8,10 @@ import { ICONES } from './Icones'
 import { useConferir } from './Pendencias'
 import type { Falta } from './domain/faltas'
 
-export function FormComLista({ form, lista, janela, larga }: { form: ReactNode; lista: ReactNode; janela?: ReactNode; larga?: boolean }) {
+/** `inverte` (layout palco): a lista vira o painel e o formulário ou a ficha fica no palco (Produto). */
+export function FormComLista({ form, lista, janela, larga, inverte }: { form: ReactNode; lista: ReactNode; janela?: ReactNode; larga?: boolean; inverte?: boolean }) {
   return (
-    <div className={larga ? 'formlista larga' : 'formlista'}>
+    <div className={['formlista', larga && 'larga', inverte && 'inverte'].filter(Boolean).join(' ')}>
       <div className="formlista-form">{form}</div>
       <div className="formlista-lista"><div className="formlista-rola">{lista}</div></div>
       {janela}
@@ -143,6 +144,8 @@ export function useFormLista<F, T extends { id: string }>(o: {
     f, setF, c, nota, setNota, modo, editando, aberto, troca, dest, formId, fichaId, salvar,
     /** Abre a ficha (modo leitura) do item. */
     abrir: (id: string) => troca.pedir(() => { setModo({ tipo: 'ver', id }); setNota(''); c.limpar(); irParaTopo(fichaId) }),
+    /** Mostra a ficha sem rolar nem mudar o foco (ao entrar na tela, no layout palco). */
+    mostrar: (id: string) => setModo({ tipo: 'ver', id }),
     editar: (t: T) => { carregar(o.paraForm(t)); setModo({ tipo: 'editar', id: t.id }); irParaTopo(formId) },
     novo: () => troca.pedir(() => { carregar(o.vazio()); setModo({ tipo: 'novo' }); irParaTopo(formId) }),
     cancelar: () => troca.pedir(() => { if (editando) setModo({ tipo: 'ver', id: editando }); c.limpar() }),

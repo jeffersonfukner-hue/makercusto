@@ -13,6 +13,8 @@ import type { Pedido } from './domain/pedidos'
 import { foldText } from './domain/texto'
 import type { Linha } from './domain/trabalhos'
 import { dataBR, money, numero, pct } from './format'
+import { usePalco } from './Layout'
+import { PalcoTopo, PilhaPreco } from './Palco'
 
 export interface ParteFicha { nome: string; sub: string; custo: number | null; ficha?: FichaImpressao }
 interface VendaProduto { id: string; numero: number; cliente: string; canal: string; data: string; qtd: number; valor: number; sobra: number }
@@ -36,6 +38,7 @@ export function FichaProduto({ l, tipo, partes, canais, imposto, meta, pedidos, 
   l: Linha; tipo: string; partes: ParteFicha[]; canais: Canal[]; imposto?: Imposto; meta: number; pedidos: Pedido[] | null; acoes: ReactNode; children?: ReactNode
 }) {
   const [espiar, setEspiar] = useState<'' | 'partes' | 'vendas'>('')
+  const palco = usePalco()
   const porPeca = l.pieces > 1 ? 'por peça' : l.kind === 'parte' ? 'da parte' : 'por produto'
   const lucro = l.price - l.unit; const margem = l.price > 0 ? lucro / l.price : 0
   const sinal = margem >= meta / 100 ? 'bom' : lucro >= 0 ? 'atencao' : 'ruim'
@@ -46,14 +49,23 @@ export function FichaProduto({ l, tipo, partes, canais, imposto, meta, pedidos, 
   return (
     <section className="card2 ficha fichaprod" id="prod-ficha" tabIndex={-1}>
       <FichaTopo titulo={l.name} sub={[tipo, detalhe].filter(Boolean).join(' · ')} selo={l.kind === 'parte' ? 'Parte' : 'Produto'} />
-      <CartoesResumo itens={[
+      {palco ? <>
+        <PalcoTopo rotulo={l.priceIsSuggested ? 'Preço sugerido' : 'Você vende por'} numero={money(l.price)} dados={[
+          { rotulo: `Custa ${porPeca}`, valor: money(l.unit) }, { rotulo: lucro >= 0 ? 'Você ganha' : 'Você perde', valor: money(Math.abs(lucro)), sinal: lucro >= 0 ? 'bom' : 'ruim' },
+          { rotulo: 'Margem', valor: pct(margem), sinal: sinal === 'bom' ? 'bom' : sinal === 'ruim' ? 'ruim' : undefined }]} />
+      </> : <CartoesResumo itens={[
         { rotulo: `Custo ${porPeca}`, valor: money(l.unit), sub: l.faltam.length ? 'incompleto: falta calcular parte' : 'material, máquina, tempo e falhas', info: 'Tudo o que uma peça gasta, somado: material, energia, desgaste da impressora, seu tempo, falhas e itens comprados.' },
         { rotulo: l.priceIsSuggested ? 'Preço sugerido' : 'Preço que você cobra', valor: money(l.price), sub: l.priceIsSuggested ? 'pela margem desejada' : 'venda direta', info: 'Venda direta, sem taxa de canal. Os outros canais aparecem logo abaixo.' },
         { rotulo: `Lucro ${porPeca}`, valor: money(lucro), sub: `${pct(margem)} do preço · ${sinal === 'bom' ? 'margem boa' : sinal === 'atencao' ? 'abaixo da meta' : 'prejuízo'}`, info: 'Preço menos custo: o que sobra em cada venda direta.', sinal },
-      ]} />
+      ]} />}
       {l.faltam.length > 0 && <p className="fp-alerta"><strong>Atenção:</strong> falta calcular {l.faltam.join(', ')}. O custo ainda não está completo.</p>}
       {children}
-      {imposto && l.price > 0 && <SobraCanais custo={l.unit} preco={l.price} canais={canais} imposto={imposto} meta={meta} />}
+      {palco ? (
+        <div className="palco-duas">
+          <PilhaPreco comp={l.comp} pecas={l.pieces} lucro={l.price > 0 ? lucro : 0} />
+          {imposto && l.price > 0 && <SobraCanais custo={l.unit} preco={l.price} canais={canais} imposto={imposto} meta={meta} />}
+        </div>
+      ) : imposto && l.price > 0 && <SobraCanais custo={l.unit} preco={l.price} canais={canais} imposto={imposto} meta={meta} />}
       <div className="fp-colunas">
         <BlocoFicha titulo="Para onde vai o custo">
           <Composition r={{ parts: l.comp, total: l.total }} totalLabel={l.pieces > 1 ? `Total do lote (${l.pieces} peças)` : 'Total'} />

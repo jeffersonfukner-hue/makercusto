@@ -1,0 +1,164 @@
+/* Layout palco (26/12/2026): padrão do MakerMolde no app inteiro. Vale só com data-layout="palco" (Layout.tsx); o clássico não lê nada daqui.
+   Ideia: fundo com malha, resultado grande solto no fundo, ajustes num painel e menu no topo. Só variáveis de cor, nos dois temas. */
+:root[data-layout="palco"] {
+  --raio: 14px; --raio-campo: 10px; --espaco: 14px; --lateral: 0px; --barra: 0px; --painelw: 408px;
+  --malha: #0000000d; --sombra: 0 1px 2px #14171b0f, 0 6px 24px #14171b12; --p-lucro: #f2c230;
+  --c-material: #0b7a5e; --c-bought: #4d5a64; --c-waste: #2f9c80; --c-energy: #8fc4b4; --c-machine: #6f7c86; --c-labor: #c3cbd0; --c-failure: #98a2a9;
+  --bg: #dfe5e4; --page: #dfe5e4; --ink: #14171b; --mute: #4f5963; --line: #dde3e6; --chip: #edf2f1; --soft: #e3f1ed; --main: #0b7a5e;
+  background: linear-gradient(var(--malha) 1px, transparent 1px) 0 0 / 56px 56px, linear-gradient(90deg, var(--malha) 1px, transparent 1px) 0 0 / 56px 56px, var(--page);
+}
+:root[data-layout="palco"][data-tema="oficina"] {
+  --malha: #ffffff0a; --sombra: 0 1px 0 #ffffff08 inset, 0 8px 24px #00000040; --c-bought: #6b7a86; --c-machine: #56636e; --c-labor: #d4dade;
+  --bg: #101417; --page: #101417; --panel: #1a1f24; --field: #1a1f24; --ink: #eef1f3; --mute: #a3adb5; --line: #2e363d; --chip: #262d33; --soft: #1f3a33; --main: #2dd4a7;
+}
+[data-layout="palco"] body { background: transparent }
+[data-layout="palco"] .wrap { max-width: 1520px; margin: 0 auto; padding: 0 20px 48px }
+.sovoz { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+
+/* ---- Menu do topo ---- */
+.pnav { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 8px; padding: 12px 0; margin-bottom: 6px }
+.pmenu, .pferr, .ptela, .plancar { background: var(--panel); border: 0; border-radius: 12px; box-shadow: var(--sombra) }
+.pmenu { display: flex; align-items: center; gap: 2px; padding: 4px 6px; margin-right: auto; min-width: 0 }
+.pmenu a, .pmenu button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 0; border-radius: 9px; background: none; color: var(--mute); font: 500 .93rem var(--texto); text-decoration: none; white-space: nowrap }
+.pmenu a:hover, .pmenu button:hover { color: var(--ink); background: var(--chip) }
+.pmenu [aria-current="page"] { background: var(--chip); color: var(--ink); font-weight: 600 }
+.pmenu svg { width: 16px; height: 16px }
+.pmenu a.pmarca { font: 700 1.1rem var(--display); color: var(--ink); padding: 0 10px 0 8px } .pmenu a.pmarca:hover { background: none }
+.pferr { padding: 2px 4px; order: 1 }
+.plancar { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; background: var(--main); color: var(--on-main); font-weight: 600; order: 2 }
+.plancar:hover { background: var(--main); filter: brightness(1.08) } .plancar svg { width: 18px; height: 18px }
+.ptela { display: none } .pferr-folha { padding-top: 8px; border-top: 1px solid var(--line) } .pferr-folha .ferr { flex-wrap: wrap }
+@media (max-width: 1240px) { .pmenu a, .pmenu button { padding: 0 9px } .plancar span { display: none } .plancar { padding: 0 13px } }
+@media (max-width: 1099px) {
+  .pmenu, .pferr { display: none }
+  .pnav { padding: 10px 0 }
+  .ptela { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px; font-weight: 600; margin-right: auto; color: var(--ink) }
+  .ptela i { width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg) }
+  .plancar span { display: inline }
+}
+[data-layout="palco"] .modalback:has(> .modal.folha) { justify-content: center; align-items: flex-start; padding: 70px 12px 12px }
+[data-layout="palco"] .modal.folha { border-radius: var(--raio) }
+[data-layout="palco"] .modal.folha-mais { width: min(560px, 100%) }
+.folha-mais .trocalayout { min-height: 44px; font-weight: 600 }
+
+/* ---- Palco: número grande e painel ---- */
+.palcotela, [data-layout="palco"] .formlista, [data-layout="palco"] .formlista.larga { display: grid; grid-template-columns: var(--painelw) minmax(0, 1fr); gap: 24px; align-items: start }
+.palcotela > *, .palco > * { min-width: 0 }
+.palco { display: grid; gap: 22px }
+.palco section > h2, .palco section > h3 { font: 600 1rem var(--display); color: var(--ink); margin: 0 0 8px } .palco section > h3 { font-size: .9rem; margin-top: 14px }
+.painelp, [data-layout="palco"] .formlista:not(.inverte) > .formlista-form > .card2, [data-layout="palco"] .formlista.inverte > .formlista-lista .card2 { background: var(--panel); border: 0; border-radius: 16px; box-shadow: 0 12px 40px #00000021; padding: 16px 18px }
+.painelp h2 { font: 600 1rem var(--display); color: var(--ink); margin: 0 0 10px }
+.palco-topo { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 32px; padding: 2px 4px 0; margin: 0 }
+.palco-num p { display: flex; align-items: center; gap: 4px; margin: 0; font-weight: 600; font-size: 1rem; color: var(--mute) }
+.palco-num strong { display: block; font: 700 clamp(2.7rem, 5.2vw, 4.7rem)/1 var(--display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--ink); margin-top: 4px }
+.palco-num strong.ruim, .palco-topo dd.ruim { color: var(--warn) } .palco-topo dd.bom { color: var(--main) }
+.palco-topo dl { display: flex; flex-wrap: wrap; gap: 6px 24px; margin: 0 0 6px } .palco-topo dt { font-size: .85rem; color: var(--mute) } .palco-topo dd { margin: 0; font-weight: 600; font-size: 1.25rem; font-variant-numeric: tabular-nums }
+.palco-acao { display: grid; justify-items: end; gap: 4px; margin: 0 0 6px auto } .palco-acao button, [data-layout="palco"] .palco-extras .rowacts button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px }
+[data-layout="palco"] :is(main, .modal) button:not(.ibtn, .linkish, .tabs button, .modes button, .lateral-item, .quadro button, .pnav button) { border-radius: var(--raio-campo) }
+[data-layout="palco"] .cabecalho { margin-bottom: 8px; gap: 6px 12px } [data-layout="palco"] .cabecalho h1, [data-layout="palco"] h2.h1 { font-size: 1.15rem; letter-spacing: 0 }
+[data-layout="palco"] .cabecalho .sub { font-size: .85rem }
+[data-layout="palco"] .top { margin-bottom: 8px }
+@media (max-width: 1099px) {
+  .palcotela, [data-layout="palco"] .formlista, [data-layout="palco"] .formlista.larga { grid-template-columns: minmax(0, 1fr); gap: 18px }
+  /* Celular e tablet em pé: primeiro o resultado, depois o painel. */
+  .palcotela > .palco { order: -1 } [data-layout="palco"] .formlista:not(.inverte) > .formlista-lista { order: -1 }
+  .palco-topo { gap: 6px 16px } .palco-num { flex: 1 1 0; min-width: min(100%, 190px) } .palco-topo dl { order: 3; flex: 1 1 100%; gap: 4px 20px } .calcpainel .palco-topo dl > :last-child { display: none } .palco-topo dd { font-size: 1.05rem } .palco-num strong { font-size: clamp(2.5rem, 11vw, 3.6rem) }
+}
+
+/* Formulário + lista: sem altura presa nem rolagem interna. */
+[data-layout="palco"] .formlista-lista { min-height: 0; border: 0; position: static } [data-layout="palco"] .formlista-rola { position: static; overflow: visible; display: grid; gap: 18px }
+[data-layout="palco"] .formlista-rola > .card2 { min-height: 0; border-radius: var(--raio) } [data-layout="palco"] .formlista-form { display: grid; gap: 14px } [data-layout="palco"] .formlista-form > .card2 { height: auto }
+[data-layout="palco"] .formlista-lista > .formlista-rola > .card2 > h2 { position: static; background: none }
+@media (min-width: 1100px) { [data-layout="palco"] .formlista.inverte > .formlista-lista { order: -1 } }
+[data-layout="palco"] :is(.card, .card2, .details, .choice) { border-color: transparent; border-radius: var(--raio) !important; box-shadow: var(--sombra) }
+[data-layout="palco"] :is(.card2 .card2, .palco .palco-topo) { box-shadow: none }
+[data-layout="palco"] .fp-resumo { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+
+/* ---- Preço em camadas ---- */
+.pilha { margin: 0; min-width: 0 } .pilha svg { display: block; width: 100%; max-height: 480px }
+.pilha-sombra { fill: #000; opacity: .1 } .camada .lado { fill: #000; opacity: .2 } .camada .tampa { fill: #fff; opacity: .2 }
+.c-material > path:first-child { fill: var(--c-material) } .c-bought > path:first-child { fill: var(--c-bought) } .c-waste > path:first-child { fill: var(--c-waste) } .c-energy > path:first-child { fill: var(--c-energy) }
+.c-machine > path:first-child { fill: var(--c-machine) } .c-labor > path:first-child { fill: var(--c-labor) } .c-failure > path:first-child { fill: var(--c-failure) } .c-lucro > path:first-child { fill: var(--p-lucro) }
+.pilha-rotulo path { fill: none; stroke: var(--mute) } .pilha-rotulo text { fill: var(--mute); font-size: 14px } .pilha-rotulo text.v { fill: var(--ink); font-size: 18px; font-weight: 600 }
+.palco-duas { display: flex; flex-wrap: wrap; align-items: center; gap: 20px } .palco-duas > .pilha { flex: 1 1 380px } .palco-duas > .sobracanais { flex: 1 1 280px; max-width: 420px; margin: 0 }
+
+/* ---- Controle de arrastar ---- */
+.deslizar { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 26px; margin: 0; padding: 0; background: none; border: 0; cursor: pointer; touch-action: pan-y }
+.deslizar::-webkit-slider-runnable-track { height: 3px; border-radius: 9px; background: linear-gradient(90deg, var(--main) var(--p), var(--line) var(--p)) }
+.deslizar::-moz-range-track { height: 3px; border-radius: 9px; background: linear-gradient(90deg, var(--main) var(--p), var(--line) var(--p)) }
+.deslizar::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -8.5px; border-radius: 50%; background: var(--panel); border: 2px solid var(--main); box-shadow: 0 1px 4px #0003 }
+.deslizar::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--panel); border: 2px solid var(--main) }
+.deslizar:disabled { opacity: .5; cursor: default } .deslizar:focus-visible { outline: 2px solid var(--main); outline-offset: 2px; border-radius: 8px }
+
+/* ---- Calculadora ---- */
+[data-layout="palco"] .calcpainel { display: grid; gap: 18px; margin-top: 0 }
+[data-layout="palco"] .calcpainel > .result { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; position: static } [data-layout="palco"] .calcpainel > .result > * { margin: 0; order: 0 }
+[data-layout="palco"] .calcpainel > .form { gap: 0; background: var(--panel); border-radius: 16px; box-shadow: 0 12px 40px #00000021; padding: 4px 18px 16px }
+[data-layout="palco"] .calcpainel .form .card2 { box-shadow: none; border: 0; border-radius: 0 !important; padding: 14px 0; background: none } [data-layout="palco"] .calcpainel .form .card2 + .card2, [data-layout="palco"] .calcpainel .form .calc-travavel { border-top: 1px solid var(--line) }
+[data-layout="palco"] .calcpainel .form section.card2 > h2 { font: 600 1rem var(--display); color: var(--ink) } [data-layout="palco"] .calcpainel .form section.card2 > h2::before { content: none }
+[data-layout="palco"] .calcpainel .form :is(.cards, .pair, .trio) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 }
+@media (min-width: 1100px) {
+  [data-layout="palco"] .layout.compact.calcpainel { grid-template-columns: var(--painelw) minmax(0, 1fr); gap: 24px }
+  [data-layout="palco"] .calcpainel > .result { grid-column: 2; grid-row: 1; grid-template-columns: minmax(0, 1fr) minmax(270px, 350px); align-items: center }
+  [data-layout="palco"] .calcpainel > .result > :not(.pilha, .sobracanais) { grid-column: 1 / -1 } [data-layout="palco"] .calcpainel > .form { grid-column: 1; grid-row: 1 }
+}
+@media (max-width: 1099px) {
+  [data-layout="palco"] .layout.compact.calcpainel { grid-template-columns: minmax(0, 1fr) } [data-layout="palco"] .calcpainel > .result, [data-layout="palco"] .calcpainel > .form { grid-column: 1; grid-row: auto }
+  /* O preço fica à vista enquanto a pessoa arrasta os controles. */
+  [data-layout="palco"] .calcpainel > .result { display: contents } [data-layout="palco"] .calcpainel > .result > .palco-topo { position: sticky; top: var(--navh, 64px); z-index: 6; background: var(--page); margin: 0 -20px; padding: 4px 24px 10px }
+  [data-layout="palco"] .calcpainel > .result > * { order: 2 } [data-layout="palco"] .calcpainel > .result > :is(.palco-topo, .pilha, .hero) { order: 0 } [data-layout="palco"] .calcpainel > .form { order: 1 }
+  .calcpainel .pilha svg { max-height: 300px }
+}
+
+/* ---- Início ---- */
+.painelp .grade-atalhos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 }
+.painelp .grade-atalhos a { display: flex; flex-direction: row; align-items: center; gap: 14px; min-height: 56px; padding: 8px 12px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; justify-content: flex-start; text-align: left } .painelp .grade-atalhos a > span { flex: 1 1 0; align-items: flex-start; text-align: left; min-width: 0 } .painelp .grade-atalhos svg { flex: none }
+.painelp .grade-atalhos a.destaque { background: var(--main); border-radius: 12px; border: 0 } .painelp .grade-atalhos a.destaque + a { border-top: 0 }
+.painelp .grade-atalhos a:not(.destaque):hover { background: var(--chip) } .painelp .startpref { margin-top: 14px }
+.agenda { list-style: none; display: flex; gap: 6px; margin: 0; padding: 0 }
+.agenda li { display: grid; align-content: start; gap: 8px; min-width: 0 } .agenda li > span { display: grid; justify-items: center; height: 46px; border-bottom: 3px solid var(--line-strong); font-size: .8rem; color: var(--mute); line-height: 1.25 } .agenda li b { font-size: 1rem; font-weight: 500 }
+.agenda li { flex: 1 1 28px } .agenda li.tem { flex: 4 1 96px } .agenda li.tem > span { border-color: var(--main); color: var(--ink) } .agenda li.tem b { font-weight: 700 }
+.agenda a, .agenda-fora a { display: grid; background: var(--panel); border-radius: 12px; box-shadow: var(--sombra); padding: 10px 12px; color: var(--ink); text-decoration: none; min-width: 0; overflow-wrap: anywhere } .agenda strong, .agenda-fora strong { font-weight: 600; font-size: .92rem }
+.agenda a:hover, .agenda-fora a:hover { box-shadow: 0 0 0 2px var(--main) } .agenda-fora { display: flex; flex-wrap: wrap; gap: 8px } .agenda-fora a { min-width: 160px }
+@media (max-width: 1099px) { .agenda { display: grid; grid-auto-flow: row; gap: 8px } .agenda li:not(.tem) { display: none } .agenda li.tem { grid-column: auto; grid-template-columns: 52px minmax(0, 1fr) } .agenda li.tem > span { border: 0; align-content: center; height: auto } .agenda li.tem b { font: 700 1.35rem/1 var(--display) } .agenda li.tem a { grid-column: 2 } }
+
+/* ---- Pedidos ---- */
+.etapas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0 }
+.etapas button, .faltap-imp button { min-height: 44px; padding: 0 8px; border: 1px solid var(--line); background: var(--panel); font-weight: 500 } .etapas [aria-pressed="true"] { border-color: var(--main); box-shadow: inset 0 0 0 1px var(--main); color: var(--main) }
+.quadro { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 14px } .quadro section { display: grid; align-content: start; gap: 10px; min-width: 0 }
+.quadro h2 { display: flex; justify-content: space-between; margin: 0; padding-bottom: 8px; border-bottom: 3px solid var(--line-strong); font: 600 1rem var(--display); color: var(--ink) } .quadro h2 span + span { color: var(--mute) }
+.quadro button { display: grid; justify-items: start; gap: 2px; width: 100%; padding: 14px; border: 0; border-radius: 14px; background: var(--panel); box-shadow: var(--sombra); color: var(--ink); text-align: left; overflow-wrap: anywhere } .quadro button:hover { background: var(--panel); box-shadow: 0 0 0 1px var(--line-strong), var(--sombra) }
+.quadro button.on { box-shadow: 0 0 0 2px var(--main), var(--sombra) } .quadro button strong { font-weight: 600 } .quadro button b { font-size: 1.2rem; font-weight: 600; margin-top: 6px } .quadro .nota { color: var(--ink) }
+.palco-lista { min-width: 0 } .palco-lista .modes { display: inline-flex; flex-wrap: wrap; background: var(--panel); box-shadow: var(--sombra) } .palco-lista .lateral { background: var(--panel); border-radius: var(--raio); box-shadow: var(--sombra); padding: 6px 12px }
+.palco-extras { display: grid; gap: 8px }
+@media (max-width: 1239px) { .quadro { grid-template-columns: repeat(2, minmax(0, 1fr)) } } @media (max-width: 560px) { .quadro { grid-template-columns: minmax(0, 1fr); gap: 12px } .quadro section:not(:has(button)) { display: none } }
+
+/* ---- Produção ---- */
+.trilhas { display: grid; gap: 12px } .trilhas .card2 { padding: 14px 18px 16px } .trilhas h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0 0 10px; font: 600 1.05rem var(--display); color: var(--ink) }
+.trilha { display: flex; gap: 3px; min-height: 76px; border-radius: 10px; background: var(--chip); overflow-x: auto }
+.trilha button { flex: 0 0 auto; min-width: 104px; display: grid; align-content: center; justify-items: start; gap: 1px; padding: 14px 10px 8px; border: 0; border-radius: 10px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--ink); text-align: left; position: relative; overflow: hidden }
+.trilha button i { position: absolute; inset: 0 0 auto; height: 8px } .trilha button strong { font-size: .88rem; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .trilha button.on { box-shadow: inset 0 0 0 2px var(--main) }
+.regua { display: flex; justify-content: space-between; margin: 0; padding: 0 18px; font-size: .85rem; color: var(--mute) }
+.faltap ul { list-style: none; margin: 0; padding: 0 } .faltap li { padding: 12px 0; border-top: 1px solid var(--line) } .faltap li p { display: flex; justify-content: space-between; gap: 12px; margin: 0 }
+.faltap-imp { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px } .faltap-imp button { flex: 1 1 120px }
+
+/* ---- Financeiro ---- */
+.caminho { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin: 0; padding: 0 4px } .caminho li { display: grid; min-width: 0 }
+.caminho-area { position: relative; display: block; height: 260px; margin-bottom: 8px } .caminho-area i { position: absolute; left: 0; right: 0; border-radius: 6px }
+.b-entra, .b-ficou { background: var(--c-material) } .b-sai { background: var(--c-failure) } .b-sobra { background: var(--p-lucro) } .caminho-area .ruim { background: var(--warn) } .caminho-area .caminho-zero { height: 2px; border-radius: 0; background: var(--mute) }
+.caminho strong { font-size: 1.1rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere } .caminho small { font-size: .9rem }
+@media (max-width: 700px) { .caminho { gap: 6px } .caminho-area { height: 180px } .caminho strong { font-size: .84rem; letter-spacing: -.02em } .caminho .rs { display: none } .caminho small { font-size: .75rem } }
+.lancarp { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 20px } .lancarp button { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 6px 12px; border: 1px solid var(--line); background: var(--panel); font-weight: 500; text-align: left } .lancarp button:first-child { background: var(--main); border-color: var(--main); color: var(--on-main); font-weight: 600 } .lancarp svg { flex: none }
+.contasp { margin: 0 } .contasp > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line) } .contasp dt { display: grid; font-weight: 600 } .contasp small { font-weight: 400 } .contasp dd { margin: 0; font-weight: 600 }
+
+/* ---- Produto ---- */
+[data-layout="palco"] .inverte > .formlista-form > .fichaprod { background: none; box-shadow: none; border: 0; padding: 0; display: grid; gap: 18px } [data-layout="palco"] .fichaprod > * { margin: 0 }
+[data-layout="palco"] .fichaprod .fp-colunas > * { background: var(--panel); border: 0; border-radius: var(--raio); box-shadow: var(--sombra); padding: 14px 18px }
+[data-layout="palco"] .fichaprod:focus-visible { outline: none }
+
+@media (max-width: 560px) { [data-layout="palco"] .wrap { padding: 0 14px 40px } [data-layout="palco"] .calcpainel > .result > .palco-topo { margin: 0 -14px; padding: 4px 18px 10px } .painelp { padding: 14px } }
+
+/* ---- Formulário dentro do painel: uma coluna, e as linhas de quatro campos viram nome em cima e números embaixo ---- */
+[data-layout="palco"] .formlista:not(.inverte) > .formlista-form .cards { grid-template-columns: minmax(0, 1fr); gap: 0 }
+[data-layout="palco"] .formlista:not(.inverte) > .formlista-form .card2 .card2 { padding: 12px 0; border-top: 1px solid var(--line); border-radius: 0 !important; background: none }
+[data-layout="palco"] .formlista:not(.inverte) > .formlista-form .quad { grid-template-columns: repeat(3, minmax(0, 1fr)) } [data-layout="palco"] .formlista:not(.inverte) > .formlista-form .quad > :first-child { grid-column: 1 / -1 }

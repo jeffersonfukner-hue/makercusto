@@ -8,6 +8,10 @@ import { aberto, atrasado, rotuloStatus, type Pedido } from './domain/pedidos'
 import type { ItemFila } from './domain/fila'
 import { readStartPage, writeStartPage } from './storage'
 import { GradeAtalhos, type Atalho } from './GradeAtalhos'
+import { usePalco } from './Layout'
+import { PalcoTopo } from './Palco'
+import { agendaEntregas } from './domain/palco'
+import { totais } from './domain/pedidos'
 
 const guardar = (chave: string, valor: string) => () => { try { sessionStorage.setItem(chave, valor) } catch { /* sem armazenamento */ } }
 const ATALHOS: Atalho[] = [
@@ -40,6 +44,41 @@ export function Inicio({ nome, pedidos, fila, hoje, alertas, sobrouMes = null }:
   const entreguesMes = (pedidos ?? []).filter((p) => p.status === 'entregue' && (p.entrega || p.data).startsWith(mes)).length
   const andamento = [...abertos].sort((a, b) => (a.entrega || '9999').localeCompare(b.entrega || '9999')).slice(0, 5)
   const primeiro = nome.trim().split(/\s+/)[0]
+  const palco = usePalco()
+  const preferencia = (
+    <fieldset className="startpref"><legend>Ao entrar na conta, abrir</legend>
+      <label><input type="radio" name="start" checked={start === 'calculadora'} onChange={() => escolher('calculadora')} /> a calculadora</label>
+      <label><input type="radio" name="start" checked={start === 'inicio'} onChange={() => escolher('inicio')} /> esta tela</label>
+    </fieldset>
+  )
+  if (palco) {
+    const ola = `${saudacao(new Date().getHours())}${primeiro ? `, ${primeiro}` : ''}`
+    const agenda = agendaEntregas(abertos, hoje)
+    const cartao = (p: Pedido) => { const falta = totais(p).aReceber; return (
+      <a key={p.id} href="#/pedidos" onClick={guardar(ABRIR_PEDIDO, p.id)}>
+        <strong>#{p.numero} {p.clienteNome || 'Sem cliente'}</strong><small className={atrasado(p, hoje) ? 'loss' : undefined}>{atrasado(p, hoje) ? `Atrasado, era ${dataCurta(p.entrega)}` : rotuloStatus(p.status)}</small>
+        {falta > 0 && <small>falta {money(falta)}</small>}
+      </a>) }
+    return (
+      <div className="palcotela">
+        <h1 className="sovoz">Início</h1>
+        <section className="painelp" aria-labelledby="inicio-fazer"><h2 id="inicio-fazer">O que você quer fazer?</h2><GradeAtalhos itens={ATALHOS} />{preferencia}</section>
+        <div className="palco">
+          <PalcoTopo rotulo={pedidos ? `${ola}. Você tem para entregar` : `${ola}.`} numero={pedidos ? `${abertos.length} ${abertos.length === 1 ? 'pedido' : 'pedidos'}` : dataLonga(new Date(`${hoje}T12:00:00`))}
+            dados={pedidos ? [{ rotulo: 'Na fila de impressão', valor: naFila }, { rotulo: 'Atrasados', valor: atrasados.length, sinal: atrasados.length ? 'ruim' : undefined },
+              ...(sobrouMes !== null ? [{ rotulo: 'Sobrou no mês', valor: sobrouMes < 0 ? `− ${money(-sobrouMes)}` : money(sobrouMes), sinal: (sobrouMes < 0 ? 'ruim' : 'bom') as 'ruim' | 'bom' }] : [])] : []} />
+          {pedidos && abertos.length > 0 && (
+            <section aria-labelledby="inicio-entregas"><h2 id="inicio-entregas">Próximas entregas</h2>
+              <ol className="agenda">{agenda.dias.map((d, i) => (
+                <li key={d.dia} className={d.pedidos.length ? 'tem' : undefined}><span><b>{Number(d.dia.slice(8))}</b>{i === 0 ? 'hoje' : d.dia.slice(8) === '01' || i === 1 ? new Date(`${d.dia}T12:00:00`).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '') : ''}</span>{d.pedidos.map(cartao)}</li>))}</ol>
+              {agenda.fora.length > 0 && <><h3>Atrasados, sem data ou mais para a frente</h3><div className="agenda-fora">{agenda.fora.map(cartao)}</div></>}
+            </section>
+          )}
+          <section aria-labelledby="inicio-atencao"><h2 id="inicio-atencao">Precisa de atenção</h2>{alertas ?? <p className="note">Nada pendente agora.</p>}</section>
+        </div>
+      </div>
+    )
+  }
   return (
     <div className="inicio">
       <header className="inicio-topo">
@@ -83,10 +122,7 @@ export function Inicio({ nome, pedidos, fila, hoje, alertas, sobrouMes = null }:
           </section>
         )}
       </div>
-      <fieldset className="startpref"><legend>Ao entrar na conta, abrir</legend>
-        <label><input type="radio" name="start" checked={start === 'calculadora'} onChange={() => escolher('calculadora')} /> a calculadora</label>
-        <label><input type="radio" name="start" checked={start === 'inicio'} onChange={() => escolher('inicio')} /> esta tela</label>
-      </fieldset>
+      {preferencia}
     </div>
   )
 }

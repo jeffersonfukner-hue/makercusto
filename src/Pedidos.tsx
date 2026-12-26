@@ -28,6 +28,8 @@ import type { Linha } from './domain/trabalhos'
 import { groupVersions } from './domain/versions'
 import { diaBR, money, pct } from './format'
 import { ABRIR_PEDIDO } from './domain/avisos'
+import { usePalco } from './Layout'
+import { PalcoTopo, QuadroEtapas } from './Palco'
 
 type ItemF = { ref: string; nome: string; qtd: string; preco: string; custo: string; personalizacao: string; etapa?: EtapaPerson }
 type Form = { clienteId: string; clienteNome: string; data: string; entrega: string; status: StatusPedido; itens: ItemF[]; desconto: string; frete: string; freteGratis: boolean; moeda: Moeda; valorMoeda: string; cotacao: string; valorFinal: string; recebido: string; contaFinId: string; obs: string; canalId: string; origem: string }
@@ -137,10 +139,20 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, co
   // Pedido salvo fora do filtro atual: mostra todos, para ele aparecer piscando na lista.
   const salvar = async () => { if (!aberto(f.status) && filtro === 'abertos') setFiltro('todos'); await fl.salvar() }
   const novo = fl.novo
+  const palco = usePalco()
+  const chegou = useRef(false)
   // Veio do botão "Novo pedido" do Painel: já abre o formulário.
   // Vindo do Painel (entregas perto ou atrasadas): abre o pedido pedido.
-  useEffect(() => { try { const id = sessionStorage.getItem(ABRIR_PEDIDO); if (id) { sessionStorage.removeItem(ABRIR_PEDIDO); if (list.some((x) => x.id === id)) { setFiltro('todos'); fl.abrir(id) } } } catch { /* sem armazenamento */ } }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { try { if (sessionStorage.getItem('makercusto:novo-pedido')) { sessionStorage.removeItem('makercusto:novo-pedido'); novo() } } catch { /* sem armazenamento */ } }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { try { const id = sessionStorage.getItem(ABRIR_PEDIDO); if (id) { sessionStorage.removeItem(ABRIR_PEDIDO); if (list.some((x) => x.id === id)) { chegou.current = true; setFiltro(palco ? 'abertos' : 'todos'); fl.abrir(id) } } } catch { /* sem armazenamento */ } }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { try { if (sessionStorage.getItem('makercusto:novo-pedido')) { sessionStorage.removeItem('makercusto:novo-pedido'); chegou.current = true; novo() } } catch { /* sem armazenamento */ } }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Palco: ao entrar, o painel já mostra o pedido aberto mais urgente (uma vez só, e nunca por cima do que a pessoa pediu).
+  useEffect(() => {
+    if (!palco || chegou.current || !list.length) return
+    chegou.current = true
+    const p = list.filter((x) => aberto(x.status)).sort((a, b) => (a.entrega || '9999').localeCompare(b.entrega || '9999'))[0]
+    if (p && fl.modo.tipo === 'novo') fl.mostrar(p.id)
+  }, [palco, list]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Mudar de etapa. Cancelado devolve ao estoque o que tinha saído; Entregue oferece tirar do estoque de prontos.
   const mudarStatus = async (p: Pedido, s: StatusPedido) => {
@@ -188,6 +200,10 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, co
           { rotulo: 'Lucro', valor: money(tt.lucro), sub: `margem de ${pct(tt.margem)}, sem taxas e imposto`, info: 'Total menos custo das peças, taxas do canal, imposto e frete que a oficina paga.', sinal: (tt.lucro < 0 ? 'ruim' : '') as Sinal },
           { rotulo: 'Entrega', valor: p.entrega ? diaBR(p.entrega) : 'sem data', sub: p.entrega ? entregaCurta(p, hoje) : undefined, sinal: (atrasado(p, hoje) ? 'ruim' : '') as Sinal },
         ]}
+        antes={palco && aberto(p.status) ? (
+          <div className="etapas" role="group" aria-label="Etapa">{STATUS_PEDIDO.filter((x) => aberto(x.value)).map((x) => (
+            <button type="button" key={x.value} aria-pressed={p.status === x.value} onClick={() => { if (p.status !== x.value) void mudarStatus(p, x.value) }}>{x.label}</button>))}</div>
+        ) : undefined}
         linhas={[
         { rotulo: 'Itens', valor: <ul className="fichaitens">{p.itens.map((i, n) => {
           const prox = i.personalizacao ? proximaEtapa(i.etapa) : null
@@ -215,13 +231,14 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, co
       </>} />
     )
   }
-  return (
-    <>
-      <p className="rowacts"><button type="button" onClick={() => setImportarML(true)}>{ICONES.arquivo}<span>Importar vendas do Mercado Livre</span></button></p>
+  const botaoML = <p className="rowacts"><button type="button" onClick={() => setImportarML(true)}>{ICONES.arquivo}<span>Importar vendas do Mercado Livre</span></button></p>
+  const numeros = (
       <Numeros itens={[
         { valor: r.abertos, rotulo: 'em aberto' }, { valor: money(r.aReceber), rotulo: 'a receber' },
         { valor: r.atrasados, rotulo: 'atrasados', ruim: r.atrasados > 0 }, { valor: r.semana, rotulo: 'para entregar em 7 dias' },
       ]} />
+  )
+  const relatorios = <>
       {(porCanal.length > 0 || r.vendidoMes > 0) && (
         <details className="adj">
           <summary>Neste mês: {money(r.vendidoMes)} vendidos, {money(r.lucroMes)} de lucro<Info label="Neste mês" text="Pedidos entregues neste mês, sem o frete. Abra para ver por canal (pedidos não cancelados, pela data do pedido)." /></summary>
@@ -245,6 +262,13 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, co
           )}
         </details>
       )}
+  </>
+  const cartoes = (st: StatusPedido) => visiveis.filter((p) => p.status === st).sort((a, b) => (a.entrega || '9999').localeCompare(b.entrega || '9999')).map((p) => ({
+    id: p.id, topo: `#${p.numero}`, titulo: p.clienteNome || 'Sem cliente', sub: p.itens.map((i) => `${i.qtd} × ${i.nome}`).join(', '), valor: money(totais(p).total), nota: textoEntrega(p, hoje), ruim: atrasado(p, hoje),
+    rotulo: `Abrir pedido #${p.numero} de ${p.clienteNome}` }))
+  return (
+    <>
+      {!palco && <>{botaoML}{numeros}{relatorios}</>}
       <FormComLista larga janela={fl.troca.janela} form={fl.aberto ? ficha(fl.aberto) : (
         <section className="card2" id={fl.formId} tabIndex={-1}>
           <h2>{editando ? `Editar pedido #${editando.numero}` : `Novo pedido #${numero}`}</h2>
@@ -371,9 +395,11 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, co
           <Aviso info={nota} />
         </form>
         </section>
-      )} lista={
-        <section className="card2">
-          <TituloLista titulo="Pedidos" n={visiveis.length} />
+      )} lista={<>
+        {palco && <PalcoTopo rotulo="A receber" numero={money(r.aReceber)} acao={<button type="button" className="primary" onClick={novo}>{ICONES.mais}<span>Novo pedido</span></button>}
+          dados={[{ rotulo: 'Em aberto', valor: r.abertos }, { rotulo: 'Atrasados', valor: r.atrasados, sinal: r.atrasados ? 'ruim' : undefined }, { rotulo: 'Entrega em 7 dias', valor: r.semana }, { rotulo: 'Lucro no mês', valor: money(r.lucroMes), sinal: r.lucroMes < 0 ? 'ruim' : 'bom' }]} />}
+        <section className={palco ? 'palco-lista' : 'card2'}>
+          {!palco && <TituloLista titulo="Pedidos" n={visiveis.length} />}
           <div className="modes qafiltro" role="group" aria-label="Mostrar pedidos">
             {([['abertos', 'Em aberto'], ['atrasados', 'Atrasados'], ['personalizar', `Personalizar (${pendPz})`], ['entregues', 'Entregues'], ['cancelados', 'Cancelados'], ['todos', 'Todos']] as const).map(([v, l]) => (
               <button type="button" key={v} aria-pressed={filtro === v} onClick={() => setFiltro(v)}>{l}</button>
@@ -381,7 +407,10 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, co
           </div>
           <Aviso erro={msg} />
           <Aviso info={aviso || (fl.aberto ? nota : '')} />
-          {!visiveis.length ? <p className="note">{list.length ? 'Nenhum pedido neste filtro.' : 'Nenhum pedido ainda. Preencha o formulário ao lado.'}</p> : (
+          {!visiveis.length ? <p className="note">{list.length ? 'Nenhum pedido neste filtro.' : 'Nenhum pedido ainda. Preencha o formulário ao lado.'}</p> : palco && (filtro === 'abertos' || filtro === 'atrasados' || filtro === 'personalizar') ? (
+            <QuadroEtapas ativo={fl.modo.tipo === 'novo' ? null : fl.modo.id} destaque={fl.dest.destaque} onAbrir={fl.abrir}
+              colunas={STATUS_PEDIDO.filter((x) => aberto(x.value)).map((x) => ({ nome: x.label, cartoes: cartoes(x.value) }))} />
+          ) : (
             <ListaLateral ativo={fl.modo.tipo === 'novo' ? null : fl.modo.id} destaque={fl.dest.destaque} onAbrir={fl.abrir} rotulo={(k) => { const p = list.find((x) => x.id === k.id); return `Abrir pedido ${p?.numero} de ${p?.clienteNome}` }}
               itens={visiveis.map((p) => {
                 const tt = totais(p); const st = atrasado(p, hoje) ? 'atrasado' : p.status
@@ -390,7 +419,8 @@ export function Pedidos({ list, clientes, produtos, prontos, canais, imposto, co
               })} />
           )}
         </section>
-      } />
+        {palco && <div className="palco-extras">{relatorios}{botaoML}</div>}
+      </>} />
 
       {importarML && <ImportarML pedidos={list} produtos={produtos} canais={canais} hoje={hoje} onAdd={onAdd} onClose={() => setImportarML(false)} />}
       {recibo && <ReciboPedido pedido={recibo} whatsapp={(() => { const cl = cliente(recibo); return (cl && linkWhatsApp(cl.telefone)) || null })()} onClose={() => setRecibo(null)} />}

@@ -29,7 +29,7 @@ import { armazem, emDemo, entrarDemo } from './armazem'
 import { ContadorCalculos, OlhoVisitas, registrarVisita, useContarCalculo } from './Contadores'
 import { Aviso } from './Aviso'
 import { EscolherFilamento, EscolherImpressora } from './Escolher'
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { VagaFundador } from './domain/fundadores'
 import { Composition } from './Composition'
 import { SobraCanais } from './SobraCanais'
@@ -48,7 +48,9 @@ import { calcParaProduto, produtoParaCalc, calculateCost, faltasCusto, resumoLin
 import { BuscaCampo, Cabecalho } from './BuscaCampo'
 import { idCampo, ListaFaltas } from './Pendencias'
 import { useTabEntreCampos } from './Teclado'
-import { MenuPrincipal } from './Menu'
+import { MenuPalco, MenuPrincipal } from './Menu'
+import { acessoAoLayout, BotaoLayout, usePalco } from './Layout'
+import { Deslizar, PalcoTopo, PilhaPreco } from './Palco'
 import { mesDe as mesDeData, resultadoMes } from './domain/financeiro'
 import type { PlanoContas } from './domain/dre'
 import { Inicio } from './Inicio'
@@ -194,7 +196,7 @@ export default function App() {
     if (!supabase) return
     if (!user || !cloud) { setSouDono(false); return }
     let vivo = true
-    void cloud.planos.souDono().then((d) => { if (vivo) setSouDono(d) })
+    void cloud.planos.souDono().then((d) => { if (vivo) { setSouDono(d); acessoAoLayout({ dono: d }) } })
     return () => { vivo = false }
   }, [user, lerFundador])
   // Laboratório (21/12/2026): versão nova das telas, só para o dono e quem ele liberar (acesso_lab no banco). null: ainda conferindo.
@@ -203,9 +205,11 @@ export default function App() {
     if (!supabase) return
     if (!user || !cloud) { setAcessoLab(null); return }
     let vivo = true
-    void cloud.planos.acessoLab().then((d) => { if (vivo) setAcessoLab(d) })
+    void cloud.planos.acessoLab().then((d) => { if (vivo) { setAcessoLab(d); acessoAoLayout({ lab: d }) } })
     return () => { vivo = false }
   }, [user])
+  // Layout palco ou clássico (Layout.tsx): sem conta, sempre o clássico. Sem login configurado (desenvolvimento), vale como dono.
+  useEffect(() => { acessoAoLayout({ bloqueado: semConta && !carregandoConta, ...(!supabase && !emDemo() ? { dono: true } : {}) }) }, [semConta, carregandoConta])
   labAtual = !semConta && acessoLab === true
   const plano: Plano | null = semConta ? null : assinatura?.efetivo ?? null
   assinaturaAtual = semConta ? null : assinatura
@@ -804,18 +808,19 @@ function Ferramentas({ account, abrirCalc, abrirNotas }: { account?: Account; ab
 function Nav({ route, account }: { route: string; account?: Account }) {
   const assinatura = assinaturaAtual
   const ref = useRef<HTMLElement>(null)
+  const palco = usePalco()
   // O cabeçalho é fixo: guarda a altura para o card de resultado ficar logo abaixo dele.
   useEffect(() => {
     const el = ref.current
     if (!el) return
     // No computador o menu é lateral: nada fixo em cima, então o resultado gruda no topo.
-    const set = () => document.documentElement.style.setProperty('--navh', `${matchMedia('(min-width: 900px)').matches ? 0 : el.offsetHeight}px`)
+    const set = () => document.documentElement.style.setProperty('--navh', `${!el.classList.contains('pnav') && matchMedia('(min-width: 900px)').matches ? 0 : el.offsetHeight}px`)
     set()
     if (typeof ResizeObserver === 'undefined') return
     const ro = new ResizeObserver(set)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [])
+  }, [palco])
   // Calculadora rápida: guarda o último campo de texto em foco, para "Usar no campo".
   const [calc, setCalc] = useState(false)
   const [campoCalc, setCampoCalc] = useState<HTMLInputElement | null>(null)
@@ -833,13 +838,22 @@ function Nav({ route, account }: { route: string; account?: Account }) {
   const abrirCalc = () => { setCampoCalc(ultimoCampo.current?.isConnected ? ultimoCampo.current : null); setNotas(false); setCalc((v) => !v) }
   const abrirNotas = () => { setCalc(false); setNotas((v) => !v) }
   const cur = (r: string) => (route === r ? 'page' : undefined)
+  const extraMais = <>{labAtual && <a href="#/laboratorio">Laboratório</a>}{donoAtual && <a href="#/qa" aria-current={cur('qa')}>Área administrativa</a>}<BotaoLayout /></>
+  const ferramentas = <Ferramentas account={account} abrirCalc={abrirCalc} abrirNotas={abrirNotas} />
   return (
     <>
+    {palco ? (
+      <nav className="pnav" ref={ref} aria-label="Menu principal">
+        <MenuPalco route={route} ferramentas={<div className="pferr-folha">{ferramentas}</div>}
+          extra={<>{extraMais}{account?.user && <button type="button" className="linkish" onClick={account.signOut}>Sair da conta</button>}<VersaoApp email={account?.user} /></>} />
+        <div className="pferr">{ferramentas}</div>
+      </nav>
+    ) : <>
     <nav className="nav" ref={ref} aria-label="Menu principal">
       <a className="brand" href="#/" aria-label="MakerCusto, início"><span className="brandcompleto"><Logo largura={150} /></span><span className="brandicone"><IconeMarca tamanho={48} /></span></a>
       {/* Menu novo (10/12/2026): itens em src/Menu.tsx. Lateral no computador; barra de baixo com Lançar e Mais no celular. */}
       <div className="navlinks">
-        <MenuPrincipal route={route} extraMais={<>{labAtual && <a href="#/laboratorio">Laboratório</a>}{donoAtual && <a href="#/qa" aria-current={cur('qa')}>Área administrativa</a>}</>}
+        <MenuPrincipal route={route} extraMais={extraMais}
           rodapeFolha={<VersaoApp email={account?.user} className="somobilev" />} />
       </div>
       {/* Celular: as ferramentas ficam na barra de cima. Computador: elas vão para o cabeçalho do topo e aqui fica só o Sair. */}
@@ -849,7 +863,8 @@ function Nav({ route, account }: { route: string; account?: Account }) {
         <VersaoApp email={account?.user} className="sodesktopv" />
       </span>
     </nav>
-    <header className="topo" aria-label="Ferramentas"><Ferramentas account={account} abrirCalc={abrirCalc} abrirNotas={abrirNotas} /></header>
+    <header className="topo" aria-label="Ferramentas">{ferramentas}</header>
+    </>}
     {calc && <CalcRapida campo={campoCalc} onFechar={() => { setCalc(false); campoCalc?.focus() }} />}
     {notas && <NotasRapidas onFechar={() => setNotas(false)} api={account?.user && cloud && !emDemo() ? cloud.notas : null} />}
     <AvisoSistema />
@@ -982,6 +997,10 @@ function toInput(f: Form, mode: Mode = 'avancado'): CostInput {
 // Com o material detalhado (Avançado), peso e preço médio saem das cores.
 const comLinhas = (f: Form): Partial<CostInput> => { const l = linhasDoForm(f); if (!l) return {}; const r = resumoLinhas(l); return { lines: l, grams: r.grams, pricePerKg: r.pricePerKg } }
 
+/** Layout palco: campos que também se arrastam. O valor digitado pode passar da régua. */
+const REGUAS: Partial<Record<Field['key'], { min: number; max: number; passo?: number }>> = {
+  grams: { min: 1, max: 500 }, quantity: { min: 1, max: 50 }, marginPct: { min: 0, max: 90 }, laborMinutes: { min: 0, max: 120, passo: 5 }, failurePct: { min: 0, max: 50 },
+}
 const flat = groups.flatMap((g) => g.fields)
 const byKey = (k: string) => flat.find((f) => f.key === k)!
 const isEssential = (k: string) => (ESSENTIAL as readonly string[]).includes(k)
@@ -999,6 +1018,7 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
   const result = faltas.length ? null : calculateCost(input)
   useContarCalculo(semConta && result ? JSON.stringify(input) : null)
   const basic = mode === 'basico'
+  const palco = usePalco()
   const salvos = groupVersions(trabalhos).map((g) => g.latest)
   const [fil, setFil] = useState('')
   const [prn, setPrn] = useState('')
@@ -1036,10 +1056,14 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
           </span>
         ))}
       </div>
+      {palco && <Deslizar rotulo={f.label} valor={fromHMS(form.timeH, form.timeM, form.timeS)} max={24} passo={0.25} disabled={travado} onChange={(v) => { const { h, m, s } = toHMS(v); setForm({ ...form, timeH: String(h), timeM: String(m), timeS: String(s) }) }} />}
     </fieldset>
   ) : (
-    <Fld key={f.key} id={idCampo('calc', f.key)} missing={faltaEm(faltas, f.key)} label={f.label} info={f.help} unit={f.unit} value={form[f.key]}
+    <Fragment key={f.key}>
+    <Fld id={idCampo('calc', f.key)} missing={faltaEm(faltas, f.key)} label={f.label} info={f.help} unit={f.unit} value={form[f.key]}
       onChange={(v) => { if (f.key === 'pricePerKg') setFil(''); setForm({ ...form, [f.key as keyof Form]: v }) }} />
+    {palco && REGUAS[f.key] && <Deslizar rotulo={f.label} valor={num(form[f.key])} {...REGUAS[f.key]!} disabled={travado} onChange={(v) => setForm({ ...form, [f.key as keyof Form]: String(v).replace('.', ',') })} />}
+    </Fragment>
   )
   // Sem conta não há rolos nem impressoras cadastrados: os seletores somem e fica só o campo.
   const filSelect = semConta ? null : <EscolherFilamento value={fil} onChange={pickFilament} filaments={filaments} onNovo={onAddFilament ? () => setQuick('fil') : undefined} />
@@ -1052,7 +1076,7 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
   return (
     <main className="wrap">
       <Nav route="calculadora" account={account} />
-      {!user && !carregando && <LandingHero onEntrar={onEntrar} />}
+      {!user && !carregando && !palco && <LandingHero onEntrar={onEntrar} />}
       <header className="top" id="inicio-calc">
         {(() => { const t = <>Calculadora<Info label="Calculadora" text={`${basic ? 'O essencial para chegar a um preço.' : 'Todos os custos, o preço que você cobra e o lucro real.'} Os valores já preenchidos são exemplos: troque pelos seus. Sem o G-code, preencha à mão.`} /></>; return user ? <h1>{t}</h1> : <h2 className="h1">{t}</h2> })()}
         <BuscaCampo />
@@ -1061,7 +1085,14 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
         abas={[{ chave: 'basico', titulo: 'Básico' }, { chave: 'avancado', titulo: 'Avançado', selo: 'lucro real' }]} />
       <div className="layout compact calcpainel" role="tabpanel" id={`painel-${basic ? 'basico' : 'avancado'}`} aria-labelledby={`tab-${basic ? 'basico' : 'avancado'}`}>
         <div className="result" aria-live="polite">
-          {result ? <Hero r={result} margin={input.marginPct} horas={input.hours} quantidade={input.quantity} /> : (
+          {result && palco ? <>
+            <PalcoTopo rotulo={result.priceIsSuggested ? 'Preço sugerido por peça' : 'Você cobra por peça'} numero={money(result.price)} dados={[
+              { rotulo: 'Custa', valor: money(result.unit) },
+              { rotulo: result.profitPerUnit >= 0 ? 'Você ganha' : 'Você perde', valor: money(Math.abs(result.profitPerUnit)), sinal: result.profitPerUnit >= 0 ? 'bom' : 'ruim' },
+              { rotulo: 'Margem', valor: pct(result.margin) }, { rotulo: 'Por hora de máquina', valor: money(result.profitPerHour) }]}
+              acao={semConta || travado ? undefined : <SalvarTopo onSave={(n, k) => onSave(n, input, k)} work={work} setWork={setWork} />} />
+            <PilhaPreco comp={result.parts} pecas={input.quantity} lucro={result.profitPerUnit} />
+          </> : result ? <Hero r={result} margin={input.marginPct} horas={input.hours} quantidade={input.quantity} /> : (
             <div className="hero errors"><strong>Corrija para ver o resultado:</strong>
               <ListaFaltas faltas={faltas} prefixo="calc" titulo="" /></div>
           )}
@@ -1170,7 +1201,7 @@ function Calculator({ form, setForm, onSave, work, setWork, mode, setMode, accou
       </div>
       {quick === 'fil' && onAddFilament && <QuickFilament onAdd={onAddFilament} onClose={() => setQuick(null)} onSaved={(n) => { pendingFil.current = n }} />}
       {quick === 'prn' && onAddPrinter && <QuickPrinter onAdd={onAddPrinter} onClose={() => setQuick(null)} onSaved={(n) => { pendingPrn.current = n }} defaults={{ watts: form.watts, price: form.printerPrice, life: form.lifetimeHours }} />}
-      {!user && <LandingSections onEntrar={onEntrar} />}
+      {!user && !palco && <LandingSections onEntrar={onEntrar} />}
     </main>
   )
 }
@@ -1233,14 +1264,25 @@ function ChamadaAvancado({ onUsar }: { onUsar: () => void }) {
   )
 }
 
-function SaveBox({ onSave, work, setWork }: { onSave: (name: string, kind: Kind) => Promise<void>; work: Work; setWork: (w: Work) => void }) {
+/** Salvar o cálculo: a mesma regra no botão do fim e no do topo (layout palco). */
+function useSalvarCalculo({ onSave, work, setWork }: { onSave: (name: string, kind: Kind) => Promise<void>; work: Work; setWork: (w: Work) => void }) {
   const [msg, setMsg] = useState('')
-  // O nome e o tipo ficam só em "Comece aqui", no topo (decisão do dono, 04/12/2026): aqui só o resumo e o botão.
   const irAoNome = () => { const el = document.getElementById('nome-trabalho') as HTMLInputElement | null; if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.focus() } }
   const save = async () => {
     if (!work.name.trim()) { setMsg('Dê um nome ao trabalho no topo, em "Nome do trabalho".'); irAoNome(); return }
     try { await onSave(work.name, work.kind); setMsg('Salvo.'); setWork({ name: '', kind: work.kind }) } catch (e) { setMsg((e as Error).message) }
   }
+  return { msg, save, irAoNome }
+}
+
+function SalvarTopo(p: { onSave: (name: string, kind: Kind) => Promise<void>; work: Work; setWork: (w: Work) => void }) {
+  const { msg, save } = useSalvarCalculo(p)
+  return <><button type="button" className="primary" onClick={() => void save()}>{ICONES.check}<span>Salvar</span></button>{msg && <small role="status">{msg}</small>}</>
+}
+
+function SaveBox({ onSave, work, setWork }: { onSave: (name: string, kind: Kind) => Promise<void>; work: Work; setWork: (w: Work) => void }) {
+  const { msg, save, irAoNome } = useSalvarCalculo({ onSave, work, setWork })
+  // O nome e o tipo ficam só em "Comece aqui", no topo (decisão do dono, 04/12/2026): aqui só o resumo e o botão.
   const label = work.kind === 'parte' ? 'Salvar como parte' : 'Salvar como produto final'
   return (
     <div className="save">

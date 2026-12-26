@@ -57,9 +57,12 @@ export const MENU_MAIS: GrupoMenu[] = [
 /** Barra de baixo do celular: Início, Calcular, (Lançar), Pedidos, Mais. */
 export const BARRA = [I.inicio, { ...I.calculadora, nome: 'Calcular' }, I.pedidos] as const
 
+/** Layout palco: as telas do menu do topo (computador). O resto fica em Mais. */
+export const TOPO = [I.inicio, I.calculadora, I.produto, I.pedidos, I.producao, I.financeiro] as const
+
 /** Celular, folha Mais: os grupos fixos sem o que já está na barra, mais o resto. */
-export function gruposMais(): GrupoMenu[] {
-  const naBarra = new Set<string>(BARRA.map((x) => x.rota))
+export function gruposMais(fora: readonly ItemMenu[] = BARRA): GrupoMenu[] {
+  const naBarra = new Set<string>(fora.map((x) => x.rota))
   const fixos = MENU_PRINCIPAL.map((g) => ({ nome: g.nome || 'Números', itens: g.itens.filter((i) => !naBarra.has(i.rota) || i.aba) }))
   return [...fixos, ...MENU_MAIS].reduce<GrupoMenu[]>((acc, g) => {
     if (!g.itens.length) return acc
@@ -102,10 +105,10 @@ export function FolhaLancar({ onFechar }: { onFechar: () => void }) {
 }
 
 /** Folha "Mais" do celular: tudo o que não está na barra, em grade por grupo. */
-export function FolhaMais({ route, onFechar, extra }: { route: string; onFechar: () => void; extra?: ReactNode }) {
+export function FolhaMais({ route, onFechar, extra, fora, titulo = 'Mais opções' }: { route: string; onFechar: () => void; extra?: ReactNode; fora?: readonly ItemMenu[]; titulo?: string }) {
   return (
-    <Modal titulo="Mais opções" onClose={onFechar} className="folha folha-mais" foco="a">
-      {gruposMais().map((g) => (
+    <Modal titulo={titulo} onClose={onFechar} className="folha folha-mais" foco="a">
+      {gruposMais(fora).map((g) => (
         <section key={g.nome} className="folha-grupo" aria-label={g.nome}>
           <h3>{g.nome}</h3>
           <div className="folha-grade">
@@ -155,6 +158,29 @@ export function MenuPrincipal({ route, extraMais, rodapeFolha }: { route: string
       </div>
       {folha === 'lancar' && <FolhaLancar onFechar={fechar} />}
       {folha === 'mais' && <FolhaMais route={route} onFechar={fechar} extra={<>{extraMais}{rodapeFolha}</>} />}
+    </>
+  )
+}
+
+/** Menu do layout palco: barra solta no topo. No computador, as telas principais e "Mais"; no celular, um botão com o nome da tela que abre todas. */
+export function MenuPalco({ route, extra, ferramentas }: { route: string; extra?: ReactNode; ferramentas?: ReactNode }) {
+  const [folha, setFolha] = useState<'' | 'lancar' | 'mais' | 'telas'>('')
+  const fechar = () => setFolha('')
+  const todos = [...MENU_PRINCIPAL, ...MENU_MAIS].flatMap((g) => g.itens)
+  const atual = todos.find((i) => i.rota === route && !i.aba)
+  const noTopo = TOPO.some((i) => i.rota === route)
+  return (
+    <>
+      <div className="pmenu">
+        <a className="pmarca" href="#/inicio" aria-label="MakerCusto, início">MakerCusto</a>
+        {TOPO.map((i) => <a key={i.rota} href={hrefDe(i)} aria-current={atualDe(i, route)}>{i.nome}</a>)}
+        <button type="button" aria-haspopup="dialog" aria-current={noTopo ? undefined : 'page'} onClick={() => setFolha('mais')}>{noTopo || !atual ? 'Mais' : atual.nome}{ICONES.reticencias}</button>
+      </div>
+      <button type="button" className="ptela" aria-haspopup="dialog" onClick={() => setFolha('telas')}><span>{atual?.nome ?? 'MakerCusto'}</span><i aria-hidden="true" /></button>
+      <button type="button" className="plancar" aria-label="Lançar algo novo" onClick={() => setFolha('lancar')}>{ICONES.mais}<span>Lançar</span></button>
+      {folha === 'lancar' && <FolhaLancar onFechar={fechar} />}
+      {folha === 'mais' && <FolhaMais route={route} onFechar={fechar} fora={TOPO} extra={extra} />}
+      {folha === 'telas' && <FolhaMais route={route} onFechar={fechar} fora={[]} titulo="Telas" extra={<>{ferramentas}{extra}</>} />}
     </>
   )
 }

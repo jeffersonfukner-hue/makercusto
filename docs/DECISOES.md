@@ -858,3 +858,14 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Os chats do projeto passam a ser 7 frentes, a pedido do dono: Criação de Peças 3D, Dicas e SEO, Financeiro, App e Layout, MakerMolde, Marketplaces e Anúncios, Central. O Laboratório do sócio não muda.
 - Motivo: juntar os assuntos em comum e evitar que dois chats mexam nos mesmos arquivos. Lista de arquivos em `docs/FRENTES.md`.
 - O recurso "Deixe o Claude coordenar este projeto" foi avaliado e não será usado por enquanto.
+
+## Layout palco (26/12/2026, pedido do dono: aplicar o desenho e deixar o outro arquivado)
+- O padrão de tela do MakerMolde no app: menu no topo, painel de ajustes à esquerda e o resultado grande no centro. Desenho visto antes pelo dono em https://claude.ai/artifact/RfoDHUJtvmc2jKFmncomHa.
+- O layout anterior (`classico`) continua inteiro no app. Trocar: Mais > "Usar o layout novo" ou "Voltar ao layout anterior". A escolha fica no aparelho. Cópia do código de antes: tag `layout-classico-2026-12-26`.
+- Uma chave só (`Layout.tsx`, `data-layout` no `<html>`): telas, formulários, cálculos e banco são os mesmos. Não criar tela duplicada para um dos layouts.
+- Quem vê: o dono (começa no palco) e quem tem o Laboratório (começa no clássico). Os outros continuam no clássico, sem o botão. Para liberar a todos: `acessoAoLayout`, em `Layout.tsx`.
+- Peças: `Palco.tsx` (topo com número grande, preço em camadas, caminho do dinheiro, quadro por etapa, fila por impressora, controle de arrastar), contas em `domain/palco.ts` (com teste), estilo em `palco.css`.
+- Com palco próprio: Início, Calculadora, Produto, Pedidos, Produção e Financeiro (Resumo). As outras telas recebem o menu, as cores e o painel, sem desenho novo.
+- Mudou em relação ao desenho: Produto mostra o preço em camadas no lugar da peça desmontada (o app não tem imagem do produto).
+- Conferido na demonstração: 24 telas em 1280, 1024, 768 e 320 px sem rolagem lateral nem erro; o clássico, no computador, igual à versão anterior ponto a ponto. Falta usar com os dados reais, no iPad e no celular.
+- Depois: remover o clássico, só quando o dono decidir.

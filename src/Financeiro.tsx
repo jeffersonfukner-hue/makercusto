@@ -1,5 +1,7 @@
 // Controle financeiro (Pro): resultado do mês em dinheiro real, lançamentos (despesas, aportes, retiradas e devoluções), contas fixas do mês e sócios.
 // Regras e contas em domain/financeiro.ts; decisões em docs/PLANO_FINANCEIRO.md.
+import { usePalco } from './Layout'
+import { CaminhoDinheiro, PalcoTopo } from './Palco'
 import { ABRIR_ABA_FIN } from './domain/avisos'
 import { CampoLista } from './CampoLista'
 import { Comprovantes } from './Comprovantes'
@@ -111,6 +113,9 @@ export function Financeiro({ plano = {}, onPlano = () => {}, clientes = [], forn
     return () => { vivo = false }
   }, [producoes, mes])
   const material = materialDoMes(regs ?? [], filamentos, insumos, mes)
+  const palco = usePalco()
+  const irLancar = (tipo?: TipoLancamento) => { if (tipo) lancar(tipo); else abrirCompra(); setAba('movimentos') }
+  const emAberto = doMes.filter((x) => !x.pago)
 
   return (
     <>
@@ -120,10 +125,10 @@ export function Financeiro({ plano = {}, onPlano = () => {}, clientes = [], forn
         <button type="button" onClick={() => setMes(somarMes(mes, 1))} aria-label="Próximo mês">›</button>
         {mes !== mesDe(hoje) && <button type="button" className="textbtn" onClick={() => setMes(mesDe(hoje))}>Voltar para este mês</button>}
       </div>
-      <Numeros itens={[
+      {(!palco || aba !== 'resultado') && <Numeros itens={[
         { valor: money(r.entrou), rotulo: 'entrou' }, { valor: money(r.saiu), rotulo: 'saiu' },
         { valor: sinal(r.sobrou), rotulo: 'sobrou', ruim: r.sobrou < 0 }, { valor: money(r.retiradas), rotulo: 'retiradas' },
-      ]} />
+      ]} />}
       <Aviso info={msg} />
       <Abas rotulo="Financeiro" ativa={aba} onChange={setAba} abas={[
         { chave: 'resultado', titulo: 'Resumo' },
@@ -138,7 +143,28 @@ export function Financeiro({ plano = {}, onPlano = () => {}, clientes = [], forn
           clientes={clientes} fornecedores={fornecedores} onUpdateLanc={onUpdateLanc} />}
       </div>
       <div role="tabpanel" id="painel-resultado" aria-labelledby="tab-resultado" hidden={aba !== 'resultado'}>
-        <Resultado r={r} antes={antes.sobrou} mesAntes={nomeMes(somarMes(mes, -1))} aportes={aportesDoMes(lancs, mes)} aDevolver={aDevolver} />
+        {palco ? (
+          <div className="palcotela">
+            <section className="painelp" aria-labelledby="fin-lancar"><h2 id="fin-lancar">O que aconteceu?</h2>
+              <div className="lancarp">
+                <button type="button" onClick={() => irLancar('receita')}>{ICONES.mais}<span>Entrou dinheiro</span></button>
+                <button type="button" onClick={() => irLancar('despesa')}>{ICONES.menos}<span>Paguei uma despesa</span></button>
+                <button type="button" onClick={() => irLancar()}>{ICONES.rolo}<span>Comprei material</span></button>
+                <button type="button" onClick={() => irLancar('aporte')}>{ICONES.clientes}<span>Movimento de sócio</span></button>
+              </div>
+              <h2>Contas de {nomeMes(mes)}</h2>
+              {!emAberto.length ? <p className="note">Nenhuma conta fixa em aberto.</p> : <dl className="contasp">{emAberto.map((x) => (
+                <div key={x.conta.id}><dt>{x.conta.nome}<small className={x.atrasada ? 'loss' : undefined}>{x.atrasada ? 'Venceu' : 'Vence'} {diaBR(x.venc)}</small></dt><dd>{money(x.conta.valorCents)}</dd></div>))}</dl>}
+              <p className="rowacts"><button type="button" onClick={() => setAba('contas')}>Pagar ou cadastrar contas</button></p>
+            </section>
+            <div className="palco">
+              <PalcoTopo rotulo={`Sobrou em ${nomeMes(mes)}`} numero={r.sobrou < 0 ? `− ${money(-r.sobrou)}` : money(r.sobrou)} ruim={r.sobrou < 0} dados={[
+                { rotulo: 'Contas em aberto', valor: money(r.contasAbertas) }, { rotulo: 'A receber de pedidos', valor: money(r.aReceber), sinal: r.aReceber > 0 ? 'bom' : undefined }]} />
+              <CaminhoDinheiro r={r} />
+              <Resultado r={r} antes={antes.sobrou} mesAntes={nomeMes(somarMes(mes, -1))} aportes={aportesDoMes(lancs, mes)} aDevolver={aDevolver} />
+            </div>
+          </div>
+        ) : <Resultado r={r} antes={antes.sobrou} mesAntes={nomeMes(somarMes(mes, -1))} aportes={aportesDoMes(lancs, mes)} aDevolver={aDevolver} />}
       </div>
       <div role="tabpanel" id="painel-movimentos" aria-labelledby="tab-movimentos" hidden={aba !== 'movimentos'}>
         <div className="novomov" role="group" aria-label="Lançar">
