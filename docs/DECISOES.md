@@ -852,4 +852,4 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 ## Importação do G-code (26/12/2026, teste real com o ovo porta-cascas)
 - Purga: quando o cabeçalho do fatiador troca gramas entre as cores (purga no preenchimento), a soma das cores passa a bater com o total do fatiador. A purga de cada cor fica como estimativa.
 - Arquivo com várias mesas dentro de uma parte ou na Calculadora: o app pergunta qual mesa usar. Antes, usava a primeira sem avisar.
-- Ficha "Como imprimir": o arquivo fatiado só traz a configuração geral. O brim ligado só na peça é detectado; o resto leva um aviso na tela.
+- Ficha "Como imprimir": o arquivo fatiado só traz a configuração geral. O brim ligado só na peça é detectado; o resto leva um aviso curto, que abre a explicação ao clicar (`AvisoDetalhe`).

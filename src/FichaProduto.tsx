@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react'
 import { Composition } from './Composition'
 import { BlocoFicha, CartoesResumo, FichaTopo, PainelEspiar } from './FichaBase'
 import { SobraCanais } from './SobraCanais'
-import { FichaImpressaoView } from './FichaImpressaoView'
+import { AvisoFichaGeral, FichaImpressaoView } from './FichaImpressaoView'
 import type { FichaImpressao } from './domain/fichaImpressao'
 import type { Canal, Imposto } from './domain/canais'
 import { ABRIR_PEDIDO } from './domain/avisos'
@@ -73,7 +73,8 @@ export function FichaProduto({ l, tipo, partes, canais, imposto, meta, pedidos, 
       </div>
       {partes.some((p) => p.ficha) && (
         <BlocoFicha titulo="Como imprimir" nota="do G-code importado">
-          {partes.filter((p) => p.ficha).map((p, i) => <FichaImpressaoView key={i} ficha={p.ficha!} titulo={partes.length > 1 ? p.nome || `Parte ${i + 1}` : 'Ver a configuração'} />)}
+          {partes.filter((p) => p.ficha).map((p, i) => <FichaImpressaoView key={i} aviso={false} ficha={p.ficha!} titulo={partes.length > 1 ? p.nome || `Parte ${i + 1}` : 'Ver a configuração'} />)}
+          <AvisoFichaGeral />
         </BlocoFicha>
       )}
       {acoes && <p className="rowacts">{acoes}</p>}

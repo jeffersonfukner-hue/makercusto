@@ -82,6 +82,7 @@ Campo novo nunca nasce solto. Para cada campo, usar o componente da lista abaixo
 | Botões grandes de escolha ("o que você quer fazer?") | `GradeAtalhos` (`GradeAtalhos.tsx`) | Início e entrada do Personalizador. `destaque` = atalho principal (fundo cheio); `largo` = linha inteira com fundo suave, para novidade |
 | Link com cara de botão | `a.botao` | Mesmo visual do `button` em qualquer lugar (WhatsApp, e-mail) |
 | Explicação | "i" (`Info`) ao lado da etiqueta ou do título | Nada de texto de apoio repetindo o "i" |
+| Aviso com detalhes | `AvisoDetalhe.tsx` | Uma linha em destaque; a explicação abre ao clicar. Para limite que a pessoa precisa saber, sem texto grande na tela |
 | Botão de salvar no fim | `button.primary.salvarfim` | Largura toda, com ícone |
 | Valor digitado novo em lista (ex.: loja, marca, cor na compra) | ao salvar, entra na lista da pessoa | As listas do app nunca mudam (no máximo são copiadas) |
 | Lista que nasce do uso (categorias, insumo) | `definirListaDoUso` (`CampoLista.tsx`), chamado no `App` | Sem tabela própria: a lista da pessoa é o que já foi salvo; o "+" guarda o nome até salvar o registro |

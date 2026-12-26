@@ -1,12 +1,13 @@
 // "Como imprimir": a ficha que veio do G-code (13/12/2026). Fechada por padrão, para não pesar o formulário.
 // Usada na parte do produto (Produto.tsx) e na ficha de leitura do produto (FichaProduto.tsx).
+import { AvisoDetalhe } from './AvisoDetalhe'
 import { GRUPOS_FICHA, type FichaImpressao } from './domain/fichaImpressao'
 
-export function FichaImpressaoView({ ficha, titulo = 'Como imprimir (do G-code)' }: { ficha: FichaImpressao; titulo?: string }) {
+export function FichaImpressaoView({ ficha, titulo = 'Como imprimir (do G-code)', aviso = true }: { ficha: FichaImpressao; titulo?: string; aviso?: boolean }) {
   const grupos = GRUPOS_FICHA.map((g) => ({ ...g, campos: g.campos.filter((c) => ficha.dados[c.chave]) })).filter((g) => g.campos.length)
   if (!grupos.length) return null
   const resumo = [ficha.dados.camada, ficha.dados.paredes && `${ficha.dados.paredes} paredes`, ficha.dados.preench, ficha.dados.tBico].filter(Boolean).join(' · ')
-  return (
+  return (<>
     <details className="fichaimp">
       <summary><span className="fichaimp-titulo">{titulo}</span>{resumo && <span className="fichaimp-resumo">{resumo}</span>}</summary>
       <div className="fichaimp-grupos">
@@ -18,7 +19,17 @@ export function FichaImpressaoView({ ficha, titulo = 'Como imprimir (do G-code)'
         ))}
       </div>
       {ficha.ajustados.length > 0 && <p className="fichaimp-ajustes"><b>Ajustado no perfil:</b> {ficha.ajustados.join(', ')}.</p>}
-      <p className="fichaimp-ajustes">Esta é a configuração geral do arquivo. Se você mudou algo só em uma peça no fatiador, confira lá: o G-code não informa.</p>
     </details>
+    {aviso && <AvisoFichaGeral />}
+  </>)
+}
+
+/** O G-code só traz a configuração geral. Em tela com várias fichas, usar uma vez só (as fichas com `aviso={false}`). */
+export function AvisoFichaGeral() {
+  return (
+    <AvisoDetalhe texto="só a configuração geral foi importada.">
+      <p>O arquivo do fatiador (G-code) não traz os ajustes feitos em uma peça só. Se você mudou paredes, preenchimento ou outra opção em uma peça, a ficha pode mostrar um valor diferente do usado.</p>
+      <p>Para conferir, abra o projeto (.3mf) no fatiador e clique na peça. O custo não muda: o tempo e os gramas já vêm com esses ajustes.</p>
+    </AvisoDetalhe>
   )
 }

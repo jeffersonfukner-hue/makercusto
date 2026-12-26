@@ -1659,6 +1659,15 @@ button.fp-espiar { width: 100%; margin-top: 8px; min-height: 44px; justify-conte
 .fichaimp-grupo dt { color: var(--label) } .fichaimp-grupo dd { margin: 0; font-weight: 600; text-align: right; color: var(--ink) }
 .fichaimp-ajustes { margin: 0; padding: 0 12px 12px; font-size: .85rem; color: var(--label) }
 
+/* Aviso que abre a explicação ao clicar (AvisoDetalhe.tsx, 26/12/2026) */
+.avisodet { margin: 8px 0; border: 1px solid var(--amber); border-radius: var(--raio-campo); background: var(--amber-soft); color: var(--amber-ink); font-size: .85rem; line-height: 1.4 }
+.avisodet > summary { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px; cursor: pointer; list-style: none }
+.avisodet > summary::-webkit-details-marker { display: none }
+.avisodet-icone { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--amber); color: var(--on-amber); font-weight: 700; font-size: .8rem }
+.avisodet-ver { font-weight: 600; text-decoration: underline; white-space: nowrap } .avisodet:not([open]) .fechar, .avisodet[open] .avisodet-ver:not(.fechar) { display: none }
+.avisodet > summary:focus-visible { outline-color: var(--amber-ink); outline-offset: -3px; border-radius: var(--raio-campo) }
+.avisodet-corpo { display: grid; gap: 6px; padding: 0 12px 12px 42px } .avisodet-corpo p { margin: 0 }
+
 /* ===== Financeiro > Relatórios: DRE e rankings (13/12/2026) ===== */
 .relatorios { display: flex; flex-direction: column; gap: var(--espaco) }
 .rel-barra { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px }
