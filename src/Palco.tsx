@@ -111,11 +111,15 @@ export function TrilhasImpressora({ trilhas, regua, ativo, nome, horas, onAbrir 
   )
 }
 
-/** Controle de arrastar embaixo de um campo numérico. O campo continua aceitando qualquer valor digitado. */
-export function Deslizar({ rotulo, valor, min = 0, max, passo = 1, onChange, disabled }: { rotulo: string; valor: number; min?: number; max: number; passo?: number; onChange: (v: number) => void; disabled?: boolean }) {
+/** Controle de arrastar embaixo de um campo numérico. O campo continua aceitando qualquer valor digitado. `marca`: um ponto de referência na régua (ex.: a meta). */
+export function Deslizar({ rotulo, valor, min = 0, max, passo = 1, onChange, disabled, marca }: { rotulo: string; valor: number; min?: number; max: number; passo?: number; onChange: (v: number) => void; disabled?: boolean; marca?: { valor: number; rotulo: string } }) {
   const v = Number.isFinite(valor) ? valor : min
   // Valor maior que a régua: ela cresce, para a bolinha não mentir.
   const teto = v > max ? Math.ceil((v * 1.25) / passo) * passo : max
   const pct = Math.min(100, Math.max(0, ((v - min) / (teto - min)) * 100))
-  return <input type="range" className="deslizar" aria-label={`Arrastar ${rotulo.toLowerCase()}`} min={min} max={teto} step={passo} value={v} disabled={disabled} style={{ '--p': `${pct}%` } as React.CSSProperties} onChange={(e) => onChange(Number(e.target.value))} />
+  const regua = <input type="range" className="deslizar" aria-label={`Arrastar ${rotulo.toLowerCase()}`} min={min} max={teto} step={passo} value={v} disabled={disabled} style={{ '--p': `${pct}%` } as React.CSSProperties} onChange={(e) => onChange(Number(e.target.value))} />
+  if (!marca || marca.valor < min || marca.valor > teto) return regua
+  // A bolinha tem 20 px: o centro dela anda de 10 px até 10 px antes do fim.
+  const f = (marca.valor - min) / (teto - min)
+  return <span className="deslizar-marca">{regua}<button type="button" className="linkish" disabled={disabled} style={{ left: `calc(10px + ${f} * (100% - 20px))` }} onClick={() => onChange(marca.valor)}>{marca.rotulo}</button></span>
 }

@@ -67,6 +67,7 @@ import { Achados } from './Achados'
 import { addAchado, oficinaBase, type Achado, type AchadoDraft } from './domain/achados'
 import { gravarLocal, type Anuncio, type AnuncioDraft } from './domain/anuncios'
 import { Anuncios } from './Anuncios'
+import { fotosLocais } from './fotosAnuncio'
 import { ConsignacaoTela } from './Consignacao'
 import { addConsig, type Consignacao, type ConsignacaoDraft } from './domain/consignacao'
 import { CANAIS_SUGERIDOS, addCanal, type Canal, type CanalDraft, type Imposto } from './domain/canais'
@@ -636,9 +637,9 @@ export default function App() {
     return (
       <main className="wrap" data-tab="pagina">
         <Nav route="anuncios" account={account} />
-        <Cabecalho titulo="Anúncios" ajuda="Título, descrição e fotos de cada produto para o Mercado Livre e a Shopee. O app monta o pedido para a IA com o seu custo e as taxas do canal; você cola a resposta." />
+        <Cabecalho titulo="Anúncios" ajuda="Monte o anúncio e veja como ele fica no Mercado Livre e na Shopee: fotos, preço, título e descrição. O app também monta o pedido para a IA com o seu custo e as taxas do canal; você cola a resposta." />
         <ImportBar count={anu.localCount} what="anúncios" onImport={anu.importLocal} />
-        <Anuncios produtos={groupVersions(linhas).map((g) => g.latest)} list={anu.items} canais={canais} imposto={imposto} plano={plano} onSalvar={anu.add} msg={anu.msg} />
+        <Anuncios produtos={groupVersions(linhas).map((g) => g.latest)} list={anu.items} canais={canais} imposto={imposto} plano={plano} meta={metaCanaisPct()} fotos={anu.online ? cloud!.fotosAnuncio : fotosLocais} onSalvar={anu.add} msg={anu.msg} />
       </main>
     )
   }

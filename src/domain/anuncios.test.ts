@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canaisProntos, doProduto, gravarLocal, lerResposta, linkClaude, parseAnuncios, produtosComAnuncio, promptAnuncio, validarTexto, type Anuncio } from './anuncios'
+import { canaisProntos, conferirAnuncio, doProduto, fundoBranco, imagensDoCanal, moverPara, tamanhoFoto, gravarLocal, lerResposta, linkClaude, parseAnuncios, produtosComAnuncio, promptAnuncio, validarTexto, type Anuncio } from './anuncios'
 
 const ficha = { medidas: '120 x 40 x 30 mm', material: 'PLA preto', cuidados: 'Não deixar no sol', linkStl: '' }
 
@@ -59,5 +59,35 @@ describe('registros', () => {
     expect(validarTexto('Mercado Livre', t(61))[0]).toContain('60')
     expect(validarTexto('Shopee', t(100))).toEqual([])
     expect(validarTexto('Shopee', t(0))[0]).toBe('Escreva o título.')
+  })
+})
+
+describe('fotos e conferência', () => {
+  const img = (id: string, branco = true, l = 1200, a = 1200) => ({ id, l, a, branco })
+  it('ordem de cada canal; foto nova entra no fim', () => {
+    const f = { ...ficha, imagens: [img('a'), img('b'), img('c')] }
+    const t = { titulo: '', descricao: '', fotos: '' }
+    expect(imagensDoCanal(f, t).map((i) => i.id)).toEqual(['a', 'b', 'c'])
+    expect(imagensDoCanal(f, { ...t, ordem: ['b', 'apagada', 'a'] }).map((i) => i.id)).toEqual(['b', 'a', 'c'])
+    expect(imagensDoCanal(ficha, t)).toEqual([])
+    expect(moverPara(['a', 'b', 'c'], 2, 0)).toEqual(['c', 'a', 'b'])
+    expect(moverPara(['a', 'b'], 1, 9)).toEqual(['a', 'b'])
+  })
+  it('reduz sem aumentar', () => {
+    expect(tamanhoFoto(4032, 3024)).toEqual({ l: 1600, a: 1200 })
+    expect(tamanhoFoto(800, 600)).toEqual({ l: 800, a: 600 })
+    expect(tamanhoFoto(6000, 1500)).toEqual({ l: 1920, a: 480 })
+  })
+  it('fundo branco pela borda da foto', () => {
+    const px = (borda: number) => { const r: number[] = []; for (let y = 0; y < 10; y++) for (let x = 0; x < 10; x++) { const v = x === 0 || y === 0 || x === 9 || y === 9 ? borda : 20; r.push(v, v, v, 255) } return r }
+    expect(fundoBranco(px(255), 10, 10)).toBe(true)
+    expect(fundoBranco(px(200), 10, 10)).toBe(false)
+  })
+  it('antes de publicar: diz o que falta', () => {
+    const falta = (f: object, t: object) => conferirAnuncio('Shopee', { ...ficha, ...f }, { titulo: '', descricao: '', fotos: '', ...t }).filter((x) => !x.ok).map((x) => x.texto)
+    expect(falta({}, {})).toEqual(['Colocar as fotos da peça impressa', 'Escrever o título', 'Escrever a descrição'])
+    expect(falta({ imagens: [img('a')] }, { titulo: 'Gancho', descricao: 'x' })).toEqual([])
+    expect(falta({ imagens: [img('a', false, 800, 600)], medidas: '' }, { titulo: 'a'.repeat(101), descricao: 'x' })).toHaveLength(4)
+    expect(falta({ imagens: Array.from({ length: 10 }, (_, i) => img(`${i}`)) }, { titulo: 'Gancho', descricao: 'x' })[0]).toContain('aceita 9')
   })
 })

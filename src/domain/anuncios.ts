@@ -4,17 +4,22 @@
 import { foldText } from './texto'
 
 /** Canais da fase 1 (dono: Mercado Livre e Shopee). Limite do título conferido em 10/12/2026:
- * Mercado Livre 60 (várias fontes); Shopee aparece como 100 ou 120 conforme a fonte, então 100 (cabe nos dois). */
+ * Mercado Livre 60 (várias fontes); Shopee aparece como 100, 120 ou 256 conforme a fonte, então 100 (cabe em todos).
+ * Fotos por anúncio (27/12/2026, fontes não oficiais): 12 no Mercado Livre, 9 na Shopee. */
 export const CANAIS_ANUNCIO = [
-  { nome: 'Mercado Livre', limiteTitulo: 60 },
-  { nome: 'Shopee', limiteTitulo: 100 },
+  { nome: 'Mercado Livre', limiteTitulo: 60, maxFotos: 12, de: 'do', em: 'no' },
+  { nome: 'Shopee', limiteTitulo: 100, maxFotos: 9, de: 'da', em: 'na' },
 ] as const
 export type CanalAnuncio = (typeof CANAIS_ANUNCIO)[number]['nome']
 /** Registro da ficha do produto (não é canal). */
 export const FICHA = 'ficha'
 
-export interface FichaAnuncio { medidas: string; material: string; cuidados: string; linkStl: string }
-export interface TextoAnuncio { titulo: string; descricao: string; fotos: string }
+/** Foto guardada: `id` é o caminho no Storage (na demonstração, a própria imagem em data:). Medida e fundo são lidos ao enviar. */
+export interface ImagemAnuncio { id: string; l: number; a: number; branco: boolean }
+/** `imagens`: as fotos do produto, as mesmas em todos os canais. */
+export interface FichaAnuncio { medidas: string; material: string; cuidados: string; linkStl: string; imagens?: ImagemAnuncio[] }
+/** `fotos` é a lista sugerida pela IA (texto). `ordem`: ordem das imagens neste canal (a primeira é a capa). `margem`: em %, null = a do preço salvo no produto. */
+export interface TextoAnuncio { titulo: string; descricao: string; fotos: string; ordem?: string[]; margem?: number | null }
 export interface Anuncio { id: string; produto: string; canal: typeof FICHA | CanalAnuncio; dados: FichaAnuncio | TextoAnuncio; atualizadoEm: string }
 export type AnuncioDraft = Omit<Anuncio, 'id' | 'atualizadoEm'>
 
@@ -24,6 +29,61 @@ export const MAX_DESCRICAO = 5000
 
 const mesmo = (a: string, b: string) => foldText(a.trim()) === foldText(b.trim())
 export const limiteTitulo = (c: CanalAnuncio) => CANAIS_ANUNCIO.find((x) => x.nome === c)!.limiteTitulo
+export const maxFotos = (c: CanalAnuncio) => CANAIS_ANUNCIO.find((x) => x.nome === c)!.maxFotos
+/** Nome com o artigo certo: "do Mercado Livre", "na Shopee". */
+export const comArtigo = (c: CanalAnuncio, qual: 'de' | 'em') => `${CANAIS_ANUNCIO.find((x) => x.nome === c)![qual]} ${c}`
+/** Teto de fotos por produto: o maior dos canais. */
+export const MAX_IMAGENS = Math.max(...CANAIS_ANUNCIO.map((c) => c.maxFotos))
+
+/** Fotos na ordem do canal. Foto nova, que o canal ainda não ordenou, entra no fim. */
+export function imagensDoCanal(ficha: FichaAnuncio, texto?: TextoAnuncio): ImagemAnuncio[] {
+  const todas = Array.isArray(ficha.imagens) ? ficha.imagens.filter((i) => i && typeof i.id === 'string') : []
+  const ordem = Array.isArray(texto?.ordem) ? texto.ordem : []
+  const pos = (i: ImagemAnuncio) => { const p = ordem.indexOf(i.id); return p < 0 ? ordem.length + todas.indexOf(i) : p }
+  return [...todas].sort((a, b) => pos(a) - pos(b))
+}
+/** Leva um item para outra posição (0 = capa). */
+export function moverPara<T>(l: T[], de: number, para: number): T[] {
+  if (de < 0 || de >= l.length) return l
+  const r = [...l]; const [x] = r.splice(de, 1); r.splice(Math.max(0, Math.min(l.length - 1, para)), 0, x)
+  return r
+}
+
+/** Lado menor recomendado para a foto (Mercado Livre: 1200 px, para o comprador dar zoom). */
+export const LADO_FOTO = 1200
+const LADO_MAXIMO = 1920
+/** Tamanho para guardar: lado menor até 1200 px e lado maior até 1920 px. Nunca aumenta a foto. */
+export function tamanhoFoto(l: number, a: number): { l: number; a: number } {
+  const f = Math.min(1, LADO_FOTO / Math.min(l, a), LADO_MAXIMO / Math.max(l, a))
+  return { l: Math.max(1, Math.round(l * f)), a: Math.max(1, Math.round(a * f)) }
+}
+/** Fundo branco: pelo menos 85% da borda da foto quase branca. `px` em RGBA. */
+export function fundoBranco(px: ArrayLike<number>, l: number, a: number): boolean {
+  let total = 0, brancos = 0
+  const ver = (x: number, y: number) => { const i = (y * l + x) * 4; total++; if (px[i] >= 240 && px[i + 1] >= 240 && px[i + 2] >= 240) brancos++ }
+  for (let x = 0; x < l; x++) { ver(x, 0); ver(x, a - 1) }
+  for (let y = 1; y < a - 1; y++) { ver(0, y); ver(l - 1, y) }
+  return total > 0 && brancos / total >= 0.85
+}
+
+export interface ItemConferir { ok: boolean; texto: string }
+/** "Antes de publicar": o que está pronto e o que falta para o canal. */
+export function conferirAnuncio(c: CanalAnuncio, ficha: FichaAnuncio, t: TextoAnuncio): ItemConferir[] {
+  const fotos = imagensDoCanal(ficha, t); const capa = fotos[0]; const n = t.titulo.trim().length; const lim = limiteTitulo(c); const max = maxFotos(c)
+  const r: ItemConferir[] = []
+  if (!capa) r.push({ ok: false, texto: 'Colocar as fotos da peça impressa' })
+  else {
+    r.push({ ok: capa.branco, texto: capa.branco ? 'Capa com fundo branco' : 'Usar uma capa com fundo branco' })
+    const grande = Math.min(capa.l, capa.a) >= LADO_FOTO
+    r.push({ ok: grande, texto: grande ? `Capa com ${LADO_FOTO} px ou mais` : `Usar uma capa maior: ${LADO_FOTO} px de cada lado (tem ${capa.l} x ${capa.a})` })
+    if (fotos.length > max) r.push({ ok: false, texto: `São ${fotos.length} fotos e o canal aceita ${max}: só as primeiras entram` })
+  }
+  r.push(!n ? { ok: false, texto: 'Escrever o título' } : n > lim ? { ok: false, texto: `Encurtar o título para ${lim} letras` } : { ok: true, texto: `Título dentro de ${lim} letras` })
+  r.push(t.descricao.trim() ? { ok: true, texto: 'Descrição preenchida' } : { ok: false, texto: 'Escrever a descrição' })
+  const ficou = !!ficha.medidas.trim() && !!ficha.material.trim()
+  r.push({ ok: ficou, texto: ficou ? 'Medidas e material na Ficha' : 'Preencher medidas e material na Ficha' })
+  return r
+}
 
 /** Ficha e textos de um produto, já com os vazios no lugar do que não foi salvo. */
 export function doProduto(l: Anuncio[], produto: string) {

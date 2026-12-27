@@ -28,6 +28,7 @@ import { normalizarPronto, ordenarProntos, validarPronto, type Pronto, type Pron
 import { MAX_REGISTROS, parseRegistros, type Registro } from './domain/consumo'
 import { SEM_TABELA } from './useRegistros'
 import { parseAnuncios, type Anuncio, type AnuncioDraft } from './domain/anuncios'
+import type { FotosApi } from './fotosAnuncio'
 import type { Nota } from './domain/notas'
 import { normalizarAchado, parseAchados, validarAchado, type Achado, type AchadoDraft, type AnuncioLido } from './domain/achados'
 import { addSavedProduct, productsFromRows, type ProductInput, type SavedProduct } from './domain/product'
@@ -35,7 +36,7 @@ import { limparNomePerfil, validarPerfil, type PerfilPersonalizador } from './do
 
 // Só o que usamos do cliente do Supabase, para poder testar sem rede.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type Db = { from: (table: string) => any; rpc?: (fn: string, args?: object) => any; functions?: { invoke: (fn: string, opts: { body: object }) => Promise<{ data: any; error: unknown }> } }
+export type Db = { from: (table: string) => any; rpc?: (fn: string, args?: object) => any; functions?: { invoke: (fn: string, opts: { body: object }) => Promise<{ data: any; error: unknown }> }; storage?: { from: (bucket: string) => any } }
 
 // Limite do plano vem com a mensagem pronta do banco ("Plano Grátis: limite de 10 produtos..."); limite de segurança, com a genérica.
 const limitMsg = (what: string, max: number, e: { message?: string }, fallback: string) =>
@@ -200,6 +201,26 @@ export function createCloud(db: Db) {
         if (error) throw new Error('Não foi possível excluir o anúncio na nuvem.')
       },
     },
+    /** Fotos dos anúncios: pasta privada no Storage, uma por oficina (migração 20261227120000). */
+    fotosAnuncio: {
+      async enviar(foto: Blob): Promise<string> {
+        const dono = await db.rpc?.('dono_efetivo')
+        if (!dono?.data || dono.error || !db.storage) throw new Error('Não foi possível enviar a foto. Confira a internet e tente de novo.')
+        const id = `${dono.data}/${crypto.randomUUID()}.jpg`
+        const { error } = await db.storage.from('anuncios').upload(id, foto, { contentType: 'image/jpeg', cacheControl: '31536000' })
+        if (error) throw new Error(/row-level security/i.test(error.message ?? '') ? 'Limite de 200 fotos na conta. Exclua alguma foto de outro anúncio.' : 'Não foi possível enviar a foto. Confira a internet e tente de novo.')
+        return id
+      },
+      async baixar(id: string): Promise<Blob> {
+        const r = await db.storage?.from('anuncios').download(id)
+        if (!r?.data || r.error) throw new Error('Não foi possível carregar a foto.')
+        return r.data
+      },
+      async remover(id: string): Promise<void> {
+        const r = await db.storage?.from('anuncios').remove([id])
+        if (!r || r.error) throw new Error('Não foi possível excluir a foto na nuvem.')
+      },
+    } satisfies FotosApi,
     achados: {
       async list(): Promise<Achado[]> {
         const { data, error } = await db.from('achados').select('id, nome, link_anuncio, link_stl, obs, situacao, criado_em, preco_centavos, vendidos, foto, gramas, horas, produto_id').order('criado_em', { ascending: false })

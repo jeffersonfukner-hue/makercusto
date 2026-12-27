@@ -38,6 +38,12 @@ Assim a IA segue as instruções certas, com números reais do app, e **sem cust
 3. **Kit P/M/G**: o prompt do passo 5 + criar as 3 variações do produto de uma vez.
 4. **Depois (exige autorização de gasto)**: chamar a IA direto pelo app. Tem custo por uso; só faz sentido como recurso de plano pago, se o dono quiser.
 
+## 3b. Prévia do anúncio (27/12/2026, desenho aprovado pelo dono)
+
+- Feito: fotos do produto, prévia aberta no celular e na lista de busca, margem por canal, "Antes de publicar" e "Levar para o canal". Mercado Livre e Shopee.
+- Depois: TikTok Shop na prévia; Venda direta com argumentos para convencer o cliente.
+- Primeiro caso de teste: Ovo Porta-Cascas.
+
 ## 4. Decisões do dono (10/12/2026)
 
 - Fase 1 aprovada. Nome: **Anúncios**. Canais: **Mercado Livre e Shopee**. Recurso dos **planos pagos**.

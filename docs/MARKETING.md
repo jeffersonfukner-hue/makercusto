@@ -78,3 +78,4 @@ Lista viva para usar depois em landing page, tutorial e vídeo. Sempre que entra
 - Nome em volta (22/12/2026): envie a base do troféu, o copo ou o pote em STL e o MakerMolde acha a parte redonda e dobra nome, logo e textura em volta. Ou crie a base ali mesmo.
 - Ajustar o seu STL (22/12/2026): cortar, esticar, furar, aumentar ou juntar um disco, vendo a altura marcada na peça, sem abrir programa de modelagem.
 - Nome do cliente veio todo torto? (23/12/2026): um toque no "Aa" arruma maiúsculas e minúsculas, no pedido e no MakerMolde, até numa lista inteira de nomes.
+- Anúncio com prévia (27/12/2026): veja como o anúncio fica no Mercado Livre e na Shopee antes de publicar, com as suas fotos, o preço já com as taxas do canal e a lista do que falta. Mexeu na margem, o preço muda na prévia.

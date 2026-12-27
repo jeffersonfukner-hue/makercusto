@@ -256,6 +256,16 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] Abrir um achado: os links abrem o anúncio e o STL em outra aba? Trocar a situação para "Vale produzir" e usar o filtro.
 - [ ] Pelo celular da equipe (convidado em Meu perfil > Equipe): guardar um link. Ele aparece na sua lista?
 
+## 5e2. Anúncios com prévia (Ovo Porta-Cascas)
+- [ ] Mais > Anúncios > Ovo Porta-Cascas: abre no Mercado Livre, com o preço e a sobra?
+- [ ] Enviar 2 ou 3 fotos da peça impressa (também pelo iPad): aparecem na prévia? Sair e voltar: continuam lá?
+- [ ] Tocar numa foto e "Usar como capa": muda na prévia e na busca? Na Shopee a ordem continua a de antes?
+- [ ] Arrastar a margem e tocar em "Meta": o preço muda na prévia?
+- [ ] Escrever título e descrição, trocar para a Shopee sem salvar e voltar: o texto continua lá?
+- [ ] Preencher medidas e material na Ficha: aparecem nas características?
+- [ ] Copiar título, preço e descrição e baixar as fotos: dá para montar o anúncio no Mercado Livre só com isso?
+- [ ] Comparar a prévia com o anúncio publicado: o que ficou diferente e faz falta?
+
 ## 5f. Painel de canais
 - [ ] Canais de venda abre na aba Painel? Aparece um botão para cada canal (com a cor da marca) e "Todos"?
 - [ ] Em "Todos": os números batem com Painel > Análises (lucro por canal) no mesmo período?

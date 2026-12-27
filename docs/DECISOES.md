@@ -869,3 +869,14 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Mudou em relação ao desenho: Produto mostra o preço em camadas no lugar da peça desmontada (o app não tem imagem do produto).
 - Conferido na demonstração: 24 telas em 1280, 1024, 768 e 320 px sem rolagem lateral nem erro; o clássico, no computador, igual à versão anterior ponto a ponto. Falta usar com os dados reais, no iPad e no celular.
 - Depois: remover o clássico, só quando o dono decidir.
+
+## Anúncios com prévia (27/12/2026, desenho aprovado pelo dono)
+- Desenho: https://claude.ai/artifact/VTUjTTy1qr8ayeZ6QZKdsw. Com o produto aberto: montar à esquerda, preço e prévia à direita; no celular, abas Editar e Prévia. Vale nos dois layouts.
+- A prévia (`PreviaAnuncio.tsx`) é aproximada: segue a ordem dos blocos de cada canal, sem logo. O que só o canal sabe (frete, parcelas, notas, loja) fica tracejado.
+- Fotos: as mesmas nos dois canais, com ordem própria em cada um (a primeira é a capa). São salvas na hora; ordem, margem, título e descrição, no botão Salvar. Ordem por botões, não por arrastar, para funcionar no toque e no teclado.
+- Onde ficam: pasta privada `anuncios` no Storage do Supabase, `<dono_efetivo>/<id>.jpg`, reduzidas no aparelho (lado menor até 1200 px, perto de 400 KB). Teto: 12 por produto, 200 por oficina, 600 KB cada. A lista fica em `anuncios.dados` da ficha. Migração `20261227120000_fotos_anuncios.sql`.
+- Margem por canal: começa na do preço salvo no produto; a marca na régua é a meta de Canais de venda (30% de partida). `Deslizar` (Palco) ganhou `marca`.
+- O pedido para a IA leva o peso da peça sem purga (`Linha.gramsPeca`). Antes levava com purga.
+- Limites de título e de fotos vieram de fontes não oficiais: conferir ao cadastrar o anúncio.
+- Conferido na demonstração, com as imagens do modelo 3D do ovo: 320, 390, 768, 1024, 1280 e 1400 px, sem rolagem lateral nem erro, nos dois layouts. Falta usar com foto real, na conta do dono e no iPad.
+- Depois: TikTok Shop, Venda direta com argumentos; apagar as fotos quando o produto for excluído.

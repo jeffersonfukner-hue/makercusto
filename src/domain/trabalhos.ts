@@ -17,6 +17,7 @@ export interface Linha {
   revenue: number; gross: number; grossPct: number
   hours: number // horas de máquina do lote ou do produto
   grams: number // filamento gasto por peça (ou por produto), com purga e torre
+  gramsPeca?: number // peso da peça pronta, sem purga nem torre (o que vai no anúncio)
   watts: number // consumo médio da impressora
   printerPrice: number // preço da impressora, em centavos
   pieces: number // peças no lote (1 para produto)
@@ -33,7 +34,7 @@ export function linhaDeCalc(c: SavedCalc): Linha {
     id: c.id, name: c.name, savedAt: c.savedAt, kind: kindOf(c), origem: 'calculo',
     unit: r.unit, total: r.total, price: r.price, suggested: r.suggestedPrice, priceIsSuggested: r.priceIsSuggested,
     profitPerUnit: r.profitPerUnit, profitPerHour: r.profitPerHour, revenue: s.revenue, gross: s.gross, grossPct: s.grossPct,
-    hours: c.input.hours, grams: c.input.grams / c.input.quantity, watts: c.input.watts, printerPrice: Math.round(c.input.printerPrice * 100), pieces: c.input.quantity, comp: r.parts, cores: [{ cor: '', g: c.input.grams / c.input.quantity }], itens: (c.input.bought ?? []).map((b) => ({ nome: b.name, qtd: b.qty })), faltam: [],
+    hours: c.input.hours, grams: c.input.grams / c.input.quantity, gramsPeca: c.input.grams / c.input.quantity, watts: c.input.watts, printerPrice: Math.round(c.input.printerPrice * 100), pieces: c.input.quantity, comp: r.parts, cores: [{ cor: '', g: c.input.grams / c.input.quantity }], itens: (c.input.bought ?? []).map((b) => ({ nome: b.name, qtd: b.qty })), faltam: [],
   }
 }
 
@@ -49,7 +50,7 @@ export function linhaDeProduto(p: SavedProduct): Linha {
     id: p.id, name: p.name, savedAt: p.savedAt, kind: p.kind === 'parte' ? 'parte' : 'produto', origem: 'produto',
     unit: r.total, total: r.total, price: r.price, suggested: r.suggestedPrice, priceIsSuggested: r.priceIsSuggested,
     profitPerUnit: r.profit, profitPerHour: r.profitPerHour, revenue: r.price, gross: r.profit, grossPct: r.price > 0 ? r.profit / r.price : 0,
-    hours: r.machineHours, grams: r.grams.model + r.grams.waste, watts: p.input.watts, printerPrice: Math.round(p.input.printerPrice * 100), pieces: 1,
+    hours: r.machineHours, grams: r.grams.model + r.grams.waste, gramsPeca: r.grams.model, watts: p.input.watts, printerPrice: Math.round(p.input.printerPrice * 100), pieces: 1,
     comp: { material: sum('material'), waste: sum('waste'), energy: sum('energy'), machine: sum('machine'), labor: r.labor, failure: r.failure, bought: r.bought }, cores: [...porCor.values()], itens: p.input.bought.map((b) => ({ nome: b.name, qtd: b.qty })), faltam: r.pendentes,
   }
 }
