@@ -66,6 +66,31 @@ export function fundoBranco(px: ArrayLike<number>, l: number, a: number): boolea
   return total > 0 && brancos / total >= 0.85
 }
 
+/** Fotos que servem para quase toda peça, quando ainda não há lista feita para o produto. */
+export const FOTOS_PADRAO = [
+  'Capa: a peça inteira, de frente, em fundo branco',
+  'A peça de lado ou na diagonal, para mostrar o volume',
+  'O detalhe mais bonito, bem de perto',
+  'A peça aberta, ou a parte de dentro ou de trás',
+  'Em uso, no lugar onde o comprador vai colocar',
+  'Na mão ou ao lado de um objeto comum, para mostrar o tamanho',
+  'As cores disponíveis, ou tudo o que vai na caixa',
+]
+export const COMO_FOTOGRAFAR = [
+  { titulo: 'Limpe a peça e a lente.', texto: 'Tire fiapos e restos de suporte. Pano macio na lente do celular.' },
+  { titulo: 'Use luz de janela.', texto: 'De dia, sem sol direto, com a janela ao lado da peça. Apague a lâmpada e desligue o flash.' },
+  { titulo: 'Monte o fundo branco.', texto: 'Uma cartolina branca encostada na parede e curvada até a mesa, sem dobra. Assim não aparece linha atrás.' },
+  { titulo: 'Clareie o lado escuro.', texto: 'Um papel branco em pé, do lado oposto ao da janela.' },
+  { titulo: 'Afaste e aproxime.', texto: 'Fique a um metro e use o zoom 2x. De muito perto, a peça entorta.' },
+  { titulo: 'Firme o celular.', texto: 'Apoie na altura da peça e use o temporizador de 3 segundos.' },
+  { titulo: 'Toque na peça para focar.', texto: 'Se o branco sair cinza, suba um pouco a claridade.' },
+]
+/** Lista de fotos do produto: a sugerida pela IA (uma por linha, sem o número da frente) ou a padrão. */
+export function listaDeFotos(fotos: string): { itens: string[]; daIA: boolean } {
+  const itens = [...new Set(fotos.split('\n').map((x) => x.replace(/^\s*(?:\d+\s*[.):-]|[-*•])\s*/, '').trim()).filter(Boolean))]
+  return itens.length ? { itens, daIA: true } : { itens: FOTOS_PADRAO, daIA: false }
+}
+
 export interface ItemConferir { ok: boolean; texto: string }
 /** "Antes de publicar": o que está pronto e o que falta para o canal. */
 export function conferirAnuncio(c: CanalAnuncio, ficha: FichaAnuncio, t: TextoAnuncio): ItemConferir[] {

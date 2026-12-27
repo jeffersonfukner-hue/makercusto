@@ -880,3 +880,4 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Limites de título e de fotos vieram de fontes não oficiais: conferir ao cadastrar o anúncio.
 - Conferido na demonstração, com as imagens do modelo 3D do ovo: 320, 390, 768, 1024, 1280 e 1400 px, sem rolagem lateral nem erro, nos dois layouts. Falta usar com foto real, na conta do dono e no iPad.
 - Depois: TikTok Shop, Venda direta com argumentos; apagar as fotos quando o produto for excluído.
+- 27/12/2026 (dono): botão "Como tirar as fotos" no bloco Fotos. Abre ao lado (`GuiaFotos.tsx` sobre o `PainelEspiar`): lista para marcar (a da IA ou a padrão), passo a passo com o celular e o que o canal pede. As marcas valem enquanto o produto está aberto. O campo "Fotos para tirar" saiu de "Escrever com a IA" e a lista se edita ali.

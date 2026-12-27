@@ -41,9 +41,9 @@ export function BlocoFicha({ titulo, nota, children }: { titulo: string; nota?: 
 }
 
 /** Painel por cima da ficha: à direita no computador, de baixo no celular. Ao fechar, a pessoa continua onde estava. */
-export function PainelEspiar({ titulo, sub, onFechar, children, fechar = 'Fechar e voltar à ficha' }: { titulo: string; sub?: string; onFechar: () => void; children: ReactNode; fechar?: string }) {
+export function PainelEspiar({ titulo, sub, onFechar, children, fechar = 'Fechar e voltar à ficha', foco = 'button' }: { titulo: string; sub?: string; onFechar: () => void; children: ReactNode; fechar?: string; foco?: string }) {
   return (
-    <Modal titulo={titulo} onClose={onFechar} className="espiar" foco="button">
+    <Modal titulo={titulo} onClose={onFechar} className="espiar" foco={foco}>
       {sub && <p className="note">{sub}</p>}
       {children}
       <button type="button" onClick={onFechar}>{fechar}</button>

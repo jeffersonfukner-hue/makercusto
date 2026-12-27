@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canaisProntos, conferirAnuncio, doProduto, fundoBranco, imagensDoCanal, moverPara, tamanhoFoto, gravarLocal, lerResposta, linkClaude, parseAnuncios, produtosComAnuncio, promptAnuncio, validarTexto, type Anuncio } from './anuncios'
+import { canaisProntos, conferirAnuncio, doProduto, fundoBranco, FOTOS_PADRAO, imagensDoCanal, listaDeFotos, moverPara, tamanhoFoto, gravarLocal, lerResposta, linkClaude, parseAnuncios, produtosComAnuncio, promptAnuncio, validarTexto, type Anuncio } from './anuncios'
 
 const ficha = { medidas: '120 x 40 x 30 mm', material: 'PLA preto', cuidados: 'Não deixar no sol', linkStl: '' }
 
@@ -89,5 +89,9 @@ describe('fotos e conferência', () => {
     expect(falta({ imagens: [img('a')] }, { titulo: 'Gancho', descricao: 'x' })).toEqual([])
     expect(falta({ imagens: [img('a', false, 800, 600)], medidas: '' }, { titulo: 'a'.repeat(101), descricao: 'x' })).toHaveLength(4)
     expect(falta({ imagens: Array.from({ length: 10 }, (_, i) => img(`${i}`)) }, { titulo: 'Gancho', descricao: 'x' })[0]).toContain('aceita 9')
+  })
+  it('lista de fotos: a da IA sem os números, ou a padrão', () => {
+    expect(listaDeFotos('1. Frente\n2) Lado\n\n- 3 cores juntas\n1. Frente')).toEqual({ itens: ['Frente', 'Lado', '3 cores juntas'], daIA: true })
+    expect(listaDeFotos(' \n')).toEqual({ itens: FOTOS_PADRAO, daIA: false })
   })
 })

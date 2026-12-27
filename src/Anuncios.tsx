@@ -6,6 +6,7 @@ import { baixarArquivos } from './baixarArquivo'
 import { Fld, Info } from './Campos'
 import { PromptDica } from './Dicas'
 import { FormComLista, ListaLateral, TituloLista, irParaTopo, useTrocaSegura } from './FormLista'
+import { GuiaFotos } from './GuiaFotos'
 import { BotaoConfirmar } from './Janela'
 import { BotoesCanal, TODOS } from './PainelCanais'
 import { Deslizar, PalcoTopo } from './Palco'
@@ -77,6 +78,8 @@ export function MontarAnuncio({ l, list, canais, imposto, plano, meta, fotos: ap
   const [nota, setNota] = useState('')
   const [erro, setErro] = useState('')
   const [fotoSel, setFotoSel] = useState<string | null>(null)
+  const [guia, setGuia] = useState(false)
+  const [feitas, setFeitas] = useState<string[]>([])
   const [enviando, setEnviando] = useState(false)
   const salvo = useMemo(() => doProduto(list, l.name), [l.name, list])
 
@@ -143,7 +146,7 @@ export function MontarAnuncio({ l, list, canais, imposto, plano, meta, fotos: ap
   const separar = () => {
     const r = lerResposta(colado)
     if (!r) { setErro('Não achei "TÍTULO:" e "DESCRIÇÃO:" no texto colado. Cole a resposta inteira da IA.'); return }
-    mudarTexto(r); setErro(''); setNota('Título, descrição e lista de fotos preenchidos. Confira e salve.')
+    mudarTexto(r); setErro(''); setNota('Título e descrição preenchidos. A lista de fotos está em "Como tirar as fotos". Confira e salve.')
   }
   const copiar = (t: string, o: string) => { void navigator.clipboard?.writeText(t).then(() => { setErro(''); setNota(`${o}.`) }, () => setErro('Não deu para copiar neste navegador.')) }
   const baixar = () => {
@@ -173,6 +176,7 @@ export function MontarAnuncio({ l, list, canais, imposto, plano, meta, fotos: ap
       </div>}
       {falhou && <Aviso erro="Alguma foto não carregou. Confira a internet e abra o produto de novo." />}
       <p className="note">{canalSel ? 'As fotos valem para todos os canais; a ordem é de cada um. A primeira é a capa.' : 'As fotos valem para todos os canais. Use fotos da peça impressa, com luz de janela.'}</p>
+      <button type="button" className="anun-guia" onClick={() => setGuia(true)}>Como tirar as fotos</button>
     </div>
   )
 
@@ -230,7 +234,6 @@ export function MontarAnuncio({ l, list, canais, imposto, plano, meta, fotos: ap
                   <textarea rows={4} value={colado} onChange={(e) => setColado(e.target.value)} placeholder="TÍTULO: ...&#10;DESCRIÇÃO: ...&#10;FOTOS: ..." />
                 </Fld>
                 <p className="rowacts"><button type="button" onClick={separar} disabled={!colado.trim()}>Separar título e descrição</button></p>
-                <Fld label="Fotos para tirar" info="A lista de fotos que a IA sugeriu. Tire da peça impressa de verdade, com luz de janela."><textarea rows={4} maxLength={2000} value={texto.fotos} onChange={(e) => mudarTexto({ fotos: e.target.value })} /></Fld>
               </details>
               <button type="submit" className="primary salvarfim" disabled={travado}>Salvar anúncio {comArtigo(canalSel, 'de')}</button>
             </form>
@@ -257,6 +260,7 @@ export function MontarAnuncio({ l, list, canais, imposto, plano, meta, fotos: ap
           <p className="note">Prévia aproximada, feita pelo MakerCusto. O que está em tracejado é preenchido pelo próprio canal.</p>
         </div>
       </div>
+      {guia && <GuiaFotos produto={l.name} canal={canal} fotos={texto.fotos} onFotos={(v) => mudarTexto({ fotos: v })} feitas={feitas} onFeitas={setFeitas} onFechar={() => setGuia(false)} />}
       {troca.janela}
     </div>
   )

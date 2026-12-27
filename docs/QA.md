@@ -259,6 +259,7 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 ## 5e2. Anúncios com prévia (Ovo Porta-Cascas)
 - [ ] Mais > Anúncios > Ovo Porta-Cascas: abre no Mercado Livre, com o preço e a sobra?
 - [ ] Enviar 2 ou 3 fotos da peça impressa (também pelo iPad): aparecem na prévia? Sair e voltar: continuam lá?
+- [ ] "Como tirar as fotos": abre ao lado (no celular, de baixo)? Dá para marcar as fotos já tiradas e seguir o passo a passo?
 - [ ] Tocar numa foto e "Usar como capa": muda na prévia e na busca? Na Shopee a ordem continua a de antes?
 - [ ] Arrastar a margem e tocar em "Meta": o preço muda na prévia?
 - [ ] Escrever título e descrição, trocar para a Shopee sem salvar e voltar: o texto continua lá?
