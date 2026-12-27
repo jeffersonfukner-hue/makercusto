@@ -889,3 +889,13 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Vendas: contadas nos Pedidos (mesmo produto e canal) do dia da publicação até o dia do anúncio seguinte. O número digitado vale mais, para quem não lança os pedidos do canal.
 - O app só mostra os números. Não diz por que vendeu nem compara sozinho.
 - Limite: a foto da capa não fica copiada; se for excluída do produto, some do histórico (que hoje mostra só texto).
+
+## Dicas: revisão dos artigos e Search Console (27/12/2026, lote aprovado pelo dono)
+- Search Console conferido: propriedade do domínio verificada, sitemap enviado em 14/12 e lido em 26/12 (30 páginas). Em 20/12: 19 páginas indexadas, 7 na fila, 1 com redirecionamento. De 13 a 25/12: 143 aparições, 2 cliques.
+- Dica com várias opções vira um artigo só, no mesmo endereço, com uma seção e um checklist por opção (`titulo` e `intro` na variação, `temOpcoes`) e tabela opcional no topo (`tabela`). Primeiras: placa e temperatura da mesa, curvar logo. Não dividir em uma página por filamento: a de placa é a que mais aparece no Google (53 das 143 aparições).
+- Corrigido junto: na página pública dessas duas dicas só saía a primeira opção, e os botões das outras não funcionavam.
+- `tituloBusca`: título só para o Google, quando o da dica não diz o que a pessoa procura.
+- Sitemap: `lastmod` passa a ser o dia real (publicação ou `atualizada` da dica, o maior). Antes, todo deploy marcava tudo como mudado no dia. Mudou o conteúdo de uma dica publicada: atualizar `atualizada`.
+- Alisamento: o valor `top` do arquivo aparece como "All top surfaces" (Todas as superfícies superiores) no Orca e no Anycubic, e como "Top surfaces" no Bambu Studio (conferido no código dos dois). A dica "Superfície lisa" já estava certa e ganhou fluxo 10%, espaçamento 0,2 mm e 60 mm/s; a "Topo liso" usava um nome que não existe e explicava errado a diferença.
+- Revisão dos 14 artigos: caminhos de Processo e Filamento conferidos com o código e a tradução pt_BR do Orca (só mudou Resistência › Preenchimento e o caminho do alisamento na logo). Texto corrigido em "Peça mais resistente" (100% de preenchimento é mais forte, só não compensa na maioria) e em "Cantos levantando" (tampa fechada é para ABS e ASA, não para PLA). GTMax Speed+ e Silk dourado continuam como estimativa, com aviso na página.
+- Depois: página inicial está longe nas buscas de "calcular custo impressão 3d" (posição 78,5); lote próprio.

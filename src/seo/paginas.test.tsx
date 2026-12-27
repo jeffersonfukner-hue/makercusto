@@ -29,7 +29,7 @@ describe('páginas públicas das dicas', () => {
     const i = paginaIndice([gruda], o)
     expect(i).toContain('Peça não gruda na mesa')
     expect(i).not.toContain('Superfície lisa')
-    const s = sitemap([gruda], o.site, '2026-12-05')
+    const s = sitemap([gruda], o.site, { 'peca-nao-gruda': '2026-12-05' })
     expect(s).toContain('<loc>https://exemplo.pages.dev/dicas/peca-nao-gruda/</loc>')
     expect(s).toContain('<loc>https://exemplo.pages.dev/</loc>')
     expect(robots(o.site)).toContain('Sitemap: https://exemplo.pages.dev/sitemap.xml')
@@ -47,13 +47,13 @@ describe('páginas públicas das dicas', () => {
     expect(s).toContain('<link rel="canonical" href="https://exemplo.pages.dev/dicas/sites-uteis/" />')
     expect(s).toContain('href="https://github.com/OrcaSlicer/OrcaSlicer/releases"')
     expect(s).not.toContain('afiliado')
-    expect(sitemap([gruda], o.site, '2026-12-05', true)).toContain('/dicas/sites-uteis/')
-    expect(sitemap([gruda], o.site, '2026-12-05')).not.toContain('sites-uteis')
+    expect(sitemap([gruda], o.site, {}, true)).toContain('/dicas/sites-uteis/')
+    expect(sitemap([gruda], o.site)).not.toContain('sites-uteis')
   })
   it('privacidade: canonical, o que guarda, como sair e no sitemap', () => {
     const h = paginaPrivacidade(o)
     for (const t of ['<link rel="canonical" href="https://exemplo.pages.dev/privacidade/" />', '<h1>Privacidade no MakerCusto</h1>', 'só o seu e-mail', 'sair da lista de espera', 'wa.me/5543998650196']) expect(h).toContain(t)
-    expect(sitemap([], o.site, '2026-12-11')).toContain('<loc>https://exemplo.pages.dev/privacidade/</loc>')
+    expect(sitemap([], o.site)).toContain('<loc>https://exemplo.pages.dev/privacidade/</loc>')
   })
   it('compartilhamento e dados estruturados: imagem OG e Article na dica', () => {
     const sem = DICAS.find((d) => !d.intro)!
@@ -78,6 +78,24 @@ describe('dica em formato de artigo', () => {
     const ld = JSON.parse(h.match(/<script type="application\/ld\+json">(.*?)<\/script>/)![1])
     expect(ld['@graph'].map((x: { '@type': string }) => x['@type'])).toEqual(['Article', 'BreadcrumbList'])
     expect(descricaoDica(forte)).toContain('Sua peça quebra ou racha')
+  })
+  it('sitemap: data real de cada dica (publicação ou última mudança), e nada quando não se sabe', () => {
+    const s = sitemap([{ ...gruda, atualizada: '2026-12-20' }, { ...lisa, atualizada: '2026-12-01' }], o.site, { [gruda.id]: '2026-12-14', [lisa.id]: '2026-12-05' })
+    expect(s).toContain('/dicas/peca-nao-gruda/</loc><lastmod>2026-12-20</lastmod>')
+    expect(s).toContain('/dicas/superficie-lisa-relevo/</loc><lastmod>2026-12-05</lastmod>')
+    expect(s).toContain('/dicas/</loc><lastmod>2026-12-20</lastmod>')
+    expect(s).toContain('<loc>https://exemplo.pages.dev/</loc></url>')
+    expect(sitemap([{ ...gruda, atualizada: undefined }], o.site)).not.toContain('lastmod')
+  })
+  it('artigo com várias opções: todas na página, cada uma com o seu checklist, tabela e título para o Google', () => {
+    const placa = DICAS.find((d) => d.id === 'placa-e-temperatura-da-mesa')!
+    const h = paginaDica(placa, [placa], o)
+    for (const t of [`<title>${placa.tituloBusca} | MakerCusto</title>`, 'class="artigo-tabela"', 'id="opcao-pla"', 'id="opcao-petg"', 'id="opcao-abs-e-asa"', 'id="opcao-tpu"', 'Checklist: PETG', '230–260 °C (padrão 245)', 'href="#opcao-tpu"']) expect(h).toContain(t)
+    expect(h).not.toContain('class="dica-var"')
+    expect(h).not.toContain('href="#checklist"')
+    expect(h.match(/<h1/g)).toHaveLength(1)
+    const ids = [...h.matchAll(/ id="([^"]+)"/g)].map((m) => m[1])
+    expect(new Set(ids).size).toBe(ids.length)
   })
   it('dica sem artigo continua só com o card', () => {
     const sem = DICAS.find((d) => !d.intro)!

@@ -124,7 +124,7 @@ export function paginaDica(d: Dica, publicadas: Dica[], o: Opcoes): string {
         { '@type': 'ListItem', position: 3, name: d.titulo, item: url },
       ] }] }
     : { '@context': 'https://schema.org', ...artigo }
-  return casca(o, `${d.titulo} | Dicas de impressão 3D | MakerCusto`, descricaoDica(d), `/dicas/${d.id}/`, corpo, ld)
+  return casca(o, d.tituloBusca ? `${d.tituloBusca} | MakerCusto` : `${d.titulo} | Dicas de impressão 3D | MakerCusto`, descricaoDica(d), `/dicas/${d.id}/`, corpo, ld)
 }
 
 const textoBusca = (d: Dica) => [d.titulo, d.tipo, d.sintoma ?? '', d.quando, ...d.variacoes.flatMap((v) => v.ajustes.map((x) => x.campo))].join(' ')
@@ -229,11 +229,15 @@ export function paginaPrivacidade(o: Opcoes, atualizada = '11/12/2026'): string 
   return casca(o, 'Privacidade | MakerCusto', 'O que o MakerCusto guarda, para que usa e como pedir para apagar seus dados ou sair da lista de espera.', '/privacidade/', corpo)
 }
 
-export function sitemap(publicadas: Dica[], site: string, hoje: string, temSites = false): string {
-  const urls = ['/', '/dicas/', ...(temSites ? ['/dicas/sites-uteis/'] : []), ...publicadas.map((d) => `/dicas/${d.id}/`), '/privacidade/']
+/** `publicadaEm`: dia (AAAA-MM-DD) em que cada dica foi publicada. A data da página é a maior entre ela e a `atualizada` da dica.
+ *  Página sem data conhecida sai sem lastmod: data errada faz o Google deixar de confiar nas outras. */
+export function sitemap(publicadas: Dica[], site: string, publicadaEm: Record<string, string> = {}, temSites = false): string {
+  const dia = (d: Dica) => [publicadaEm[d.id] ?? '', d.atualizada ?? ''].sort()[1]
+  const urls: [string, string][] = [['/', ''], ['/dicas/', publicadas.map(dia).sort().at(-1) ?? ''], ...(temSites ? [['/dicas/sites-uteis/', ''] as [string, string]] : []),
+    ...publicadas.map((d) => [`/dicas/${d.id}/`, dia(d)] as [string, string]), ['/privacidade/', '']]
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map((u) => `  <url><loc>${esc(site + u)}</loc><lastmod>${hoje}</lastmod></url>`).join('\n')}
+${urls.map(([u, em]) => `  <url><loc>${esc(site + u)}</loc>${em ? `<lastmod>${em}</lastmod>` : ''}</url>`).join('\n')}
 </urlset>
 `
 }

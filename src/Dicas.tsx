@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Abas } from './Abas'
-import { CONVITE_PADRAO, DICAS, TIPOS_DICA, agruparAjustes, buscarDicas, idAba, temArtigo, type Ajuste, type Dica, type TipoDica, type Variacao } from './dicas'
+import { CONVITE_PADRAO, DICAS, TIPOS_DICA, agruparAjustes, buscarDicas, idAba, temArtigo, temOpcoes, type Ajuste, type Dica, type TipoDica, type Variacao } from './dicas'
 import { cloud } from './supabase'
 import { registrar } from './registro'
 import { LINKS, TIPOS_LINK, type Link, type TipoLink } from './links'
@@ -51,12 +51,13 @@ export const AVISO_ABAS = 'Aparecem só as abas do fatiador que mudam nesta dica
 
 /** Card de configuração: checklist dos ajustes. As marcações não ficam salvas; o botão Limpar zera. */
 /** `pagina`: na página pública da dica o título é o h1 e as imagens usam o caminho a partir da raiz do site. */
+/** `opcao`: no artigo com várias opções, o checklist de uma só (o índice da variação), sem os botões de troca. */
 /** `checklist`: o card vira o checklist resumido dentro do artigo (título h2, sem o que o artigo já explica). */
-export function CardDica({ d, pub, hrefCalc, pagina, checklist }: { d: Dica; pub?: Publicacao; hrefCalc?: string; pagina?: boolean; checklist?: boolean }) {
+export function CardDica({ d, pub, hrefCalc, pagina, checklist, opcao }: { d: Dica; pub?: Publicacao; hrefCalc?: string; pagina?: boolean; checklist?: boolean; opcao?: number }) {
   const Titulo = pagina && !checklist ? 'h1' : 'h2'
   useEffect(() => { if (pagina && !checklist) registrar('dica_aberta') }, [pagina, checklist])
   const raiz = pagina ? '/' : import.meta.env.BASE_URL
-  const [vi, setVi] = useState(0)
+  const [vi, setVi] = useState(opcao ?? 0)
   const [feitos, setFeitos] = useState<Set<number>>(new Set())
   const v = d.variacoes[vi] ?? d.variacoes[0]
   const total = v.ajustes.length
@@ -73,7 +74,7 @@ export function CardDica({ d, pub, hrefCalc, pagina, checklist }: { d: Dica; pub
     </li>
   )
   return (
-    <article className={`card dica${checklist ? ' dica-resumo' : ''}`} id={checklist ? 'checklist' : undefined}>
+    <article className={`card dica${checklist ? ' dica-resumo' : ''}`} id={checklist && opcao === undefined ? 'checklist' : undefined}>
       {!checklist && (
         <div className="dica-tags">
           <span className="tag">{d.tipo}</span>
@@ -83,14 +84,14 @@ export function CardDica({ d, pub, hrefCalc, pagina, checklist }: { d: Dica; pub
         </div>
       )}
       <div className="dica-topo">
-        <Titulo>{checklist ? `Checklist: ${d.titulo}` : d.titulo}</Titulo>
+        {opcao !== undefined ? <h3>{`Checklist: ${v.fatiador}`}</h3> : <Titulo>{checklist ? `Checklist: ${d.titulo}` : d.titulo}</Titulo>}
         <span className="dica-cnt" aria-live="polite">{`${feitos.size} de ${total}`}</span>
       </div>
       {!checklist && d.caso && <CasoDica caso={d.caso} />}
       {!checklist && d.sintoma && !d.caso && <p className="dica-quando"><b>Sintoma:</b> {d.sintoma}</p>}
       {!checklist && <p className="dica-quando"><b>Quando usar:</b> {d.quando}</p>}
       <div className="dica-barra" aria-hidden="true"><span style={{ width: `${total ? (feitos.size / total) * 100 : 0}%` }} /></div>
-      {d.variacoes.length > 1 && (
+      {d.variacoes.length > 1 && opcao === undefined && (
         <div className="dica-var" role="group" aria-label={d.rotuloVariacao ?? 'Fatiador'}>
           {d.variacoes.map((x, i) => <button type="button" key={x.fatiador} aria-pressed={i === vi} onClick={() => mudaVariacao(i)}>{x.fatiador}</button>)}
         </div>
@@ -112,7 +113,7 @@ export function CardDica({ d, pub, hrefCalc, pagina, checklist }: { d: Dica; pub
       {!checklist && d.aviso && <p className="aviso-dica">{d.aviso}</p>}
       {!checklist && <ConviteCalculadora texto={d.convite} href={hrefCalc} />}
       <div className="dica-acoes">
-        {!checklist && temArtigo(d) && (
+        {!checklist && temArtigo(d) && !temOpcoes(d) && (
           <details>
             <summary>Explicação de cada ajuste</summary>
             <ExplicacaoAjustes d={d} v={v} nivel={3} />
@@ -135,7 +136,7 @@ export function CardDica({ d, pub, hrefCalc, pagina, checklist }: { d: Dica; pub
             </div>
           </details>
         )}
-        {checklist && <a className="dica-abrir" href="#explicacao">Ver a explicação de cada ajuste</a>}
+        {checklist && opcao === undefined && <a className="dica-abrir" href="#explicacao">Ver a explicação de cada ajuste</a>}
         <span className="dica-botoes">
           {pub?.publicada && <a className="dica-limpar dica-pagina" href={`/dicas/${d.id}/`} target="_blank" rel="noopener">Página pública</a>}
           {pub && <button type="button" className="dica-limpar" disabled={pub.ocupado} onClick={pub.onTrocar}>{pub.publicada ? 'Tirar do ar' : 'Publicar'}</button>}
@@ -186,7 +187,8 @@ export function ExplicacaoAjustes({ d, v, nivel = 2 }: { d: Dica; v: Variacao; n
 export function ArtigoDica({ d, hrefCalc, url }: { d: Dica; hrefCalc?: string; url?: string }) {
   useEffect(() => { registrar('dica_aberta') }, [])
   const v = d.variacoes[0]
-  const grupos = agruparAjustes(v.ajustes) ?? []
+  const opcoes = temOpcoes(d)
+  const grupos = opcoes ? [] : agruparAjustes(v.ajustes) ?? []
   return (
     <article className="artigo">
       <div className="dica-tags">
@@ -197,9 +199,26 @@ export function ArtigoDica({ d, hrefCalc, url }: { d: Dica; hrefCalc?: string; u
       <h1>{d.titulo}</h1>
       <p className="artigo-lead">{d.intro}</p>
       <div className="artigo-acoes">
-        <a className="btn-convite" href="#checklist">Já sei, quero só o checklist</a>
+        {!opcoes && <a className="btn-convite" href="#checklist">Já sei, quero só o checklist</a>}
         {url && <button type="button" className="artigo-copiar" data-url={url}>Copiar link</button>}
       </div>
+      {opcoes && (
+        <div className="artigo-mapa">
+          <p>Vá direto para o seu {(d.rotuloVariacao ?? 'Fatiador').toLowerCase()}:</p>
+          <nav aria-label="Opções">{d.variacoes.map((x) => <a key={x.fatiador} href={`#${idAba(x.fatiador, 'opcao')}`}>{x.fatiador}</a>)}</nav>
+        </div>
+      )}
+      {d.tabela && (
+        <section id="tabela">
+          <h2>{d.tabela.titulo}</h2>
+          <div className="tabelarolagem" tabIndex={0} role="region" aria-label={d.tabela.titulo}>
+            <table className="artigo-tabela">
+              <thead><tr>{d.tabela.colunas.map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
+              <tbody>{d.tabela.linhas.map((l) => <tr key={l[0]}>{l.map((c, i) => i ? <td key={i}>{c}</td> : <th key={i} scope="row">{c}</th>)}</tr>)}</tbody>
+            </table>
+          </div>
+        </section>
+      )}
       {!!grupos.length && (
         <div className="artigo-mapa">
           <p>Esta dica mexe em <b>{grupos.length === 1 ? '1 lugar' : `${grupos.length} lugares`}</b>. O que não aparece aqui fica como está no seu perfil.</p>
@@ -215,8 +234,18 @@ export function ArtigoDica({ d, hrefCalc, url }: { d: Dica; hrefCalc?: string; u
         </section>
       )}
       {d.porque && <section id="porque"><h2>Por que acontece</h2><p>{d.porque}</p></section>}
-      <div id="explicacao"><ExplicacaoAjustes d={d} v={v} /></div>
-      <CardDica d={d} pagina checklist hrefCalc={hrefCalc} />
+      {opcoes ? d.variacoes.map((x, i) => (
+        <section key={x.fatiador} id={idAba(x.fatiador, 'opcao')} className="artigo-opcao">
+          <h2>{x.titulo ?? x.fatiador}</h2>
+          <p>{x.intro}</p>
+          <CardDica d={d} pagina checklist opcao={i} hrefCalc={hrefCalc} />
+        </section>
+      )) : (
+        <>
+          <div id="explicacao"><ExplicacaoAjustes d={d} v={v} /></div>
+          <CardDica d={d} pagina checklist hrefCalc={hrefCalc} />
+        </>
+      )}
       {!!d.duvidas?.length && (
         <section id="duvidas" className="artigo-duvidas">
           <h2>Dúvidas comuns</h2>
@@ -238,12 +267,14 @@ export function ArtigoDica({ d, hrefCalc, url }: { d: Dica; hrefCalc?: string; u
 
 /** Índice "Nesta página" do artigo. */
 export function IndiceArtigo({ d }: { d: Dica }) {
-  const grupos = agruparAjustes(d.variacoes[0].ajustes) ?? []
+  const opcoes = temOpcoes(d)
+  const grupos = opcoes ? [] : agruparAjustes(d.variacoes[0].ajustes) ?? []
   const itens: [string, string][] = [
+    ...(d.tabela ? [['#tabela', 'Tabela'] as [string, string]] : []),
     ...(d.sintoma || d.quando ? [['#sintoma', d.sintoma ? 'O sintoma' : 'Quando usar'] as [string, string]] : []),
     ...(d.porque ? [['#porque', 'Por que acontece'] as [string, string]] : []),
     ...grupos.map((g) => [`#${idAba(g.aba)}`, g.aba] as [string, string]),
-    ['#checklist', 'Checklist resumido'],
+    ...(opcoes ? d.variacoes.map((x) => [`#${idAba(x.fatiador, 'opcao')}`, x.fatiador] as [string, string]) : [['#checklist', 'Checklist resumido'] as [string, string]]),
     ...(d.duvidas?.length ? [['#duvidas', 'Dúvidas comuns'] as [string, string]] : []),
   ]
   return (

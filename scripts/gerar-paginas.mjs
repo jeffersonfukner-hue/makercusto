@@ -15,19 +15,21 @@ const mod = await import(pathToFileURL(path.join(raiz, '.ssr', 'paginas.js')).hr
 // Mais recentes primeiro (publicada_em), para o bloco "Últimas dicas" da página inicial.
 async function publicadas() {
   // Para testar sem banco: DICAS_PUBLICADAS=id1,id2 npm run build (a ordem da lista vale como mais recente primeiro)
-  if (env.DICAS_PUBLICADAS) return env.DICAS_PUBLICADAS.split(',').map((x) => x.trim()).filter(Boolean)
+  if (env.DICAS_PUBLICADAS) return env.DICAS_PUBLICADAS.split(',').map((x) => x.trim()).filter(Boolean).map((id) => ({ id }))
   const url = env.VITE_SUPABASE_URL, chave = env.VITE_SUPABASE_ANON_KEY
   if (!url || !chave) { console.warn('[páginas] Sem VITE_SUPABASE_URL/ANON_KEY: nenhuma página de dica gerada.'); return [] }
   try {
-    const r = await fetch(`${url.replace(/\/+$/, '')}/rest/v1/dicas_publicadas?select=dica_id&order=publicada_em.desc`, { headers: { apikey: chave, Authorization: `Bearer ${chave}` } })
+    const r = await fetch(`${url.replace(/\/+$/, '')}/rest/v1/dicas_publicadas?select=dica_id,publicada_em&order=publicada_em.desc`, { headers: { apikey: chave, Authorization: `Bearer ${chave}` } })
     if (!r.ok) throw new Error(`HTTP ${r.status}`)
-    return (await r.json()).map((x) => String(x.dica_id))
+    return (await r.json()).map((x) => ({ id: String(x.dica_id), em: String(x.publicada_em).slice(0, 10) }))
   } catch (e) { console.warn(`[páginas] Não consegui ler as dicas publicadas (${e.message}). Nenhuma página de dica gerada.`); return [] }
 }
 
 const html = await fs.readFile(path.join(dist, 'index.html'), 'utf8')
 const css = [...html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+\.css)"/g)].map((m) => `/${m[1].replace(/^\.?\//, '')}`)
-const ordem = await publicadas()
+const pub = await publicadas()
+const ordem = pub.map((x) => x.id)
+const publicadaEm = Object.fromEntries(pub.filter((x) => x.em).map((x) => [x.id, x.em]))
 const ids = new Set(ordem)
 const lista = mod.DICAS.filter((d) => ids.has(d.id))
 const sites = mod.LINKS.filter((l) => ids.has(l.id))
@@ -68,6 +70,6 @@ for (const d of lista) {
 }
 await fs.mkdir(path.join(dist, 'privacidade'), { recursive: true })
 await fs.writeFile(path.join(dist, 'privacidade', 'index.html'), mod.paginaPrivacidade(o))
-await fs.writeFile(path.join(dist, 'sitemap.xml'), mod.sitemap(lista, site, new Date().toISOString().slice(0, 10), sites.length > 0))
+await fs.writeFile(path.join(dist, 'sitemap.xml'), mod.sitemap(lista, site, publicadaEm, sites.length > 0))
 await fs.writeFile(path.join(dist, 'robots.txt'), mod.robots(site))
 console.log(`[páginas] ${lista.length} página(s) de dica, ${sites.length} site(s) útil(eis), sitemap e robots.txt em dist/ (site: ${site}).`)

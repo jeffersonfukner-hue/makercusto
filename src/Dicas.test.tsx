@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { renderToString } from 'react-dom/server'
 import { Dicas, CardDica, CardLink, dicasVisiveis } from './Dicas'
 import { LINKS, TIPOS_LINK } from './links'
-import { DICAS, TIPOS_DICA, buscarDicas, ultimasPublicadas } from './dicas'
+import { DICAS, TIPOS_DICA, buscarDicas, temOpcoes, ultimasPublicadas } from './dicas'
 
 describe('Dicas', () => {
   it('mostra os cards como checklist, com busca, filtro por tipo, prints e Limpar', () => {
@@ -138,6 +138,14 @@ describe('dica de placas e temperatura da mesa', () => {
   it('toda temperatura vem como faixa com padrão', () => {
     for (const v of d.variacoes) for (const a of v.ajustes) if (/°C/.test(a.valor) && !a.onde.includes('Anycubic')) expect(a.valor).toMatch(/^\d+–\d+ °C \(padrão \d+\)$/)
   })
+  it('a tabela do artigo repete as faixas do checklist de cada filamento', () => {
+    expect(d.tabela!.linhas.map((l) => l[0])).toEqual(d.variacoes.map((v) => v.fatiador))
+    const placas = ['Placa Fria', 'PEI Lisa', 'PEI Texturizada', 'Temperatura do bico']
+    d.tabela!.linhas.forEach((l, i) => l.slice(1).forEach((c, j) => {
+      const faixa = c.match(/\d+–\d+ °C/)?.[0]
+      if (faixa) expect(d.variacoes[i].ajustes.find((a) => a.campo.includes(placas[j]))!.valor, `${l[0]} ${placas[j]}`).toContain(faixa)
+    }))
+  })
   it('a busca acha por filamento e por placa', () => {
     expect(buscarDicas(DICAS, 'PETG').map((x) => x.id)).toContain(d.id)
     expect(buscarDicas(DICAS, 'textured pei').map((x) => x.id)).toContain(d.id)
@@ -218,6 +226,7 @@ describe('dicas em formato de artigo', () => {
     const comArtigo = DICAS.filter((d) => d.intro)
     expect(comArtigo.length).toBeGreaterThanOrEqual(14)
     for (const d of comArtigo) {
+      if (temOpcoes(d)) { for (const v of d.variacoes) expect(v.titulo, `${d.id}: ${v.fatiador}`).toBeTruthy(); continue }
       const nomes = new Set(d.abas!.map((a) => a.nome))
       for (const v of d.variacoes) for (const a of v.ajustes) {
         expect(a.aba, `${d.id}: ${a.campo}`).toBeTruthy()

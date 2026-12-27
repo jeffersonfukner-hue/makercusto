@@ -1144,7 +1144,7 @@ a.botao:hover { border-color: var(--line-strong); background: var(--soft) }
 .pp-artigo { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; margin-top: 10px }
 .pp-artigo .artigo { flex: 999 1 520px; min-width: 0; max-width: 760px }
 .pp-lado { flex: 1 1 220px; min-width: 0; display: grid; gap: 20px }
-.artigo { display: grid; gap: 22px; line-height: 1.6 } .artigo > * { margin: 0 }
+.artigo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; line-height: 1.6 } .artigo > * { margin: 0 }
 .artigo h1 { font-size: clamp(1.6rem, 4.5vw, 2.3rem); line-height: 1.15; margin: 0 }
 .artigo h2 { font-size: 1.35rem; margin: 0 0 6px; color: var(--ink); font-weight: 600 } .artigo section > p { margin: 0 0 8px }
 .artigo-lead { font-size: 1.1rem; color: var(--label) }
@@ -1152,7 +1152,8 @@ a.botao:hover { border-color: var(--line-strong); background: var(--soft) }
 .artigo-copiar { font-size: .88rem; padding: 6px 14px; min-height: 40px }
 .artigo-mapa { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; background: var(--panel); display: grid; gap: 8px } .artigo-mapa p { margin: 0; font-size: .88rem; color: var(--mute) } .artigo-mapa b { color: var(--ink) }
 .artigo-mapa nav { display: flex; flex-wrap: wrap; gap: 6px } .artigo-mapa a { text-decoration: none; color: var(--ink); background: var(--chip); border: 1px solid var(--line); padding: 4px 10px; border-radius: 4px; font-size: .86rem } .artigo-mapa small { color: var(--mute) }
-.artigo #sintoma, .artigo #porque, .artigo #duvidas, .artigo #checklist { scroll-margin-top: 12px }
+.artigo-tabela { font-size: .85rem } .artigo-tabela :is(th, td) { padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap }
+.artigo > section { min-width: 0 } .artigo-opcao { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; scroll-margin-top: 12px } .artigo #tabela, .artigo #sintoma, .artigo #porque, .artigo #duvidas, .artigo #checklist { scroll-margin-top: 12px }
 .dica-resumo { border: 1px solid var(--line-strong) }
 .artigo-duvidas details { border-top: 1px solid var(--line); padding: 10px 0 } .artigo-duvidas details:last-child { border-bottom: 1px solid var(--line) }
 .artigo-duvidas summary { cursor: pointer; font-weight: 600 } .artigo-duvidas details p { margin: 6px 0 0; color: var(--label) }

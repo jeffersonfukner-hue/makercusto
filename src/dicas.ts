@@ -8,7 +8,10 @@ export type Ajuste = { campo: string; onde: string; valor: string; opcional?: bo
 /** Uma aba (ou lugar) do fatiador que a dica muda, com o caminho e um parágrafo de abertura. Só entram as abas que mudam. */
 export type AbaDica = { nome: string; onde: string; intro: string }
 /** O mesmo ajuste pode ter caminhos diferentes em cada fatiador. Sem diferença, uma variação só. */
-export type Variacao = { fatiador: string; ajustes: Ajuste[] }
+/** `titulo` e `intro` são do artigo com várias opções (um filamento, um método): cada opção vira uma seção com o seu checklist. */
+export type Variacao = { fatiador: string; ajustes: Ajuste[]; titulo?: string; intro?: string }
+/** Tabela de comparação no topo do artigo. Os valores repetem os das variações (o teste confere). */
+export type TabelaDica = { titulo: string; colunas: string[]; linhas: string[][] }
 export type Print = { imagem: string; legenda: string }
 /** Perguntas de quem está começando, respondidas dentro do próprio card. */
 export type Duvida = { pergunta: string; resposta: string }
@@ -41,10 +44,17 @@ export type Dica = {
   /** Dica em formato de artigo (bom para o Google): parágrafo de abertura e as abas do fatiador que mudam, na ordem do texto. */
   intro?: string
   abas?: AbaDica[]
+  tabela?: TabelaDica
+  /** Título para o Google, quando o da dica não diz o que a pessoa procura. Sem ele, vale o título da dica. */
+  tituloBusca?: string
+  /** Dia (AAAA-MM-DD) da última mudança no conteúdo. Vai para o sitemap: mudou texto ou valor de dica publicada, muda aqui. */
+  atualizada?: string
 }
 
-/** A dica tem artigo quando tem abertura e as abas explicadas. Sem isso, continua só como checklist. */
-export const temArtigo = (d: Dica) => !!d.intro && !!d.abas?.length
+/** Artigo com várias opções: cada variação tem a sua abertura. */
+export const temOpcoes = (d: Dica) => d.variacoes.length > 1 && d.variacoes.every((v) => !!v.intro)
+/** A dica tem artigo quando tem abertura e as abas explicadas (ou as opções). Sem isso, continua só como checklist. */
+export const temArtigo = (d: Dica) => !!d.intro && (!!d.abas?.length || temOpcoes(d))
 
 export type GrupoAjustes = { aba: string; itens: { a: Ajuste; i: number }[] }
 /** Agrupa os ajustes pela aba do fatiador, na ordem em que aparecem. `i` é a posição na lista (para o checklist).
@@ -61,7 +71,7 @@ export function agruparAjustes(ajustes: Ajuste[]): GrupoAjustes[] | null {
 }
 
 /** Âncora da aba no artigo (#aba-resistencia). */
-export const idAba = (nome: string) => `aba-${nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`
+export const idAba = (nome: string, prefixo = 'aba') => `${prefixo}-${nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`
 
 /** Dicas publicadas mais recentes primeiro (para o bloco "Últimas dicas" da página inicial). Ignora id que não existe mais no código. */
 export function ultimasPublicadas(pub: { id: string; em: string }[], n = 4): Dica[] {
@@ -202,6 +212,7 @@ export const DICAS: Dica[] = [
   {
     id: 'cantos-levantando',
     titulo: 'Cantos levantando (warping)',
+    atualizada: '2026-12-27',
     tipo: 'Primeira camada',
     sintoma: 'As pontas da peça descolam e entortam para cima.',
     quando: 'Peças grandes, compridas ou com cantos retos, principalmente em PETG, ABS e ASA.',
@@ -219,7 +230,7 @@ export const DICAS: Dica[] = [
         { aba: 'Outros', campo: 'Largura da borda', onde: 'Processo › Outros › Largura da borda', valor: '5 a 8 mm', explica: 'Quanto mais larga, mais ela segura. Peça grande pede borda maior.' },
         { aba: 'Filamento', campo: 'Temperatura da mesa', onde: 'Filamento › Temperatura da mesa', valor: 'no máximo do rolo', explica: 'Mesa mais quente mantém a base morna e o plástico encolhe menos.' },
         { aba: 'Resfriamento', campo: 'Ventilador nas primeiras camadas', onde: 'Filamento › Resfriamento › Sem resfriamento para as primeiras', valor: '2 a 3 camadas', explica: 'Sem ventoinha nas primeiras camadas, a base esfria devagar e continua grudada.' },
-        { aba: 'Na bancada', campo: 'Sem vento', onde: 'Na bancada: longe de janela, ventilador e ar-condicionado; tampa fechada se tiver', valor: 'ambiente parado', explica: 'Corrente de ar esfria um lado mais rápido e puxa a peça. Tampa fechada ajuda muito em PETG, ABS e ASA.' },
+        { aba: 'Na bancada', campo: 'Sem vento', onde: 'Na bancada: longe de janela, ventilador e ar-condicionado; em ABS e ASA, tampa fechada se tiver', valor: 'ambiente parado', explica: 'Corrente de ar esfria um lado mais rápido e puxa a peça. Tampa fechada ajuda muito em ABS e ASA. Em PLA, deixe aberta: calor demais amolece o filamento antes do bico e pode entupir.' },
       ],
     }],
     porque: 'O plástico encolhe ao esfriar. Se a borda esfria mais rápido que o meio, ela puxa a ponta para cima. A borda (brim) aumenta a área grudada e segura os cantos.',
@@ -256,6 +267,19 @@ export const DICAS: Dica[] = [
   {
     id: 'placa-e-temperatura-da-mesa',
     titulo: 'Placa de impressão e temperatura da mesa por filamento',
+    tituloBusca: 'Temperatura da mesa: PLA, PETG, ABS e TPU em cada placa',
+    atualizada: '2026-12-27',
+    intro: 'Qual a temperatura da mesa para PLA, PETG, ABS e TPU? Depende da placa: fria, PEI lisa ou PEI texturizada. Veja a tabela e o que conferir.',
+    tabela: {
+      titulo: 'Temperatura da mesa por filamento e placa',
+      colunas: ['Filamento', 'Placa Fria', 'PEI Lisa', 'PEI Texturizada', 'Bico'],
+      linhas: [
+        ['PLA', '35–45 °C', '45–65 °C', '45–65 °C', '190–230 °C'],
+        ['PETG', 'depende da marca', '60–80 °C, com cola', '60–80 °C', '230–260 °C'],
+        ['ABS e ASA', 'não usar', '90–110 °C', '90–110 °C', '240–270 °C'],
+        ['TPU', 'evitar', '35–45 °C, com cola', '35–45 °C', '200–240 °C'],
+      ],
+    },
     tipo: 'Primeira camada',
     sintoma: 'Trocou a placa e as peças começaram a soltar, empenar ou sair com a base deformada.',
     quando: 'Sempre que trocar a placa da impressora ou o tipo de filamento. Escolha o filamento abaixo e confira cada item antes de imprimir.',
@@ -264,6 +288,8 @@ export const DICAS: Dica[] = [
     variacoes: [
       {
         fatiador: 'PLA',
+        titulo: 'Temperatura da mesa para PLA',
+        intro: 'O PLA é o mais fácil: funciona em quase todas as placas, com mesa morna. O erro mais comum é trocar a placa na máquina e deixar a antiga escolhida no fatiador.',
         ajustes: [
           { campo: 'Tipo de placa no fatiador', onde: 'Seletor Tipo de Placa, ao lado da impressora: tem que ser a placa que está na máquina', valor: 'igual à instalada' },
           { campo: 'Temperatura do bico', onde: 'Filamento › Temperatura do bico (vale a do rolo, se for diferente)', valor: '190–230 °C (padrão 210)' },
@@ -277,6 +303,8 @@ export const DICAS: Dica[] = [
       },
       {
         fatiador: 'PETG',
+        titulo: 'Temperatura da mesa para PETG',
+        intro: 'O PETG gruda muito, às vezes até demais. A PEI Texturizada é a melhor escolha. Em placa lisa ou vidro, passe cola bastão para a peça sair sem arrancar a superfície.',
         ajustes: [
           { campo: 'Tipo de placa no fatiador', onde: 'Seletor Tipo de Placa, ao lado da impressora: tem que ser a placa que está na máquina', valor: 'igual à instalada' },
           { campo: 'Temperatura do bico', onde: 'Filamento › Temperatura do bico (vale a do rolo, se for diferente)', valor: '230–260 °C (padrão 245)' },
@@ -291,6 +319,8 @@ export const DICAS: Dica[] = [
       },
       {
         fatiador: 'ABS e ASA',
+        titulo: 'Temperatura da mesa para ABS e ASA',
+        intro: 'ABS e ASA encolhem bastante ao esfriar, por isso pedem mesa bem quente e pouco vento. A Placa Fria não serve para eles.',
         ajustes: [
           { campo: 'Tipo de placa no fatiador', onde: 'Seletor Tipo de Placa, ao lado da impressora: tem que ser a placa que está na máquina', valor: 'igual à instalada' },
           { campo: 'Temperatura do bico', onde: 'Filamento › Temperatura do bico (vale a do rolo, se for diferente)', valor: '240–270 °C (padrão 255)' },
@@ -304,6 +334,8 @@ export const DICAS: Dica[] = [
       },
       {
         fatiador: 'TPU',
+        titulo: 'Temperatura da mesa para TPU',
+        intro: 'O TPU é flexível e gruda fácil, então a mesa fica quase fria. O cuidado maior é na hora de tirar a peça: quente, ela estica.',
         ajustes: [
           { campo: 'Tipo de placa no fatiador', onde: 'Seletor Tipo de Placa, ao lado da impressora: tem que ser a placa que está na máquina', valor: 'igual à instalada' },
           { campo: 'Temperatura do bico', onde: 'Filamento › Temperatura do bico (vale a do rolo, se for diferente)', valor: '200–240 °C (padrão 225)' },
@@ -318,7 +350,7 @@ export const DICAS: Dica[] = [
     porque: 'O fatiador não sabe qual placa está na máquina: ele usa a que você escolheu na lista. Cada placa tem a sua temperatura de mesa, então trocar a placa de verdade e esquecer de trocar no fatiador faz a mesa aquecer na temperatura de outra placa.',
     duvidas: [
       { pergunta: 'Troquei a placa e esqueci de trocar no fatiador. O que acontece?', resposta: 'A mesa aquece na temperatura da placa errada. Se a lista ficou em Placa Fria e você colocou a Placa PEI Texturizada, a mesa fica fria demais para ela (no PLA, 45 °C em vez de 60 °C): a peça solta ou os cantos levantam. Se ficou ao contrário, a mesa esquenta demais: a base amolece, sai mais larga (pé de elefante) e a peça pode grudar demais. Antes de imprimir, olhe a lista de placas no fatiador.' },
-      { pergunta: 'Placa Fria (Cool Plate): como é e para que serve?', resposta: 'Placa lisa feita para PLA em mesa mais fria, o que gasta menos energia. A da Bambu é uma película lisa e não serve para PETG, ABS nem TPU. A da Anycubic é PEI fosco, imprime PLA a 45 °C e aceita PETG a 70 °C. Deixa a base da peça lisa ou levemente fosca.' },
+      { pergunta: 'Para que serve a placa fria (Cool Plate) na impressora 3D?', resposta: 'Para imprimir PLA com a mesa menos quente. É uma placa lisa feita para esse uso, e gasta menos energia. A da Bambu é uma película lisa e não serve para PETG, ABS nem TPU. A da Anycubic é PEI fosco, imprime PLA a 45 °C e aceita PETG a 70 °C. Deixa a base da peça lisa ou levemente fosca.' },
       { pergunta: 'Placa PEI Lisa (Smooth PEI): como é e para que serve?', resposta: 'Placa de aço com uma folha de PEI lisa por cima. Deixa a base da peça lisa e brilhante, boa para peças que precisam encaixar ou ficar bonitas por baixo. Segura muito bem, às vezes bem até demais: PETG e TPU podem arrancar pedaços dela sem cola bastão.' },
       { pergunta: 'Placa PEI Texturizada (Textured PEI): como é e para que serve?', resposta: 'Placa de aço com pó de PEI, áspera ao toque. Passa uma textura fosca para a base da peça, que esconde pequenas falhas. É a mais versátil: PLA, PETG, ABS, ASA e TPU, geralmente sem cola. A peça solta sozinha quando a placa esfria.' },
       { pergunta: 'Placa de Engenharia ou de Alta Temperatura: como é e para que serve?', resposta: 'Placa com revestimento para materiais técnicos e mesa mais quente (PETG, ABS, ASA e outros). Na Bambu, a de Engenharia pede cola bastão e não é recomendada para PLA. Deixa a base lisa e fosca.' },
@@ -342,30 +374,36 @@ export const DICAS: Dica[] = [
   {
     id: 'superficie-lisa-relevo',
     titulo: 'Superfície lisa antes de imprimir relevo em outra cor',
+    atualizada: '2026-12-27',
     tipo: 'Acabamento',
     quando: 'Peça com relevo ou texto em outra cor por cima de uma face plana.',
-    intro: 'Vai imprimir texto ou relevo em outra cor por cima de uma face plana? Duas opções do fatiador deixam a base lisa antes de a cor de cima começar, e o relevo sai limpo. Veja onde ficam e para que serve cada uma.',
+    intro: 'Vai imprimir texto ou relevo em outra cor por cima de uma face plana? Dois ajustes do fatiador deixam a base lisa antes de a cor de cima começar, e o relevo sai limpo. Veja onde ficam e para que serve cada uma.',
     abas: [
       { nome: 'Multimaterial', onde: 'Processo › Objetos › Multimaterial › Avançado', intro: 'Controla como as cores se encontram dentro da peça.' },
       { nome: 'Qualidade', onde: 'Processo › Objetos › Qualidade', intro: 'Acabamento das faces de cima.' },
+      { nome: 'Velocidade', onde: 'Processo › Objetos › Velocidade', intro: 'A passada do alisamento tem velocidade própria.' },
     ],
     variacoes: [{
       fatiador: 'Anycubic Slicer Next',
       ajustes: [
         { aba: 'Multimaterial', campo: 'Cascas de interface', onde: 'Processo › Objetos › Multimaterial › Avançado (ou em Global, se não aparecer em Objetos)', valor: 'marcado', explica: 'Faz a superfície entre uma cor e outra sair como uma camada cheia e lisa, e não como preenchimento.' },
-        { aba: 'Qualidade', campo: 'Tipo de alisamento', onde: 'Processo › Objetos › Qualidade › Alisamento', valor: 'Todas as superfícies superiores', explica: 'O bico passa de novo por cima da face, quase sem soltar plástico, como um ferro de passar. A face fica lisa para receber o relevo.' },
+        { aba: 'Qualidade', campo: 'Tipo de alisamento', onde: 'Processo › Objetos › Qualidade › Alisamento', valor: 'Todas as superfícies superiores', explica: 'O bico passa de novo por cima da face, quase sem soltar plástico, como um ferro de passar. A face fica lisa para receber o relevo. No Bambu Studio, a mesma opção aparece como Top surfaces.' },
+        { aba: 'Qualidade', campo: 'Fluxo do alisamento', onde: 'Processo › Objetos › Qualidade › Alisamento', valor: '10%', explica: 'Quanto plástico sai na passada extra. É pouco de propósito: só o bastante para preencher os riscos. Fluxo demais deixa sobra na face.' },
+        { aba: 'Qualidade', campo: 'Espaçamento de linha do alisamento', onde: 'Processo › Objetos › Qualidade › Alisamento', valor: '0,2 mm', explica: 'A distância entre uma passada e outra. Menor alisa mais, mas demora mais.' },
+        { aba: 'Velocidade', campo: 'Velocidade do alisamento', onde: 'Processo › Objetos › Velocidade › Velocidade de outras camadas', valor: '60 mm/s', explica: 'A velocidade do bico durante a passada extra.' },
       ],
     }],
     porque: 'As Cascas de interface fecham a camada entre as cores e o Alisamento passa o bico quente por cima da última camada. Assim a face fica uniforme antes do relevo.',
     prints: [
       { imagem: 'dicas/interface-shells.png', legenda: 'Cascas de interface (Interface shells) marcado em Avançado. Print do fatiador em inglês' },
-      { imagem: 'dicas/ironing.png', legenda: 'Tipo de alisamento (Ironing type) em Todas as superfícies superiores. Print do fatiador em inglês' },
+      { imagem: 'dicas/ironing.png', legenda: 'Tipo de alisamento (Ironing type) em Todas as superfícies superiores. Print do fatiador em inglês, de um teste com espaçamento de 0,15 mm' },
     ],
-    aviso: 'Fatie de novo e confira a última camada na pré-visualização antes de imprimir.',
+    aviso: 'Fluxo, espaçamento e velocidade são os de uma logo aprovada na Anycubic Kobra X. Em outra impressora, use como ponto de partida. Fatie de novo e confira a última camada na pré-visualização antes de imprimir.',
   },
   {
     id: 'topo-liso-ironing',
     titulo: 'Topo liso com passada de ferro (Alisamento)',
+    atualizada: '2026-12-27',
     tipo: 'Acabamento',
     sintoma: 'A face de cima fica com riscos e linhas aparentes.',
     quando: 'Tampas, placas, chaveiros e qualquer peça com face de cima plana e à mostra.',
@@ -378,14 +416,14 @@ export const DICAS: Dica[] = [
     variacoes: [{
       fatiador: ORCA,
       ajustes: [
-        { aba: 'Qualidade', campo: 'Tipo de alisamento', onde: 'Processo › Qualidade › Alisamento', valor: 'Superfícies superiores', explica: 'Liga a passada extra do bico só nas faces de cima, quase sem soltar plástico. Ela preenche os riscos entre as linhas.' },
+        { aba: 'Qualidade', campo: 'Tipo de alisamento', onde: 'Processo › Qualidade › Alisamento', valor: 'Todas as superfícies superiores', explica: 'Liga a passada extra do bico nas faces de cima, quase sem soltar plástico. Ela preenche os riscos entre as linhas. No Bambu Studio, a mesma opção aparece como Top surfaces.' },
         { aba: 'Resistência', campo: 'Camadas de topo da casca', onde: 'Processo › Resistência › Cascas de topo/base', valor: '5 ou mais', explica: 'Com poucas camadas de topo, o alisamento afunda nos buracos do preenchimento. Mais camadas deixam o topo cheio e firme.' },
         { aba: 'Pré-visualização', campo: 'Conferir na pré-visualização', onde: 'Fatiar › Pré-visualizar, última camada', valor: 'passada extra no topo', explica: 'Na última camada aparece uma passada a mais sobre o topo. Se não aparecer, o alisamento não está ligado.' },
       ],
     }],
     porque: 'O bico passa de novo sobre a última camada, quase sem soltar plástico, e alisa as linhas. Mais camadas de topo deixam a base firme para essa passada.',
     duvidas: [
-      { pergunta: 'Qual a diferença entre Superfícies superiores e Todas as superfícies superiores?', resposta: 'Superfícies superiores alisa só a face mais alta. Todas as superfícies superiores alisa todas as faces de cima, inclusive degraus no meio da peça.' },
+      { pergunta: 'Qual a diferença entre as opções de alisamento?', resposta: 'Todas as superfícies superiores alisa todas as faces de cima, inclusive degraus no meio da peça. Apenas superfície superior mais alta alisa só o topo mais alto e gasta menos tempo. Todas as camadas sólidas passa também nas camadas cheias de dentro, que ninguém vê, e demora bem mais.' },
       { pergunta: 'Funciona em face curva?', resposta: 'Não. Só em face plana. Em face inclinada pode até piorar.' },
     ],
     aviso: 'Aumenta o tempo de impressão. Use só nas peças em que o topo aparece.',
@@ -393,6 +431,8 @@ export const DICAS: Dica[] = [
   {
     id: 'curvar-logo-impressa',
     titulo: 'Curvar logo impressa para colar em superfície redonda',
+    atualizada: '2026-12-27',
+    intro: 'A logo plana não assenta no copo, na garrafa ou no cano? Imprima plana e curve depois, com água quente ou soprador, sem gastar suporte.',
     tipo: 'Acabamento',
     sintoma: 'A logo plana não assenta no copo, garrafa ou cano, e imprimir já curvada gasta muito suporte.',
     quando: 'Logo, placa ou etiqueta para colar em caneca, garrafa, cano, pote ou qualquer superfície cilíndrica.',
@@ -401,6 +441,8 @@ export const DICAS: Dica[] = [
     variacoes: [
       {
         fatiador: 'Água quente (mais seguro)',
+        titulo: 'Como curvar com água quente',
+        intro: 'Comece por este. A água aquece a peça por igual e não passa de 100 °C, então é mais difícil estragar a logo.',
         ajustes: [
           { campo: 'Espessura da base', onde: 'No desenho: base fina curva sem rachar; o relevo da logo fica por cima', valor: '0,8–1,2 mm' },
           { campo: 'Preenchimento', onde: 'Processo › Resistência › Densidade do preenchimento esparso. Vazado marca por fora ao curvar', valor: '100%' },
@@ -418,6 +460,8 @@ export const DICAS: Dica[] = [
       },
       {
         fatiador: 'Soprador térmico',
+        titulo: 'Como curvar com soprador térmico',
+        intro: 'Bom quando a peça não pode molhar ou a curva é só num pedaço. Exige mais cuidado: o soprador passa de 300 °C e amassa o relevo se ficar parado.',
         ajustes: [
           { campo: 'Espessura da base', onde: 'No desenho: base fina curva sem rachar; o relevo da logo fica por cima', valor: '0,8–1,2 mm' },
           { campo: 'Preenchimento', onde: 'Processo › Resistência › Densidade do preenchimento esparso. Vazado marca por fora ao curvar', valor: '100%' },
@@ -452,6 +496,7 @@ export const DICAS: Dica[] = [
   {
     id: 'logo-com-detalhe-fino',
     titulo: 'Logo multicor com letras e traços finos bem definidos',
+    atualizada: '2026-12-27',
     tipo: 'Acabamento',
     sintoma: 'Letras e traços finos saem falhados, borrados ou somem no fatiamento.',
     quando: 'Emblemas, chaveiros e placas com letras pequenas e traços finos em outra cor.',
@@ -472,7 +517,7 @@ export const DICAS: Dica[] = [
         { aba: 'Qualidade', campo: 'Largura da parede externa', onde: 'Processo › Qualidade › Largura da Linha › Parede externa', valor: '0,3 mm', explica: 'Linha mais fina contorna letras pequenas com mais precisão. Traço mais fino que a linha não sai.' },
         { aba: 'Qualidade', campo: 'Largura padrão e 1ª camada', onde: 'Processo › Qualidade › Largura da Linha › Padrão e Primeira camada', valor: '0,3 mm', explica: 'Deixa as outras linhas com a mesma largura, para os detalhes da primeira camada também aparecerem.' },
         { aba: 'Qualidade', campo: 'Gerador de paredes', onde: 'Processo › Qualidade › Gerador de paredes', valor: 'Arachne', explica: 'O Arachne varia a largura da linha para caber em traços finos, em vez de deixar buraco ou apagar o traço.' },
-        { aba: 'Qualidade', campo: 'Alisamento', onde: 'Processo › Qualidade › Tipo de alisamento', valor: 'Todas as superfícies superiores', opcional: true, explica: 'Passada extra do bico sobre o topo, que deixa a face lisa.' },
+        { aba: 'Qualidade', campo: 'Alisamento', onde: 'Processo › Qualidade › Alisamento', valor: 'Todas as superfícies superiores', opcional: true, explica: 'Passada extra do bico sobre o topo, que deixa a face lisa.' },
         { aba: 'Qualidade', campo: 'Evitar atravessar paredes', onde: 'Processo › Qualidade › Paredes e superfícies', valor: 'marcado', explica: 'O bico contorna em vez de passar por cima das letras, e deixa menos fio e borrão.' },
         { aba: 'Pré-visualização', campo: 'Conferir na pré-visualização', onde: 'Fatiar › Pré-visualizar: suba até as camadas da logo e veja se nenhuma letra sumiu', valor: 'tudo aparece', explica: 'Suba até as camadas da logo. Letra que sumiu aqui não vai sair na peça.' },
       ],
@@ -793,10 +838,11 @@ export const DICAS: Dica[] = [
   {
     id: 'peca-mais-resistente',
     titulo: 'Peça mais resistente',
+    atualizada: '2026-12-27',
     tipo: 'Peças funcionais',
     sintoma: 'A peça quebra ou racha no uso, geralmente "na camada".',
     quando: 'Suportes, ganchos, presilhas, peças de máquina e tudo que leva força.',
-    intro: 'Sua peça quebra ou racha no uso, quase sempre "na camada"? A força de uma peça impressa vem das paredes e da posição em que ela foi impressa, não do preenchimento. Veja o que mudar no fatiador, para que serve cada ajuste e qual valor usar.',
+    intro: 'Sua peça quebra ou racha no uso, quase sempre "na camada"? A força vem mais das paredes e da posição na mesa do que do preenchimento. Veja o que mudar no fatiador, para que serve cada ajuste e qual valor usar.',
     abas: [
       { nome: 'Resistência', onde: 'Processo › Resistência', intro: 'É aqui que mora a força da peça. Paredes e camadas de topo e de base formam a casca; o preenchimento só segura essa casca por dentro.' },
       { nome: 'Na mesa', onde: 'Vista 3D do fatiador', intro: 'Não é um número, é a posição da peça. E muda mais do que qualquer configuração.' },
@@ -806,14 +852,14 @@ export const DICAS: Dica[] = [
       ajustes: [
         { aba: 'Resistência', campo: 'Voltas da parede', onde: 'Processo › Resistência › Paredes', valor: '3 a 4', explica: 'Quantas linhas de contorno a impressora faz em volta da peça. Cada volta a mais engrossa a casca, e é a casca que aguenta dobrar e torcer.', exemplo: 'com bico de 0,4 mm, cada volta soma uns 0,4 mm de parede.' },
         { aba: 'Resistência', campo: 'Camadas de topo e de base da casca', onde: 'Processo › Resistência › Cascas de topo/base', valor: '5', explica: 'Quantas camadas cheias fecham a peça em cima e embaixo. Mais camadas deixam o topo e a base firmes para parafuso, encaixe e apoio.' },
-        { aba: 'Resistência', campo: 'Densidade do preenchimento esparso', onde: 'Processo › Resistência › Preenchimento esparso', valor: '20 a 30%', explica: 'Quanto do miolo é preenchido. Passar disso deixa a peça mais pesada e demorada e quase não aumenta a força.' },
-        { aba: 'Resistência', campo: 'Padrão de preenchimento esparso', onde: 'Processo › Resistência › Preenchimento esparso', valor: 'Giroide', explica: 'O desenho do miolo. O giroide reparte a força por igual para todos os lados.' },
+        { aba: 'Resistência', campo: 'Densidade do preenchimento esparso', onde: 'Processo › Resistência › Preenchimento', valor: '20 a 30%', explica: 'Quanto do miolo é preenchido. Passar disso deixa a peça mais pesada e demorada, e o ganho de força costuma ser menor que o de uma parede a mais.' },
+        { aba: 'Resistência', campo: 'Padrão de preenchimento esparso', onde: 'Processo › Resistência › Preenchimento', valor: 'Giroide', explica: 'O desenho do miolo. O giroide reparte a força por igual para todos os lados.' },
         { aba: 'Na mesa', campo: 'Orientação', onde: 'Vista 3D: deite a peça para a força ir ao longo das camadas', valor: 'força ao longo da camada', explica: 'A peça é muito mais fraca entre uma camada e outra do que ao longo dela. Imagine onde ela quebraria: se for separando as camadas, gire até as camadas ficarem na direção da força.', exemplo: 'um gancho de parede impresso em pé quebra na camada; deitado de lado, aguenta muito mais.' },
       ],
     }],
-    porque: 'A força está nas paredes, não no preenchimento. E a peça é muito mais fraca entre uma camada e outra do que ao longo dela, por isso a posição na mesa muda tudo.',
+    porque: 'A força está mais nas paredes do que no preenchimento. E a peça é muito mais fraca entre uma camada e outra do que ao longo dela, por isso a posição na mesa muda tudo.',
     duvidas: [
-      { pergunta: 'Preenchimento 100% não é o mais forte?', resposta: 'É mais pesado e demora muito, mas ganha pouco. Mais paredes dão quase a mesma força com bem menos filamento.' },
+      { pergunta: 'Preenchimento 100% não é o mais forte?', resposta: 'Costuma ser mais forte, mas pesa e demora muito mais. Na maioria das peças, 1 ou 2 paredes a mais resolvem com bem menos filamento. Guarde o 100% para peças pequenas que levam força, como pinos e encaixes.' },
       { pergunta: 'Como sei qual é a melhor posição?', resposta: 'Imagine a peça quebrando. Se ela partiria separando as camadas, gire a peça para essas camadas ficarem na direção da força.' },
     ],
     convite: 'Mais paredes deixam a peça mais forte, mas gastam mais filamento e tempo. Veja quanto isso muda no preço.',
@@ -1060,6 +1106,7 @@ export const DICAS: Dica[] = [
   {
     id: 'onyon3d-pla-special-marble',
     titulo: 'Onyon3D PLA Special Marble: como configurar no fatiador',
+    atualizada: '2026-12-14',
     tipo: 'Filamentos',
     quando: 'Ao colocar um rolo de PLA Special Marble da Onyon3D na impressora pela primeira vez. Crie o perfil uma vez e use em todas as peças com esse rolo.',
     intro: 'Comprou o Onyon3D PLA Special Marble e não sabe como configurar? Veja como criar o perfil dele no fatiador com os valores da etiqueta, para que serve cada ajuste e o que conferir antes da primeira impressão.',
