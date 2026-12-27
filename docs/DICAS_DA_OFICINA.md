@@ -82,3 +82,16 @@ Como usar:
 - Ajustes: suporte único de 7,5 × 6,5 mm, da base até dentro do microfone, impresso deitado e com 100%; travas de 0,07 mm além da folga de 0,15 mm por lado; orelhas e parafusos só de acabamento.
 - Microfone: de 0,12 para 0,16 mm de camada, 4 para 2 paredes, 20% para 10%, reforço só em volta do encaixe, suporte só embaixo da ponta. Estimativa: de 2h25 para cerca de 1h. A confirmar.
 - Falta: foto da peça quebrada e da nova.
+
+### 2026-12-27 · Reforcei só a alça e o reforço cortou a peça
+- Situação: a testar (o corte saiu numa peça impressa; a correção foi conferida na prévia do fatiador e ainda não foi impressa)
+- Tipo sugerido: Peças funcionais (formato caso real). Complementa `peca-mais-resistente`.
+- Caso real: caneca com alça. Para a alça aguentar mais, foi colocada uma caixa modificadora só nela, com 4 paredes e 25% de preenchimento. O resto do corpo tinha 2 paredes e 5%. A peça saiu com uma linha funda, em volta da alça, bem na divisa da caixa.
+- Pista: durante a impressão o bico fazia um desenho diferente do normal perto da alça. Na prévia, vista de cima, as paredes atravessavam a alça de um lado ao outro.
+- Causa: onde a configuração muda, o fatiador trata como duas áreas e fecha as paredes de cada lado. A alça fica encostada no corpo, sem nenhuma parede contínua passando de um para o outro. Além da marca, o esperado é ficar mais fraca justo ali.
+- O que não resolveu: deixar as paredes iguais (2 e 2) e mudar só o preenchimento da caixa para 50%. No Anycubic Slicer Next o corte continuou na prévia.
+- O que resolveu na prévia: apagar a caixa e usar 3 paredes na peça inteira. As paredes passam direto do corpo para a alça.
+- Custo (corpo, camada 0,24, estimativa do Anycubic Slicer Next): 2 paredes 2h56 e 73 g; 3 paredes 3h35 e 102 g.
+- Como conferir antes de imprimir: fatiar, abrir a prévia, ver de cima e descer até o meio da peça. Linha de parede atravessando a peça onde deveria ser contínuo é corte.
+- Arquivo: `1 À venda/🍺 Canecas e porta-latas/Canecas Brasil/<Time>/caneca-<time>.3mf`.
+- Fotos: duas da peça com a marca, enviadas pelo dono no chat da frente 1 em 27/12/2026. Falta a foto da peça corrigida.
