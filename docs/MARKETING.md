@@ -79,3 +79,4 @@ Lista viva para usar depois em landing page, tutorial e vídeo. Sempre que entra
 - Ajustar o seu STL (22/12/2026): cortar, esticar, furar, aumentar ou juntar um disco, vendo a altura marcada na peça, sem abrir programa de modelagem.
 - Nome do cliente veio todo torto? (23/12/2026): um toque no "Aa" arruma maiúsculas e minúsculas, no pedido e no MakerMolde, até numa lista inteira de nomes.
 - Anúncio com prévia (27/12/2026): veja como o anúncio fica no Mercado Livre e na Shopee antes de publicar, com as suas fotos, o preço já com as taxas do canal e a lista do que falta. Mexeu na margem, o preço muda na prévia.
+- Histórico de anúncios (27/12/2026): guarde cada anúncio publicado, veja quantas peças vendeu com ele e marque o que deu certo, para repetir o que funciona. Não prometer aumento de vendas.

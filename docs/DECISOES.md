@@ -881,3 +881,11 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Conferido na demonstração, com as imagens do modelo 3D do ovo: 320, 390, 768, 1024, 1280 e 1400 px, sem rolagem lateral nem erro, nos dois layouts. Falta usar com foto real, na conta do dono e no iPad.
 - Depois: TikTok Shop, Venda direta com argumentos; apagar as fotos quando o produto for excluído.
 - 27/12/2026 (dono): botão "Como tirar as fotos" no bloco Fotos. Abre ao lado (`GuiaFotos.tsx` sobre o `PainelEspiar`): lista para marcar (a da IA ou a padrão), passo a passo com o celular e o que o canal pede. As marcas valem enquanto o produto está aberto. O campo "Fotos para tirar" saiu de "Escrever com a IA" e a lista se edita ali.
+
+## Anúncios: aviso e histórico (27/12/2026, pedido do dono)
+- Aviso "São sugestões, não garantia de venda" (`AvisoSugestao`, um lugar só): na lista de produtos e embaixo do preço, visível em Editar e em Prévia.
+- "Publiquei este anúncio" guarda uma cópia (título, descrição, preço, sobra, capa) em `anuncios_publicados` (migração `20261227140000_historico_anuncios.sql`). Mudar o anúncio depois não muda o histórico. Igual ao que está no ar não entra de novo.
+- Resultado: Deu certo, Mais ou menos ou Não deu certo; o que aprendeu; vendas; link; dia. "Usar este texto de novo" devolve título e descrição para o anúncio.
+- Vendas: contadas nos Pedidos (mesmo produto e canal) do dia da publicação até o dia do anúncio seguinte. O número digitado vale mais, para quem não lança os pedidos do canal.
+- O app só mostra os números. Não diz por que vendeu nem compara sozinho.
+- Limite: a foto da capa não fica copiada; se for excluída do produto, some do histórico (que hoje mostra só texto).

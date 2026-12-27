@@ -29,6 +29,7 @@ import { MAX_REGISTROS, parseRegistros, type Registro } from './domain/consumo'
 import { SEM_TABELA } from './useRegistros'
 import { parseAnuncios, type Anuncio, type AnuncioDraft } from './domain/anuncios'
 import type { FotosApi } from './fotosAnuncio'
+import { parsePublicados, validarPublicado, type Publicado, type PublicadoDraft } from './domain/historicoAnuncios'
 import type { Nota } from './domain/notas'
 import { normalizarAchado, parseAchados, validarAchado, type Achado, type AchadoDraft, type AnuncioLido } from './domain/achados'
 import { addSavedProduct, productsFromRows, type ProductInput, type SavedProduct } from './domain/product'
@@ -50,6 +51,9 @@ const pedidoParaLinha = (p: PedidoDraft) => ({
   status: p.status, itens: p.itens, desconto_centavos: p.descontoCents, frete_centavos: p.freteCents, frete_gratis: p.freteGratis, moeda: p.moeda, valor_moeda_centavos: p.valorMoedaCents, cotacao: p.cotacao, valor_final_centavos: p.valorFinalCents, conta_fin_id: p.contaFinId, recebido_centavos: p.recebidoCents, obs: p.obs, baixas: p.baixas,
   canal_id: p.canalId, canal_nome: p.canalNome, origem: p.origem, taxa_centavos: p.taxaCents, imposto_centavos: p.impostoCents,
 })
+
+const publicadoParaLinha = (d: PublicadoDraft) => ({ produto: d.produto.trim(), canal: d.canal, publicado_em: d.publicadoEm, titulo: d.titulo.trim(), descricao: d.descricao, preco_centavos: d.precoCents, sobra_centavos: d.sobraCents,
+  capa: d.capa.startsWith('data:') ? '' : d.capa, link: d.link.trim(), avaliacao: d.avaliacao, vendas_informadas: d.vendasInformadas, nota: d.nota.trim() })
 
 const canalParaLinha = (c: CanalDraft) => ({ nome: c.nome, tipo: c.tipo, conferido_em: c.conferidoEm, obs: c.obs, dados: c.dados ?? null,
   regra: { faixas: c.faixas, programaPct: c.programaPct, programaTetoCents: c.programaTetoCents, pagamentoPct: c.pagamentoPct } })
@@ -199,6 +203,30 @@ export function createCloud(db: Db) {
       async remove(id: string): Promise<void> {
         const { error } = await db.from('anuncios').delete().eq('id', id)
         if (error) throw new Error('Não foi possível excluir o anúncio na nuvem.')
+      },
+    },
+    /** Histórico de anúncios (migração 20261227140000). */
+    publicados: {
+      async list(): Promise<Publicado[]> {
+        const { data, error } = await db.from('anuncios_publicados').select('id, produto, canal, publicado_em, titulo, descricao, preco_centavos, sobra_centavos, capa, link, avaliacao, vendas_informadas, nota, criado_em').order('publicado_em', { ascending: false })
+        if (error) throw new Error('Não foi possível carregar o histórico de anúncios da nuvem.')
+        return parsePublicados(JSON.stringify((data ?? []).map((r: any) => ({ id: r.id, produto: r.produto, canal: r.canal, publicadoEm: r.publicado_em, titulo: r.titulo, descricao: r.descricao, precoCents: r.preco_centavos, sobraCents: r.sobra_centavos, capa: r.capa, link: r.link, avaliacao: r.avaliacao, vendasInformadas: r.vendas_informadas, nota: r.nota, criadoEm: r.criado_em }))))
+      },
+      async save(d: PublicadoDraft): Promise<void> {
+        const e = validarPublicado(d)
+        if (e.length) throw new Error(e[0])
+        const { error } = await db.from('anuncios_publicados').insert(publicadoParaLinha(d))
+        if (error) throw new Error(limitMsg('anúncios no histórico', 1000, error, 'Não foi possível guardar o anúncio no histórico.'))
+      },
+      async update(id: string, p: Publicado): Promise<void> {
+        const e = validarPublicado(p)
+        if (e.length) throw new Error(e[0])
+        const { error } = await db.from('anuncios_publicados').update(publicadoParaLinha(p)).eq('id', id)
+        if (error) throw new Error('Não foi possível salvar o resultado na nuvem.')
+      },
+      async remove(id: string): Promise<void> {
+        const { error } = await db.from('anuncios_publicados').delete().eq('id', id)
+        if (error) throw new Error('Não foi possível excluir do histórico na nuvem.')
       },
     },
     /** Fotos dos anúncios: pasta privada no Storage, uma por oficina (migração 20261227120000). */

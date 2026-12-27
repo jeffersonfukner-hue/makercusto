@@ -113,6 +113,9 @@ import { parseAchados, type Achado } from './domain/achados'
 import { parseAnuncios, type Anuncio } from './domain/anuncios'
 export const readAnuncios = (): Anuncio[] => rd('makercusto:anuncios', parseAnuncios)
 export const writeAnuncios = (l: Anuncio[]) => wr('makercusto:anuncios', l)
+import { parsePublicados, type Publicado } from './domain/historicoAnuncios'
+export const readPublicados = (): Publicado[] => rd('makercusto:anuncios-publicados', parsePublicados)
+export const writePublicados = (l: Publicado[]) => wr('makercusto:anuncios-publicados', l)
 export const readAchados = (): Achado[] => rd('makercusto:achados', parseAchados)
 export const writeAchados = (l: Achado[]) => wr('makercusto:achados', l)
 

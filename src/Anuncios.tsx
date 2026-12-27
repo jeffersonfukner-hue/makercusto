@@ -7,6 +7,7 @@ import { Fld, Info } from './Campos'
 import { PromptDica } from './Dicas'
 import { FormComLista, ListaLateral, TituloLista, irParaTopo, useTrocaSegura } from './FormLista'
 import { GuiaFotos } from './GuiaFotos'
+import { AvisoSugestao, HistoricoGeral, ListaHistorico, type HistoricoApi } from './HistoricoAnuncios'
 import { BotaoConfirmar } from './Janela'
 import { BotoesCanal, TODOS } from './PainelCanais'
 import { Deslizar, PalcoTopo } from './Palco'
@@ -17,6 +18,8 @@ import {
   CANAIS_ANUNCIO, FICHA, MAX_IMAGENS, canaisProntos, comArtigo, conferirAnuncio, doProduto, imagensDoCanal, lerResposta, limiteTitulo, linkClaude, maxFotos, moverPara, produtosComAnuncio, promptAnuncio, validarTexto,
   type Anuncio, type AnuncioDraft, type CanalAnuncio, type FichaAnuncio, type ImagemAnuncio, type TextoAnuncio,
 } from './domain/anuncios'
+import { historicoDoProduto, jaEstaNoAr, type PublicadoDraft } from './domain/historicoAnuncios'
+import { hojeISO } from './domain/pedidos'
 import { limite, type Plano } from './domain/planos'
 import type { Linha } from './domain/trabalhos'
 import { foldText } from './domain/texto'
@@ -35,7 +38,7 @@ export function precoNoCanal(l: Linha, canal: Canal | undefined, imp: Imposto, m
   return { preco, sobra: preco !== null ? cascata(canal, preco, l.unit, imp).lucro : null }
 }
 
-interface Comum { list: Anuncio[]; canais: Canal[]; imposto: Imposto; plano: Plano | null; meta: number; fotos: FotosApi; onSalvar: (d: AnuncioDraft) => Promise<void>; msg: string }
+interface Comum { list: Anuncio[]; canais: Canal[]; imposto: Imposto; plano: Plano | null; meta: number; fotos: FotosApi; onSalvar: (d: AnuncioDraft) => Promise<void>; msg: string; historico: HistoricoApi }
 
 export function Anuncios({ produtos, ...o }: Comum & { produtos: Linha[] }) {
   const [ativo, setAtivo] = useState<string | null>(null)
@@ -49,14 +52,16 @@ export function Anuncios({ produtos, ...o }: Comum & { produtos: Linha[] }) {
     return { id: p.id, titulo: p.name, sub: prontos.length ? `Pronto: ${prontos.join(', ')}` : 'Sem anúncio', valor: p.unit > 0 ? money(p.unit) : undefined, nota: p.unit > 0 ? 'custo' : undefined }
   })
   return (
-    <FormComLista larga form={
+    <FormComLista larga form={<div>
       <section className="card2" id="anuncio-topo" tabIndex={-1}>
         <h2>Anúncios</h2>
         <p className="note">Escolha um produto na lista. Você monta o anúncio e vê, na hora, como ele fica no Mercado Livre e na Shopee, com o preço já calculado pelas taxas de cada canal.</p>
         {!produtos.length && <p className="note">Você ainda não tem produtos salvos. Calcule e salve um produto primeiro.</p>}
+        <AvisoSugestao />
         <Aviso erro={o.msg} />
       </section>
-    } lista={
+      <HistoricoGeral h={o.historico} />
+    </div>} lista={
       <section className="card2">
         <TituloLista titulo="Produtos" n={produtos.length} />
         <input type="search" className="pendsearch" placeholder="Buscar produto" aria-label="Buscar produto" value={busca} onChange={(e) => setBusca(e.target.value)} />
@@ -69,7 +74,7 @@ export function Anuncios({ produtos, ...o }: Comum & { produtos: Linha[] }) {
 
 type Rascunhos = Partial<Record<CanalAnuncio, TextoAnuncio>> & { ficha?: FichaAnuncio }
 
-export function MontarAnuncio({ l, list, canais, imposto, plano, meta, fotos: api, onSalvar, msg, onTrocar }: Comum & { l: Linha; onTrocar: () => void }) {
+export function MontarAnuncio({ l, list, canais, imposto, plano, meta, fotos: api, onSalvar, msg, historico, onTrocar }: Comum & { l: Linha; onTrocar: () => void }) {
   const [sel, setSel] = useState<string>(CANAIS_ANUNCIO[0].nome)
   const [vista, setVista] = useState<'editar' | 'previa'>('editar')
   // Só o que foi mexido e ainda não foi salvo: trocar de canal ou enviar uma foto não apaga o que a pessoa escreveu.
@@ -90,6 +95,7 @@ export function MontarAnuncio({ l, list, canais, imposto, plano, meta, fotos: ap
   const mudarTexto = (m: Partial<TextoAnuncio>) => setRasc((r) => ({ ...r, [canal]: { ...(r[canal] ?? salvo.textos[canal]), ...m } }))
   const mudarFicha = (m: Partial<FichaAnuncio>) => setRasc((r) => ({ ...r, ficha: { ...(r.ficha ?? salvo.ficha), ...m } }))
 
+  const meus = historicoDoProduto(historico.itens, l.name)
   const usados = produtosComAnuncio(list)
   const travado = !!plano && usados.length >= limite(plano, 'anuncios') && !usados.includes(foldText(l.name.trim()))
   const cadastro = canais.find((c) => foldText(c.nome) === foldText(canal))
@@ -112,6 +118,13 @@ export function MontarAnuncio({ l, list, canais, imposto, plano, meta, fotos: ap
     try { await onSalvar({ produto: l.name, canal: k, dados }); limpar(k); setNota(k === FICHA ? 'Ficha salva.' : `Anúncio ${comArtigo(k, 'de')} salvo.`); return true } catch (e) { setErro((e as Error).message); return false }
   }
   const salvarTudo = async () => { for (const k of Object.keys(rasc) as (typeof FICHA | CanalAnuncio)[]) if (!(await salvar(k))) return false; return true }
+  // Guarda uma cópia do anúncio como está agora. O que estiver sem salvar é salvo antes.
+  const publiquei = async () => {
+    if (rasc[canal] && !(await salvar(canal))) return
+    const novo: PublicadoDraft = { produto: l.name, canal, publicadoEm: hojeISO(), titulo: texto.titulo.trim(), descricao: texto.descricao.trim(), precoCents: preco, sobraCents: sobra, capa: ids[0] ?? '', link: '', avaliacao: '', vendasInformadas: null, nota: '' }
+    if (jaEstaNoAr(historico.itens, novo)) { setErro(''); setNota('Este anúncio já está no histórico, igual a este.'); return }
+    try { await historico.onAdd(novo); setErro(''); setNota('Guardado no histórico. Volte daqui a uns dias e diga como foi.') } catch (e) { setErro((e as Error).message) }
+  }
   const troca = useTrocaSegura(Object.keys(rasc).length > 0, salvarTudo)
 
   // As fotos são salvas na hora, sem levar junto o que está escrito e ainda não foi salvo.
@@ -192,6 +205,7 @@ export function MontarAnuncio({ l, list, canais, imposto, plano, meta, fotos: ap
           { rotulo: 'Custo', valor: l.unit > 0 ? money(l.unit) : '—' },
           ...(cadastro && preco !== null && sobra !== null ? [{ rotulo: 'Taxas, envio e imposto', valor: money(preco - sobra - l.unit) }] : []),
           { rotulo: 'Sobra por venda', valor: sobra !== null ? money(sobra) : '—', sinal: sobra !== null && sobra < 0 ? 'ruim' as const : 'bom' as const }]} />
+        <AvisoSugestao />
       </div>
       <div className="modes anun-vista" role="group" aria-label="O que ver">
         <button type="button" aria-pressed={vista === 'editar'} onClick={() => setVista('editar')}>Editar</button>
@@ -200,7 +214,7 @@ export function MontarAnuncio({ l, list, canais, imposto, plano, meta, fotos: ap
 
       <section className="card2 anun-painel" aria-label={canalSel ? `Montar o anúncio ${comArtigo(canalSel, 'de')}` : 'Ficha do produto'}>
         {travado && <div className="chamadaconta"><strong>Plano Grátis: anúncios para 1 produto, para testar</strong><p>Você já usou o seu em outro produto. Para fazer de todos, assine o Comunidade.</p><a className="btnlink" href="#/planos">Ver planos</a></div>}
-        <Aviso erro={erro || msg} info={nota} />
+        <Aviso erro={erro || msg || historico.msg} info={nota} />
         {blocoFotos}
         {!canalSel ? (
           <form className="anun-bloco" onSubmit={(e) => { e.preventDefault(); void salvar(FICHA) }} noValidate>
@@ -255,7 +269,13 @@ export function MontarAnuncio({ l, list, canais, imposto, plano, meta, fotos: ap
               <button type="button" disabled={!texto.descricao.trim()} onClick={() => copiar(texto.descricao.trim(), 'Descrição copiada')}>Copiar descrição</button>
               <button type="button" disabled={!vaoParaCanal.length || vaoParaCanal.some((i) => !foto(i.id))} onClick={baixar}>Baixar fotos</button>
             </div>
-            {/copiad/.test(nota) && <Aviso info={nota} />}
+            <button type="button" className="anun-guia" disabled={travado || !texto.titulo.trim()} onClick={() => void publiquei()}>Publiquei este anúncio</button>
+            <p className="note">Toque depois de publicar no canal: guarda uma cópia no histórico para você avaliar.</p>
+            {/copiad|histórico/.test(nota) && <Aviso info={nota} />}
+          </section>
+          <section className="card2" aria-label="Histórico deste produto"><h3>Histórico deste produto</h3>
+            {meus.length ? <ListaHistorico h={historico} itens={meus} onUsar={(p) => { setSel(p.canal); setVista('editar'); setRasc((r) => ({ ...r, [p.canal]: { ...(r[p.canal] ?? salvo.textos[p.canal]), titulo: p.titulo, descricao: p.descricao } })); setErro(''); setNota('Título e descrição voltaram para o anúncio. Confira e salve.') }} />
+              : <p className="note">Nada publicado ainda.</p>}
           </section>
           <p className="note">Prévia aproximada, feita pelo MakerCusto. O que está em tracejado é preenchido pelo próprio canal.</p>
         </div>

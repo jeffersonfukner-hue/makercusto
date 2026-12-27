@@ -36,6 +36,7 @@ Regra do projeto: **cada coisa existe em um lugar só.** Mudou ali, muda em tudo
 | Card de site útil (`CardLink`) e publicação pelo dono (dicas e sites, tabela `dicas_publicadas`) | `Dicas.tsx`, dados em `links.ts` | tela Dicas |
 | Prompt pronto para IA (texto com [colchetes] marcados, Copiar e botão extra) | `Dicas.tsx` (`PromptDica` com `acao`) | Dicas "Criar e vender com IA" e Anúncios |
 | Prévia do anúncio por canal (aberto e na busca) | `PreviaAnuncio.tsx`; cores fixas do canal só dentro de `.previa` | Anúncios |
+| Aviso de sugestão, sem garantia de venda | `AvisoSugestao` (`HistoricoAnuncios.tsx`) | Anúncios |
 | Fotos (reduzir, enviar, mostrar, baixar várias) | `fotosAnuncio.ts` (`prepararFoto`, `useFotos`), `cloud.fotosAnuncio`, `baixarArquivos` | Anúncios |
 | Botões de canal com outro primeiro botão ("Todos" ou "Ficha") | `PainelCanais.tsx` (`BotoesCanal` com `primeiro`) | Canais de venda e Anúncios |
 | Card de configuração (checklist de ajustes, Limpar, Ver por quê, Ver prints, variações por fatiador) | `Dicas.tsx` (`CardDica`), dados em `dicas.ts` | tela Dicas |

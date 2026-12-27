@@ -67,6 +67,8 @@ import { Achados } from './Achados'
 import { addAchado, oficinaBase, type Achado, type AchadoDraft } from './domain/achados'
 import { gravarLocal, type Anuncio, type AnuncioDraft } from './domain/anuncios'
 import { Anuncios } from './Anuncios'
+import { addPublicado, type Publicado, type PublicadoDraft } from './domain/historicoAnuncios'
+import { readPublicados, writePublicados } from './storage'
 import { fotosLocais } from './fotosAnuncio'
 import { ConsignacaoTela } from './Consignacao'
 import { addConsig, type Consignacao, type ConsignacaoDraft } from './domain/consignacao'
@@ -266,6 +268,8 @@ export default function App() {
     addLocal: addAchado, toDraft: ({ id: _id, criadoEm: _c, ...d }) => d })
   const anu = useList<Anuncio, AnuncioDraft>({ nome: 'anúncio', read: readAnuncios, write: writeAnuncios, user, api: cloud?.anuncios ?? null,
     addLocal: gravarLocal, toDraft: ({ id: _id, atualizadoEm: _a, ...d }) => d })
+  const pub = useList<Publicado, PublicadoDraft>({ nome: 'histórico', read: readPublicados, write: writePublicados, user, api: cloud?.publicados ?? null,
+    addLocal: addPublicado, toDraft: ({ id: _id, criadoEm: _c, ...d }) => d })
   // Sem canal salvo (conta nova), os sugeridos valem para os pedidos até a pessoa salvar os dela.
   const canais = can.items.length ? can.items : CANAIS_SUGERIDOS.map((c, i) => ({ id: `sug-${i}`, ...c }))
   const lan = useList<Lancamento, LancamentoDraft>({ nome: 'lançamento', read: readLancamentos, write: writeLancamentos, user, api: cloud?.lancamentos ?? null,
@@ -637,9 +641,10 @@ export default function App() {
     return (
       <main className="wrap" data-tab="pagina">
         <Nav route="anuncios" account={account} />
-        <Cabecalho titulo="Anúncios" ajuda="Monte o anúncio e veja como ele fica no Mercado Livre e na Shopee: fotos, preço, título e descrição. O app também monta o pedido para a IA com o seu custo e as taxas do canal; você cola a resposta." />
+        <Cabecalho titulo="Anúncios" ajuda="Monte o anúncio e veja como ele fica no Mercado Livre e na Shopee: fotos, preço, título e descrição. São sugestões, não garantia de venda. Depois de publicar, guarde no histórico e avalie o que deu certo. O app também monta o pedido para a IA com o seu custo e as taxas do canal; você cola a resposta." />
         <ImportBar count={anu.localCount} what="anúncios" onImport={anu.importLocal} />
-        <Anuncios produtos={groupVersions(linhas).map((g) => g.latest)} list={anu.items} canais={canais} imposto={imposto} plano={plano} meta={metaCanaisPct()} fotos={anu.online ? cloud!.fotosAnuncio : fotosLocais} onSalvar={anu.add} msg={anu.msg} />
+        <Anuncios produtos={groupVersions(linhas).map((g) => g.latest)} list={anu.items} canais={canais} imposto={imposto} plano={plano} meta={metaCanaisPct()} fotos={anu.online ? cloud!.fotosAnuncio : fotosLocais} onSalvar={anu.add} msg={anu.msg}
+          historico={{ itens: pub.items, pedidos: !plano || pode(plano, 'pedidos') ? ped.items : null, msg: pub.msg, onAdd: pub.add, onUpdate: (p) => pub.update(p, { lancar: true }), onRemove: pub.remove }} />
       </main>
     )
   }

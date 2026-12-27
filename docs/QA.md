@@ -265,6 +265,10 @@ Para cada tela (Filamentos, Marcas, Cores, Fornecedores, Estoque, Impressoras):
 - [ ] Escrever título e descrição, trocar para a Shopee sem salvar e voltar: o texto continua lá?
 - [ ] Preencher medidas e material na Ficha: aparecem nas características?
 - [ ] Copiar título, preço e descrição e baixar as fotos: dá para montar o anúncio no Mercado Livre só com isso?
+- [ ] O aviso de que são sugestões, sem garantia de venda, está fácil de ver?
+- [ ] Depois de publicar no canal, tocar em "Publiquei este anúncio": aparece no histórico do produto?
+- [ ] Abrir o item do histórico, marcar o resultado e salvar: aparece também na lista geral, na entrada de Anúncios?
+- [ ] As vendas contadas batem com os seus pedidos desse canal?
 - [ ] Comparar a prévia com o anúncio publicado: o que ficou diferente e faz falta?
 
 ## 5f. Painel de canais
