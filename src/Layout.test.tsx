@@ -1,32 +1,34 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
-const abrir = async (guardado?: string) => {
+const abrir = async ({ escolha, sessao = true }: { escolha?: string; sessao?: boolean } = {}) => {
   vi.resetModules(); localStorage.clear()
-  if (guardado) localStorage.setItem('makercusto.layout', guardado)
+  if (escolha) localStorage.setItem('makercusto.layout', escolha)
+  if (sessao) localStorage.setItem('sb-teste-auth-token', '{}')
   return import('./Layout')
 }
 describe('layout palco e clássico', () => {
-  beforeEach(() => { document.documentElement.dataset.layout = '' })
-  it('quem nunca escolheu fica no clássico e não vê o botão', async () => {
-    const l = await abrir(); l.acessoAoLayout({ dono: false, lab: false })
-    expect([l.layoutAtual(), l.podeTrocarLayout()]).toEqual(['classico', false])
+  it('toda conta usa o palco, e quem não é dono nem sócio não vê o botão de voltar', async () => {
+    const l = await abrir(); expect(document.documentElement.dataset.layout).toBe('palco')
+    l.acessoAoLayout({ bloqueado: false, dono: false, lab: false })
+    expect([l.layoutAtual(), l.podeTrocarLayout()]).toEqual(['palco', false])
   })
-  it('o dono começa no palco, volta ao clássico e a escolha dele vale na próxima visita', async () => {
-    const l = await abrir(); l.acessoAoLayout({ dono: true })
-    expect(document.documentElement.dataset.layout).toBe('palco')
-    l.trocarLayout('classico')
-    const depois = await import('./Layout'); depois.acessoAoLayout({ dono: true })
-    expect([depois.layoutAtual(), localStorage.getItem('makercusto.layout')]).toEqual(['classico', 'classico'])
+  it('dono e sócio começam no palco, podem voltar, e a escolha vale na próxima visita', async () => {
+    for (const quem of [{ dono: true, lab: false }, { dono: false, lab: true }]) {
+      const l = await abrir(); l.acessoAoLayout({ bloqueado: false, ...quem })
+      expect([l.layoutAtual(), l.podeTrocarLayout()]).toEqual(['palco', true])
+      l.trocarLayout('classico'); vi.resetModules()
+      const depois = await import('./Layout'); depois.acessoAoLayout({ bloqueado: false, ...quem })
+      expect(depois.layoutAtual()).toBe('classico')
+    }
   })
-  it('o sócio do Laboratório vê o botão, mas começa no clássico', async () => {
-    const l = await abrir(); l.acessoAoLayout({ dono: false }); l.acessoAoLayout({ lab: true })
-    expect([l.layoutAtual(), l.podeTrocarLayout()]).toEqual(['classico', true])
-  })
-  it('sem conta, ou com outra conta no mesmo aparelho, volta ao clássico', async () => {
-    const l = await abrir('palco'); expect(l.layoutAtual()).toBe('palco')
+  it('sem conta fica no clássico, sem piscar, e entrar na conta leva ao palco', async () => {
+    const l = await abrir({ sessao: false }); expect([l.layoutAtual(), l.podeTrocarLayout()]).toEqual(['classico', false])
+    l.acessoAoLayout({ bloqueado: false }); expect(l.layoutAtual()).toBe('palco')
     l.acessoAoLayout({ bloqueado: true }); expect(l.layoutAtual()).toBe('classico')
-    l.acessoAoLayout({ bloqueado: false }); l.acessoAoLayout({ dono: false }); l.acessoAoLayout({ lab: false })
-    expect([l.layoutAtual(), l.podeTrocarLayout()]).toEqual(['classico', false])
+  })
+  it('escolha antiga não prende outra conta no mesmo aparelho', async () => {
+    const l = await abrir({ escolha: 'classico' }); l.acessoAoLayout({ bloqueado: false, dono: false, lab: false })
+    expect([l.layoutAtual(), l.podeTrocarLayout()]).toEqual(['palco', false])
   })
 })

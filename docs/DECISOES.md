@@ -863,7 +863,7 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - O padrão de tela do MakerMolde no app: menu no topo, painel de ajustes à esquerda e o resultado grande no centro. Desenho visto antes pelo dono em https://claude.ai/artifact/RfoDHUJtvmc2jKFmncomHa.
 - O layout anterior (`classico`) continua inteiro no app. Trocar: Mais > "Usar o layout novo" ou "Voltar ao layout anterior". A escolha fica no aparelho. O código de antes dele é o commit `a63a450`.
 - Uma chave só (`Layout.tsx`, `data-layout` no `<html>`): telas, formulários, cálculos e banco são os mesmos. Não criar tela duplicada para um dos layouts.
-- Quem vê: o dono (começa no palco) e quem tem o Laboratório (começa no clássico). Os outros continuam no clássico, sem o botão. Para liberar a todos: `acessoAoLayout`, em `Layout.tsx`.
+- Quem vê (27/12/2026, pedido do dono): o palco é o padrão de todas as contas e da demonstração. O clássico é provisório e deve ser removido no futuro; por isso o botão de voltar só aparece para o dono e o sócio (Laboratório). Sem conta, a página inicial continua no clássico, onde foi desenhada: antes de remover o clássico, dar a ela um desenho no palco.
 - Peças: `Palco.tsx` (topo com número grande, preço em camadas, caminho do dinheiro, quadro por etapa, fila por impressora, controle de arrastar), contas em `domain/palco.ts` (com teste), estilo em `palco.css`.
 - Com palco próprio: Início, Calculadora, Produto, Pedidos, Produção e Financeiro (Resumo). As outras telas recebem o menu, as cores e o painel, sem desenho novo.
 - Mudou em relação ao desenho: Produto mostra o preço em camadas no lugar da peça desmontada (o app não tem imagem do produto).

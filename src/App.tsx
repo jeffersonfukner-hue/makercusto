@@ -211,8 +211,8 @@ export default function App() {
     void cloud.planos.acessoLab().then((d) => { if (vivo) { setAcessoLab(d); acessoAoLayout({ lab: d }) } })
     return () => { vivo = false }
   }, [user])
-  // Layout palco ou clássico (Layout.tsx): sem conta, sempre o clássico. Sem login configurado (desenvolvimento), vale como dono.
-  useEffect(() => { acessoAoLayout({ bloqueado: semConta && !carregandoConta, ...(!supabase && !emDemo() ? { dono: true } : {}) }) }, [semConta, carregandoConta])
+  // Layout palco (padrão) ou clássico (Layout.tsx): sem conta, sempre o clássico. Sem login configurado (desenvolvimento), vale como dono.
+  useEffect(() => { acessoAoLayout({ ...(carregandoConta ? {} : { bloqueado: semConta }), ...(!supabase && !emDemo() ? { dono: true } : {}) }) }, [semConta, carregandoConta])
   labAtual = !semConta && acessoLab === true
   const plano: Plano | null = semConta ? null : assinatura?.efetivo ?? null
   assinaturaAtual = semConta ? null : assinatura
