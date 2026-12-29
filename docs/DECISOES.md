@@ -899,3 +899,9 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Alisamento: o valor `top` do arquivo aparece como "All top surfaces" (Todas as superfícies superiores) no Orca e no Anycubic, e como "Top surfaces" no Bambu Studio (conferido no código dos dois). A dica "Superfície lisa" já estava certa e ganhou fluxo 10%, espaçamento 0,2 mm e 60 mm/s; a "Topo liso" usava um nome que não existe e explicava errado a diferença.
 - Revisão dos 14 artigos: caminhos de Processo e Filamento conferidos com o código e a tradução pt_BR do Orca (só mudou Resistência › Preenchimento e o caminho do alisamento na logo). Texto corrigido em "Peça mais resistente" (100% de preenchimento é mais forte, só não compensa na maioria) e em "Cantos levantando" (tampa fechada é para ABS e ASA, não para PLA). GTMax Speed+ e Silk dourado continuam como estimativa, com aviso na página.
 - Depois: página inicial está longe nas buscas de "calcular custo impressão 3d" (posição 78,5); lote próprio.
+
+## Aro da caneca: diâmetro de fora (29/12/2026)
+- Dono: com os ajustes da caneca, o aro do MakerMolde deixou de combinar. Causa medida nos arquivos: o aro saía sempre com 94,5 mm por fora. O corpo a 94% tem 93,4 mm na boca; o corpo original a 95% (padrão dos 22 times) tem 94,4 mm e casa com 94,5.
+- Na aba Aro: "Corpo da caneca" (95%, o padrão, ou 94%) e "Diâmetro de fora" (92 a 96 mm). Vale para Reto, Cônico, Personalizado, anel de teste e medidor com base. Com 94,5 o arquivo sai igual ao de antes. "Arquivo original, sem ajuste" não muda.
+- Só a parede de fora anda, tudo por igual. Furo, rebaixo da base e altura ficam. O diâmetro diferente vai no nome do arquivo (`fora93-4`) e em "Meus aros".
+- Conferido: o aro reto de 93,4 mm com furo de 84,5 sai com as mesmas medidas do `aros-ronaldao-guerreiro-e-lobao-corpo-94.3mf`, em 10 alturas. Falta imprimir.

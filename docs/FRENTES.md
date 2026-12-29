@@ -61,7 +61,6 @@ O deploy continua manual, feito pelo dono.
 
 ## Recados entre frentes
 Pedido de uma frente para a outra. Quem resolver apaga a linha e cita no commit. Nos recados até 24/12/2026, "Oficina" é a frente 1 e "App" é a divisão antiga.
-- Criação de Peças 3D → MakerMolde (27/12/2026): falta poder escolher o diâmetro de fora da base do aro, hoje fixo em 94,5 mm. Caso real: corpo de caneca a 94% com 93,4 mm por fora, o aro sobrou 0,55 mm de cada lado. Por enquanto o dono escala X e Y no fatiador (98,84%) e pede o diâmetro de dentro 1 mm maior.
 - App → Dicas (24/12/2026): sugestão nova no fim de `docs/DICAS_DA_OFICINA.md` (Claude 3D Builds), a testar pelo dono. Não publicar antes.
 - Oficina → Dicas (22/12/2026): 5 entradas novas em `docs/DICAS_DA_OFICINA.md` (IA como especialista em preparo, encaixe com nervuras, branco por cima, torre colada, PETG com fluxo baixo). Só virar dica as aprovadas; as "a testar" esperam o dono.
 - App → Oficina (24/12/2026): a pasta `Aurora One 3d - STL` mudou de organização. As peças da caneca estão em `1 À venda/🍺 Canecas e porta-latas/Flamengo, arquivos de trabalho`, os pedidos em `4 Clientes e pedidos`. O lugar antigo de cada arquivo está em `6 Arquivo/Onde cada arquivo estava, 24-12-2026.csv`.

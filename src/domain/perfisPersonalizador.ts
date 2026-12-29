@@ -8,9 +8,9 @@ export const limparNomePerfil = (t: string) =>
 const mm = (v: number) => String(Math.round(v * 10) / 10).replace('.', '-')
 
 /** Nome sugerido de um aro: tipo (reto quando o topo tem o mesmo externo da base) + boca interna + altura total. */
-export function nomeSugeridoAro(a: { boca: number; altura: number; extTopo: number }): string {
+export function nomeSugeridoAro(a: { boca: number; altura: number; extTopo: number; foraD?: number }): string {
   const tipo = a.extTopo >= 93.8 ? 'reto' : 'conico'
-  return `aro-${tipo}-boca${mm(a.boca)}-alt${mm(a.altura)}`
+  return `aro-${tipo}-boca${mm(a.boca)}-alt${mm(a.altura)}${a.foraD && a.foraD !== 94.5 ? `-fora${mm(a.foraD)}` : ''}`
 }
 
 export function validarPerfil(tipo: string, nome: string, dados: unknown): string[] {

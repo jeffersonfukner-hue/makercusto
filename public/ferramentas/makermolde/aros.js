@@ -117,18 +117,45 @@ export function ajustarAprovado(tipo, { pos: p0, ix }, alvo) {
   }
   return { pos, ix };
 }
+/* Diâmetro de fora (29/12/2026): o aro aprovado tem 94,5 mm e casa com o corpo original a 95% (94,4 mm). Corpo em outra escala pede outro.
+   Só o lado de fora anda, tudo por igual; furo, rebaixo e altura não mudam. Gabarito: o aro de 93,4 mm feito à mão em 27/12/2026. */
+export const FORA = 94.5, FORA_MIN = 92, FORA_MAX = 96;
+export const CORPOS = [[94.5, 'Corpo a 95% (padrão)'], [93.4, 'Corpo a 94%']];
+/** No arquivo aprovado: parado até r 43,1 (furo e rebaixo), inteiro a partir de r 45,1, e a passagem entre os dois sem degrau. */
+export function mudarFora({ pos: p0, ix }, fora = FORA) {
+  const d = (FORA - fora) / 2; if (!d) return { pos: p0, ix };
+  const pos = p0.slice();
+  for (let i = 0; i < pos.length; i += 3) {
+    const rr = Math.hypot(pos[i], pos[i + 1]), k = Math.max(0, Math.min(1, (rr - 43.1) / 2)); if (!k) continue;
+    const f = (rr - d * k) / rr; pos[i] *= f; pos[i + 1] *= f;
+  }
+  return { pos, ix };
+}
+/** No perfil por medidas: a parede de fora anda inteira, o topo divide a diferença até a boca, a parede de dentro fica. */
+export function perfilComFora(pts, a, fora = FORA) {
+  const d = (FORA - fora) / 2; if (!d) return pts;
+  const fim = pts.findIndex((p) => p[1] > a.altura - 1e-6), r1 = pts[fim][0], rBoca = a.boca / 2;
+  const topo = Math.max(4, Math.ceil((r1 - rBoca) / 0.1)); // os mesmos passos do topo em perfilAjustavel
+  const q = pts.map(([r, z, w], i) => [i >= 1 && i <= fim ? r - d : i > fim && i <= fim + topo ? r - d * (r - rBoca) / (r1 - rBoca) : r, z, w]);
+  q.tex = pts.tex; return q;
+}
+export function validarFora(a, fora) {
+  if (!(fora >= FORA_MIN && fora <= FORA_MAX)) return `Diâmetro de fora entre ${FORA_MIN} e ${FORA_MAX} mm.`;
+  if (a.extTopo - (FORA - fora) - a.boca < 4) return 'A borda do topo ficou fina demais. Aumente o diâmetro de fora ou diminua o de dentro.';
+  return '';
+}
 /** Menor diâmetro de dentro, em mm, com uma casa. É o que vai no nome do arquivo. */
 export const abertura = (pos) => { let r = 1e9; for (let i = 0; i < pos.length; i += 3) r = Math.min(r, Math.hypot(pos[i], pos[i + 1])); return Math.round(r * 20) / 10; };
 /** Fatia do aro para testar o encaixe: só os primeiros ou os últimos mm, já apoiada na mesa. */
 export function fatia(m, parte, alt) { const b = m.boundingBox(), z = parte === 'topo' ? b.max[2] - alt : b.min[2]; return m.trimByPlane([0, 0, 1], z).trimByPlane([0, 0, -1], -(z + alt)).translate([0, 0, -z]); }
 /** Aro medidor (22/12/2026, dono): anel liso e fino para achar a medida do copo. Com a base do aro, senta na caneca como o aro de verdade. */
-export function perfilMedidor({ medD, medH, medParede, medBase }) {
+export function perfilMedidor({ medD, medH, medParede, medBase, foraD = FORA }) {
   const a = medD / 2, b = a + medParede; if (!medBase) return [[a, 0, 0], [b, 0, 0], [b, medH, 0], [a, medH, 0]];
-  return [[R_REBAIXO, 0, 0], ...BASE_EXT.map(([z, r]) => [r, z, 0]), [b, 3.3, 0], [b, medH, 0], [a, medH, 0], [a, H_REBAIXO, 0], [R_REBAIXO, H_REBAIXO, 0]];
+  return [[R_REBAIXO, 0, 0], ...BASE_EXT.map(([z, r]) => [r - (FORA - foraD) / 2, z, 0]), [b, 3.3, 0], [b, medH, 0], [a, medH, 0], [a, H_REBAIXO, 0], [R_REBAIXO, H_REBAIXO, 0]];
 }
 export function validarMedidor(v) {
   if (v.medBase && v.medD + v.medPasso * (v.medN - 1) > 84.5) return 'Com a base do aro, o diâmetro vai até 84,5 mm. Desligue a base para medir copo maior.';
-  if (v.medBase && v.medD / 2 + v.medPasso * (v.medN - 1) / 2 + v.medParede > 46.5) return 'A parede passou da base. Diminua a parede.';
+  if (v.medBase && v.medD / 2 + v.medPasso * (v.medN - 1) / 2 + v.medParede > 46.5 - (FORA - (v.foraD || FORA)) / 2) return 'A parede passou da base. Diminua a parede.';
   return '';
 }
 /** Perfil salvo antes de 15/12 não tem diâmetro interno: naquela época era fixo em 82,6 mm. Campo que faltar fica como está. */

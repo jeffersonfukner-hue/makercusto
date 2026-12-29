@@ -45,6 +45,23 @@ describe('MakerMolde: aros da caneca', () => {
       expect([s.crua, s.m.genus()]).toEqual([false, 1]); expect(Aros.abertura(g.pos)).toBeCloseTo(medD, 1); expect(b.max[2]).toBeCloseTo(medH, 3); expect(b.max[0]).toBeCloseTo(medBase ? 47.25 : medD / 2 + 1.2, 2); s.m.delete() }
     expect(Aros.validarMedidor({ medD: 84, medPasso: 0.5, medN: 3, medParede: 1.2, medBase: true })).toMatch(/84,5/)
   })
+  it.each(['reto', 'conico'])('%s aprovado com 93,4 por fora: o lado de fora anda por igual, furo, rebaixo e altura ficam', (t) => {
+    const l = lidos[t], f = Aros.mudarFora(l, 93.4); expect(Aros.mudarFora(l, 94.5).pos).toBe(l.pos)
+    let maior = 0, dentro = 0, z = 0, volta = 0
+    for (let i = 0; i < l.pos.length; i += 3) { const a = r2(l.pos, i), b = r2(f.pos, i); maior = Math.max(maior, b); if (l.pos[i + 2] !== f.pos[i + 2]) z++; if (a < 43.09 && a !== b) dentro++; if (a > 45.11 && Math.abs(a - b - 0.55) > 1e-3) volta++ }
+    expect(maior * 2).toBeCloseTo(93.4, 1); expect([dentro, z, volta]).toEqual([0, 0, 0]); expect(Aros.abertura(f.pos)).toBe(Aros.abertura(l.pos))
+    const p = Aros.ajustarAprovado(t, f, 82), m = Peca.medir(f), s = Peca.solido(w, p); expect(s.crua).toBe(false); expect(m.pico(11)).toBeCloseTo(Peca.medir(l).pico(11) - 0.55, 1)
+    const r = Motor.montar(w, fontes, 'redonda', v, 'Jefferson', null, 'final', { arq: { ...m, ...s, centro: 11 } }); expect(r.erros).toEqual([]); expect(Motor.conferir(r.objs)).toEqual([])
+    const c = r.objs[0].partes[1].m.boundingBox(); expect(-c.min[1]).toBeGreaterThan(m.pico(11) + 0.9); expect(-c.min[1]).toBeLessThan(m.pico(4) + 1.2); s.m.delete()
+  }, 30000)
+  it('personalizado e medidor com outro diâmetro de fora fecham na medida, sem mexer no de dentro', () => {
+    for (const fora of [92, 93.4, 96]) for (const p of [Aros.PRESETS.reto, Aros.PRESETS.conico]) for (const textura of ['canecas', 'lisa']) {
+      const a = { ...p, textura }, x = Aros.perfilAjustavel(a), y = Aros.perfilComFora(x, a, fora), g = Aros.girarPerfil(y, true), g0 = Aros.girarPerfil(x, true), s = Peca.solido(w, { pos: g.pos, ix: g.idx })
+      expect(Aros.validarFora(a, fora)).toBe(''); expect(y[1][0]).toBeCloseTo(47.1 - (94.5 - fora) / 2, 5); expect(y[0]).toEqual(x[0]); expect(y.slice(-10)).toEqual(x.slice(-10)); expect(y.every((q, i) => q[1] === x[i][1])).toBe(true)
+      expect(s.crua).toBe(false); expect(s.m.genus()).toBe(1); expect(s.m.boundingBox().max[0] * 2).toBeCloseTo(fora, 1); expect(Aros.abertura(g.pos)).toBe(Aros.abertura(g0.pos)); s.m.delete() }
+    const g = Aros.girarPerfil(Aros.perfilMedidor({ medD: 82.5, medH: 22, medParede: 1.2, medBase: true, foraD: 93.4 })), s = Peca.solido(w, { pos: g.pos, ix: g.idx }); expect(s.crua).toBe(false); expect(s.m.boundingBox().max[0] * 2).toBeCloseTo(93.4, 1); s.m.delete()
+    expect(Aros.validarFora(Aros.PRESETS.reto, 98)).toMatch(/96/); expect(Aros.validarFora({ extTopo: 90.5, boca: 86 }, 93.4)).toMatch(/fina/)
+  }, 30000)
   it('perfil salvo na ferramenta antiga abre com as mesmas medidas', () => {
     const at = { ...Aros.PRESETS.reto }; const { interno, ...sem } = Aros.PRESETS.conico; void interno
     expect(Aros.dadosDoPerfil(Aros.PRESETS.conico, at)).toEqual(Aros.PRESETS.conico); expect(Aros.dadosDoPerfil({ ...sem, textura: false }, at)).toMatchObject({ interno: 82.6, bocaIgual: false, textura: 'lisa' }); expect(Aros.dadosDoPerfil({ bordaInf: 4, bordaSup: 6 }, at).bordasDif).toBe(true)

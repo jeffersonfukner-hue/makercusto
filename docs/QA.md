@@ -319,3 +319,7 @@ Para cada falha: tela, o que fez, o que esperava, o que aconteceu e, se possíve
 - [ ] Em "Fazer vários nomes de uma vez", o "Aa" arruma a lista inteira?
 - [ ] "Voltar como estava" traz de volta o que foi digitado?
 - [ ] No iPad, a lista de opções abre e fecha sem travar?
+
+## 7j. Aro no diâmetro do corpo (MakerMolde > Caneca)
+- [ ] Escolhendo "Corpo a 94%", o rodapé mostra Ø 93,4 mm e o furo continua o mesmo?
+- [ ] O anel de teste da base fica rente ao corpo, sem degrau para fora?
