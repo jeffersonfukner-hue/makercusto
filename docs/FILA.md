@@ -107,4 +107,5 @@ Quando chegar a vez, o Claude chama a conversa. Nada de código antes.
 - Repositório público: tornar privado? É o que protege os arquivos dos aros.
 
 ## MakerCusto: depois
+- **Orçamento em imagem** (referência que o dono gostou, 29/12/2026; falta ele aprovar o formato): uma imagem em pé, para WhatsApp, com logo da oficina, foto da peça, gramas, horas, mesas e preço. Duas versões a partir do mesmo produto: para o cliente (sem custo nem lucro) e só para a oficina (custo por item, imposto e lucro). Aproveitar `ReciboPedido.tsx`, `baixarArquivo.ts` e as fotos dos Anúncios. Visual próprio, sem copiar o da referência.
 - **Layout palco** (padrão do MakerMolde no sistema, feito em 26/12/2026, padrão de todas as contas desde 27/12/2026): usar com os dados reais e anotar o que incomoda. Depois: palco próprio para Clientes, Canais, Painel e a página inicial sem conta; só então remover o clássico, com autorização do dono.
