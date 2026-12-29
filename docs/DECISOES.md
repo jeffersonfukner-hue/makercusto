@@ -914,3 +914,8 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Cor nova entra num lugar de filamento que não está em uso. Mais de 4 cores: avisa e não gera. Caixa modificadora no corpo: avisa que corta a alça.
 - Peso estimado: base e corpo em 95 e 100 g, contra 91 e 102 g do fatiador.
 - Conferido com o arquivo do Flamengo: base e corpo idênticos ao original, cada peça no centro da mesa, perfil sem mudança. **Falta** abrir no Anycubic Slicer Next e imprimir: o OrcaSlicer de linha de comando não abre nem o projeto original.
+- 29/12/2026 (dono, depois de usar): a prévia tinha uma fresta entre corpo e base. Era só a prévia: a boca estava 1,5 mm alta. Agora vem de encostar as malhas (128,55 mm para base de 117,35). Peça girada na mesa também monta certo.
+- **Fundo por dentro da base:** o arquivo comprado traz gravada a marca de outra empresa ("Universo Impresso"). Partida: "Vovô do 3D" em baixo relevo de 0,72 mm, editável; ou liso; ou como veio. É marca de quem imprime, não autoria do desenho: a licença não dá autoria. Ela não pede para manter marca nenhuma.
+- **Cores na base:** pano e alça, faixa texturizada, parte de baixo e letras. Corte só na horizontal, no fim de uma camada. `interface_shells` fica 0 na base: ligado, o fatiador fecha camadas cheias em cada divisa (118 g e 4h50, contra 88 g e 3h43).
+- **Medido no Anycubic Slicer Next** (Flamengo Padrão, aro com LOBÃO em outra cor): 3 paredes e aro 0,18 = 8h53 e 235 g. Base 2h53; com a faixa em outra cor, 3h01; com faixa e letras, 3h43. Corpo 3h35 com 3 paredes e 2h56 com 2. Aro 2h19 em 0,18 e 1h48 em 0,24.
+- **Abaixo de 8 horas:** corpo com 2 paredes, base com 3 e aro em 0,24 = 7h36 e 199 g. Com 3 paredes no corpo, 8h16.

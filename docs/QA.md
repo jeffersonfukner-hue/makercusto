@@ -328,4 +328,5 @@ Para cada falha: tela, o que fez, o que esperava, o que aconteceu e, se possíve
 - [ ] Escolhendo o caneca-<time>.3mf, a caneca aparece montada, com as cores do time?
 - [ ] No Anycubic Slicer Next, o arquivo abre com 3 mesas (Base, Corpo, Aro) e as cores certas?
 - [ ] Fatiando, o corpo e a base ficam com 0,24 e 3 paredes, e o tempo fica perto do que você já conhece?
-- [ ] Impressa: o aro fica rente ao corpo e a base entra sem forçar?
+- [ ] Em "Ver o fundo da base", aparece Vovô do 3D no lugar da marca antiga?
+- [ ] Impressa: o aro fica rente ao corpo e a base entra sem forçar? A marca no fundo dá para ler, e o copo assenta reto?

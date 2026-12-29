@@ -6,6 +6,7 @@ import { resolve } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import * as Caneca from '../public/ferramentas/makermolde/caneca.js'
 import * as Motor from '../public/ferramentas/makermolde/motor.js'
+import { solido } from '../public/ferramentas/makermolde/peca.js'
 import carregar from '../public/ferramentas/personalizador/lib/manifold.js'
 import { strFromU8, strToU8, unzipSync, zipSync } from '../public/ferramentas/personalizador/lib/fflate.js'
 
@@ -37,6 +38,12 @@ describe('MakerMolde: caneca completa', () => {
     expect(l.modelos[0].cores).toEqual({ corpo: '#e10600', base: '#212721', aro: '#f2a900', nome: '#e10600' }); expect(l.modelos[1].cores.corpo).toBe('#eff0f1')
     const c = l.modelos[1].malhas.corpo; expect(c.larg).toBeCloseTo(94.4, 1); const p = c.partes[0].pos; expect([Math.min(p[0], p[3]), p[1], p[2]].map((x) => +x.toFixed(1))).toEqual([-47.2, -47.2, 0])
   })
+  it('peça girada na mesa: acha a alça, desfaz o giro na prévia e mede a boca certa', () => {
+    const cano = w.Manifold.cylinder(80, 47.2, 47.2, 128).add(w.Manifold.cube([24, 40, 80]).translate([-12, 42, 0])), de = (g) => { const m = cano.rotate([0, 0, g]).getMesh(), v = m.vertProperties, t = m.triVerts
+      const x = `<vertices>${Array.from({ length: m.numVert }, (_, i) => `<vertex x="${v[i * 3]}" y="${v[i * 3 + 1]}" z="${v[i * 3 + 2]}"/>`).join('')}</vertices><triangles>${Array.from({ length: t.length / 3 }, (_, i) => `<triangle v1="${t[i * 3]}" v2="${t[i * 3 + 1]}" v3="${t[i * 3 + 2]}"/>`).join('')}</triangles>`
+      const z = unzipSync(projeto()); for (const [n, id] of [['3D/Objects/C.model', 6], ['3D/Objects/B.model', 8]]) z[n] = strToU8(`${modelo(`<object id="${id}" type="model"><mesh>${x}</mesh></object>`)}</resources></model>`); return Caneca.lerCaneca(zipSync(z), leitor).modelos[0].malhas }
+    for (const g of [0, 45, 90, 200]) { const { corpo, base } = de(g); expect(corpo.larg).toBeCloseTo(94.4, 0); expect(Math.abs(corpo.larg - 94.4)).toBeLessThan(0.15); expect(corpo.fim).toBeCloseTo(82, 0); expect(Caneca.acertoBase({ corpo, base })).toBeCloseTo(2, 3) }
+  })
   it('o aro vai para o tamanho do corpo', () => {
     const cs = [[94.5, ''], [93.4, '']]; expect([94.39, 94.4, 93.4, 93.45, 95.2].map((d) => Caneca.foraDoCorpo(d, cs))).toEqual([94.5, 94.5, 93.4, 93.4, 95.3])
     expect(Caneca.lerCaneca(projeto({ corpo: 'Meio' }), leitor).erro).toBeUndefined()
@@ -54,9 +61,20 @@ describe('MakerMolde: caneca completa', () => {
     expect(Object.keys(z).some((n) => /A\.model|\.png/.test(n))).toBe(false); const p = JSON.parse(z['Metadata/project_settings.config']); expect(p.nozzle_temperature).toEqual(['220'])
     expect(slots.get('#ffffff')).toBe(1); expect(p.filament_colour).toEqual(['#FFFFFF', '#F2A900', '#212721', '#EFF0F1']); expect(bloco(z, 'Aro LOBÃO')).toContain(`<part id="211" subtype="normal_part">${md('name', 'Nome')}${md('extruder', 1)}`)
   })
-  it('2 paredes quando pedir; cor repetida usa o mesmo lugar; mais de 4 cores não sai', () => {
-    const l = Caneca.lerCaneca(projeto(), leitor), r = gera(l, { paredes: 2, cores: { corpo: '#212721', base: '#212721', aro: '#212721', nome: '#ffffff' } }); expect(bloco(r.z, 'Corpo')).toContain(md('wall_loops', 2)); expect(r.slots.size).toBe(2)
+  it('2 paredes só no corpo quando pedir; cor repetida usa o mesmo lugar; mais de 4 cores não sai', () => {
+    const l = Caneca.lerCaneca(projeto(), leitor), r = gera(l, { paredes: 2, cores: { corpo: '#212721', base: '#212721', aro: '#212721', nome: '#ffffff' } }); expect(bloco(r.z, 'Corpo')).toContain(md('wall_loops', 2)); expect(bloco(r.z, 'Base')).toContain(md('wall_loops', 3)); expect(r.slots.size).toBe(2)
     expect(Caneca.lugares(['#1', '#2'], ['#1', '#3', '#4']).erro).toMatch(/3 cores/)
+  })
+  it('fundo da base: tira o desenho gravado, põe a marca, e separa em 3 cores sem camada cheia na divisa', () => {
+    const cil = (h, r, z = 0) => w.Manifold.cylinder(h, r, r, 96).translate([0, 0, z]), m = cil(116, 48).add(w.Manifold.cube([24, 40, 80]).translate([-12, 42, 20])).subtract(cil(90, 38, 28.4)).subtract(cil(2, 20, 27)).getMesh(), H = 116
+    const base = { partes: [{ pos: new Float32Array(m.vertProperties), ix: new Uint32Array(m.triVerts) }], larg: 96, H, fim: 82 }, c = Caneca.chao(base.partes[0], H, 96); expect([c.z, c.fundo, c.raio].map((x) => +x.toFixed(1))).toEqual([28.4, 27, 20])
+    const fonte = JSON.parse(readFileSync(resolve(process.cwd(), 'public/ferramentas/makermolde/fontes/Montserrat.json'), 'utf8')), vol = (x) => { const s = solido(w, x); expect(s.crua).toBe(false); const v = s.m.volume(); s.m.delete(); return v }
+    const v0 = vol(base.partes[0]), liso = Caneca.fazBase(w, base, { fundo: 'liso' }), marca = Caneca.fazBase(w, base, { fundo: 'marca', marca: 'Vovô do 3D', fonte }), veio = Caneca.fazBase(w, base, { fundo: 'arquivo' })
+    expect(vol(liso.inteira()) - v0).toBeCloseTo(Math.PI * 400 * 1.4, -2); expect(Caneca.chao(liso.inteira(), H, 96).fundo).toBeNull(); const g = Caneca.chao(marca.inteira(), H, 96); expect(g.z - g.fundo).toBeCloseTo(0.72, 1); expect(vol(marca.inteira())).toBeLessThan(vol(liso.inteira()) - 100)
+    expect(veio.inteira()).toBe(base.partes[0]); expect(liso.zonas.reduce((s, z) => s + vol(z), 0)).toBeCloseTo(vol(liso.inteira()), -1)
+    for (const z of Caneca.divisas(H)) expect(Math.abs((z - 0.2) / 0.24 - Math.round((z - 0.2) / 0.24))).toBeLessThan(1e-6)
+    const l = Caneca.lerCaneca(projeto(), leitor), k = l.modelos[0].cores, sai = (cores) => { const r = gera(l, { base: marca, cores: { ...k, ...cores } }); return bloco(r.z, 'Base') }
+    expect(sai({}).match(/<part /g)).toHaveLength(1); const b = sai({ faixa: '#ffffff', baixo: k.base }); expect([...b.matchAll(/name" value="([^"]*)"\/><metadata key="extruder" value="(\d)"/g)].map((x) => x.slice(1).join(' '))).toEqual(['Parte de baixo 3', 'Faixa texturizada 4', 'Pano e alça 3']); expect(b).toContain(md('interface_shells', 0))
   })
   it('avisa da caixa modificadora na alça e recusa arquivo que não é a caneca', () => {
     expect(Caneca.lerCaneca(projeto({ extra: '<part id="9" subtype="modifier_part"></part>' }), leitor).avisos[0]).toMatch(/corta a alça/)

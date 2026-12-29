@@ -64,7 +64,7 @@ export const virar = ({ pos, ix, ...r }) => { const p = new Float32Array(pos.len
 export const rodar = ({ pos, ix, ...r }) => { const p = new Float32Array(pos.length); for (let i = 0; i < p.length; i += 3) { p[i] = -pos[i + 1]; p[i + 1] = pos[i]; p[i + 2] = pos[i + 2]; } return { ...r, pos: p, ix }; };
 
 /** Centro da parte redonda: a alça de uma caneca, por exemplo, tira o meio da caixa do lugar. Procura o círculo com mais pontos em cima. */
-function eixo(pos, ix, H) {
+export function eixo(pos, ix, H) {
   let m = null;
   for (const f of [0.12, 0.3, 0.5, 0.7, 0.88]) { const z = H * f + 1e-4, P = [];
     for (let t = 0; t < ix.length; t += 3) { const e = []; for (let i = 0; i < 3; i++) { const u = ix[t + i] * 3, v = ix[t + (i + 1) % 3] * 3; if ((pos[u + 2] > z) === (pos[v + 2] > z)) continue; const g = (z - pos[u + 2]) / (pos[v + 2] - pos[u + 2]); e.push(pos[u] + (pos[v] - pos[u]) * g, pos[u + 1] + (pos[v + 1] - pos[u + 1]) * g); }
