@@ -95,3 +95,30 @@ Como usar:
 - Como conferir antes de imprimir: fatiar, abrir a prévia, ver de cima e descer até o meio da peça. Linha de parede atravessando a peça onde deveria ser contínuo é corte.
 - Arquivo: `1 À venda/🍺 Canecas e porta-latas/Canecas Brasil/<Time>/caneca-<time>.3mf`.
 - Fotos: duas da peça com a marca, enviadas pelo dono no chat da frente 1 em 27/12/2026. Falta a foto da peça corrigida.
+
+### 2026-12-29 · A saga da A1: a primeira camada que não acertava
+- Situação: em andamento. **Não publicar ainda:** a causa não está confirmada. Falta trocar o bico, limpar o encaixe e repetir o teste.
+- Tipo sugerido: artigo completo, formato caso real. Complementa `bico-entupido`.
+- Ideia central: em vez de mexer em tudo, trocar uma coisa por vez e usar um teste que mostra a mesa inteira.
+- Linha do tempo:
+  1. O bico original deu problema de sujeira e estragou até desmontar. Entrou um bico que não é do fabricante da impressora.
+  2. As travas da cabeça ficaram duras e não fechavam direito, nem sem o bico. A primeira camada já falhava antes disso.
+  3. O bico entupiu em 27/12. Cabeça desmontada, limpa e montada de novo.
+  4. Teste de 5 quadrados (cantos e centro): falhas em lugares diferentes a cada rodada.
+  5. O arquivo do teste estava com 50 e 100 mm/s na primeira camada e Z 0,05. O Z 0,08 não tinha virado perfil, e trocar de perfil apagava os ajustes.
+  6. Achado no G-code: com Z diferente de zero, o Anycubic Slicer Next fez o primeiro contorno na altura sem o ajuste (0,20) e o resto da camada em 0,28. Contorno: saia de 2 voltas, para a linha errada ficar nela.
+  7. Peça real (suporte de headset em PETG): a perna fina soltou; com borda de 6 mm a frente grudou e o fundo não.
+  8. Em 28/12, com placa PEI nova, 20 mm/s, Z 0,08 e saia: os 5 quadrados saíram inteiros. O centro foi o pior, com a borda rasgada.
+  9. Uma loja de manutenção levantou a hipótese do bico não original: sem a trava fechar, o bico fica fora de posição e o nivelamento não acerta. Bico do fabricante encomendado.
+- Hipóteses ainda abertas: bico fora de medida; sujeira ou plástico queimado no encaixe; trava gasta ou torta.
+- O que melhorou de verdade, mas em conjunto, sem saber quanto foi de cada um: placa nova e limpa, primeira camada a 20 mm/s, saia.
+- Falta para fechar: a trava fecha sem bico depois da limpeza? E com o bico novo? Espessura dos 5 quadrados, repetição do mesmo teste e uma peça real inteira.
+- Fotos: 5 quadrados (três rodadas), cabeça desmontada e suporte de headset, no chat da frente 1. Faltam: encaixe antes e depois da limpeza, trava aberta e fechada, os dois bicos lado a lado, quadrados finais.
+
+### 2026-12-29 · Nome em outra cor dobrou o tempo do aro
+- Situação: a testar (tempos medidos no fatiador; falta a foto da peça)
+- Tipo sugerido: Multicor e economia. Complementa a dica de menos trocas de cor.
+- Caso real: aro de caneca com nome de 10 mm de altura em outra cor. Cada camada do nome é uma troca de filamento.
+- Medido no Anycubic Slicer Next: camada 0,18 = 56 trocas, 2h20, 37 g; 0,24 = 42 trocas, 1h49, 33 g; 0,28 = 36 trocas, 1h36, 32 g.
+- Lição: a troca é por camada, não por peça. Camada maior, nome mais baixo e dois aros das mesmas cores na mesma mesa diminuem o custo de cada um. Cobrar a segunda cor à parte.
+- Arquivo: `4 Clientes e pedidos/Canecas com nome/aro-reto-d84-5-fora93-4-jorge-negroni.3mf`.
