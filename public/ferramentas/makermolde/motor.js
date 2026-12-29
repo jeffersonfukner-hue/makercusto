@@ -606,7 +606,7 @@ export function distribuir(objs, mesa, vao = 6, margem = 5) {
 /* ---------- arquivos ---------- */
 const attr = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /** costura: pinta de "costura aqui" a faixa de trás da parede de fora, do lado contrário ao nome (Orca, Bambu e Anycubic). */
-function malhaXML(m, costura) {
+export function malhaXML(m, costura) {
   const g = m.getMesh(), n = g.numProp, V = [], T = [], q = (x) => +x.toFixed(4);
   for (let i = 0; i < g.numVert; i++) V.push(`<vertex x="${q(g.vertProperties[i * n])}" y="${q(g.vertProperties[i * n + 1])}" z="${q(g.vertProperties[i * n + 2])}"/>`);
   for (let i = 0; i < g.triVerts.length; i += 3) T.push(`<triangle v1="${g.triVerts[i]}" v2="${g.triVerts[i + 1]}" v3="${g.triVerts[i + 2]}"${costura && atras(g, n, i) ? ' paint_seam="4"' : ''}/>`);
@@ -618,7 +618,7 @@ function atras(g, n, i) {
   return (N[0] * x + N[1] * y) / ((Math.hypot(...N) || 1) * (Math.hypot(x, y) || 1)) > 0.5;
 }
 /** Chaves do Orca/Bambu/Anycubic por objeto. Velocidade e temperatura ficam com o perfil da pessoa. */
-function chaves(c, troca) {
+export function chaves(c, troca) {
   const k = { extruder: 1, layer_height: c.camada, wall_loops: c.paredes, top_shell_layers: c.topo, top_shell_thickness: 0, sparse_infill_density: `${c.ench}%`, sparse_infill_pattern: 'gyroid', only_one_wall_top: 1, top_surface_pattern: 'monotonicline', ironing_type: c.ferro ? 'top' : 'no ironing' };
   if (c.ferro) Object.assign(k, { ironing_flow: '10%', ironing_spacing: 0.2, ironing_speed: 60 });
   if (troca === 'ams') k.interface_shells = 1;

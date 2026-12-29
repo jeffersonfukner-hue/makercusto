@@ -12,7 +12,7 @@ O MakerMolde tem que estar o mais funcional possível. A caneca e a pasta de pe�
 5. Página de venda com fotos das peças impressas e vídeo curto. O período de lançamento acaba em 31/01/2027.
 
 ## MakerMolde: fazer
-1. **Caneca, a segunda parte** (só na conta do dono; não é a hora, dono, 24/12): a caneca inteira, com os arquivos otimizados para imprimir mais rápido. Os aros já estão no layout novo (22/12/2026). Depende das respostas em "Perguntar ao dono". Quando a tela nova passar na impressão, tirar a "Caneca (tela antiga)".
+1. **Caneca completa** (só na conta do dono): feita em 29/12/2026, ver DECISOES. Falta o dono abrir o arquivo no Anycubic Slicer Next e imprimir uma. Depois: padrão do aro em 0,24 (com a peça aprovada) e tirar a "Caneca (tela antiga)". Oferecer a outras pessoas pede licença ou desenho próprio.
 2. Modelos novos: QR code (Wi-Fi, Pix, Instagram), topo de bolo, tag de pet e mala.
 3. **Meus modelos na conta:** tabela aplicada em 27/12/2026. Falta testar em dois aparelhos.
 4. Vender o MakerMolde separado do MakerCusto: acesso por produto, endereço próprio e proteção do gerador.

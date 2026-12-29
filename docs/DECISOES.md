@@ -905,3 +905,12 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - Na aba Aro: "Corpo da caneca" (95%, o padrão, ou 94%) e "Diâmetro de fora" (92 a 96 mm). Vale para Reto, Cônico, Personalizado, anel de teste e medidor com base. Com 94,5 o arquivo sai igual ao de antes. "Arquivo original, sem ajuste" não muda.
 - Só a parede de fora anda, tudo por igual. Furo, rebaixo da base e altura ficam. O diâmetro diferente vai no nome do arquivo (`fora93-4`) e em "Meus aros".
 - Conferido: o aro reto de 93,4 mm com furo de 84,5 sai com as mesmas medidas do `aros-ronaldao-guerreiro-e-lobao-corpo-94.3mf`, em 10 alturas. Falta imprimir.
+
+## Caneca completa no MakerMolde (29/12/2026, pedido do dono)
+- MakerMolde > Caneca > "Caneca completa": a pessoa escolhe o caneca-<time>.3mf no computador, põe o nome, escolhe as cores (ou fica com as do arquivo) e baixa um .3mf com 3 mesas: base, corpo e aro. Só na conta do dono.
+- **O modelo comprado não entra no repositório nem em `public/`** (a licença proíbe distribuir). O arquivo fica na memória da página: não vai para Meus modelos nem para a conta. Recarregou, escolhe de novo. O teste usa uma caneca de mentira.
+- O arquivo novo sai do próprio projeto da pessoa (`caneca.js`): malhas, impressora e filamentos ficam iguais. Mudam o aro, as cores e o padrão de impressão do corpo e da base (0,24, giroide, 150/300/270/250 mm/s, sem aba, 3 paredes). No Avançado dá para baixar para 2 paredes.
+- O diâmetro de fora do aro é escolhido pela medida da boca do corpo: 95% vai para 94,5 e 94% para 93,4 mm.
+- Cor nova entra num lugar de filamento que não está em uso. Mais de 4 cores: avisa e não gera. Caixa modificadora no corpo: avisa que corta a alça.
+- Peso estimado: base e corpo em 95 e 100 g, contra 91 e 102 g do fatiador.
+- Conferido com o arquivo do Flamengo: base e corpo idênticos ao original, cada peça no centro da mesa, perfil sem mudança. **Falta** abrir no Anycubic Slicer Next e imprimir: o OrcaSlicer de linha de comando não abre nem o projeto original.

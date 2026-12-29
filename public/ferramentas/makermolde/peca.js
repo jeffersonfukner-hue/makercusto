@@ -1,8 +1,11 @@
 // Peça da pessoa (.stl ou .3mf): lê a malha, apoia na mesa e mede onde ela é redonda. Conta pura, sem tela. Nada sai do aparelho.
 // Teste: src/makermolde.redonda.test.js
 export const MAX_TRI = 700000;
-const VEZES = (a, b) => { const o = []; for (let l = 0; l < 4; l++) for (let c = 0; c < 3; c++) o.push(a[l * 3] * b[c] + a[l * 3 + 1] * b[3 + c] + a[l * 3 + 2] * b[6 + c] + (l === 3 ? b[9 + c] : 0)); return o; };
+export const VEZES = (a, b) => { const o = []; for (let l = 0; l < 4; l++) for (let c = 0; c < 3; c++) o.push(a[l * 3] * b[c] + a[l * 3 + 1] * b[3 + c] + a[l * 3 + 2] * b[6 + c] + (l === 3 ? b[9 + c] : 0)); return o; };
 const ID = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
+
+export const atributo = (t, k) => { const m = new RegExp(`(?:^|[\\s:])${k}="([^"]*)"`).exec(t); return m && m[1]; };
+export const transf = (t) => { const s = atributo(t, 'transform'), q = s ? s.trim().split(/\s+/).map(Number) : ID; return q.length === 12 && q.every(Number.isFinite) ? q : ID; };
 
 function lerSTL(u8) {
   const d = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), n = u8.length > 84 ? d.getUint32(80, true) : 0;
@@ -18,11 +21,11 @@ const grande = (n) => `Essa peça tem ${Math.round(n / 1000)} mil triângulos e 
 
 function ler3MF(u8, unzipSync, texto) {
   const zip = unzipSync(u8, { filter: (f) => /\.model$/i.test(f.name) }), nomes = Object.keys(zip); if (!nomes.length) return { erro: 'Esse .3mf não tem peça dentro.' };
-  const attr = (t, k) => { const m = new RegExp(`(?:^|[\\s:])${k}="([^"]*)"`).exec(t); return m && m[1]; }, arqs = {};
+  const attr = atributo, arqs = {};
   const abre = (n) => { if (arqs[n]) return arqs[n]; const x = zip[n] && texto(zip[n]); if (!x) return null; const o = new Map();
     for (const b of x.split(/<object\b/).slice(1)) { const fim = b.indexOf('</object>'); o.set(attr(b.slice(0, b.indexOf('>')), 'id'), fim < 0 ? b : b.slice(0, fim)); } return arqs[n] = { x, o }; };
   const raiz = nomes.find((n) => /^\/?3D\/[^/]*\.model$/i.test(n)) || nomes[0], itens = [...(abre(raiz).x.split(/<build\b/)[1] || '').matchAll(/<item\b[^>]*>/g)].map((m) => m[0]);
-  const mt = (t) => { const s = attr(t, 'transform'); const q = s ? s.trim().split(/\s+/).map(Number) : ID; return q.length === 12 && q.every(Number.isFinite) ? q : ID; };
+  const mt = transf;
   const partes = []; let total = 0;
   const poe = (arq, id, T, nivel) => { const a = abre(arq), b = a && a.o.get(id); if (!b || nivel > 8) return; const malha = b.split(/<mesh\b/)[1];
     if (malha) { const v = [], t = [];
