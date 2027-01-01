@@ -122,3 +122,13 @@ Como usar:
 - Medido no Anycubic Slicer Next: camada 0,18 = 56 trocas, 2h20, 37 g; 0,24 = 42 trocas, 1h49, 33 g; 0,28 = 36 trocas, 1h36, 32 g.
 - Lição: a troca é por camada, não por peça. Camada maior, nome mais baixo e dois aros das mesmas cores na mesma mesa diminuem o custo de cada um. Cobrar a segunda cor à parte.
 - Arquivo: `4 Clientes e pedidos/Canecas com nome/aro-reto-d84-5-fora93-4-jorge-negroni.3mf`.
+
+### 2027-01-01 · Texto no verso sem deformar: letra rente em outra cor, não gravada
+- Situação: aprovado, impresso (o dono disse que "ficou perfeito"; faltam as fotos)
+- Tipo sugerido: Multicor e acabamento. Vale para chaveiro, medalha e tag.
+- Caso real: chaveiro de 50 mm com o nome gravado 0,6 mm no verso, a face que encosta na mesa. O preto passava por cima do vazio das letras, cedia e entortava, principalmente o "O". O prata silk também soltava muito fio.
+- O que resolveu o texto: preencher a letra com a outra cor, rente à base, em 2 camadas de 0,2. A letra vira apoio. Traço do nome de 1 para 2 mm; primeira camada a 20 mm/s, linha de 0,42, preto antes do prata.
+- O que mudou para os fios, em conjunto: silk de 220 para 210 °C, recuo de 0,6 para 1 mm, prata da frente de 8 para 5 camadas, cabeça evitando cruzar paredes.
+- Tempo no Anycubic Slicer Next, mesa de 10: 6h37 com passar ferro lento (30 mm/s, passo 0,15); 4h27 com ferro rápido (60 mm/s, passo 0,2), relevo mais baixo e linhas internas de 0,45. Aprovado sem ferro, que é mais rápido.
+- Lição: a cor em poucas camadas dá só 3 trocas por mesa, com 1 ou 10 peças. Espelhar o texto do verso.
+- Arquivo: `4 Clientes e pedidos/One Voice/Chaveiros/chaveiro-one-voice-notas-verso-prata.3mf`.
