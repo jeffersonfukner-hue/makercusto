@@ -15,7 +15,6 @@ O MakerMolde tem que estar o mais funcional possível. A caneca e a pasta de pe�
 1. **Caneca completa** (só na conta do dono): feita em 29/12/2026, ver DECISOES. Falta o dono abrir o arquivo no Anycubic Slicer Next e imprimir uma. Depois: padrão do aro em 0,24 (com a peça aprovada) e tirar a "Caneca (tela antiga)". Oferecer a outras pessoas pede licença ou desenho próprio.
    **Ideias do dono para a caneca (áudios de 29/12/2026), conversar antes de fazer:**
     - **Base com rosca e compartimento** (guardar dinheiro ou moeda). A parte cheia da base tem 96 mm por fora e uns 27 mm de altura: cabe um vão de uns 80 × 20 mm. Cartão de crédito não cabe deitado (85,6 × 54 mm dá 101 mm na diagonal). Decidir folga da rosca com uma peça de teste.
-    - **Encaixe da logo no corpo:** rebaixo no formato da logo (escudo, Adidas folha, Adidas novo), na espessura da base dela, para colar sem entortar. Precisa do contorno dos arquivos de logos e do lugar certo de cada uma.
     - **Logo grande embaixo da base**, chapada, impressa virada para a mesa e colada.
     - **Aro e copo:** o copo varia na boca e às vezes sobra plástico em volta. Opções: aro com cavadinho (já existe no Personalizado), anel interno para firmar o copo. Depende da boca e da altura do menor e do maior copo.
     - **Caneca inteira numa mesa só:** as 3 peças cabem em 260 mm pela conta das medidas, a testar. Uma falha perde tudo, e cada cor a mais troca de filamento em mais camadas.

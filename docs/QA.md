@@ -330,3 +330,5 @@ Para cada falha: tela, o que fez, o que esperava, o que aconteceu e, se possíve
 - [ ] Fatiando, o corpo e a base ficam com 0,24 e 3 paredes, e o tempo fica perto do que você já conhece?
 - [ ] Em "Ver o fundo da base", aparece Vovô do 3D no lugar da marca antiga?
 - [ ] Impressa: o aro fica rente ao corpo e a base entra sem forçar? A marca no fundo dá para ler, e o copo assenta reto?
+- [ ] Em "Encaixe da logo", escolhendo o logos-<time>.3mf, aparecem o emblema nos dois lados e o patrocinador na frente? Trocando Padrão, Branca e Remo, as logos trocam junto?
+- [ ] Impressa: a logo entra no rebaixo sem forçar e sem sambar? O lugar está certo? (Ajuste no Avançado: folga, fundo e posição.)

@@ -919,6 +919,11 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - **Cores na base:** pano e alça, faixa texturizada, parte de baixo e letras. Corte só na horizontal, no fim de uma camada. `interface_shells` fica 0 na base: ligado, o fatiador fecha camadas cheias em cada divisa (118 g e 4h50, contra 88 g e 3h43).
 - **Medido no Anycubic Slicer Next** (Flamengo Padrão, aro com LOBÃO em outra cor): 3 paredes e aro 0,18 = 8h53 e 235 g. Base 2h53; com a faixa em outra cor, 3h01; com faixa e letras, 3h43. Corpo 3h35 com 3 paredes e 2h56 com 2. Aro 2h19 em 0,18 e 1h48 em 0,24.
 - **Abaixo de 8 horas:** corpo com 2 paredes, base com 3 e aro em 0,24 = 7h36 e 199 g. Com 3 paredes no corpo, 8h16.
+- **Encaixe da logo no corpo** (29/12/2026 a 01/01/2027, pedido do dono; `logos.js`): a pessoa escolhe o logos-<time>.3mf e o MakerMolde abre no corpo um rebaixo no contorno da logo. Sem logo, o corpo sai igual ao do arquivo. O arquivo das logos também fica só na memória.
+  - Lugares (dono): emblema do time nos dois lados, patrocinador na frente. No Flamengo: Padrão com Adidas preta e branca, Branca com CRF e Adidas branca e vermelha, Remo com o emblema histórico e Adidas folha. Trocar o modelo troca a sugestão.
+  - Partida: fundo de 0,5 mm (a base chapada das logos tem de 0,52 a 0,68), folga de 0,2 mm, lados a 105° da frente, que é onde todos os emblemas ficam fora das dobras do pano. Posição, inclinação, fundo e folga no Avançado. Avisa quando a logo passa da borda ou pega numa dobra.
+  - O fundo acompanha a curva do corpo: a logo precisa ser curvada antes de colar. A logo não entra no arquivo da caneca.
+  - Conferido no arquivo gerado (Flamengo Padrão): malha fechada, boca com a mesma medida, suporte desligado. **Falta** fatiar no Anycubic e imprimir para acertar a folga.
 
 ## Dicas: artigo do chaveiro (01/01/2027, pedido do dono)
 - Artigo `chaveiro-verso-chapado-frente-3d` escrito a partir do caso da oficina, em "A testar". As fotos entraram no mesmo dia, com a marca do cliente liberada pelo dono. O texto não cita o cliente.

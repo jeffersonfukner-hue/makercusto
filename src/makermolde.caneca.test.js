@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import * as Caneca from '../public/ferramentas/makermolde/caneca.js'
+import * as Logos from '../public/ferramentas/makermolde/logos.js'
 import * as Motor from '../public/ferramentas/makermolde/motor.js'
 import { solido } from '../public/ferramentas/makermolde/peca.js'
 import carregar from '../public/ferramentas/personalizador/lib/manifold.js'
@@ -75,6 +76,24 @@ describe('MakerMolde: caneca completa', () => {
     for (const z of Caneca.divisas(H)) expect(Math.abs((z - 0.2) / 0.24 - Math.round((z - 0.2) / 0.24))).toBeLessThan(1e-6)
     const l = Caneca.lerCaneca(projeto(), leitor), k = l.modelos[0].cores, sai = (cores) => { const r = gera(l, { base: marca, cores: { ...k, ...cores } }); return bloco(r.z, 'Base') }
     expect(sai({}).match(/<part /g)).toHaveLength(1); const b = sai({ faixa: '#ffffff', baixo: k.base }); expect([...b.matchAll(/name" value="([^"]*)"\/><metadata key="extruder" value="(\d)"/g)].map((x) => x.slice(1).join(' '))).toEqual(['Parte de baixo 3', 'Faixa texturizada 4', 'Pano e alça 3']); expect(b).toContain(md('interface_shells', 0))
+  })
+  it('encaixe da logo: lê as logos sem repetir, desfaz o giro da mesa, abre o rebaixo na frente e guarda o corpo inteiro no arquivo', () => {
+    // logos de mentira: uma chapa de 30 x 20 mm em pé, uma cópia dela, e outra girada 90 graus na mesa
+    const z = unzipSync(projeto({ nomes: ['A'] })), chapa = `<object id="8" type="model"><mesh><vertices>${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<vertex x="${i & 1 ? 15 : -15}" y="${i & 2 ? 10 : -10}" z="${i & 4 ? 1.2 : 0}"/>`).join('')}</vertices><triangles>${malha(8, [1, 1, 1]).split('<triangles>')[1].split('</triangles>')[0]}</triangles></mesh></object>`
+    const objs = [['emblema-padrao.stl', '1 0 0 0 1 0'], ['emblema-padrao-clone 2', '1 0 0 0 1 0'], ['emblema-adidas-folha', '0 1 0 -1 0 0']]
+    z['3D/3dmodel.model'] = strToU8(`${modelo(objs.map((_, i) => `<object id="${20 + i}" type="model"><components><component p:path="/3D/Objects/B.model" objectid="8" transform="1 0 0 0 1 0 0 0 1 0 0 0"/></components></object>`).join(''))}</resources><build>${objs.map(([, r], i) => `<item objectid="${20 + i}" transform="${r} 0 0 1 ${50 + i * 60} 90 0"/>`).join('')}</build></model>`)
+    z['3D/Objects/B.model'] = strToU8(`${modelo(chapa)}</resources></model>`); z['Metadata/model_settings.config'] = strToU8(`<config>${objs.map(([n], i) => `<object id="${20 + i}">${md('name', n)}<part id="8" subtype="normal_part">${md('extruder', 4)}</part></object>`).join('')}<plate>${objs.map((_, i) => md('object_id', 20 + i)).join('')}</plate></config>`)
+    const comRegua = Logos.lerLogos(zipSync({ ...z, 'Metadata/custom_gcode_per_layer.xml': strToU8('<custom_gcodes_per_layer><plate><plate_info id="1"/><layer top_z="0.5" type="2" extruder="1" gcode="tool_change"/></plate></custom_gcodes_per_layer>') }), leitor); expect(comRegua.logos[0].partes[0].cor).toBe('#e10600') // cor trocada por altura na régua
+    const { logos } = Logos.lerLogos(zipSync(z), leitor); expect(logos.map((l) => [l.nome, Math.round(l.larg), Math.round(l.alt)])).toEqual([['padrao', 30, 20], ['adidas folha', 30, 20]]); expect(logos[0].partes[0].cor).toBe('#eff0f1'); expect(Logos.sugereLogos(logos, 'Branca')).toEqual({ F: 'adidas folha', D: 'padrao', E: 'padrao' })
+    const todas = ['crf branco vermelho', 'adidas folha preto branco', 'padrao', 'adidas branco vermelho', 'adidas preto branco', 'remo borda dourada'].map((nome) => ({ nome })), ms = ['Padrão', 'Branca', 'Remo'], sug = (m) => { const { F, D, E } = Logos.sugereLogos(todas, m, ms); expect(D).toBe(E); return [F, D] }
+    expect(ms.map(sug)).toEqual([['adidas preto branco', 'padrao'], ['adidas branco vermelho', 'crf branco vermelho'], ['adidas folha preto branco', 'remo borda dourada']]); expect(Logos.sugereLogos([{ nome: 'vasco' }], 'Modelo 1')).toEqual({ F: '', D: 'vasco', E: 'vasco' })
+    const m = w.Manifold.cylinder(80, 47.2, 45.2, 128).subtract(w.Manifold.cylinder(80, 42, 42, 64)).refineToLength(4), malhaCorpo = Caneca.copia(m), corpo = { partes: [malhaCorpo], larg: 94.4, H: 80, fim: 47.2 }, antes = m.volume()
+    const r = Logos.encaixa(w, corpo, [{ logo: logos[0], lugar: 'F' }], { fundo: 0.5, folga: 0.2 }); expect(r.avisos).toEqual([]); const novo = solido(w, r.corpo[0]); expect(novo.crua).toBe(false)
+    expect((antes - novo.m.volume()) / (30.4 * 20.4 * 0.5)).toBeGreaterThan(0.9); expect((antes - novo.m.volume()) / (30.4 * 20.4 * 0.5)).toBeLessThan(1.1)
+    const faixa = novo.m.slice(34).toPolygons().flat().filter(([x, y]) => Math.abs(x) < 10 && y < -43).map(([x, y]) => Math.hypot(x, y)); expect(Math.min(...faixa)).toBeCloseTo(47.2 - (34 / 80) * 2 - 0.5, 0) // rebaixo na frente (y negativo)
+    expect(Logos.encaixa(w, corpo, [{ logo: logos[0], lugar: 'F', sobe: 30 }]).avisos[0]).toMatch(/passa da borda/); expect(Logos.encaixa(w, corpo, [{ logo: logos[0], lugar: 'D' }], { leve: true }).corpo).toBeNull()
+    const g = gera(Caneca.lerCaneca(projeto(), leitor), { corpo: r.corpo }), b = bloco(g.z, 'Corpo'); expect(b).toContain('Corpo com encaixe da logo'); expect(b.match(/<part /g)).toHaveLength(1); expect(g.z['3D/Objects/corpo-makermolde.model']).toContain('<triangle '); expect(g.z['3D/Objects/C.model']).toBeUndefined(); expect(g.z['3D/_rels/3dmodel.model.rels']).toContain('corpo-makermolde.model')
+    novo.m.delete()
   })
   it('avisa da caixa modificadora na alça e recusa arquivo que não é a caneca', () => {
     expect(Caneca.lerCaneca(projeto({ extra: '<part id="9" subtype="modifier_part"></part>' }), leitor).avisos[0]).toMatch(/corta a alça/)
