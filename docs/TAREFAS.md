@@ -16,6 +16,8 @@ Os links entram nas dicas e em Sites úteis, sempre com aviso de que é link de 
 - [ ] Testar e publicar a dica "Peça mais resistente" (o artigo já está pronto). As outras em "A testar" também esperam você
 - [ ] Depois de cada deploy com dica nova ou corrigida: no Search Console, colar o endereço da página em "Inspecionar qualquer URL" e tocar em "Solicitar indexação"
 - [ ] Mandar 2 prints do fatiador em português: Cascas de interface (Processo › Multimaterial › Avançado) e Alisamento (Processo › Qualidade)
+- [ ] Artigo do chaveiro: mandar uma foto da frente e uma do verso (sem a marca do cliente, ou com ele liberando). O texto está pronto em Dicas, em "A testar"; publicar só depois da foto
+- [ ] Artigo do chaveiro: conferir no seu fatiador em português os nomes Perímetros pequenos, Aceleração, Multiplicador de purga e a ordem das cores na primeira camada (um print de cada tela resolve)
 
 ## 3. Conferir o que foi feito
 - [ ] Dentro de uma dica, o convite "Calcule grátis" leva para a calculadora?

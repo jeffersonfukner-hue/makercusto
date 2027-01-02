@@ -919,3 +919,8 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - **Cores na base:** pano e alça, faixa texturizada, parte de baixo e letras. Corte só na horizontal, no fim de uma camada. `interface_shells` fica 0 na base: ligado, o fatiador fecha camadas cheias em cada divisa (118 g e 4h50, contra 88 g e 3h43).
 - **Medido no Anycubic Slicer Next** (Flamengo Padrão, aro com LOBÃO em outra cor): 3 paredes e aro 0,18 = 8h53 e 235 g. Base 2h53; com a faixa em outra cor, 3h01; com faixa e letras, 3h43. Corpo 3h35 com 3 paredes e 2h56 com 2. Aro 2h19 em 0,18 e 1h48 em 0,24.
 - **Abaixo de 8 horas:** corpo com 2 paredes, base com 3 e aro em 0,24 = 7h36 e 199 g. Com 3 paredes no corpo, 8h16.
+
+## Dicas: artigo do chaveiro (01/01/2027, pedido do dono)
+- Artigo `chaveiro-verso-chapado-frente-3d` escrito a partir do caso da oficina, em "A testar". Publicar só com a foto. O cliente não é citado.
+- `relacionadas` na dica: as que completam o assunto vêm primeiro em "Mais dicas" na página pública (só as publicadas), em vez de repetir o conteúdo.
+- Nomes do fatiador que não deu para confirmar em português levam o nome em inglês ao lado ou estão em `docs/TAREFAS.md` para o dono conferir.

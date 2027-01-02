@@ -49,6 +49,8 @@ export type Dica = {
   tituloBusca?: string
   /** Dia (AAAA-MM-DD) da última mudança no conteúdo. Vai para o sitemap: mudou texto ou valor de dica publicada, muda aqui. */
   atualizada?: string
+  /** Ids das dicas que completam esta. Na página pública elas vêm primeiro em "Mais dicas" (só as publicadas). */
+  relacionadas?: string[]
 }
 
 /** Artigo com várias opções: cada variação tem a sua abertura. */
@@ -531,6 +533,114 @@ export const DICAS: Dica[] = [
     ],
     aviso: 'Valores do emblema testado na Anycubic Kobra X com bico de 0,4 mm. Em outra impressora, use como ponto de partida.',
     convite: 'Logo personalizada vende bem. Calcule o custo com purga, filamento e tempo de máquina antes de dar o preço.',
+  },
+  {
+    id: 'chaveiro-verso-chapado-frente-3d',
+    titulo: 'Chaveiro com verso chapado e frente em 3D leve',
+    tituloBusca: 'Chaveiro 3D em duas cores: configuração completa no fatiador',
+    atualizada: '2027-01-01',
+    tipo: 'Acabamento',
+    sintoma: 'O nome gravado no verso sai torto, com as letras cedendo, e a frente fica cheia de fios e riscos.',
+    quando: 'Chaveiro, medalha ou plaquinha em duas cores, com nome no verso e logo ou nome em relevo na frente, com traços de 1 mm ou mais.',
+    intro: 'Quer um chaveiro em duas cores com o nome liso no verso e a frente em relevo? O segredo é não gravar o verso: a letra entra rente, na outra cor. Veja as medidas do desenho e cada ajuste do fatiador, com o valor aprovado na peça impressa e o porquê.',
+    tabela: {
+      titulo: 'Medidas do chaveiro',
+      colunas: ['Parte', 'Medida', 'Por quê'],
+      linhas: [
+        ['Chaveiro', '50 mm, com cerca de 3 mm de altura total', 'Tamanho da peça testada'],
+        ['Base', '2 mm', 'Dá o corpo firme. O resto é só cor'],
+        ['Texto do verso', '0,4 mm (2 camadas), rente e espelhado', 'Vira apoio: nada imprime no ar'],
+        ['Traço do nome no verso', 'de 1 a 2 mm', 'Cabe mais de uma linha do bico'],
+        ['Relevo da frente', '0,6 mm (3 camadas)', 'Dá o efeito 3D sem exagero'],
+        ['Detalhe principal da frente', 'até 0,96 mm (5 camadas)', 'Destaca uma parte do desenho sobre as outras'],
+      ],
+    },
+    abas: [
+      { nome: 'No desenho', onde: 'No programa em que você cria a peça, antes do fatiador', intro: 'O que mais mudou o resultado foi o desenho. Configuração nenhuma segura uma letra que imprime no ar.' },
+      { nome: 'Qualidade', onde: 'Processo › Qualidade', intro: 'Altura da camada, largura das linhas e alisamento. A regra é: linha fina onde aparece, linha larga onde ninguém vê.' },
+      { nome: 'Resistência', onde: 'Processo › Resistência', intro: 'A peça é fina e quase tudo já sai cheio. Aqui o que importa é o topo firme para o alisamento.' },
+      { nome: 'Velocidade', onde: 'Processo › Velocidade', intro: 'Devagar só na primeira camada (o verso) e no contorno (a frente). O resto pode ir rápido.' },
+      { nome: 'Multimaterial', onde: 'Processo › Multimaterial, mais as opções da placa e o botão Volumes de Purga', intro: 'Como as duas cores se encontram e quanto filamento vai embora na troca.' },
+      { nome: 'Outros', onde: 'Processo › Outros', intro: 'Só a borda, que aqui fica desligada.' },
+      { nome: 'Filamento do relevo (silk)', onde: 'Configurações do filamento do slot com o silk', intro: 'O silk escorre mais que o PLA comum e era ele que enchia a peça de fios. Valores do PLA Silk prata da Sol3D.' },
+      { nome: 'Filamento da base (PLA comum)', onde: 'Configurações do filamento do slot com a cor da base', intro: 'Valores do PLA Basic preto da Sol3D, que faz o corpo do chaveiro.' },
+    ],
+    caso: {
+      aconteceu: 'A primeira versão tinha o nome gravado 0,6 mm para dentro no verso, a face que encosta na mesa. As letras saíram tortas, principalmente o "O", e o prata silk encheu a peça de fios.',
+      causa: 'Com o nome gravado, o preto passava no ar por cima do vazio das letras, cedia e entortava. Nos fios, o silk escorria nas viagens entre uma letra e outra.',
+      resumo: 'Não grave o verso: preencha a letra com a outra cor, rente à base. E deixe o relevo da frente baixo.',
+    },
+    variacoes: [{
+      fatiador: ORCA,
+      ajustes: [
+        { aba: 'No desenho', campo: 'Texto do verso rente, na outra cor', onde: 'Encaixado na face de baixo da base, sem sobra e sem buraco', valor: '0,4 mm (2 camadas)', explica: 'A letra preenchida serve de apoio para a base. Nada imprime no ar, então nada cede. Duas camadas bastam para a cor de trás não aparecer.' },
+        { aba: 'No desenho', campo: 'Espelhar o texto do verso', onde: 'Espelhe só o texto do verso, na direção da largura', valor: 'espelhado', explica: 'O verso é lido por baixo. Sem espelhar, o nome sai ao contrário quando você vira a peça.', exemplo: 'no fatiador, gire a vista e olhe a peça por baixo: o nome tem que estar legível.' },
+        { aba: 'No desenho', campo: 'Traço das letras do verso', onde: 'Engrosse a fonte ou aumente o texto', valor: '1 a 2 mm', explica: 'Com 1 mm ou mais cabe mais de uma linha do bico de 0,4 mm e a letra sai inteira. Se o buraco do "O" ou do "A" fechar, aumente a letra.' },
+        { aba: 'No desenho', campo: 'Altura da base', onde: 'Corpo do chaveiro, na primeira cor', valor: '2 mm', explica: 'É o que deixa o chaveiro firme na mão. O texto do verso fica dentro desses 2 mm.' },
+        { aba: 'No desenho', campo: 'Relevo da frente', onde: 'Logo ou nome por cima da base, na segunda cor', valor: '0,6 mm; detalhe até 0,96 mm', explica: 'São 3 camadas de relevo, e até 5 no detalhe principal. Quanto menos camadas com duas cores, menos troca, fio, purga e tempo.' },
+
+        { aba: 'Qualidade', campo: 'Altura da camada', onde: 'Processo › Qualidade › Altura da camada', valor: '0,2 mm', explica: 'Com traço de 1 mm ou mais, 0,2 mm desenha bem e usa poucas camadas de duas cores. O alisamento cuida do acabamento.' },
+        { aba: 'Qualidade', campo: 'Altura da primeira camada', onde: 'Processo › Qualidade › Altura da camada › Primeira camada', valor: '0,2 mm', explica: 'É a camada que forma a face do verso. Com 0,2 mm, as 2 camadas do texto fecham certo nos 0,4 mm.' },
+        { aba: 'Qualidade', campo: 'Largura da linha na primeira camada', onde: 'Processo › Qualidade › Largura da Linha › Primeira camada', valor: '0,42 mm', explica: 'Um pouco mais larga que o bico, gruda melhor na mesa sem borrar a letra do verso.' },
+        { aba: 'Qualidade', campo: 'Largura da parede externa', onde: 'Processo › Qualidade › Largura da Linha › Parede externa', valor: '0,3 mm', explica: 'O contorno fino desenha melhor as curvas e os cantos das letras da frente.' },
+        { aba: 'Qualidade', campo: 'Largura das linhas de dentro', onde: 'Processo › Qualidade › Largura da Linha › parede interna, preenchimento esparso e preenchimento sólido interno', valor: '0,45 mm', explica: 'Ninguém vê essas linhas. Mais largas, elas enchem a peça com menos voltas e economizam tempo.' },
+        { aba: 'Qualidade', campo: 'Largura da linha do topo', onde: 'Processo › Qualidade › Largura da Linha › superfície superior', valor: '0,42 mm', explica: 'O topo aparece. Uma linha um pouco mais estreita que as de dentro deixa a face mais uniforme para o alisamento.' },
+        { aba: 'Qualidade', campo: 'Gerador de paredes', onde: 'Processo › Qualidade › Gerador de paredes', valor: 'Arachne', explica: 'Ajusta a largura da linha ao traço da letra, em vez de deixar buraco ou pular o que é fino.' },
+        { aba: 'Qualidade', campo: 'Evitar atravessar paredes', onde: 'Processo › Qualidade › Paredes e superfícies', valor: 'marcado', explica: 'O bico desvia em vez de cruzar o vão entre as letras, que é onde o fio aparece.' },
+        { aba: 'Qualidade', campo: 'Compensação de pé de elefante', onde: 'Processo › Qualidade › Precisão', valor: '0,1 mm', explica: 'A primeira camada espalha um pouco. Encolher 0,1 mm evita uma cor espremer a outra no verso.' },
+        { aba: 'Qualidade', campo: 'Tipo de alisamento', onde: 'Processo › Qualidade › Alisamento', valor: 'Todas as superfícies superiores', explica: 'O bico passa de novo por cima, como um ferro, e tira os riscos. Vale para a base em volta do relevo e para o topo das letras.' },
+        { aba: 'Qualidade', campo: 'Espaçamento de linha do alisamento', onde: 'Processo › Qualidade › Alisamento', valor: '0,2 mm', explica: 'A distância entre uma passada e outra. Com 0,15 mm a peça demorava muito mais.' },
+        { aba: 'Qualidade', campo: 'Fluxo do alisamento', onde: 'Processo › Qualidade › Alisamento', valor: '10%', explica: 'Só o plástico que falta para preencher os riscos. Fluxo demais deixa sobra na face.' },
+
+        { aba: 'Resistência', campo: 'Voltas da parede', onde: 'Processo › Resistência › Paredes', valor: '3', explica: 'Contorno firme em volta da peça e do furo da argola.' },
+        { aba: 'Resistência', campo: 'Camadas de topo da casca', onde: 'Processo › Resistência › Cascas de topo/base', valor: '5', explica: 'Topo cheio dá base firme para o alisamento. Com poucas camadas, o bico afunda no preenchimento.' },
+        { aba: 'Resistência', campo: 'Camadas de base da casca', onde: 'Processo › Resistência › Cascas de topo/base', valor: '3', explica: 'Fecha o verso: 2 camadas com o texto e mais 1 inteira por cima.' },
+        { aba: 'Resistência', campo: 'Preenchimento', onde: 'Processo › Resistência › Preenchimento', valor: 'Giroide, 15%', explica: 'A peça é fina e quase tudo já é camada cheia. Subir o preenchimento não muda quase nada.' },
+
+        { aba: 'Velocidade', campo: 'Primeira camada', onde: 'Processo › Velocidade › Velocidade da primeira camada (parede e preenchimento)', valor: '20 mm/s', explica: 'Ela é a face do verso. Devagar, a letra sai nítida e gruda na mesa.' },
+        { aba: 'Velocidade', campo: 'Parede externa', onde: 'Processo › Velocidade › Velocidade de outras camadas', valor: '60 mm/s', explica: 'O contorno das letras é o que mais aparece na frente, então vai devagar.' },
+        { aba: 'Velocidade', campo: 'Perímetros pequenos', onde: 'Processo › Velocidade › Velocidade de outras camadas (Small perimeters)', valor: '30 mm/s', explica: 'São as voltas bem pequenas, como o buraco do "O" e o furo da argola. Mais devagar, saem redondas.' },
+        { aba: 'Velocidade', campo: 'Parede interna e topo', onde: 'Processo › Velocidade › Velocidade de outras camadas', valor: '150 mm/s', explica: 'A parede interna fica escondida, e o topo ainda vai receber o alisamento.' },
+        { aba: 'Velocidade', campo: 'Preenchimento sólido e esparso', onde: 'Processo › Velocidade › Velocidade de outras camadas', valor: '250 e 300 mm/s', explica: 'É miolo, pode ir rápido. Na prática, quem segura a velocidade é o fluxo máximo do filamento, mais abaixo.', exemplo: 'com fluxo máximo de 13 mm³/s, camada de 0,2 mm e linha de 0,45 mm, a conta dá uns 144 mm/s.' },
+        { aba: 'Velocidade', campo: 'Velocidade do alisamento', onde: 'Processo › Velocidade › Velocidade de outras camadas', valor: '60 mm/s', explica: 'A 30 mm/s demorava muito mais. A 60 mm/s o topo foi aprovado.' },
+        { aba: 'Velocidade', campo: 'Aceleração', onde: 'Processo › Velocidade › Aceleração', valor: 'parede externa 1000, resto 6000 mm/s²', explica: 'Arrancada suave no contorno diminui a vibração, que aparece como ondas perto dos cantos.' },
+
+        { aba: 'Multimaterial', campo: 'Cascas de interface', onde: 'Processo › Multimaterial › Avançado', valor: 'marcado', explica: 'Fecha uma camada lisa da base embaixo do relevo, em vez de preenchimento.' },
+        { aba: 'Multimaterial', campo: 'Ordem das cores na primeira camada', onde: 'Opções da placa, no ícone ao lado dela (First layer filament sequence)', valor: 'base primeiro, letra depois', explica: 'O contorno da base já está pronto quando a cor da letra preenche o espaço, e o nome sai com a borda limpa.' },
+        { aba: 'Multimaterial', campo: 'Multiplicador de purga', onde: 'Botão Volumes de Purga, ao lado dos filamentos do projeto', valor: '0,7', explica: 'Gasta menos filamento em cada troca. Se a cor clara sair manchada, aumente só a troca da escura para a clara.' },
+        { aba: 'Multimaterial', campo: 'Torre de purga', onde: 'Processo › Multimaterial › Torre de purga (largura e borda da torre)', valor: '20 mm, com borda de 5 mm', explica: 'Torre estreita gasta menos. A borda segura ela na mesa.' },
+        { aba: 'Multimaterial', campo: 'Purgar no preenchimento dos objetos', onde: 'Botão direito na peça › Opções de Purga', valor: 'desmarcado', explica: 'Em peça grossa essa opção economiza. Aqui a peça é fina e a cor da purga apareceria.' },
+
+        { aba: 'Outros', campo: 'Borda (brim)', onde: 'Processo › Outros › Tipo de borda', valor: 'sem borda', explica: 'Na placa PEI Texturizada limpa, a 60 °C, a peça grudou sem ela. Sem borda, não sobra rebarba para limpar no contorno.' },
+
+        { aba: 'Filamento do relevo (silk)', campo: 'Silk: temperatura do bico', onde: 'Filamento › Temperatura de impressão › Bico', valor: '215 °C na primeira camada, 210 °C nas outras', explica: 'Estava em 220 °C. Mais frio, o silk escorre menos nas viagens.' },
+        { aba: 'Filamento do relevo (silk)', campo: 'Silk: retração', onde: 'Filamento › Sobrescrever configurações › Retração › Comprimento', valor: '1 mm', explica: 'Estava em 0,6 mm. Puxa o filamento de volta antes de o bico viajar. Suba aos poucos: retração longa em silk pode travar o bico.' },
+        { aba: 'Filamento do relevo (silk)', campo: 'Silk: fluxo', onde: 'Filamento › Informações básicas (Flow ratio)', valor: '0,95', explica: 'Um pouco menos de plástico evita sobra na borda das letras. Cada rolo pede um valor: o teste de fluxo mostra o seu.' },
+        { aba: 'Filamento do relevo (silk)', campo: 'Silk: fluxo volumétrico máximo', onde: 'Filamento › Limitação de fluxo volumétrico', valor: '12 mm³/s', explica: 'O limite de plástico por segundo. Silk empurrado rápido demais perde o brilho.' },
+        { aba: 'Filamento do relevo (silk)', campo: 'Silk: ventoinha', onde: 'Resfriamento › Ventilador de resfriamento da peça › limiares mínimo e máximo', valor: '60 a 90%', explica: 'Firma cada camada do relevo antes da próxima.' },
+        { aba: 'Filamento do relevo (silk)', campo: 'Silk: tempo mínimo da camada', onde: 'Resfriamento › Ventilador de resfriamento da peça (Layer time)', valor: '10 s', explica: 'Camada de letra é pequena e acaba rápido. O fatiador desacelera para dar tempo de esfriar.' },
+
+        { aba: 'Filamento da base (PLA comum)', campo: 'PLA: temperatura do bico', onde: 'Filamento › Temperatura de impressão › Bico', valor: '215 °C na primeira camada, 210 °C nas outras', explica: 'Um pouco mais quente no começo para grudar, e mais frio depois para não escorrer.' },
+        { aba: 'Filamento da base (PLA comum)', campo: 'Temperatura da mesa', onde: 'Filamento › Temperatura da mesa › Placa PEI Texturizada, igual nos dois filamentos', valor: '60 °C', explica: 'Segura a peça sem precisar de borda. O verso sai com a textura da placa.' },
+        { aba: 'Filamento da base (PLA comum)', campo: 'PLA: retração', onde: 'Filamento › Sobrescrever configurações › Retração › Comprimento', valor: '1,3 mm', explica: 'O PLA comum aguenta retração maior que o silk.' },
+        { aba: 'Filamento da base (PLA comum)', campo: 'PLA: fluxo', onde: 'Filamento › Informações básicas (Flow ratio)', valor: '0,96', explica: 'Evita que a base transborde em cima da letra do verso.' },
+        { aba: 'Filamento da base (PLA comum)', campo: 'PLA: fluxo volumétrico máximo', onde: 'Filamento › Limitação de fluxo volumétrico', valor: '13 mm³/s', explica: 'É ele que limita a velocidade real do miolo.' },
+        { aba: 'Filamento da base (PLA comum)', campo: 'PLA: ventoinha', onde: 'Resfriamento › Ventilador de resfriamento da peça › limiares mínimo e máximo', valor: '60 a 100%', explica: 'Esfria a base rápido para o topo ficar firme antes do alisamento.' },
+      ],
+    }],
+    porque: 'O verso é a face que encosta na mesa. Se o nome é gravado ali, a camada de cima precisa atravessar o vazio da letra sem apoio, e cede. Preenchendo a letra com a outra cor, a primeira camada vira uma face inteira. Na frente, o relevo baixo dá o efeito 3D com poucas camadas de duas cores, e cada camada a menos corta viagens (fios), troca de cor e tempo.',
+    duvidas: [
+      { pergunta: 'Por que não gravar o texto no verso?', resposta: 'Porque o fundo da letra fica no ar durante a impressão. O plástico cede e a letra entorta, principalmente nas redondas, como o "O". Com a letra preenchida na outra cor, tudo tem apoio.' },
+      { pergunta: 'Por que espelhar o texto?', resposta: 'O verso é impresso virado para a mesa e lido por baixo. Espelhado no desenho, ele aparece certo quando você vira o chaveiro.' },
+      { pergunta: 'Vale a pena usar o alisamento?', resposta: 'Nesta peça, valeu. Numa mesa de 10 chaveiros, o fatiador estimou 4h27 com alisamento e cerca de 3h35 sem: uns 5 minutos a mais por peça. Comparei impresso e com alisamento ficou melhor. Se o prazo apertar, é o primeiro que dá para desligar.' },
+      { pergunta: 'Por que 1 ou 10 chaveiros gastam a mesma purga?', resposta: 'Porque a troca de cor é por camada, não por peça. Aqui são 3 trocas por mesa. Com 1 chaveiro, ele paga as 3 sozinho. Com 10, elas se dividem por 10.' },
+      { pergunta: 'Camada de 0,2 ou 0,12 mm?', resposta: 'Com traço de 1 mm ou mais, use 0,2 mm. Com traço mais fino ou letra muito pequena, use 0,12 mm e siga a dica "Logo multicor com letras e traços finos bem definidos".' },
+      { pergunta: 'Quanto tempo e filamento gasta?', resposta: 'Estimativa do fatiador: mesa de 10 chaveiros, 4h27 e 52,4 g; mesa de 2, 51 minutos e 11,4 g. A primeira versão, com relevo mais alto e alisamento lento, levava 6h37 na mesa de 10.' },
+      { pergunta: 'Ainda apareceram fios. Por onde começo?', resposta: 'Pelo filamento úmido e pela temperatura das outras camadas, uma coisa por vez. O passo a passo está na dica "Fios finos na logo multicor, sem ter secadora".' },
+    ],
+    relacionadas: ['logo-com-detalhe-fino', 'fios-em-logo-sem-secadora', 'topo-liso-ironing', 'superficie-lisa-relevo', 'menos-purga', 'sol3d-pla'],
+    aviso: 'Aprovado na Anycubic Kobra X com bico de 0,4 mm de aço endurecido, placa PEI Texturizada, PLA Basic preto e PLA Silk prata da Sol3D. Em outra impressora ou filamento, use como ponto de partida. Os ajustes contra fios foram feitos juntos, então não dá para dizer quanto cada um ajudou.',
+    convite: 'Um chaveiro sozinho e uma mesa de 10 têm custos bem diferentes por peça. Coloque peso, purga e tempo na calculadora e dê o preço certo para cada pedido.',
   },
   {
     id: 'costura-aparente',

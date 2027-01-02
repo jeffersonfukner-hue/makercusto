@@ -79,7 +79,9 @@ function Rodape() {
 }
 
 export function paginaDica(d: Dica, publicadas: Dica[], o: Opcoes): string {
-  const outras = publicadas.filter((x) => x.id !== d.id && x.tipo === d.tipo).concat(publicadas.filter((x) => x.id !== d.id && x.tipo !== d.tipo)).slice(0, 6)
+  const ligadas = d.relacionadas ?? []
+  const ordem = (x: Dica) => (ligadas.includes(x.id) ? ligadas.indexOf(x.id) : ligadas.length + (x.tipo === d.tipo ? 0 : 1))
+  const outras = publicadas.filter((x) => x.id !== d.id).sort((a, b) => ordem(a) - ordem(b)).slice(0, 6)
   const url = `${o.site}/dicas/${d.id}/`
   const trilha = <nav className="pp-trilha" aria-label="Você está em"><a href="/">Início</a> › <a href="/dicas/">Dicas</a> › <span>{d.tipo}</span></nav>
   const mais = !!outras.length && (

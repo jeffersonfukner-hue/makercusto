@@ -103,4 +103,14 @@ describe('dica em formato de artigo', () => {
     expect(h).not.toContain('class="artigo"')
     expect(h).not.toContain('class="dica-grupo"')
   })
+  it('dicas relacionadas vêm primeiro em "Mais dicas", só as publicadas', () => {
+    const c = DICAS.find((d) => d.id === 'chaveiro-verso-chapado-frente-3d')!
+    const purga = DICAS.find((d) => d.id === 'menos-purga')!
+    const h = paginaDica(c, [c, gruda, lisa, purga], o)
+    const pos = ['superficie-lisa-relevo', 'menos-purga', 'peca-nao-gruda'].map((id) => h.indexOf(`href="/dicas/${id}/"`))
+    expect(pos[0]).toBeGreaterThan(0)
+    expect(pos).toEqual([...pos].sort((a, b) => a - b))
+    expect(h).not.toContain('href="/dicas/sol3d-pla/"')
+    for (const d of DICAS) for (const id of d.relacionadas ?? []) expect(DICAS.some((x) => x.id === id), `${d.id}: ${id}`).toBe(true)
+  })
 })
