@@ -111,6 +111,8 @@ describe('dica em formato de artigo', () => {
     expect(pos[0]).toBeGreaterThan(0)
     expect(pos).toEqual([...pos].sort((a, b) => a - b))
     expect(h).not.toContain('href="/dicas/sol3d-pla/"')
+    expect(h.indexOf('src="/dicas/chaveiro-frente.jpg"')).toBeLessThan(h.indexOf('id="tabela"')) // fotos da peça logo depois da abertura
+    expect(h).toContain('src="/dicas/chaveiro-verso.jpg"')
     for (const d of DICAS) for (const id of d.relacionadas ?? []) expect(DICAS.some((x) => x.id === id), `${d.id}: ${id}`).toBe(true)
   })
 })

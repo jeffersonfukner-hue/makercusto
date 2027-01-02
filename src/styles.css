@@ -443,6 +443,7 @@ html { min-height: 100vh; background-repeat: no-repeat }
 .dica-abrir { font-weight: 600; font-size: .88rem; padding: 4px 0 }
 .dica-prints { display: grid; gap: 12px; margin-top: 6px } .dica-prints figure { margin: 0 }
 .dica-prints img { display: block; width: 100%; max-width: 430px; height: auto; border-radius: 6px; border: 1px solid var(--line) } .dica-prints figcaption { font-size: .78rem; color: var(--mute); margin-top: 4px }
+.dica-fotos { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-bottom: 16px }
 /* Checklist agrupado pela aba do fatiador (dica com "aba" nos ajustes) */
 .dica-so-abas { margin: 0; font-size: .8rem; color: var(--mute); background: var(--chip); border-radius: 4px; padding: 6px 10px }
 .dica-grupo + .dica-grupo { margin-top: 4px }

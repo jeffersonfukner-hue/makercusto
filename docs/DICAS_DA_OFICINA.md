@@ -125,5 +125,5 @@ Como usar:
 
 ### 2027-01-01 · Chaveiro com verso chapado e frente em 3D leve
 - Virou o artigo `chaveiro-verso-chapado-frente-3d` em `src/dicas.ts`, com todos os valores e os porquês. Está "A testar".
-- Falta para publicar: foto da frente e do verso, sem a marca do cliente (ou com ele liberando). Depois da foto, apagar esta entrada.
+- Fotos da frente e do verso já no artigo (marca do cliente liberada em 01/01/2027). Falta o dono publicar; depois, apagar esta entrada.
 - Arquivo: `4 Clientes e pedidos/One Voice/Chaveiros/chaveiro-one-voice-notas-verso-prata.3mf`.

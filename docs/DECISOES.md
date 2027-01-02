@@ -921,6 +921,7 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - **Abaixo de 8 horas:** corpo com 2 paredes, base com 3 e aro em 0,24 = 7h36 e 199 g. Com 3 paredes no corpo, 8h16.
 
 ## Dicas: artigo do chaveiro (01/01/2027, pedido do dono)
-- Artigo `chaveiro-verso-chapado-frente-3d` escrito a partir do caso da oficina, em "A testar". Publicar só com a foto. O cliente não é citado.
+- Artigo `chaveiro-verso-chapado-frente-3d` escrito a partir do caso da oficina, em "A testar". As fotos entraram no mesmo dia, com a marca do cliente liberada pelo dono. O texto não cita o cliente.
+- `fotos` na dica: fotos da peça pronta, logo depois da abertura do artigo (`prints` continua no fim).
 - `relacionadas` na dica: as que completam o assunto vêm primeiro em "Mais dicas" na página pública (só as publicadas), em vez de repetir o conteúdo.
 - Nomes do fatiador que não deu para confirmar em português levam o nome em inglês ao lado ou estão em `docs/TAREFAS.md` para o dono conferir.

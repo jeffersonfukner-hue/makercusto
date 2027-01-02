@@ -61,6 +61,7 @@ export function CardDica({ d, pub, hrefCalc, pagina, checklist, opcao }: { d: Di
   const [feitos, setFeitos] = useState<Set<number>>(new Set())
   const v = d.variacoes[vi] ?? d.variacoes[0]
   const total = v.ajustes.length
+  const imagens = [...(d.fotos ?? []), ...(d.prints ?? [])]
   const grupos = agruparAjustes(v.ajustes)
   const troca = (i: number) => setFeitos((s) => { const n = new Set(s); if (n.has(i)) n.delete(i); else n.add(i); return n })
   const mudaVariacao = (i: number) => { setVi(i); setFeitos(new Set()) }
@@ -128,11 +129,11 @@ export function CardDica({ d, pub, hrefCalc, pagina, checklist, opcao }: { d: Di
             </dl>
           </details>
         )}
-        {!checklist && !!d.prints?.length && (
+        {!checklist && !!imagens.length && (
           <details>
-            <summary>Ver prints</summary>
+            <summary>{d.fotos ? 'Ver fotos' : 'Ver prints'}</summary>
             <div className="dica-prints">
-              {d.prints.map((p) => <figure key={p.imagem}><img src={`${raiz}${p.imagem}`} alt={p.legenda} loading="lazy" /><figcaption>{p.legenda}</figcaption></figure>)}
+              {imagens.map((p) => <figure key={p.imagem}><img src={`${raiz}${p.imagem}`} alt={p.legenda} loading="lazy" /><figcaption>{p.legenda}</figcaption></figure>)}
             </div>
           </details>
         )}
@@ -202,6 +203,7 @@ export function ArtigoDica({ d, hrefCalc, url }: { d: Dica; hrefCalc?: string; u
         {!opcoes && <a className="btn-convite" href="#checklist">Já sei, quero só o checklist</a>}
         {url && <button type="button" className="artigo-copiar" data-url={url}>Copiar link</button>}
       </div>
+      {!!d.fotos?.length && <div className="dica-prints dica-fotos">{d.fotos.map((p) => <figure key={p.imagem}><img src={`/${p.imagem}`} alt={p.legenda} /><figcaption>{p.legenda}</figcaption></figure>)}</div>}
       {opcoes && (
         <div className="artigo-mapa">
           <p>Vá direto para o seu {(d.rotuloVariacao ?? 'Fatiador').toLowerCase()}:</p>

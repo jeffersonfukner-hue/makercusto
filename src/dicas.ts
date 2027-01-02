@@ -30,6 +30,8 @@ export type Dica = {
   porque?: string
   duvidas?: Duvida[]
   prints?: Print[]
+  /** Fotos da peça pronta. No artigo aparecem logo depois da abertura; no card, junto dos prints. */
+  fotos?: Print[]
   aviso?: string
   /** Quando a dica nasce de um problema real: o que aconteceu, a pista ignorada, a causa e o resumo em uma linha. */
   caso?: Caso
@@ -636,7 +638,11 @@ export const DICAS: Dica[] = [
       { pergunta: 'Por que 1 ou 10 chaveiros gastam a mesma purga?', resposta: 'Porque a troca de cor é por camada, não por peça. Aqui são 3 trocas por mesa. Com 1 chaveiro, ele paga as 3 sozinho. Com 10, elas se dividem por 10.' },
       { pergunta: 'Camada de 0,2 ou 0,12 mm?', resposta: 'Com traço de 1 mm ou mais, use 0,2 mm. Com traço mais fino ou letra muito pequena, use 0,12 mm e siga a dica "Logo multicor com letras e traços finos bem definidos".' },
       { pergunta: 'Quanto tempo e filamento gasta?', resposta: 'Estimativa do fatiador: mesa de 10 chaveiros, 4h27 e 52,4 g; mesa de 2, 51 minutos e 11,4 g. A primeira versão, com relevo mais alto e alisamento lento, levava 6h37 na mesa de 10.' },
-      { pergunta: 'Ainda apareceram fios. Por onde começo?', resposta: 'Pelo filamento úmido e pela temperatura das outras camadas, uma coisa por vez. O passo a passo está na dica "Fios finos na logo multicor, sem ter secadora".' },
+      { pergunta: 'Ainda apareceram fios. Por onde começo?', resposta: 'Alguns fiapos bem finos ainda sobram e quase não se veem a olho nu (na foto do artigo eles foram retocados). Uma passada rápida de soprador térmico, sem parar no mesmo ponto, costuma tirar. Se forem muitos, comece pelo filamento úmido e pela temperatura das outras camadas, uma coisa por vez. O passo a passo está na dica "Fios finos na logo multicor, sem ter secadora".' },
+    ],
+    fotos: [
+      { imagem: 'dicas/chaveiro-frente.jpg', legenda: 'Frente: relevo prata sobre a base preta, com alisamento. Foto de perto, com os fiapos finos retocados' },
+      { imagem: 'dicas/chaveiro-verso.jpg', legenda: 'Verso: nome rente na outra cor, sem letra torta, com a textura da placa PEI' },
     ],
     relacionadas: ['logo-com-detalhe-fino', 'fios-em-logo-sem-secadora', 'topo-liso-ironing', 'superficie-lisa-relevo', 'menos-purga', 'sol3d-pla'],
     aviso: 'Aprovado na Anycubic Kobra X com bico de 0,4 mm de aço endurecido, placa PEI Texturizada, PLA Basic preto e PLA Silk prata da Sol3D. Em outra impressora ou filamento, use como ponto de partida. Os ajustes contra fios foram feitos juntos, então não dá para dizer quanto cada um ajudou.',
