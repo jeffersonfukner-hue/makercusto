@@ -123,12 +123,59 @@ Como usar:
 - Lição: a troca é por camada, não por peça. Camada maior, nome mais baixo e dois aros das mesmas cores na mesma mesa diminuem o custo de cada um. Cobrar a segunda cor à parte.
 - Arquivo: `4 Clientes e pedidos/Canecas com nome/aro-reto-d84-5-fora93-4-jorge-negroni.3mf`.
 
-### 2027-01-01 · Texto no verso sem deformar: letra rente em outra cor, não gravada
-- Situação: aprovado pelo dono ("ficou perfeito"); em 01/01/2027 o dono comparou e preferiu com passar ferro. Falta a foto da peça antes de publicar.
-- Tipo sugerido: Multicor e acabamento. Vale para chaveiro, medalha e tag.
-- Caso real: chaveiro de 50 mm com o nome gravado 0,6 mm no verso, a face que encosta na mesa. O preto passava por cima do vazio das letras, cedia e entortava, principalmente o "O". O prata silk também soltava muito fio.
-- O que resolveu o texto: preencher a letra com a outra cor, rente à base, em 2 camadas de 0,2. A letra vira apoio. Traço do nome de 1 para 2 mm; primeira camada a 20 mm/s, linha de 0,42, preto antes do prata.
-- O que mudou para os fios, em conjunto: silk de 220 para 210 °C, recuo de 0,6 para 1 mm, prata da frente de 8 para 5 camadas, cabeça evitando cruzar paredes.
-- Tempo no Anycubic Slicer Next, mesa de 10: 6h37 com passar ferro lento (30 mm/s, passo 0,15); 4h27 com ferro rápido (60 mm/s, passo 0,2), relevo mais baixo e linhas internas de 0,45. Sem ferro economiza perto de 50 min, mas com o ferro rápido ficou melhor: é o padrão aprovado.
-- Lição: a cor em poucas camadas dá só 3 trocas por mesa, com 1 ou 10 peças. Espelhar o texto do verso.
+### 2027-01-01 · Chaveiro com verso chapado e frente em 3D leve: a configuração completa
+- Situação: aprovado pelo dono ("ficou perfeito", "com ironing ficou melhor"). **Pedido do dono (01/01/2027): artigo completo, com todos os ajustes e o porquê de cada um, do verso e da frente.** Falta a foto da frente e do verso antes de publicar.
+- Formato: artigo (`intro`, `abas`, `caso`, `explica` em cada ajuste). Não citar o cliente nem mostrar a marca dele sem o dono liberar.
+- Não repetir, só ligar: `topo-liso-ironing`, `superficie-lisa-relevo`, `logo-com-detalhe-fino`, `fios-em-logo-sem-secadora`, `menos-purga`, `sol3d-pla`. A camada aqui é 0,2; em `logo-com-detalhe-fino` é 0,12: dizer quando usar cada uma (0,2 com traço de 1 mm ou mais).
+- Testado em: Anycubic Kobra X, bico 0,4 de aço endurecido, PEI texturizada, Sol3D PLA Basic preto e PLA Silk prata. Em outra impressora é ponto de partida.
+- **Caso real:** a primeira versão tinha o nome gravado 0,6 mm no verso, a face que encosta na mesa. O preto passava no ar por cima do vazio das letras, cedia e entortava, principalmente o "O". E o prata silk enchia a peça de fios.
+
+**O desenho (vem antes do fatiador)**
+| Parte | Medida | Por quê |
+|---|---|---|
+| Chaveiro | 50 mm, cerca de 3 mm no total | |
+| Base preta | 2 mm | Corpo firme; o resto é só cor |
+| Verso | texto rente, na outra cor, 0,4 mm (2 camadas), espelhado | A letra preenchida vira apoio: nada imprime no ar e nada deforma. Espelhado porque é lido por baixo |
+| Traço do nome no verso | de 1 para 2 mm | Cabe mais de uma linha do bico e lê de longe. Buraco pequeno de letra fecha: aumentar a letra |
+| Frente | relevo de 0,6 mm (3 camadas), detalhe principal até 0,96 mm (5 camadas) | Dá o efeito 3D sem exagero. Menos camadas com duas cores: menos fios, purga e tempo |
+| Trocas de cor | 3 por mesa, com 1 ou 10 peças | A troca é por camada, não por peça: encher a mesa dilui a purga |
+
+**Verso e primeira camada**
+| Ajuste | Valor | Por quê |
+|---|---|---|
+| Primeira camada, altura e linha | 0,2 e 0,42 mm | Linha um pouco mais larga gruda melhor, sem borrar a letra |
+| Primeira camada, velocidade | 20 mm/s (parede e preenchimento) | É a face do verso: devagar, a letra sai nítida e gruda |
+| Ordem na primeira camada | preto, depois prata | O contorno do preto já está pronto quando o prata preenche |
+| Pé de elefante | 0,1 mm | Evita uma cor espremer a outra |
+| Mesa | 60 °C, PEI texturizada, sem borda | Gruda sem borda para limpar. O verso sai com a textura da placa |
+
+**Frente, paredes e topo**
+| Ajuste | Valor | Por quê |
+|---|---|---|
+| Camada | 0,2 mm | Poucas camadas de duas cores; o ferro cuida do acabamento |
+| Linha da parede externa | 0,3 mm | Contorno fino desenha melhor a letra |
+| Linhas internas (parede, sólido, preenchimento) | 0,45 mm | Ninguém vê: linha larga ganha tempo |
+| Linha do topo | 0,42 mm | |
+| Gerador de paredes | Arachne | Ajusta a largura ao traço fino |
+| Paredes, topo, base | 3, 5, 3 | Topo cheio dá base firme para o ferro |
+| Preenchimento | giroide 15% | A peça é fina, quase tudo já é camada cheia |
+| Velocidades | externa 60, interna 150, topo 150, sólido 250, preenchimento 300, perímetro pequeno 30 mm/s | Devagar só onde aparece |
+| Aceleração | externa 1000, resto 6000 mm/s² | Menos vibração no contorno |
+| Cascas de interface | ligado | Fecha o preto liso embaixo do relevo |
+| Alisamento | todas as superfícies superiores, 60 mm/s, passo 0,2 mm, fluxo 10% | Tira os riscos. A 30 mm/s e passo 0,15 demorava muito mais |
+
+**Contra os fios**
+| Ajuste | Valor | Por quê |
+|---|---|---|
+| Silk prata, bico | 215 °C na primeira camada, 210 °C nas outras (era 220) | Escorre menos |
+| Silk prata, recuo | 1 mm (era 0,6) | Puxa o filamento antes da viagem |
+| Silk prata, fluxo | 0,95; máximo 12 mm³/s; ventoinha 60 a 90%; camada de no mínimo 10 s | |
+| PLA preto | 215/210 °C, recuo 1,3 mm, fluxo 0,96, máximo 13 mm³/s, ventoinha 60 a 100% | |
+| Evitar atravessar paredes | ligado | A viagem não cruza o vão entre as letras |
+| Purga | multiplicador 0,7; torre de 20 mm com borda de 5; sem purga no preenchimento | Peça fina: a cor da purga apareceria |
+
+As mudanças contra fios foram feitas juntas: não dá para dizer quanto cada uma ajudou.
+- **Tempo no fatiador, mesa de 10:** 6h37 (ferro lento, relevo de 1,0/1,6 mm) para 4h27 e 52,4 g (ferro rápido, relevo de 0,6/0,96 mm, linhas internas de 0,45). O ferro rápido custa uns 50 min; sem ele, estimado em 3h35. O dono imprimiu e preferiu com ferro. Mesa de 2: 51 min, 11,4 g.
+- Dúvidas para responder: por que não gravar o texto? por que espelhar? vale a pena o ferro? por que 1 ou 10 peças gastam a mesma purga?
+- Nomes dos campos no fatiador: conferir na tradução pt_BR antes de publicar (aqui vieram do arquivo, não da tela).
 - Arquivo: `4 Clientes e pedidos/One Voice/Chaveiros/chaveiro-one-voice-notas-verso-prata.3mf`.
