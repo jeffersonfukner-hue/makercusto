@@ -278,6 +278,54 @@ describe('MakerMolde: imagem da pessoa', () => {
   }, 60000)
 })
 
+describe('MakerMolde: área de chaveiros (01/01/2027)', () => {
+  const quadro = (n, f) => { const px = new Uint8ClampedArray(n * n * 4).fill(255); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const c = f(x / n, y / n); if (c) px.set([...c, 255], (y * n + x) * 4) } return contornoDaImagem(px, n, n) }
+  // Bandeira: um L grosso, que não é igual ao seu espelho.
+  const ele = quadro(200, (x, y) => (x > 0.2 && x < 0.4 && y > 0.1 && y < 0.9) || (x >= 0.4 && x < 0.8 && y > 0.7 && y < 0.9) ? [200, 30, 40] : null)
+  const duas = quadro(200, (x, y) => (Math.hypot(x - 0.3, y - 0.5) < 0.18 ? [200, 30, 40] : Math.hypot(x - 0.72, y - 0.5) < 0.18 ? [20, 90, 200] : null))
+  const chav = { ...base, esp: 2, relevo: 0.6, caminho: 'montar', logoForma: 'borda', logoTam: 45, extras: [], verso: 'texto', versoTexto: 'L', versoFonte: 'Anton', versoLetra: 10, versoAlt: 30, corP: '#23272b', corN: '#f3f1ea', imgCores: [] }
+  const verso = (r) => r.objs[0].partes.find((p) => p.nome === 'Verso')
+  it('verso rente: 0,4 mm, espelhado, encaixado na base e longe do chanfro', () => {
+    for (const forma of ['Pílula', 'Retângulo', 'Coração', 'Círculo', 'Losango', 'Estrela', 'Contorno']) for (const versoTexto of ['L', 'One Voice\n10 anos']) {
+      const r = final('chaveiro', { ...chav, forma, larg: 60, alt: 40, versoTexto }, 'Ana'), liso = final('chaveiro', { ...chav, forma, larg: 60, alt: 40, verso: 'nada' }, 'Ana'), [p] = r.objs[0].partes, q = verso(r), b = q.m.boundingBox()
+      expect([forma, b.min[2], +b.max[2].toFixed(3), q.cor]).toEqual([forma, 0, 0.4, 'N'])
+      expect(q.m.intersect(p.m).volume()).toBeLessThan(0.001); expect(p.m.volume() + q.m.volume()).toBeCloseTo(liso.objs[0].partes[0].m.volume(), 1)
+      expect(p.m.decompose().length).toBe(1); expect(q.m.subtract(liso.objs[0].partes[0].m).volume()).toBeLessThan(0.001) // não passa do chanfro nem cai no furo
+      if (versoTexto === 'L') { const t = q.m.trimByPlane([0, 1, 0], b.max[1] - 2).boundingBox(); expect([forma, t.min[0] - b.min[0] > 1, b.max[0] - t.max[0] < 0.3]).toEqual([forma, true, true]) } // de cima, o pé do L aponta para a esquerda
+    }
+    Motor.limpar()
+  }, 60000)
+  it('verso no .3mf vai no filamento do nome; sem troca automática ele some e avisa', () => {
+    const r = final('chaveiro', chav, 'Ana'), d = Motor.distribuir(r.objs, 256).mesas[0], slots = Motor.filamentos(r.objs, chav.corP)
+    const c = strFromU8(unzipSync(Motor.arquivo3mf(zipSync, strToU8, d, { titulo: 't', cfg: { ...cfg, extra: Motor.CFG_CHAVEIRO }, troca: 'ams', planoNome: r.planoNome, slots }))['Metadata/model_settings.config'])
+    expect(c).toMatch(/value="Verso"\/><metadata key="extruder" value="2"/); expect(c).toContain('key="outer_wall_line_width" value="0.3"'); expect(c).toContain('key="wall_generator" value="arachne"')
+    for (const troca of ['uma', 'pausa', 'colar']) { const q = final('chaveiro', chav, 'Ana', null, { troca, colar: troca === 'colar' }); expect(verso(q)).toBeUndefined(); expect(q.avisos[0]).toContain('verso não sai') }
+    expect(final('chaveiro', { ...chav, verso: 'nada' }, 'Ana', null, { troca: 'uma' }).avisos).toEqual([]); Motor.limpar()
+  })
+  it('avisa traço abaixo de 1 mm, verso vazio e verso que diminuiu', () => {
+    const av = (x) => final('chaveiro', { ...chav, ...x }, 'Ana').avisos.join()
+    expect(av({})).toBe(''); expect(av({ versoFonte: 'Pacifico', versoLetra: 5, versoTexto: 'Ana' })).toContain('abaixo de 1 mm'); expect(av({ versoTexto: ' ' })).toContain('Escreva o texto'); expect(av({ versoTexto: 'L', versoLetra: 28 })).toContain('diminuiu'); expect(av({ verso: 'logo' })).toContain('Envie a logo'); Motor.limpar()
+  })
+  it('só a logo: vira o chaveiro, com borda ou recortada, com a logo também no verso', () => {
+    for (const img of [ele, duas]) for (const logoForma of ['borda', 'recorte']) for (const v of ['nada', 'logo']) {
+      const r = final('chaveiro', { ...chav, caminho: 'logo', logoForma, verso: v, linhas: [{ texto: 'x', fonte: 'Anton', letra: 9 }] }, 'Marina', null, { img, imgVerso: img }), ps = r.objs[0].partes, c = ps[0].m.boundingBox(), onde = [logoForma, v]
+      expect([...onde, ps[0].m.decompose().length, ps[0].m.genus()]).toEqual([...onde, 1, 1]); expect([...onde, ps.filter((p) => p.nome === 'Logo').length]).toEqual([...onde, logoForma === 'recorte' ? 0 : new Set(img.partes.map((p) => p.cor)).size])
+      expect(ps.some((p) => p.nome === 'Nome')).toBe(false); expect(!!verso(r)).toBe(v === 'logo'); expect(r.avisos.join()).not.toContain('Sem texto')
+      expect(c.max[0] - c.min[0]).toBeGreaterThan(30); expect(c.max[0] - c.min[0]).toBeLessThan(62)
+    }
+    expect(Motor.montar(w, fontes, 'chaveiro', { ...chav, caminho: 'logo' }, 'Ana', null).erros[0]).toContain('Envie a sua logo'); Motor.limpar()
+  }, 60000)
+  it('mais de uma imagem: cada uma no lado pedido, sem encostar, e com a cor escolhida', () => {
+    const mais = (pos) => [{ img: duas, alt: 10, pos, cor: '#2f8f4e' }], meio = (p) => { const b = p.m.boundingBox(); return [(b.min[0] + b.max[0]) / 2, (b.min[1] + b.max[1]) / 2] }
+    for (const [pos, k, s] of [['cima', 1, 1], ['embaixo', 1, -1], ['esquerda', 0, -1], ['direita', 0, 1]]) for (const forma of ['Contorno', 'Retângulo']) {
+      const r = final('chaveiro', { ...chav, forma, larg: 76, alt: 50, img: true, imgAlt: 12 }, 'Ana', null, { img: ele, mais: mais(pos) }), ps = r.objs[0].partes, x = ps.find((p) => p.hex === '#2f8f4e'), n = ps.find((p) => p.cor === 'N' && p.nome !== 'Verso')
+      expect([pos, (meio(x)[k] - meio(n)[k]) * s > 4]).toEqual([pos, true]); expect(ps[0].m.decompose().length).toBe(1)
+      for (const o of ps.slice(1)) if (o !== x && o.nome !== 'Verso') expect(o.m.intersect(x.m).volume()).toBe(0)
+    }
+    const so = final('chaveiro', { ...chav, verso: 'nada' }, '', null, { mais: [...mais('cima'), { img: ele, alt: 10, pos: 'direita', cor: '' }] }); expect(so.objs[0].partes).toHaveLength(3); Motor.limpar()
+  }, 60000)
+})
+
 describe('MakerMolde: peso estimado', () => {
   it('cubo cheio pesa o volume, e com menos preenchimento pesa menos', () => {
     const c = w.Manifold.cube([20, 20, 20], true), cheio = Motor.gramas(c, { ...cfg, ench: 100 }), leve = Motor.gramas(c, cfg)

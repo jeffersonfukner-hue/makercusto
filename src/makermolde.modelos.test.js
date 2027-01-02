@@ -28,6 +28,13 @@ describe('MakerMolde: Meus modelos', () => {
     expect(separar(S('redonda'), { peca }).anexo).toBeNull()
     expect(separar(S()).cfg.lista).toBe('')
   })
+  it('chaveiro: guarda a logo do caminho próprio, as imagens a mais e a do verso, e mais nada', () => {
+    const img = { prop: 1, polis: [] }, outra = { prop: 2, polis: [] }, banco = { a: outra, b: outra, c: outra }
+    const c = S('chaveiro', { img, banco }); Object.assign(c.v.chaveiro, { caminho: 'logo', extras: [{ id: 'a' }], verso: 'logo', versoImg: 'b' })
+    expect(separar(c).anexo).toEqual({ img, imgInv: false, banco: { a: outra, b: outra } })
+    const d = structuredClone(c); d.banco.b.prop = 3; expect(separar(d).marca).not.toBe(separar(c).marca)
+    Object.assign(c.v.chaveiro, { caminho: 'montar', extras: [], verso: 'texto' }); expect(separar(c).anexo).toBeNull()
+  })
   it('duplicar tem vida própria, e excluir leva o anexo junto', async () => {
     const d = cofre(), c = S('chaveiro', { img: { prop: 1, polis: [] } }); c.v.chaveiro.img = true
     const { id } = await guardarModelo(d, separar(c), info, 1)

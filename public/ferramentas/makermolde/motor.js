@@ -98,8 +98,9 @@ export function linha(w, fonte, texto, h, espaco, gruda = false) {
   return { base: -(b.min[1] + b.max[1]) / 2, cs: cs.translate([-(b.min[0] + b.max[0]) / 2, -(b.min[1] + b.max[1]) / 2]), w: W, h: H, faltam };
 }
 
-/** Tudo o que vai em relevo: as linhas de texto e a imagem, num bloco centrado em (0,0). menor = altura da menor letra. */
-export function bloco(w, fontes, v, texto, img, gruda = false) {
+/** Tudo o que vai em relevo: as linhas de texto e as imagens, num bloco centrado em (0,0). menor = altura da menor letra.
+ *  mais = outras imagens [{ img, alt, pos }], cada uma encostada num lado do que já está montado, na ordem da lista. */
+export function bloco(w, fontes, v, texto, img, gruda = false, mais = []) {
   const faltam = [], ls = [{ texto, fonte: v.fonte, letra: v.letra }]; for (const l of v.linhas || []) (l.acima ? ls.unshift(l) : ls.push(l));
   let menor = Infinity, y = 0; const partes = [];
   for (const l of ls) { const t = (l.texto || '').trim(); if (!t) continue; const q = linha(w, fontes[l.fonte] || fontes[v.fonte], t, l.letra, v.espaco, gruda); for (const c of q.faltam) if (!faltam.includes(c)) faltam.push(c);
@@ -110,9 +111,15 @@ export function bloco(w, fontes, v, texto, img, gruda = false) {
     const d = anota(new w.CrossSection(img.polis, 'EvenOdd')).scale([v.imgAlt, v.imgAlt]); lugar = [0, 0];
     if (!cs) cs = d; else { const c = meio(cs); txt = cs.translate([-c.x, -c.y]); lugar = v.imgPos === 'lado' ? [-(c.w + img.prop * v.imgAlt) / 2 - 3, 0] : [0, (c.h + v.imgAlt) / 2 + Math.max(2, v.entre)]; cs = txt.add(d.translate(lugar)); }
   }
+  const lugares = mais.map((x) => {
+    const d = anota(new w.CrossSection(x.img.polis, 'EvenOdd')).scale([x.alt, x.alt]); if (!cs) { cs = d; return [0, 0]; }
+    const c = meio(cs), vao = Math.max(2, v.entre), dx = (c.w + x.img.prop * x.alt) / 2 + vao, dy = (c.h + x.alt) / 2 + vao;
+    const p = x.pos === 'esquerda' ? [c.x - dx, c.y] : x.pos === 'direita' ? [c.x + dx, c.y] : [c.x, c.y + (x.pos === 'embaixo' ? -dy : dy)];
+    cs = cs.add(d.translate(p)); return p;
+  });
   if (!cs) return { cs: null, w: 0, h: 0, faltam, menor, temTexto };
   const c = meio(cs), t = [-c.x, -c.y]; // txt e lugar: onde ficaram o texto e a imagem dentro do bloco, para cada um ter a sua cor
-  return { cs: cs.translate(t), w: c.w, h: c.h, faltam, menor, temTexto, txt: txt && txt.translate(t), lugar: lugar && [lugar[0] + t[0], lugar[1] + t[1]] };
+  return { cs: cs.translate(t), w: c.w, h: c.h, faltam, menor, temTexto, txt: txt && txt.translate(t), lugar: lugar && [lugar[0] + t[0], lugar[1] + t[1]], lugares: lugares.map((p) => [p[0] + t[0], p[1] + t[1]]) };
 }
 /** Tira os furos de dentro: fica só o contorno de fora. */
 function semFuros(w, cs) { const f = cs.toPolygons().filter((c) => c.reduce((s, p, i) => { const q = c[(i + 1) % c.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) > 0); return anota(new w.CrossSection(f, 'NonZero')); }
@@ -133,16 +140,16 @@ function juntas(w, fonte, t, junta) {
   const b = tudo.bounds(), W = b.max[0] - b.min[0], H = b.max[1] - b.min[1];
   return { cs: tudo.translate([-(b.min[0] + b.max[0]) / 2, -(b.min[1] + b.max[1]) / 2]), base: -(b.min[1] + b.max[1]) / 2, w: W, h: H, faltam };
 }
-let guardado = {};
-/** Maior escala e melhor lugar para um retângulo W × H caber numa área qualquer (losango, estrela, imagem). */
-function encaixa(w, area, W, H, chave) {
-  const k = [chave, W.toFixed(2), H.toFixed(2)].join('|'); if (guardado.k === k) return guardado.r;
+const guardados = new Map();
+/** Maior escala e melhor lugar para um retângulo W × H caber numa área qualquer (losango, estrela, imagem). Com `desenho`, vale o contorno dele, não o retângulo. */
+function encaixa(w, area, W, H, chave, desenho = null) {
+  const k = [chave, W.toFixed(2), H.toFixed(2)].join('|'); if (guardados.has(k)) return guardados.get(k);
   const b = area.bounds(); let m = { e: 0, x: 0, y: 0 };
-  const cabe = (e, x, y) => w.CrossSection.square([W * e, H * e], true).translate([x, y]).subtract(area).area() < 0.01;
+  const cabe = (e, x, y) => (desenho ? desenho.scale([e, e]) : w.CrossSection.square([W * e, H * e], true)).translate([x, y]).subtract(area).area() < 0.01;
   for (let j = 1; j < 10; j++) for (let i = 1; i < 10; i++) { const x = b.min[0] + (b.max[0] - b.min[0]) * i / 10, y = b.min[1] + (b.max[1] - b.min[1]) * j / 10;
     if (!cabe(m.e + 0.02, x, y)) continue; let a = m.e + 0.02, c = Math.min(4, (b.max[0] - b.min[0]) / W + 0.1); for (let n = 0; n < 7; n++) { const q = (a + c) / 2; if (cabe(q, x, y)) a = q; else c = q; }
     if (a > m.e) m = { e: a, x, y }; }
-  guardado = { k, r: m }; return m;
+  if (guardados.size > 20) guardados.clear(); guardados.set(k, m); return m;
 }
 /** Furo da argola num lado, com borda de 2,5 mm. fora: o furo fica do lado de fora do contorno (para não comer o desenho). */
 function comFuro(w, cs, d, pos, fora) {
@@ -219,26 +226,53 @@ function relevo(w, chave, cs, z, v, h, solido, pontos) {
 }
 
 /** O relevo por cor: o texto na cor do nome e, com imagem, cada parte dela na cor escolhida. Partes da mesma cor viram uma peça só. */
-function porCor(w, v, l, nome, escala, onde, img) {
+function porCor(w, v, l, nome, escala, onde, img, mais = []) {
   const o = [], poe = (cs, cor, rot) => { const hex = cor === 'N' ? v.corN : cor, j = o.find((x) => x.hex === hex); if (j) { j.cs = j.cs.add(cs); if (cor === 'N') Object.assign(j, { cor, rot }); } else o.push({ cs, cor, hex, rot }); };
-  if (!img) { poe(nome, 'N', 'Nome'); return o; }
+  if (!img && !mais.length) { poe(nome, 'N', 'Nome'); return o; }
   if (l.txt) poe(l.txt.scale([escala, escala]).translate(onde), 'N', 'Nome');
-  img.partes.forEach((p, i) => { const e = v.imgAlt * escala, c = anota(new w.CrossSection(p.polis, 'EvenOdd')).scale([e, e]).translate([l.lugar[0] * escala + onde[0], l.lugar[1] * escala + onde[1]]); if (c.area() > 0.05) poe(c, (v.imgCores && v.imgCores[i]) || p.cor || 'N', 'Logo'); });
+  const logo = (im, alt, lugar, cor) => im.partes.forEach((p, i) => { const e = alt * escala, c = anota(new w.CrossSection(p.polis, 'EvenOdd')).scale([e, e]).translate([lugar[0] * escala + onde[0], lugar[1] * escala + onde[1]]); if (c.area() > 0.05) poe(c, cor(i) || p.cor || 'N', 'Logo'); });
+  if (img) logo(img, v.imgAlt, l.lugar, (i) => v.imgCores && v.imgCores[i]);
+  mais.forEach((x, k) => logo(x.img, x.alt, l.lugares[k], () => x.cor));
   return o;
+}
+
+/* ---------- chaveiro ---------- */
+export const VERSO = 0.4, BORDA_VERSO = 1; // verso: 2 camadas de 0,2; fica a 1 mm da borda, para dentro do chanfro de 0,4
+/** Caminho "minha logo vira chaveiro": a mesma peça, sem texto, no contorno da logo. logoTam = lado maior da logo. */
+export function comCaminho(v, img) {
+  if (v.caminho !== 'logo') return v;
+  const p = img ? img.prop : 1;
+  return { ...v, texto: '', linhas: [], img: true, imgAlt: v.logoTam / Math.max(1, p), larg: v.logoTam * Math.min(1, p), forma: 'Contorno', imgPos: v.logoForma === 'recorte' ? 'forma' : 'cima' };
+}
+/** Desenho do verso, rente e espelhado (é lido por baixo), no maior lugar livre da base. Devolve { cs } ou { aviso }. */
+function verso(w, fontes, v, corpo, img) {
+  const logo = v.verso === 'logo', ls = (v.versoTexto || '').split('\n').map((t) => t.trim()).filter(Boolean).slice(0, 3);
+  if (logo ? !img : !ls.length) return { aviso: logo ? 'Envie a logo do verso.' : 'Escreva o texto do verso.' };
+  const l = bloco(w, fontes, { fonte: v.versoFonte, letra: v.versoLetra, espaco: 0, entre: 1.5, imgAlt: v.versoAlt, linhas: logo ? [] : ls.slice(1).map((texto) => ({ texto, fonte: v.versoFonte, letra: v.versoLetra })) }, logo ? '' : ls[0], logo ? img : null);
+  const avisos = l.faltam.length ? [`Verso: esta letra não tem: ${l.faltam.join(' ')}.`] : []; if (!l.cs) return { avisos };
+  const area = corpo.offset(-BORDA_VERSO, 'Round', 2, 24).simplify(0.02), des = l.cs.mirror([1, 0]).simplify(0.02), b = corpo.bounds();
+  const q = area.isEmpty() ? { e: 0 } : encaixa(w, area, l.w, l.h, ['verso', corpo.area().toFixed(3), corpo.numVert(), ...b.min, ...b.max, l.cs.area().toFixed(3)].join('|'), des), e = Math.min(1, q.e);
+  if (e < 0.05) return { aviso: 'O verso não coube. Aumente o chaveiro.' };
+  const cs = des.scale([e, e]).translate([q.x, q.y]), grosso = cs.offset(-0.49, 'Round', 2, 16).offset(0.49, 'Round', 2, 16);
+  if (grosso.area() < cs.area() * 0.85) avisos.push(`Verso com traço abaixo de 1 mm: pode falhar. ${logo ? 'Use um desenho mais simples ou maior.' : 'Aumente a letra ou use uma mais grossa.'}`);
+  else if (!logo && e < 0.985) avisos.push('O verso diminuiu para caber.');
+  return { cs, avisos };
 }
 
 /* ---------- modelos ---------- */
 /** Monta uma peça. h = função de altura da textura (ou null). modo: 'rapida' (arrastando), 'previa' ou 'final' (partes juntas, prontas para o arquivo).
- *  img = { polis, prop } da pessoa. colar = o nome sai separado, com acento e pingo grudados, e a peça ganha um rebaixo para ele (o rebaixo só no final). */
-export function montar(w, fontes, modelo, v, texto, h, modo = 'previa', { img = null, colar = false, arq = null } = {}) {
+ *  img = { polis, prop } da pessoa. mais = outras imagens do chaveiro. imgVerso = a do verso. troca = como a cor é trocada: o verso só sai com 'ams'. colar = o nome sai separado, com acento e pingo grudados, e a peça ganha um rebaixo para ele (o rebaixo só no final). */
+export function montar(w, fontes, modelo, v, texto, h, modo = 'previa', { img = null, colar = false, arq = null, mais = [], imgVerso = null, troca = 'ams' } = {}) {
+  const chav = modelo === 'chaveiro', soLogo = chav && v.caminho === 'logo'; if (!chav) mais = [];
+  if (soLogo) { if (!img) return { erros: ['Envie a sua logo: ela vira o chaveiro.'], avisos: [], objs: [] }; v = comCaminho(v, img); texto = ''; mais = []; }
   if (modelo === 'redonda') return redonda(w, fontes, v, texto, h, modo, { img, arq });
   const final = modo === 'final', pontos = modo === 'rapida' ? 9000 : 30000;
-  const erros = [], avisos = [], txt = (texto || '').trim(), tx = h ? v.texProf : 0, objs = [], lin = JSON.stringify([v.linhas, v.entre]);
+  const erros = [], avisos = [], txt = (texto || '').trim(), tx = h ? v.texProf : 0, objs = [], lin = JSON.stringify([v.linhas, v.entre, mais.map((x) => [x.alt, x.pos, x.img.prop, x.img.polis.length, x.img.polis[0][0]])]);
   const topo = v.esp + tx; let corpo2d, texChave, tex2d, nome, tab = null, escala = 1, onde = [0, 0];
   const usaImg = img && v.img && (modelo === 'chaveiro' || modelo === 'placa'), formaImg = usaImg && v.imgPos === 'forma' && modelo === 'chaveiro';
-  const l = bloco(w, fontes, v, txt, usaImg && !formaImg ? img : null, colar);
+  const l = bloco(w, fontes, v, txt, usaImg && !formaImg ? img : null, colar, mais);
   if (l.faltam.length) avisos.push(`Esta letra não tem: ${l.faltam.join(' ')}. Tire ou escolha outra letra.`);
-  if (!l.cs) avisos.push(modelo === 'palavra' ? 'Sem frase: sai só a palavra.' : 'Sem texto: a peça sai sem nome.');
+  if (!l.cs && !soLogo) avisos.push(modelo === 'palavra' ? 'Sem frase: sai só a palavra.' : 'Sem texto: a peça sai sem nome.');
   if (modelo === 'letra') {
     const ini = [...txt].find((c) => fontes.Montserrat.glyphs[c.toUpperCase()] && c.trim());
     if (!ini) return { erros: ['Digite um nome: a peça é a primeira letra dele.'], avisos: [], objs };
@@ -269,7 +303,7 @@ export function montar(w, fontes, modelo, v, texto, h, modo = 'previa', { img = 
     else { if (!l.cs) return { erros: ['Escreva um nome ou envie uma imagem: a peça acompanha o contorno deles.'], avisos: [], objs }; nome = l.cs; corpo2d = semFuros(w, contorno(l.cs, v.margem)); }
     let area = corpo2d;
     if (modelo === 'chaveiro' && v.furo) { const f = comFuro(w, corpo2d, v.furoD, v.furoPos === 'auto' ? (formaImg ? 'topo' : 'esquerda') : v.furoPos, !formaImg); corpo2d = f.cs; area = area.subtract(f.zona); }
-    texChave = ['C', formaImg ? JSON.stringify(img.polis).length + '|' + img.prop : '', v.larg, txt, v.fonte, v.letra, v.espaco, v.margem, v.furo, v.furoD, v.furoPos, v.img, v.imgAlt, v.imgPos, usaImg ? JSON.stringify(img.polis).length : 0, lin].join('|');
+    texChave = ['C', formaImg ? JSON.stringify(img.polis).length + '|' + img.prop : '', v.larg, txt, v.fonte, v.letra, v.espaco, v.margem, v.furo, v.furoD, v.furoPos, v.img, v.imgAlt, v.imgPos, usaImg ? JSON.stringify(img.polis).length + '|' + img.prop : 0, lin].join('|');
     if (formaImg && l.cs) { const q = encaixa(w, area.offset(-1.5, 'Round', 2, 16), l.w, l.h, texChave); if (q.e < 0.05) return { erros: ['O nome não cabe nessa imagem. Aumente a largura ou tire o nome.'], avisos, objs }; escala = Math.min(1, q.e); nome = l.cs.scale([escala, escala]).translate([q.x, q.y]); }
     tex2d = corpo2d;
   } else {
@@ -301,21 +335,31 @@ export function montar(w, fontes, modelo, v, texto, h, modo = 'previa', { img = 
   const letraFinal = l.temTexto ? l.menor * escala : 0;
   if (nome) {
     if (l.temTexto && letraFinal < 4.95) avisos.push(`A letra ficou com ${letraFinal.toFixed(1).replace('.', ',')} mm. Abaixo de 5 mm costuma sair ruim.`);
-    else if (nome.offset(-0.2, 'Round', 2, 16).offset(0.2, 'Round', 2, 16).area() < nome.area() * 0.85) avisos.push(usaImg && !formaImg ? 'Há traços finos demais para bico de 0,4 mm. Aumente a imagem ou a letra.' : 'Os traços da letra estão finos para bico de 0,4 mm. Aumente a letra ou use uma mais grossa.');
+    else if (nome.offset(-0.2, 'Round', 2, 16).offset(0.2, 'Round', 2, 16).area() < nome.area() * 0.85) avisos.push((usaImg && !formaImg) || mais.length ? 'Há traços finos demais para bico de 0,4 mm. Aumente a imagem ou a letra.' : 'Os traços da letra estão finos para bico de 0,4 mm. Aumente a letra ou use uma mais grossa.');
   }
   if (h && v.texTam < 3) avisos.push('Desenho da textura abaixo de 3 mm pode sumir na impressão.');
   const partes = [];
   const base = modelo === 'letra' || modelo === 'palavra' ? corpo2d.extrude(v.esp) : chanfrado(w, corpo2d, v.esp, 0.4, modo === 'rapida' ? 1 : 4);
   if (!final) { partes.push({ nome: 'Peça', cor: 'P', m: base }); if (h) partes.push({ nome: 'Textura', cor: 'P', pele: relevo(w, texChave, tex2d, v.esp, v, h, false, pontos) }); }
   else partes.push({ nome: 'Peça', cor: 'P', m: h ? base.add(relevo(w, texChave, tex2d, v.esp, v, h, true, pontos)) : base });
-  const relevos = nome ? porCor(w, v, l, nome, escala, onde, usaImg && !formaImg && img.partes ? img : null) : [];
+  const relevos = nome ? porCor(w, v, l, nome, escala, onde, usaImg && !formaImg && img.partes ? img : null, mais) : [];
   if (nome && final && colar) {
     const fundo = Math.min(1.2, v.esp / 2), zf = v.esp - fundo;
     partes[0].m = partes[0].m.subtract(nome.offset(v.folga, 'Round', 2, 16).extrude(fundo + tx + 1).translate([0, 0, zf]));
     for (const q of relevos) objs.push({ id: 'nome', nome: `${txt || 'Imagem'} (${q.rot.toLowerCase()})`, partes: [{ nome: q.rot, cor: q.cor, hex: q.hex, m: q.cs.extrude(fundo + tx + v.relevo) }] });
     const n = nome.decompose().length; if (n > 1) avisos.push(`O nome para colar sai em ${n} pedaços. Letra cursiva sai inteira.`);
-  } else for (const q of relevos) partes.push({ nome: q.rot, cor: q.cor, hex: q.hex, m: q.cs.extrude(AFUNDA + tx + v.relevo).translate([0, 0, v.esp - AFUNDA]) });
-  objs.unshift({ id: 'peca', nome: [txt, ...(v.linhas || []).map((x) => x.texto)].filter(Boolean).join(' ') || 'Sem nome', partes });
+  } else {
+    // Chaveiro liso com troca automática: o relevo começa em cima da base. Afundado, teria duas cores em mais 3 camadas, com o dobro de trocas (medido no fatiador, 02/01/2027).
+    const fundo = chav && !h && troca === 'ams' ? 0 : AFUNDA;
+    for (const q of relevos) partes.push({ nome: q.rot, cor: q.cor, hex: q.hex, m: q.cs.extrude(fundo + tx + v.relevo).translate([0, 0, v.esp - fundo]) });
+  }
+  // Verso rente: o lugar dele sai da base e entra a mesma forma na outra cor, nas primeiras camadas. Nada imprime no ar.
+  if (chav && v.verso && v.verso !== 'nada') {
+    if (troca !== 'ams') avisos.unshift('O verso não sai: ele precisa da troca automática de cor (AMS, ACE).');
+    else { const q = verso(w, fontes, v, corpo2d, imgVerso); avisos.unshift(...(q.aviso ? [q.aviso] : q.avisos));
+      if (q.cs) { partes[0].m = partes[0].m.subtract(q.cs.extrude(VERSO + 1).translate([0, 0, -1])); partes.push({ nome: 'Verso', cor: 'N', hex: v.corN, m: q.cs.extrude(VERSO) }); } }
+  }
+  objs.unshift({ id: 'peca', nome: [txt, ...(v.linhas || []).map((x) => x.texto)].filter(Boolean).join(' ') || (soLogo ? 'Chaveiro' : 'Sem nome'), partes });
   if (modelo === 'placa') {
     const pw = tab.w + 14, pd = Math.max(30, v.alt * 0.6), g = v.folga;
     const ret = { larg: pw, alt: pd, forma: 'Retângulo', canto: 4 };
@@ -617,7 +661,9 @@ function atras(g, n, i) {
   const u = B.map((q, k) => q - A[k]), v = C.map((q, k) => q - A[k]), N = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
   return (N[0] * x + N[1] * y) / ((Math.hypot(...N) || 1) * (Math.hypot(x, y) || 1)) > 0.5;
 }
-/** Chaves do Orca/Bambu/Anycubic por objeto. Velocidade e temperatura ficam com o perfil da pessoa. */
+/** Chaveiro liso, aprovado pelo dono na Kobra X com PLA (01/01/2027). Só o que o fatiador aceita por objeto; o resto vai como orientação na janela de salvar. */
+export const CFG_CHAVEIRO = { wall_generator: 'arachne', bottom_shell_layers: 3, elefant_foot_compensation: 0.1, outer_wall_line_width: 0.3, inner_wall_line_width: 0.45, internal_solid_infill_line_width: 0.45, sparse_infill_line_width: 0.45, top_surface_line_width: 0.42, outer_wall_speed: 60, outer_wall_acceleration: 1000, inner_wall_speed: 150, top_surface_speed: 150, internal_solid_infill_speed: 250, sparse_infill_speed: 300, small_perimeter_speed: 30, flush_into_infill: 0 };
+/** Chaves do Orca/Bambu/Anycubic por objeto. Temperatura fica com o perfil da pessoa; velocidade também, menos no aro e no chaveiro liso (`extra`). */
 export function chaves(c, troca) {
   const k = { extruder: 1, layer_height: c.camada, wall_loops: c.paredes, top_shell_layers: c.topo, top_shell_thickness: 0, sparse_infill_density: `${c.ench}%`, sparse_infill_pattern: 'gyroid', only_one_wall_top: 1, top_surface_pattern: 'monotonicline', ironing_type: c.ferro ? 'top' : 'no ironing' };
   if (c.ferro) Object.assign(k, { ironing_flow: '10%', ironing_spacing: 0.2, ironing_speed: 60 });

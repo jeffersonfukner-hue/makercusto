@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MODALIDADES, MOLDES, modalidadeDoEndereco, modalidadesDe, moldeDoEndereco, moldesDe } from './Personalizador'
+import { CHAVEIROS, MODALIDADES, MOLDES, modalidadeDoEndereco, modalidadesDe, moldeDoEndereco, moldesDe } from './Personalizador'
 
 describe('Personalizador: modalidades (14/12/2026)', () => {
   it('lê a modalidade do endereço e ignora o que não existe', () => {
@@ -19,7 +19,7 @@ describe('Personalizador: modalidades (14/12/2026)', () => {
     expect([...modalidadesDe(false), ...moldesDe(false)].some((m) => m.chave.startsWith('caneca'))).toBe(false)
   })
   it('os modelos do MakerMolde têm endereço próprio e não se confundem com as ferramentas antigas', () => {
-    for (const m of MOLDES) { expect(moldeDoEndereco(m.href)).toBe(m.chave); expect(modalidadeDoEndereco(m.href, true)).toBeNull() }
+    for (const m of [...CHAVEIROS, ...MOLDES]) { expect(moldeDoEndereco(m.href)).toBe(m.chave); expect(modalidadeDoEndereco(m.href, true)).toBeNull() }
     for (const m of modalidadesDe(true)) expect(moldeDoEndereco(m.href)).toBeNull()
   })
 })

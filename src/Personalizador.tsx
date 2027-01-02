@@ -31,9 +31,13 @@ const FEEDBACK: AssuntoAjuda = {
 }
 
 // Modelos no layout novo: abrem em tela cheia (public/ferramentas/makermolde). Modelo novo = uma linha aqui e em MODELOS da página.
-export type Molde = 'chaveiro' | 'placa' | 'letra' | 'palavra' | 'alfabeto' | 'caixa' | 'redonda' | 'ajustar' | 'caneca' | 'pasta' | 'meus'
+export type Molde = 'chaveiro' | 'chaveiro-logo' | 'placa' | 'letra' | 'palavra' | 'alfabeto' | 'caixa' | 'redonda' | 'ajustar' | 'caneca' | 'pasta' | 'meus'
+// Chaveiros (01/01/2027, dono) têm área própria, com dois caminhos. Os dois abrem o mesmo modelo.
+export const CHAVEIROS: (Atalho & { chave: Molde })[] = [
+  { chave: 'chaveiro', nome: 'Montar chaveiro', sub: 'Texto e imagens juntos, na forma que quiser', icone: ICONES.chaveiro, href: '#/personalizador?m=chaveiro' },
+  { chave: 'chaveiro-logo', nome: 'Minha logo vira chaveiro', sub: 'Envie a logo e ela já sai com borda e furo', icone: ICONES.imagem, href: '#/personalizador?m=chaveiro-logo' },
+]
 export const MOLDES: (Atalho & { chave: Molde })[] = [
-  { chave: 'chaveiro', nome: 'Chaveiro', sub: 'Com nome, seu logo ou os dois', icone: ICONES.chaveiro, href: '#/personalizador?m=chaveiro' },
   { chave: 'placa', nome: 'Placa de mesa', sub: 'Nome, cargo ou aviso, com pé de encaixe', icone: ICONES.placa, href: '#/personalizador?m=placa' },
   { chave: 'palavra', nome: 'Palavra decorativa', sub: 'Palavra grande com uma frase na frente', icone: ICONES.palavra, href: '#/personalizador?m=palavra' },
   { chave: 'letra', nome: 'Letra com nome', sub: 'Inicial grande com o nome na frente', icone: ICONES.letra, href: '#/personalizador?m=letra' },
@@ -51,7 +55,7 @@ export const moldesDe = (dono: boolean) => (dono ? [MOLDE_PASTA, MOLDE_CANECA, .
 export const moldeDoEndereco = (hash: string, dono = false): Molde | null => {
   const p = new URLSearchParams(hash.split('?')[1] ?? '').get('m')
   const m = p === 'redondas' ? 'redonda' : p // endereço antigo
-  return moldesDe(dono).find((x) => x.chave === m)?.chave ?? null
+  return [...CHAVEIROS, ...moldesDe(dono)].find((x) => x.chave === m)?.chave ?? null
 }
 // Ferramentas que ainda estão no layout antigo. Cada uma sai daqui quando o MakerMolde fizer tudo o que ela faz.
 export type Modalidade = 'caneca-antiga'
@@ -108,8 +112,12 @@ export function Personalizador({ email, dono = false, onPreco }: { email: string
         </>
       ) : (
         <>
+          <section className="inicio-bloco" aria-labelledby="personalizador-chaveiros">
+            <h2 id="personalizador-chaveiros">Chaveiros</h2>
+            <GradeAtalhos itens={CHAVEIROS} />
+          </section>
           <section className="inicio-bloco" aria-labelledby="personalizador-escolha">
-            <h2 id="personalizador-escolha">O que você quer criar?</h2>
+            <h2 id="personalizador-escolha">Outras peças</h2>
             <GradeAtalhos itens={moldesDe(dono)} />
           </section>
           {modalidadesDe(dono).length > 0 && <section className="inicio-bloco" aria-labelledby="personalizador-outras">
@@ -172,5 +180,5 @@ function MoldeCheio({ molde, onPreco }: { molde: Molde; onPreco?: (p: PecaParaPr
   // Vai antes da moldura aparecer: a página lê isto ao abrir.
   ;(window as unknown as { __makercustoBaixar?: typeof baixarArquivo }).__makercustoBaixar = baixarArquivo
   ;(window as unknown as { __makercustoTema?: typeof trocarTema }).__makercustoTema = trocarTema
-  return createPortal(<iframe key={molde} className="molde-cheio" src={`./ferramentas/makermolde/${molde === 'pasta' ? 'pasta' : 'index'}.html?v=${import.meta.env.VITE_COMMIT ?? ''}&modelo=${molde}`} title={`${NOME_PERSONALIZADOR}: ${moldesDe(true).find((x) => x.chave === molde)?.nome}`} allow="web-share; fullscreen" />, document.body)
+  return createPortal(<iframe key={molde} className="molde-cheio" src={`./ferramentas/makermolde/${molde === 'pasta' ? 'pasta' : 'index'}.html?v=${import.meta.env.VITE_COMMIT ?? ''}&modelo=${molde}`} title={`${NOME_PERSONALIZADOR}: ${[...CHAVEIROS, ...moldesDe(true)].find((x) => x.chave === molde)?.nome}`} allow="web-share; fullscreen" />, document.body)
 }

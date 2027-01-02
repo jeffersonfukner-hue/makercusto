@@ -145,7 +145,8 @@ O protótipo tem 3D de verdade (chaveiro, placa de mesa e letra com nome), mas n
 ## Impressão sugerida por tipo de peça (pesquisa de 22/12/2026; ponto de partida, falta imprimir)
 | Tipo | Camada | Paredes | Topo | Preenchimento | Outros |
 |---|---|---|---|---|---|
-| Topo liso (chaveiro, placa, tag) | 0,18 | 3 | 5 | 15% | Passar a ferro em todos os topos. Valores do dono aprovados na Kobra X (10%, 0,2 mm, 60 mm/s) |
+| Chaveiro liso | 0,2 | 3 | 5 | 15% | Ferro, Arachne, linhas e velocidades aprovados na Kobra X (01/01/2027). Lista em `CFG_CHAVEIRO`, no `motor.js` |
+| Topo liso (placa, tag) | 0,18 | 3 | 5 | 15% | Passar a ferro em todos os topos. Valores do dono aprovados na Kobra X (10%, 0,2 mm, 60 mm/s) |
 | Textura nítida | 0,12 | 3 | 6 | 15% | Sem ferro: ele só funciona em topo plano |
 | Orgânica (bonecos, animais) | 0,12 | 3 | 5 | 10% | Suporte em árvore |
 | Redonda (base, aro) | 0,20 | 3 | 5 | 10% cúbico adaptativo | Costura atrás (já usado pelo dono) |

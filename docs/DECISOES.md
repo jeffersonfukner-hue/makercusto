@@ -925,3 +925,12 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - `fotos` na dica: fotos da peça pronta, logo depois da abertura do artigo (`prints` continua no fim).
 - `relacionadas` na dica: as que completam o assunto vêm primeiro em "Mais dicas" na página pública (só as publicadas), em vez de repetir o conteúdo.
 - Nomes do fatiador que não deu para confirmar em português levam o nome em inglês ao lado ou estão em `docs/TAREFAS.md` para o dono conferir.
+
+## Área de chaveiros no MakerMolde (02/01/2027, pedido do dono)
+- Entrada própria "Chaveiros", com dois caminhos no mesmo modelo: **Montar chaveiro** (texto e até 4 imagens, cada uma em cima, embaixo ou de um lado) e **Minha logo vira chaveiro** (envia a logo e ela sai com borda e furo, ou em recorte exato de uma cor).
+- **Verso** com texto (até 3 linhas) ou logo, rente na segunda cor: 0,4 mm, espelhado, encaixado na base, a 1 mm da borda (o chanfro tem 0,4). Avisa traço abaixo de 1 mm. Só sai com troca automática de cor; nas outras o app avisa e faz sem verso. Mexendo no verso, a prévia vira a peça.
+- **Padrão:** base de 2 mm e relevo de 0,6 mm (era 3 e 1,4). Quem estava no padrão antigo passa para o novo; medida escolhida e Meus modelos não mudam.
+- **Configuração "Chaveiro liso"** dentro do .3mf (`CFG_CHAVEIRO`, em `motor.js`): a aprovada na Kobra X. A tela diz que nas outras impressoras é ponto de partida.
+- **Conferido fatiando no OrcaSlicer 2.5.5 com o perfil da Kobra X:** por peça o fatiador aceita paredes, Arachne, larguras de linha, velocidades e aceleração da parede externa. Ignora tudo da primeira camada (altura, linha e velocidade) e "Evitar atravessar paredes". Essas, mais temperatura, retração e purga, aparecem em "O que ajustar no fatiador", na janela de salvar. Falta conferir no Anycubic Slicer Next.
+- **Menos trocas de cor:** no chaveiro liso, o relevo passa a começar em cima da base. Antes ele entrava 0,6 mm e deixava 3 camadas a mais com duas cores. Com verso: de 6 para 4 trocas e de 13min36 para 11min33 (estimativa do fatiador, 1 peça de 60 × 26 mm, sem torre de purga).
+- Depois: escolher a cor de cada parte também nas imagens a mais (hoje é a cor do desenho ou uma cor só).

@@ -5,14 +5,18 @@ export const LIMITE = 200;
 export function digital(x) { if (!x) return 0; const t = typeof x === 'string' ? x : null, n = x.length; let h = n | 0; for (let i = 0; i < n; i++) h = (Math.imul(h, 31) + (t ? t.charCodeAt(i) : Math.round(x[i] * 1000))) | 0; return h; }
 /** Os modelos que entram na configuração: a embalagem do chaveiro depende também do chaveiro. */
 export const dependeDe = (modelo, v) => (modelo === 'caixa' && v.caixa.formaC === 'Chaveiro' ? ['caixa', 'chaveiro'] : [modelo]);
+/** Do banco de imagens { id: imagem }, só as que alguma configuração usa. */
+export const imagensEmUso = (vs, banco) => Object.fromEntries([...new Set(vs.flatMap((v) => [...(v.extras || []).map((x) => x.id), ...(v.verso === 'logo' && v.versoImg ? [v.versoImg] : [])]))].filter((id) => banco && banco[id]).map((id) => [id, banco[id]]));
 /** Separa o que é leve (vai na lista) do que é pesado (imagem, textura e peça da pessoa). */
 export function separar(S, { peca = null, textura = null } = {}) {
   const ks = dependeDe(S.modelo, S.v), vs = Object.fromEntries(ks.map((k) => [k, structuredClone(S.v[k])])), a = Object.values(vs), dele = S.v[S.modelo];
-  const anexo = {}; if (S.img && a.some((v) => v.img)) { anexo.img = S.img; anexo.imgInv = !!S.imgInv; }
+  const anexo = {}; if (S.img && a.some((v) => v.img || v.caminho === 'logo' || (v.verso === 'logo' && !v.versoImg))) { anexo.img = S.img; anexo.imgInv = !!S.imgInv; }
+  // Outras imagens do chaveiro e a do verso: só as que estão em uso.
+  const banco = imagensEmUso(a, S.banco); if (Object.keys(banco).length) anexo.banco = banco;
   if (textura && a.some((v) => v.textura === 'minha')) anexo.textura = textura;
   if (peca && (S.modelo === 'ajustar' || (S.modelo === 'redonda' && dele.peca === 'Arquivo'))) anexo.peca = peca;
   const cfg = { modelo: S.modelo, vs, lote: !!S.lote, lista: S.lote ? S.lista : '', troca: S.troca };
-  const marca = digital(JSON.stringify([cfg, anexo.img ? digital(JSON.stringify(anexo.img)) : 0, digital(anexo.textura), anexo.peca ? [anexo.peca.nome, digital(anexo.peca.lida.pos)] : 0]));
+  const marca = digital(JSON.stringify([cfg, anexo.img ? digital(JSON.stringify(anexo.img)) : 0, digital(anexo.textura), anexo.peca ? [anexo.peca.nome, digital(anexo.peca.lida.pos)] : 0, ...(anexo.banco ? [digital(JSON.stringify(anexo.banco))] : [])]));
   return { cfg, anexo: Object.keys(anexo).length ? anexo : null, marca };
 }
 export const ordenar = (l) => [...l].sort((a, b) => b.em - a.em);

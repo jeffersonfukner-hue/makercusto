@@ -52,6 +52,7 @@ export const ICONES = {
   placa: <svg {...P} width={22} height={22}><rect x="3" y="5" width="18" height="10" rx="2" /><path d="M7 10h10M6 19h12l-1.5-4h-9Z" /></svg>,
   alfabeto: <svg {...P} width={22} height={22}><path d="M3 13 6.5 4 10 13M4.2 10h4.6M14 4h3.5a2.2 2.2 0 0 1 0 4.5H14Zm0 4.5h4a2.3 2.3 0 0 1 0 4.5h-4ZM12 17a3 3 0 1 0 0 4" /></svg>,
   letra: <svg {...P} width={22} height={22}><path d="M6 20V4h3v6h6V4h3v16h-3v-6H9v6Z" /><path d="M2 13.5c3-2 5 1.5 8 0s6-1.5 12 0" /></svg>,
+  imagem: <svg {...P} width={22} height={22}><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="8.5" cy="10" r="1.5" /><path d="M4 17l5-4 3.5 3 3-2.5L20 17" /></svg>,
   chaveiro: <svg {...P} width={22} height={22}><circle cx="6.5" cy="6.5" r="3" /><path d="M8.6 8.6l2 2" /><rect x="10" y="10" width="11" height="9" rx="2" /><circle cx="12.6" cy="12.6" r=".6" /></svg>,
   laboratorio: <svg {...P} width={22} height={22}><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3" /><path d="M7.5 15h9" /></svg>,
   ajustar: <svg {...P} width={22} height={22}><rect x="5" y="13" width="14" height="6" rx="1" /><path d="M8 13V9h8v4" /><path d="M3 9h18" strokeDasharray="2 2" /><path d="M12 3v4M10 5l2 2 2-2" /></svg>,

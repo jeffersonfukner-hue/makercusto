@@ -78,8 +78,9 @@ Depois de montar o básico de todos, pegar cada modelo, ver o que tirar, acresce
 - **Chaveiro, placa e palavra decorativa:** a definir com o dono quando chegar a vez.
 
 ## Testar (dono)
+- **Área de chaveiros (02/01/2027):** imprimir um de cada caminho, com verso: um montado (texto e imagem) e um só com a logo. No Anycubic Slicer Next, ver se abrem paredes, linhas, velocidades e ferro, e se o verso está no filamento 2.
 - Chaveiro no Anycubic Slicer Next: nome no filamento 2, camada, paredes, ferro e a pausa. Roteiro em `docs/PLANO_PERSONALIZADOR.md`.
-- Imprimir: chaveiro liso, chaveiro com escamas e placa com pé.
+- Imprimir: chaveiro com escamas e placa com pé.
 
 ## Conversar com o dono antes de fazer
 Quando chegar a vez, o Claude chama a conversa. Nada de código antes.
