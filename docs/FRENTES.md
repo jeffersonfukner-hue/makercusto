@@ -1,13 +1,13 @@
 # Frentes de trabalho (várias threads na mesma main)
 
-Desde 01/01/2027 o dono fala num lugar só: um projeto do Claude com coordenador, que abre uma thread por frente (2 a 7) e reaproveita a que já existe. A frente 1 continua em chat próprio, porque usa o fatiador e o disco do Mac. Todos trabalham na `main`, sem pull request (o link de teste é um só). Para um não atropelar o outro:
+Desde 01/01/2027 o dono fala num lugar só: um projeto do Claude com coordenador, que abre uma thread por frente (1 a 7) e reaproveita a que já existe. A frente 1 entrou em 02/01/2027: quando precisa dos arquivos de impressão, a thread dela roda no Mac do dono. O chat antigo dela fica só para consulta, até o coordenador avisar que não precisa mais (critérios no arquivo de passagem, no Context do projeto). Todos trabalham na `main`, sem pull request (o link de teste é um só). Para um não atropelar o outro:
 
 1. Antes de começar e antes de cada push: `git pull --rebase` e olhar "Recados entre frentes" no fim deste arquivo. Se o rebase der conflito em arquivo de outra frente, manter a versão dela e refazer só a sua parte.
 2. Cada frente mexe nos seus arquivos. Nos arquivos compartilhados, mudança pequena e dita na mensagem do commit.
 3. Commit começa com o nome da frente: "Peças: ...", "Dicas: ...", "Financeiro: ...", "App: ...", "MakerMolde: ...", "Vendas: ...", "Central: ...".
 4. Thread ou chat novo de uma frente: ler este arquivo, o `AGENTS.md` e as últimas entradas da frente em `docs/DECISOES.md`.
 5. Uma thread por frente, com o título da frente, e no máximo 2 trabalhando ao mesmo tempo. Ficou longa: abrir outra com o mesmo título. O que vale fica nos documentos, nunca só na conversa.
-   Os chats antigos das frentes 2 a 7 não recebem trabalho novo. Recado entre a frente 1 e as outras: no fim deste arquivo.
+   Os chats antigos não recebem trabalho novo. Recado de uma frente para outra: no fim deste arquivo.
 6. Cada frente cuida também dos testes dos seus arquivos. Arquivo que não aparece em nenhuma lista é da frente 4.
 
 Desde 26/12/2026 são 7 frentes, mais o Laboratório do sócio. A antiga "App" foi dividida em 3, 4, 5 e 6; a antiga "Oficina" é a 1.
