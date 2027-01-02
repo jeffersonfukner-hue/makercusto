@@ -939,3 +939,8 @@ Respostas do dono: 3 tipos de canal com a rede social só como origem; sem integ
 - **Conferido fatiando no OrcaSlicer 2.5.5 com o perfil da Kobra X:** por peça o fatiador aceita paredes, Arachne, larguras de linha, velocidades e aceleração da parede externa. Ignora tudo da primeira camada (altura, linha e velocidade) e "Evitar atravessar paredes". Essas, mais temperatura, retração e purga, aparecem em "O que ajustar no fatiador", na janela de salvar. Falta conferir no Anycubic Slicer Next.
 - **Menos trocas de cor:** no chaveiro liso, o relevo passa a começar em cima da base. Antes ele entrava 0,6 mm e deixava 3 camadas a mais com duas cores. Com verso: de 6 para 4 trocas e de 13min36 para 11min33 (estimativa do fatiador, 1 peça de 60 × 26 mm, sem torre de purga).
 - Depois: escolher a cor de cada parte também nas imagens a mais (hoje é a cor do desenho ou uma cor só).
+
+## Resumo de visitas para o Aurora One Hub (02/01/2027, autorizado pelo dono)
+- O hub é o painel único dos projetos do dono (repositório `aurora-one-hub`). Ele busca as visitas por dia na função `resumo-hub`, que só lê `visitas_dia` e só responde com a chave do hub. Nada sobre pessoas sai daqui.
+- Migração `20270102040000_resumo_hub.sql`, aplicada: leitura de `visitas_dia` só para o servidor. O app não mudou e não precisa de deploy.
+- Regras em `supabase/functions/_shared/resumoHub.ts`, com testes. Se o hub cair, o Maker Custo não sente.
